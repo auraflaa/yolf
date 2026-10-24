@@ -27,6 +27,7 @@ import sys
 import logging
 from typing import List, Dict, Any, Union, Optional, Tuple
 import numpy as np
+import cv2
 import torch
 
 try:
