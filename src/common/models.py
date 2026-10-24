@@ -1,0 +1,736 @@
+# Copyright 2026 Anonymous Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""
+Universal Detection Model Adapters
+==================================
+Provides model-agnostic inference wrappers and output normalization for:
+  - Ultralytics YOLO models (YOLOv5, YOLOv8, YOLOv9, YOLOv10, YOLO11, YOLO-World) & RT-DETR
+  - Torchvision Object Detection models (Faster R-CNN, RetinaNet, SSD, FCOS)
+  - Hugging Face Transformers object detection models (DETR, Deformable DETR, YOLOS)
+  - Generic PyTorch nn.Module object detectors
+  - Custom user callables and functions
+
+All adapters normalize predictions into a unified schema:
+  List[List[Dict[str, Any]]] where each detection is:
+  {"box": [x1, y1, x2, y2], "score": float, "label": str, "class_id": int}
+"""
+
+import os
+import sys
+import logging
+from typing import List, Dict, Any, Union, Optional, Tuple, Callable
+from pathlib import Path
+import numpy as np
+import torch
+import torch.nn as nn
+
+try:
+    from common.device import select_device, DEFAULT_DEVICE
+    from common.weights import resolve_model_weights, get_weights_dir, download_model_weights
+    from common.exceptions import ModelNotFoundError, ModelLoadError, InferenceError, ConfigurationError
+    from common.logger import get_logger
+except ImportError:
+    from src.common.device import select_device, DEFAULT_DEVICE
+    from src.common.weights import resolve_model_weights, get_weights_dir, download_model_weights
+    from src.common.exceptions import ModelNotFoundError, ModelLoadError, InferenceError, ConfigurationError
+    from src.common.logger import get_logger
+
+logger = get_logger("yolf.models")
+
+# Standard COCO 91-category class map for Torchvision models
+TORCHVISION_COCO_CLASSES = [
+    "__background__", "person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "truck", "boat",
+    "traffic light", "fire hydrant", "N/A", "stop sign", "parking meter", "bench", "bird", "cat", "dog", "horse",
+    "sheep", "cow", "elephant", "bear", "zebra", "giraffe", "N/A", "backpack", "umbrella", "N/A", "N/A",
+    "handbag", "tie", "suitcase", "frisbee", "skis", "snowboard", "sports ball", "kite", "baseball bat",
+    "baseball glove", "skateboard", "surfboard", "tennis racket", "bottle", "N/A", "wine glass", "cup", "fork",
+    "knife", "spoon", "bowl", "banana", "apple", "sandwich", "orange", "broccoli", "carrot", "hot dog", "pizza",
+    "donut", "cake", "chair", "couch", "potted plant", "bed", "N/A", "dining table", "N/A", "N/A", "toilet",
+    "N/A", "tv", "laptop", "mouse", "remote", "keyboard", "cell phone", "microwave", "oven", "toaster", "sink",
+    "refrigerator", "N/A", "book", "clock", "vase", "scissors", "teddy bear", "hair drier", "toothbrush"
+]
+
+
+def normalize_detection_output(
+    raw_output: Any,
+    image_shapes: List[Tuple[int, int]],
+    conf_threshold: float = 0.25,
+    class_names: Optional[Union[Dict[int, str], List[str]]] = None,
+) -> List[List[Dict[str, Any]]]:
+    """
+    Robust universal normalizer converting diverse model output formats
+    (Ultralytics Results, Torchvision dicts, HuggingFace dicts, raw Tensors,
+    NumPy arrays, or custom tuples) into the standard YOLF detection schema.
+
+    Returns:
+        List of lists of detections, one list per input image:
+        [
+            [
+                {"box": [x1, y1, x2, y2], "score": float, "label": str, "class_id": int},
+                ...
+            ],
+            ...
+        ]
+    """
+    if raw_output is None:
+        return [[] for _ in image_shapes]
+
+    batch_output: List[List[Dict[str, Any]]] = []
+
+    # Handle single image output vs batch
+    if not isinstance(raw_output, (list, tuple)) or (
+        len(raw_output) > 0 and isinstance(raw_output[0], (float, int))
+    ):
+        raw_output = [raw_output]
+
+    # Helper to resolve class label
+    def _get_label(cls_id: int) -> str:
+        if isinstance(class_names, dict):
+            return class_names.get(cls_id, str(cls_id))
+        elif isinstance(class_names, (list, tuple)) and 0 <= cls_id < len(class_names):
+            return str(class_names[cls_id])
+        return str(cls_id)
+
+    # Process each item in the batch
+    for idx, item in enumerate(raw_output):
+        img_h, img_w = image_shapes[idx] if idx < len(image_shapes) else (640, 640)
+        dets: List[Dict[str, Any]] = []
+
+        if item is None:
+            batch_output.append([])
+            continue
+
+        # Format 1: Ultralytics Results object (has .boxes attribute)
+        if hasattr(item, "boxes") and item.boxes is not None:
+            boxes_obj = item.boxes
+            if hasattr(boxes_obj, "xyxy"):
+                xyxy = boxes_obj.xyxy.cpu().numpy() if hasattr(boxes_obj.xyxy, "cpu") else np.asarray(boxes_obj.xyxy)
+                confs = boxes_obj.conf.cpu().numpy() if hasattr(boxes_obj.conf, "cpu") else np.asarray(boxes_obj.conf)
+                classes = boxes_obj.cls.cpu().numpy() if hasattr(boxes_obj.cls, "cpu") else np.asarray(boxes_obj.cls)
+                names = getattr(item, "names", {}) or {}
+
+                for i in range(len(xyxy)):
+                    score = round(float(confs[i]), 4)
+                    if score >= conf_threshold:
+                        cid = int(classes[i])
+                        lbl = names.get(cid, _get_label(cid))
+                        dets.append({
+                            "box": [float(c) for c in xyxy[i]],
+                            "score": score,
+                            "label": str(lbl),
+                            "class_id": cid,
+                        })
+            batch_output.append(dets)
+            continue
+
+        # Format 2: Dictionary (Torchvision / Hugging Face / Custom Dict)
+        if isinstance(item, dict):
+            # Extract bounding boxes
+            boxes_raw = item.get("boxes", item.get("box", item.get("bbox", item.get("pred_boxes"))))
+            scores_raw = item.get("scores", item.get("score", item.get("conf", item.get("confidence"))))
+            labels_raw = item.get("labels", item.get("label", item.get("class_ids", item.get("classes"))))
+
+            if boxes_raw is not None:
+                # Convert to numpy
+                if hasattr(boxes_raw, "detach"):
+                    boxes_np = boxes_raw.detach().cpu().numpy()
+                else:
+                    boxes_np = np.asarray(boxes_raw)
+
+                if scores_raw is not None:
+                    scores_np = scores_raw.detach().cpu().numpy() if hasattr(scores_raw, "detach") else np.asarray(scores_raw)
+                else:
+                    scores_np = np.ones(len(boxes_np), dtype=np.float32)
+
+                if labels_raw is not None:
+                    labels_np = labels_raw.detach().cpu().numpy() if hasattr(labels_raw, "detach") else np.asarray(labels_raw)
+                else:
+                    labels_np = np.zeros(len(boxes_np), dtype=np.int32)
+
+                for i in range(len(boxes_np)):
+                    score = round(float(scores_np[i]), 4)
+                    if score >= conf_threshold:
+                        cid = int(labels_np[i])
+                        dets.append({
+                            "box": [float(c) for c in boxes_np[i]],
+                            "score": score,
+                            "label": _get_label(cid),
+                            "class_id": cid,
+                        })
+            batch_output.append(dets)
+            continue
+
+        # Format 3: Tuple or List of (boxes, scores, [labels])
+        if isinstance(item, (tuple, list)) and len(item) in (2, 3):
+            boxes_raw = item[0]
+            scores_raw = item[1]
+            labels_raw = item[2] if len(item) >= 3 else None
+
+            boxes_np = boxes_raw.detach().cpu().numpy() if hasattr(boxes_raw, "detach") else np.asarray(boxes_raw)
+            scores_np = scores_raw.detach().cpu().numpy() if hasattr(scores_raw, "detach") else np.asarray(scores_raw)
+            labels_np = labels_raw.detach().cpu().numpy() if (labels_raw is not None and hasattr(labels_raw, "detach")) else (
+                np.asarray(labels_raw) if labels_raw is not None else np.zeros(len(boxes_np), dtype=np.int32)
+            )
+
+            for i in range(len(boxes_np)):
+                score = round(float(scores_np[i]), 4)
+                if score >= conf_threshold:
+                    cid = int(labels_np[i]) if i < len(labels_np) else 0
+                    dets.append({
+                        "box": [float(c) for c in boxes_np[i]],
+                        "score": score,
+                        "label": _get_label(cid),
+                        "class_id": cid,
+                    })
+            batch_output.append(dets)
+            continue
+
+        # Format 4: Raw 2D NumPy array or PyTorch Tensor of shape (N, 5) or (N, 6)
+        if hasattr(item, "detach") or isinstance(item, np.ndarray):
+            arr = item.detach().cpu().numpy() if hasattr(item, "detach") else np.asarray(item)
+            if arr.ndim == 2 and arr.shape[1] >= 5:
+                for row in arr:
+                    score = round(float(row[4]), 4)
+                    if score >= conf_threshold:
+                        cid = int(row[5]) if arr.shape[1] >= 6 else 0
+                        dets.append({
+                            "box": [float(row[0]), float(row[1]), float(row[2]), float(row[3])],
+                            "score": score,
+                            "label": _get_label(cid),
+                            "class_id": cid,
+                        })
+            batch_output.append(dets)
+            continue
+
+        # Format 5: List of existing dictionary records
+        if isinstance(item, list) and len(item) > 0 and isinstance(item[0], dict):
+            for d in item:
+                score = round(float(d.get("score", d.get("confidence", 1.0))), 4)
+                if score >= conf_threshold:
+                    box = d.get("box", d.get("bbox", [0.0, 0.0, 0.0, 0.0]))
+                    cid = int(d.get("class_id", d.get("class", 0)))
+                    lbl = d.get("label", _get_label(cid))
+                    dets.append({
+                        "box": [float(c) for c in box],
+                        "score": score,
+                        "label": str(lbl),
+                        "class_id": cid,
+                    })
+            batch_output.append(dets)
+            continue
+
+        # Empty fallback
+        batch_output.append([])
+
+    return batch_output
+
+
+class BaseDetectionModel:
+    """
+    Abstract detection model interface.
+    Subclasses must implement `predict_batch(images, conf)`.
+    """
+    def __init__(self, model_path: Optional[str] = None, device: Optional[str] = None, **kwargs):
+        self.model_path = model_path
+        self.device = select_device(device)
+        self.kwargs = kwargs
+
+    def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
+        raise NotImplementedError("Subclasses must implement predict_batch.")
+
+    def __call__(self, images: Union[np.ndarray, List[np.ndarray]], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
+        if isinstance(images, np.ndarray):
+            images = [images]
+        return self.predict_batch(images, conf=conf, **kwargs)
+
+
+class UltralyticsModelAdapter(BaseDetectionModel):
+    """
+    Wraps Ultralytics models for YOLO (v5, v8, v9, v10, 11, World) and RT-DETR Transformers.
+    Supports .pt, .onnx, .engine, and OpenVINO formats.
+    """
+    def __init__(
+        self,
+        model: Union[str, Any] = "yolov8x.pt",
+        device: Optional[str] = None,
+        task: str = "detect",
+        **kwargs,
+    ):
+        is_path_str = isinstance(model, str)
+        is_path_obj = isinstance(model, Path) and not hasattr(model, "_mock_return_value")
+        has_model_api = hasattr(model, "predict") or hasattr(model, "task")
+        model_is_path = (is_path_str or is_path_obj) and not has_model_api
+
+        super().__init__(model_path=str(model) if model_is_path else "loaded_model", device=device, **kwargs)
+        self.task = task
+        self.model = None
+
+        if model_is_path:
+            self._init_from_path(str(model))
+        else:
+            self.model = model
+
+        # Strict validation: verify that model is an object detector
+        self._validate_task()
+
+    def _validate_task(self):
+        """Ensure the Ultralytics model task is 'detect'."""
+        if self.model is None:
+            return
+        task = getattr(self.model, "task", None)
+        if task is not None and task != "detect":
+            logger.warning(
+                f"Unsupported model task '{task}'. YOLF requires an object detection model (task='detect')."
+            )
+            raise ConfigurationError(
+                f"Model '{self.model_path}' has task '{task}', not 'detect'. YOLF only supports object detection models.",
+                code="INVALID_MODEL_TASK",
+                details={"model": str(self.model_path), "task": task, "expected_task": "detect"},
+                remediation=f"Please provide an object detection model (e.g. 'yolov8n.pt') instead of a {task} model.",
+            )
+
+    def _init_from_path(self, path: str):
+        try:
+            import logging as py_logging
+            from ultralytics.utils import LOGGER as ULTRALYTICS_LOGGER
+            ULTRALYTICS_LOGGER.setLevel(py_logging.WARNING)
+        except Exception:
+            pass
+
+        lower_path = path.lower()
+        try:
+            if "rtdetr" in lower_path:
+                try:
+                    from ultralytics import RTDETR
+                    self.model = RTDETR(path)
+                except Exception:
+                    from ultralytics import YOLO
+                    self.model = YOLO(path, task=self.task)
+            else:
+                from ultralytics import YOLO
+                self.model = YOLO(path, task=self.task)
+        except ConfigurationError:
+            raise
+        except Exception as err:
+            if not os.path.exists(path):
+                raise ModelNotFoundError(
+                    f"Model checkpoint not found at '{path}'.",
+                    code="MODEL_NOT_FOUND",
+                    details={"path": path},
+                    remediation="Verify that model file exists or specify a recognized YOLO checkpoint to auto-download into ./weights/",
+                ) from err
+            raise ModelLoadError(
+                f"Failed to load Ultralytics model from '{path}': {err}",
+                code="MODEL_LOAD_FAILED",
+                details={"path": path, "error": str(err)},
+                remediation="Ensure the weights file is uncorrupted and compatible with ultralytics>=8.0.0.",
+            ) from err
+
+        # Move to target device for PyTorch checkpoints
+        if path.endswith(".pt") and hasattr(self.model, "to"):
+            try:
+                if not self.device.startswith("intel:"):
+                    self.model.to(self.device)
+            except Exception as e:
+                logger.warning(f"Could not move Ultralytics model to {self.device}: {e}")
+
+    def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
+        if self.model is None or len(images) == 0:
+            return [[] for _ in images]
+
+        try:
+            results = self.model.predict(
+                source=images,
+                conf=conf,
+                verbose=False,
+                device=self.device if not self.device.startswith("intel:") else "cpu",
+                **kwargs,
+            )
+        except Exception as err:
+            raise InferenceError(
+                f"Model forward pass failed during batch inference: {err}",
+                code="INFERENCE_FAILED",
+                details={"batch_size": len(images), "device": self.device, "error": str(err)},
+                remediation="If out of GPU memory (CUDA OOM), reduce grid_size or run on CPU with device='cpu'.",
+            ) from err
+
+        image_shapes = [img.shape[:2] for img in images]
+        names = getattr(self.model, "names", {})
+        return normalize_detection_output(results, image_shapes=image_shapes, conf_threshold=conf, class_names=names)
+
+
+class TorchvisionDetectionAdapter(BaseDetectionModel):
+    """
+    Adapter for PyTorch Torchvision object detection models:
+      - Faster R-CNN (fasterrcnn_resnet50_fpn, fasterrcnn_mobilenet_v3_large_fpn)
+      - RetinaNet (retinanet_resnet50_fpn)
+      - SSD (ssdlite320_mobilenet_v3_large, ssd300_vgg16)
+      - FCOS (fcos_resnet50_fpn)
+      - Any instantiated torchvision.models.detection or custom PyTorch detection module.
+    """
+    def __init__(
+        self,
+        model: Union[str, nn.Module] = "fasterrcnn_resnet50_fpn",
+        device: Optional[str] = None,
+        weights: str = "DEFAULT",
+        **kwargs,
+    ):
+        super().__init__(
+            model_path=model if isinstance(model, str) else model.__class__.__name__,
+            device=device,
+            **kwargs,
+        )
+        self.model_name = str(model) if isinstance(model, str) else model.__class__.__name__
+        self.weights_name = weights
+        self.torch_device = self._resolve_torch_device(self.device)
+        self.model = None
+
+        if isinstance(model, str):
+            self._init_from_name(model)
+        elif isinstance(model, nn.Module):
+            self.model = model
+        else:
+            raise ConfigurationError(
+                f"Expected model name string or torch.nn.Module, got {type(model)}.",
+                code="INVALID_MODEL_TYPE",
+            )
+
+        # Validate task: ensure the model is an object detector, not a classifier
+        self._validate_detection_model()
+
+        # Place model on target device & set to evaluation mode
+        try:
+            self.model.to(self.torch_device)
+            self.model.eval()
+        except Exception as err:
+            logger.warning(f"Could not move Torchvision model to {self.torch_device}: {err}")
+
+    def _resolve_torch_device(self, dev: str) -> torch.device:
+        if dev == "cpu" or dev.startswith("intel:"):
+            return torch.device("cpu")
+        try:
+            return torch.device(dev)
+        except Exception:
+            return torch.device("cpu")
+
+    def _init_from_name(self, name: str):
+        clean_name = name.replace("torchvision:", "").strip()
+        try:
+            import torchvision.models.detection as tv_detection
+        except ImportError as err:
+            raise ModelLoadError(
+                "torchvision is required to load Torchvision detection models.",
+                code="TORCHVISION_MISSING",
+                remediation="Run `pip install torchvision` to enable Torchvision detection models.",
+            ) from err
+
+        if not hasattr(tv_detection, clean_name):
+            available = [m for m in dir(tv_detection) if not m.startswith("_")]
+            raise ConfigurationError(
+                f"Unknown Torchvision detection model '{clean_name}'.",
+                code="UNKNOWN_TORCHVISION_MODEL",
+                details={"model": clean_name, "available_sample": available[:8]},
+                remediation=f"Choose a valid model such as 'fasterrcnn_resnet50_fpn' or 'ssdlite320_mobilenet_v3_large'.",
+            )
+
+        model_fn = getattr(tv_detection, clean_name)
+        try:
+            # Modern torchvision uses weights="DEFAULT"
+            self.model = model_fn(weights=self.weights_name)
+        except Exception:
+            try:
+                # Legacy torchvision uses pretrained=True
+                self.model = model_fn(pretrained=True)
+            except Exception as err:
+                raise ModelLoadError(
+                    f"Failed to load Torchvision model '{clean_name}': {err}",
+                    code="MODEL_LOAD_FAILED",
+                    remediation="Ensure internet connectivity or specify local weights.",
+                ) from err
+
+    def _validate_detection_model(self):
+        """Verify the model is an object detection model, not a classification/segmentation model."""
+        if self.model is None:
+            return
+
+        cls_name = self.model.__class__.__name__
+
+        # Reject pure classification models (e.g. ResNet, ViT, VGG without detection heads)
+        if hasattr(self.model, "fc") and not hasattr(self.model, "roi_heads") and not hasattr(self.model, "head"):
+            logger.warning(
+                f"Model '{cls_name}' appears to be an image classifier, not an object detector."
+            )
+            raise ConfigurationError(
+                f"Model '{cls_name}' is not an object detection model. Expected a detection model from torchvision.models.detection, but received a classifier.",
+                code="INVALID_MODEL_TASK",
+                details={"model_type": cls_name},
+                remediation="Please use a detection model such as 'torchvision:fasterrcnn_resnet50_fpn' or an Ultralytics YOLO model.",
+            )
+
+    def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
+        if self.model is None or len(images) == 0:
+            return [[] for _ in images]
+
+        # Convert BGR numpy images to normalized [C, H, W] torch tensors
+        tensor_list = []
+        for img in images:
+            rgb = img[:, :, ::-1].copy()
+            t = torch.from_numpy(rgb).permute(2, 0, 1).float() / 255.0
+            tensor_list.append(t.to(self.torch_device))
+
+        try:
+            with torch.no_grad():
+                raw_outputs = self.model(tensor_list)
+        except Exception as err:
+            raise InferenceError(
+                f"Torchvision forward pass failed: {err}",
+                code="INFERENCE_FAILED",
+                details={"device": str(self.torch_device), "error": str(err)},
+                remediation="If out of GPU memory, switch to CPU with device='cpu'.",
+            ) from err
+
+        image_shapes = [img.shape[:2] for img in images]
+        return normalize_detection_output(
+            raw_outputs,
+            image_shapes=image_shapes,
+            conf_threshold=conf,
+            class_names=TORCHVISION_COCO_CLASSES,
+        )
+
+
+class HuggingFaceModelAdapter(BaseDetectionModel):
+    """
+    Wraps Hugging Face Transformers object detection models:
+    - DETR (facebook/detr-resnet-50, etc.)
+    - Deformable DETR (SenseTime/deformable-detr)
+    - YOLOS (hustvl/yolos-small)
+    """
+    def __init__(self, model_id: str = "facebook/detr-resnet-50", device: Optional[str] = None, **kwargs):
+        super().__init__(model_path=model_id, device=device, **kwargs)
+        self.model_id = model_id
+        self.processor = None
+        self.model = None
+        self._load_hf_model()
+        self._validate_task()
+
+    def _load_hf_model(self):
+        try:
+            from transformers import AutoImageProcessor, AutoModelForObjectDetection
+            self.processor = AutoImageProcessor.from_pretrained(self.model_id)
+            self.model = AutoModelForObjectDetection.from_pretrained(self.model_id)
+            if self.device != "cpu" and not self.device.startswith("intel:"):
+                self.model.to(self.device)
+            self.model.eval()
+        except ConfigurationError:
+            raise
+        except Exception as e:
+            logger.warning(f"Failed to load Hugging Face model {self.model_id}: {e}")
+            raise ModelLoadError(
+                f"Failed to load Hugging Face model '{self.model_id}': {e}",
+                code="HF_LOAD_FAILED",
+                details={"model_id": self.model_id, "error": str(e)},
+                remediation="Verify the Hugging Face repository exists and that 'transformers' is installed.",
+            ) from e
+
+    def _validate_task(self):
+        """Ensure the Hugging Face model is an object detector."""
+        if self.model is None:
+            return
+        archs = getattr(getattr(self.model, "config", None), "architectures", [])
+        class_name = self.model.__class__.__name__
+        is_det = (
+            any("ObjectDetection" in a or "Detr" in a or "Yolos" in a for a in archs)
+            or ("ObjectDetection" in class_name or "DETR" in class_name or "Yolos" in class_name)
+        )
+        if not is_det:
+            logger.warning(
+                f"Hugging Face model '{self.model_id}' (class: {class_name}) is not an object detection model."
+            )
+            raise ConfigurationError(
+                f"Hugging Face model '{self.model_id}' is not an object detection model (found class: {class_name}).",
+                code="INVALID_MODEL_TASK",
+                details={"model_id": self.model_id, "class": class_name, "architectures": archs},
+                remediation="Please specify an object detection model such as 'facebook/detr-resnet-50' or 'hustvl/yolos-small'.",
+            )
+
+    def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
+        if self.model is None or self.processor is None or len(images) == 0:
+            return [[] for _ in images]
+
+        from PIL import Image
+
+        pil_images = [Image.fromarray(img[:, :, ::-1]) for img in images]
+        inputs = self.processor(images=pil_images, return_tensors="pt")
+        if self.device != "cpu" and not self.device.startswith("intel:"):
+            inputs = {k: v.to(self.device) for k, v in inputs.items()}
+
+        try:
+            with torch.no_grad():
+                outputs = self.model(**inputs)
+        except Exception as err:
+            raise InferenceError(
+                f"Hugging Face forward pass failed: {err}",
+                code="INFERENCE_FAILED",
+                details={"model_id": self.model_id, "error": str(err)},
+                remediation="Reduce image batch size or use CPU device.",
+            ) from err
+
+        target_sizes = torch.tensor([img.shape[:2] for img in images])
+        results = self.processor.post_process_object_detection(outputs, threshold=conf, target_sizes=target_sizes)
+
+        image_shapes = [img.shape[:2] for img in images]
+        id2label = getattr(self.model.config, "id2label", {})
+        return normalize_detection_output(results, image_shapes=image_shapes, conf_threshold=conf, class_names=id2label)
+
+
+class GenericPyTorchDetectionAdapter(BaseDetectionModel):
+    """
+    Adapter for custom user PyTorch nn.Module detection models.
+    """
+    def __init__(self, model: nn.Module, device: Optional[str] = None, class_names: Optional[Dict[int, str]] = None, **kwargs):
+        super().__init__(model_path=model.__class__.__name__, device=device, **kwargs)
+        self.model = model
+        self.class_names = class_names or {}
+        self.torch_device = torch.device(self.device if self.device != "cpu" and not self.device.startswith("intel:") else "cpu")
+
+        try:
+            self.model.to(self.torch_device)
+            self.model.eval()
+        except Exception as err:
+            logger.warning(f"Could not move custom model to {self.torch_device}: {err}")
+
+    def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
+        if self.model is None or len(images) == 0:
+            return [[] for _ in images]
+
+        tensor_list = []
+        for img in images:
+            rgb = img[:, :, ::-1].copy()
+            t = torch.from_numpy(rgb).permute(2, 0, 1).float() / 255.0
+            tensor_list.append(t.to(self.torch_device))
+
+        batch_tensor = torch.stack(tensor_list, dim=0)
+
+        try:
+            with torch.no_grad():
+                raw_output = self.model(batch_tensor)
+        except Exception as err:
+            raise InferenceError(
+                f"Custom model forward pass failed: {err}",
+                code="INFERENCE_FAILED",
+                details={"error": str(err)},
+            ) from err
+
+        image_shapes = [img.shape[:2] for img in images]
+        return normalize_detection_output(raw_output, image_shapes=image_shapes, conf_threshold=conf, class_names=self.class_names)
+
+
+class CallableDetectionAdapter(BaseDetectionModel):
+    """
+    Adapter wrapping an arbitrary Python callable / function: `fn(images) -> detections`.
+    """
+    def __init__(self, fn: Callable, device: Optional[str] = None, **kwargs):
+        super().__init__(model_path="callable", device=device, **kwargs)
+        self.fn = fn
+
+    def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
+        try:
+            raw_output = self.fn(images, conf=conf, **kwargs)
+        except TypeError:
+            raw_output = self.fn(images)
+        except Exception as err:
+            raise InferenceError(f"Callable model failed: {err}", code="CALLABLE_FAILED") from err
+
+        image_shapes = [img.shape[:2] for img in images]
+        return normalize_detection_output(raw_output, image_shapes=image_shapes, conf_threshold=conf)
+
+
+class MockDetectionModel(BaseDetectionModel):
+    """
+    Fast offline mock model for tests and unit verification.
+    """
+    def __init__(self, mock_boxes=None, **kwargs):
+        super().__init__(model_path="mock", **kwargs)
+        self.mock_boxes = mock_boxes or []
+
+    def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
+        batch_output = []
+        for img in images:
+            h, w = img.shape[:2]
+            dets = []
+            for b in self.mock_boxes:
+                if b.get("score", 1.0) >= conf:
+                    dets.append({
+                        "box": b.get("box", [w * 0.2, h * 0.2, w * 0.4, h * 0.4]),
+                        "score": float(b.get("score", 0.8)),
+                        "label": b.get("label", "mock_object"),
+                        "class_id": int(b.get("class_id", 0)),
+                    })
+            batch_output.append(dets)
+        return batch_output
+
+
+def create_model_adapter(
+    model: Union[str, BaseDetectionModel, nn.Module, Callable, Any],
+    device: Optional[str] = None,
+    weights_dir: Optional[Union[str, os.PathLike]] = None,
+    auto_download: bool = True,
+    **kwargs,
+) -> BaseDetectionModel:
+    """
+    Universal factory creating an appropriate detection model adapter.
+    Supports Ultralytics YOLO/RT-DETR, Torchvision detection models,
+    Hugging Face Transformers, custom PyTorch models, and callables.
+    """
+    # 1. Check if model is already an instantiated BaseDetectionModel
+    if isinstance(model, BaseDetectionModel):
+        return model
+
+    # 2. Check for callable function (not class/module)
+    if callable(model) and not isinstance(model, (nn.Module, type)):
+        return CallableDetectionAdapter(model, device=device, **kwargs)
+
+    # 3. Check for Torchvision string identifiers
+    if isinstance(model, str) and (
+        model.startswith("torchvision:")
+        or model in (
+            "fasterrcnn_resnet50_fpn", "fasterrcnn_resnet50_fpn_v2",
+            "fasterrcnn_mobilenet_v3_large_fpn", "fasterrcnn_mobilenet_v3_large_320_fpn",
+            "retinanet_resnet50_fpn", "retinanet_resnet50_fpn_v2",
+            "ssdlite320_mobilenet_v3_large", "ssd300_vgg16", "fcos_resnet50_fpn"
+        )
+    ):
+        return TorchvisionDetectionAdapter(model, device=device, **kwargs)
+
+    # 4. Check for Hugging Face identifiers
+    if isinstance(model, str) and (
+        model.startswith("hf:")
+        or ("/" in model and not os.path.exists(model))
+    ):
+        clean_id = model[3:] if model.startswith("hf:") else model
+        return HuggingFaceModelAdapter(clean_id, device=device, **kwargs)
+
+    # 5. Check if model is an instantiated PyTorch nn.Module (not Ultralytics YOLO)
+    if isinstance(model, nn.Module) and not hasattr(model, "predict"):
+        return TorchvisionDetectionAdapter(model, device=device, **kwargs)
+
+    # 6. Resolve weights from paths, proper weights folder, or auto-download for Ultralytics
+    resolved = resolve_model_weights(model, weights_dir=weights_dir, auto_download=auto_download)
+
+    if isinstance(resolved, (str, os.PathLike)):
+        str_model = str(resolved)
+        return UltralyticsModelAdapter(str_model, device=device, **kwargs)
+
+    return UltralyticsModelAdapter(resolved, device=device, **kwargs)
