@@ -1,0 +1,225 @@
+# Copyright 2026 Anonymous Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""
+Unit tests for YOLF-S: Static-First Adaptive Inference Pipeline
+Validates stage-by-stage execution, routing mathematics, zoom filtering, and Centrality NMS.
+"""
+
+import math
+import unittest
+from unittest import mock
+import numpy as np
+try:
+    import torch
+except ImportError:
+    torch = None
+
+
+class _FakeTensor:
+    def __init__(self, data):
+        self._arr = np.asarray(data, dtype=np.float32).reshape(-1, 6)
+
+    def detach(self):
+        return self
+
+    def cpu(self):
+        return self
+
+    def numpy(self):
+        return self._arr
+
+
+from src.yolf_s import utils, pipeline
+from src.yolf_s.config import Config
+
+
+class MockDataset:
+    """Mock dataset mimicking Ultralytics Dataset interface for deterministic geometry tests."""
+
+    def __init__(self, objects):
+        self.objects = objects  # list of [x1, y1, x2, y2, score, label] in global coords
+        self.include = ['person', 'vehicle']
+        self.names = {0: 'person', 1: 'vehicle'}
+
+    def label(self, idx):
+        return self.names.get(idx, str(idx))
+
+    def predict_batch(self, images, conf=0.25, iou=0.45):
+        dets_list = []
+        ratios = [1.0] * len(images)
+        dwdhs = [(0.0, 0.0)] * len(images)
+
+        # images carry origin coordinates in top-left pixel channels
+        for img in images:
+            ox = int(img[0, 0, 0])
+            oy = int(img[0, 0, 1])
+            h, w = img.shape[:2]
+
+            matching = []
+            for obj in self.objects:
+                x1, y1, x2, y2, score, lab = obj
+                if x1 >= ox and y1 >= oy and x2 <= ox + w and y2 <= oy + h and score >= conf:
+                    cls_id = 0 if lab == 'person' else 1
+                    matching.append([x1 - ox, y1 - oy, x2 - ox, y2 - oy, score, cls_id])
+
+            if matching:
+                if torch is not None:
+                    dets_list.append(torch.tensor(matching, dtype=torch.float32))
+                else:
+                    dets_list.append(_FakeTensor(matching))
+            else:
+                if torch is not None:
+                    dets_list.append(torch.empty((0, 6), dtype=torch.float32))
+                else:
+                    dets_list.append(_FakeTensor(np.empty((0, 6), dtype=np.float32)))
+
+        return dets_list, ratios, dwdhs
+
+
+def make_coordinate_image(width, height):
+    """Generates an image where channel 0 is x and channel 1 is y."""
+    ys, xs = np.mgrid[0:height, 0:width]
+    return np.stack([xs, ys, np.zeros_like(xs)], axis=-1).astype(np.uint8)
+
+
+class TestYolfS(unittest.TestCase):
+
+    def test_effective_radius_math(self):
+        # Empty population defaults to 0.85
+        alpha, radius = utils.effective_radius([])
+        self.assertAlmostEqual(radius, 0.85, places=4)
+
+        # Single object
+        alpha, radius = utils.effective_radius([0.1], alpha_c=1.0)
+        self.assertAlmostEqual(alpha, math.log10(11), places=4)
+        expected_r = max(0.1, 1.0 - alpha * 0.1)
+        self.assertAlmostEqual(radius, expected_r, places=4)
+
+        # Floor constraint
+        alpha, radius = utils.effective_radius([1.0], alpha_c=10.0)
+        self.assertEqual(radius, 0.1)
+
+    def test_static_grid_coverage(self):
+        # 1280x720 image with 640 tiles
+        tiles = utils.static_grid(1280, 720, cols=2, rows=2, tile_size=640)
+        self.assertEqual(len(tiles), 4)
+
+        # Check full bounds coverage
+        min_x = min(t['window'][0] for t in tiles)
+        max_x = max(t['window'][2] for t in tiles)
+        min_y = min(t['window'][1] for t in tiles)
+        max_y = max(t['window'][3] for t in tiles)
+        self.assertEqual(min_x, 0)
+        self.assertEqual(max_x, 1280)
+        self.assertEqual(min_y, 0)
+        self.assertEqual(max_y, 720)
+
+    def test_routing_direct_vs_refine(self):
+        # Tile covering [0, 0, 640, 640], center (320, 320)
+        tile = {'id': 's0_0', 'window': (0, 0, 640, 640), 'center': (320, 320)}
+        tiles = [tile]
+        radii = {'s0_0': (1.0, 0.5)}  # half_central = 0.25 -> foveal zone: [160, 160, 480, 480]
+
+        # Centered candidate -> direct
+        cand_center = {
+            'bbox': [300, 300, 340, 340],
+            'score': 0.8,
+            'source_id': 's0_0'
+        }
+        # Boundary candidate -> refine
+        cand_edge = {
+            'bbox': [20, 20, 60, 60],
+            'score': 0.8,
+            'source_id': 's0_0'
+        }
+        # Low confidence -> unrouted
+        cand_weak = {
+            'bbox': [300, 300, 340, 340],
+            'score': 0.02,
+            'source_id': 's0_0'
+        }
+
+        direct, refine, unrouted = utils.route([cand_center, cand_edge, cand_weak], tiles, radii, route_conf=0.05)
+        self.assertEqual(len(direct), 1)
+        self.assertEqual(direct[0]['source_id'], 's0_0')
+        self.assertEqual(len(refine), 1)
+        self.assertEqual(refine[0]['bbox'], [20, 20, 60, 60])
+        self.assertEqual(len(unrouted), 1)
+
+    def test_zoom_filter(self):
+        win = (100, 100, 420, 420)  # 320x320 crop at (100, 100)
+        width, height = 1280, 720
+
+        # Good small detection in center
+        self.assertTrue(utils.keep_zoom_detection([50, 50, 90, 90], win, width, height, max_box=160))
+
+        # Oversized detection (exceeds max_box)
+        self.assertFalse(utils.keep_zoom_detection([10, 10, 200, 200], win, width, height, max_box=160))
+
+        # Truncated detection touching window border inside image
+        self.assertFalse(utils.keep_zoom_detection([0, 50, 40, 90], win, width, height, max_box=160, edge_px=2))
+
+    def test_centrality_nms(self):
+        # Two overlapping boxes: box 0 has higher score but lower centrality; box 1 has higher centrality
+        # [x1, y1, x2, y2, score, centrality]
+        rows = np.array([
+            [100, 100, 150, 150, 0.90, 0.10],
+            [102, 102, 152, 152, 0.85, 0.95],
+        ], dtype=float)
+
+        # With centrality_weight=0.5:
+        # rank0 = 0.90 * (0.5 + 0.5 * 0.10) = 0.90 * 0.55 = 0.495
+        # rank1 = 0.85 * (0.5 + 0.5 * 0.95) = 0.85 * 0.975 = 0.82875
+        # Box 1 outranks Box 0 and suppresses it!
+        kept, suppressed = utils.centrality_nms(rows, iou_threshold=0.5, centrality_weight=0.5)
+        self.assertEqual(len(kept), 1)
+        self.assertAlmostEqual(kept[0][4], 0.85)
+        self.assertEqual(len(suppressed), 1)
+
+    def test_full_pipeline_mock(self):
+        test_objects = [
+            # Direct object in center of tile 0
+            [200, 200, 240, 240, 0.85, 'person'],
+            # Refinement object near border of tile 0 (centroid at 10, 10 < 21.6)
+            [2, 2, 18, 18, 0.75, 'person'],
+        ]
+        mock_ds = MockDataset(test_objects)
+        synth_img = make_coordinate_image(1280, 640)
+
+        with mock.patch('src.yolf_s.pipeline.load_image', return_value=(synth_img, 'synthetic.png')):
+            req = {
+                'image_path': 'synthetic.png',
+                'confidence': 0.25,
+                'threshold': 0.45,
+                'max_targets': 4,
+                'target_tile_size': 320,
+                'zoom_filter': True
+            }
+            res = pipeline.run_pipeline(req, 'person.yaml', dataset_instance=mock_ds)
+
+            self.assertEqual(res['status'], 'success')
+            self.assertEqual(res['prediction_type'], 'yolf_s')
+            self.assertIn('stage_metrics', res)
+            metrics = res['stage_metrics']
+            self.assertEqual(metrics['variant'], 'yolf_s')
+            self.assertEqual(metrics['base_pass_inference'], 0)
+            self.assertGreater(metrics['static_tiles'], 0)
+            self.assertGreaterEqual(metrics['direct_candidates'], 1)
+            self.assertGreaterEqual(metrics['refinement_candidates'], 1)
+            self.assertGreaterEqual(len(res['bounding_boxes']), 2)
+
+
+if __name__ == '__main__':
+    unittest.main()

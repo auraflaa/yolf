@@ -1,0 +1,14 @@
+# ordered list of labels this model was trained on
+names:
+# - person
+- hardhat
+- vest
+
+# filename of the torch file model is stored in
+# model: ../models/115frozen_hardhatvest_Apr15_neuronx.pt # current benchmark for PPE (vest)
+## current best model for vest: 115frozen_sk_v_May15_neuronx.pt
+## current best model for hardhat, vest: 115frozen_sk_hv_May28_neuronx.pt
+model: ../models/115frozen_sk_hv_May28_neuronx.pt
+
+# [optional] what labels you want returned after inference
+# include: ['vest']
