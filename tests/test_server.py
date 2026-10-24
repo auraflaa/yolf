@@ -205,7 +205,7 @@ class TestYOLFServerEndpoints(unittest.TestCase):
 
             os.environ["YOLF_WEIGHTS_DIR"] = tmp_dir
             resolved = resolve_model_path("custom_weights.pt")
-            self.assertEqual(resolved, weight_file)
+            self.assertEqual(os.path.realpath(resolved), os.path.realpath(weight_file))
 
 
 if __name__ == "__main__":

@@ -36,10 +36,16 @@ import numpy as np
 from typing import Dict, Any, Tuple, List, Optional
 import torch
 
-from src.yolf_s.logger import Logger
-from src.yolf_s.config import Config
-from src.yolf_s import utils
-from src.yolf_s.predictor import Predictor, Dataset
+try:
+    from yolf_s.logger import Logger
+    from yolf_s.config import Config
+    from yolf_s import utils
+    from yolf_s.predictor import Predictor, Dataset
+except ImportError:
+    from src.yolf_s.logger import Logger
+    from src.yolf_s.config import Config
+    from src.yolf_s import utils
+    from src.yolf_s.predictor import Predictor, Dataset
 
 
 def load_image(json_data: Dict[str, Any]) -> Tuple[np.ndarray, str]:
