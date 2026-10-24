@@ -202,6 +202,223 @@ $$\text{config.yaml defaults} \longrightarrow \text{Server CLI arguments} \longr
 
 ---
 
+## 3.3. The Three Execution Modalities
+
+YOLF is engineered to support three distinct, non-conflicting execution modalities sharing the exact same underlying algorithmic core, model adapters, and hyperparameter options:
+
+```
+                            +---------------------------------------+
+                            |             YOLF Core API             |
+                            |      (Unified Engine / Adapters)      |
+                            |  YOLF / YOLFA / YOLFS / detect()      |
+                            |  Models: Ultralytics (YOLO+RT-DETR)   |
+                            |  Models: HF Transformers (DETR, etc.) |
+                            |  Global Centrality NMS v4             |
+                            +---------------------------------------+
+                                               |
+             +---------------------------------+---------------------------------+
+             |                                 |                                 |
+             v                                 v                                 v
+    +------------------+             +-------------------+             +-------------------+
+    |   MODALITY 1:    |             |    MODALITY 2:    |             |    MODALITY 3:    |
+    |  Python Package  |             |  Docker Container |             |  Endpoint Server  |
+    |   & Framework    |             |    (with Volume   |             |   (Direct Host    |
+    | (like SAHI/Torch)|             |  Attached Weights)|             |     Service)      |
+    +------------------+             +-------------------+             +-------------------+
+    | from yolf import |             | docker run ...    |             | yolf serve        |
+    |   YOLF, detect   |             | -v ./weights:/app |             | --port 5000       |
+    | res = detector() |             | -p 5000:5000      |             | --variant base    |
+    | res.to_pandas()  |             | yolf:latest-gpu   |             | REST Endpoints:   |
+    | res.to_coco()    |             | Auto-loads mounted|             | POST /predict     |
+    | res.plot()       |             | checkpoint weights|             | GET /health       |
+    | res.summary()    |             | Docker Compose    |             | GET /info         |
+    +------------------+             +-------------------+             +-------------------+
+```
+
+### Modality 1: Python Package & Framework (like SAHI & Synapse)
+Use YOLF directly inside Python scripts, Jupyter notebooks, automated training loops, and robotics pipelines without running servers or binding network ports.
+
+```python
+from yolf import YOLF, YOLFA, YOLFS, detect
+
+# 1. Initialize Base YOLF (Standard Balanced 2-Layer)
+detector = YOLF(
+    model="yolov8x.pt",           # Checkpoint path, name, or HF ID
+    variant="base",               # 'base', 'a', or 's'
+    confidence=0.25,              # Detection threshold
+    iou_threshold=0.4,            # Centrality NMS fusion IoU
+    grid_size=640,                # Slice coverage dimension (px)
+    zoom_size=320,                # Layer 2 zoom crop size (px)
+    enable_zoom=True,             # Zoom toggle switch
+    device="cuda",                # Auto-detects CUDA / ROCm / MPS / XPU / CPU
+)
+
+# 2. Run inference on NumPy arrays (BGR), PIL Images, filepaths, or URLs
+result = detector.predict("aerial_recon.jpg")
+# Or call directly as a model object: result = detector(image_array)
+
+# 3. Access detections and export to standard formats
+print(result.summary())           # Formatted telemetry summary (pure numeric metrics)
+boxes   = result.boxes            # np.ndarray shape (N, 4) in [x1, y1, x2, y2]
+scores  = result.scores           # np.ndarray shape (N,)
+labels  = result.labels           # List[str] class names
+df      = result.to_pandas()      # Pandas DataFrame
+coco    = result.to_coco()        # COCO-compliant JSON format
+dict_res= result.to_dict()        # List[dict] records
+
+# 4. Post-run numeric analysis variables (Stored directly on object - NO charts)
+print(result.count)               # Total detections kept (e.g. 14)
+print(result.class_counts)        # Class frequency dict (e.g. {'drone': 10, 'car': 4})
+print(result.mean_confidence)     # Mean confidence (e.g. 0.7421)
+print(result.small_objects)       # Small objects (< 32px / 1024 px² COCO standard) (e.g. 10)
+print(result.small_object_ratio)  # Ratio of small objects (e.g. 0.7143)
+print(result.density_per_mp)      # Detections per megapixel (e.g. 14.0)
+print(result.latency_ms)          # Total pipeline latency in ms (e.g. 42.1)
+print(result.fps)                 # Inferred FPS throughput (e.g. 23.75)
+print(result.analytics)           # Complete numeric metrics dictionary (int, float, Dict)
+
+# 5. Detector-level historical telemetry
+print(detector.last_run_stats)    # Numerical variables from most recent run
+print(detector.get_analytics())   # Aggregated numbers across all processed images (avg FPS, total dets)
+
+# 6. Save or visualize
+result.save("detections.jpg")
+annotated_bgr = result.plot()
+
+# 7. Direct one-line detection helper
+res = detect("image.png", model="yolov8n.pt", variant="s", enable_zoom=True)
+```
+
+### Modality 2: Containerized Docker Image as a Server (Volume-Mounted Weights)
+Deploy YOLF as a containerized microservice with isolated system dependencies. Model weights are mounted into `/app/weights` so containers start instantly without downloading checkpoints.
+
+#### Run with GPU Acceleration (NVIDIA CUDA / ROCm):
+```bash
+# Build GPU image
+docker build -t yolf:latest-gpu -f docker/Dockerfile.gpu .
+
+# Run container with volume-mounted model checkpoints
+docker run -d --gpus all \
+  -p 5000:5000 \
+  -v /path/to/local/weights:/app/weights \
+  -e YOLF_VARIANT=base \
+  -e YOLF_MODEL=yolov8x.pt \
+  -e YOLF_DEVICE=cuda \
+  --name yolf-server \
+  yolf:latest-gpu
+```
+
+#### Run with CPU / OpenVINO:
+```bash
+# Build CPU image
+docker build -t yolf:latest-cpu -f docker/Dockerfile.cpu .
+
+docker run -d \
+  -p 5000:5000 \
+  -v /path/to/local/weights:/app/weights \
+  -e YOLF_VARIANT=s \
+  -e YOLF_MODEL=yolov8n.pt \
+  -e YOLF_DEVICE=cpu \
+  --name yolf-cpu-server \
+  yolf:latest-cpu
+```
+
+#### Multi-Variant Orchestration via Docker Compose:
+The provided `docker/docker-compose.yml` spins up all three variants on separate ports with shared volume-mounted weights:
+- Base YOLF on port `5000`
+- YOLF-A on port `5001`
+- YOLF-S on port `5002`
+```bash
+docker compose -f docker/docker-compose.yml up -d
+```
+
+### Modality 3: Standalone Host System Endpoint Server
+Run YOLF directly as a system service or developer server on your workstation or VM. All algorithmic and fusion hyperparameters can be supplied directly as CLI arguments to configure server defaults:
+
+```bash
+# Launch server via unified CLI with custom hyperparameters
+yolf serve --variant base --port 5000 --model yolov8x.pt --device cuda \
+  --confidence 0.3 \
+  --iou-threshold 0.4 \
+  --grid-size 640 \
+  --zoom-size 320 \
+  --enable-zoom \
+  --alpha-c 1.0 \
+  --centrality-mode v4 \
+  --fusion centrality_nms
+
+# Launch YOLF-S server with custom Effective Radius routing
+yolf serve --variant s --port 5002 --model yolov8n.pt \
+  --grid-size 800 \
+  --r-eff-threshold 0.4 \
+  --routing \
+  --device cuda
+
+# Or run via Python module
+python -m yolf.server --variant s --port 5000 --model yolov8x.pt --confidence 0.2
+```
+
+#### REST API Endpoints:
+- `GET /health` — Liveness & readiness check probe:
+  ```bash
+  curl http://localhost:5000/health
+  # {"device":"cuda:0","model":"yolov8x.pt","status":"healthy","variant":"base","version":"0.1.0"}
+  ```
+
+- `GET /info` — Hardware acceleration, active configuration, and aggregate server analytics:
+  ```bash
+  curl http://localhost:5000/info
+  # Returns active hyperparameters config, GPU info, and {"server_analytics": {"average_fps": 23.5, "total_images": 42, ...}}
+  ```
+
+- `POST /predict` — High-resolution inference (supports multipart uploads, JSON local paths, URLs, or Base64):
+  ```bash
+  # 1. Multipart file upload:
+  curl -X POST http://localhost:5000/predict \
+    -F "file=@aerial.jpg" \
+    -F "confidence=0.3" \
+    -F "enable_zoom=true"
+
+  # 2. JSON with image path or URL:
+  curl -X POST http://localhost:5000/predict \
+    -H "Content-Type: application/json" \
+    -d '{"image_path": "aerial.jpg", "confidence": 0.25, "grid_size": 640}'
+
+  # 3. JSON with Base64 payload:
+  curl -X POST http://localhost:5000/predict \
+    -H "Content-Type: application/json" \
+    -d '{"image_base64": "<base64_string>", "variant": "a"}'
+  ```
+
+  Response payload includes full post-run numerical analytics without charts:
+  ```json
+  {
+    "status": "success",
+    "variant": "base",
+    "image_shape": [1000, 1000],
+    "total_detections": 14,
+    "bounding_boxes": [...],
+    "analytics": {
+      "count": 14,
+      "class_counts": {"drone": 10, "car": 4},
+      "mean_confidence": 0.7421,
+      "small_objects": 10,
+      "small_object_ratio": 0.7143,
+      "density_per_mp": 14.0,
+      "latency_ms": 42.1,
+      "fps": 23.75,
+      "tiles_evaluated": 4,
+      "zoom_crops": 2,
+      "total_patches": 7,
+      "pixel_amplification": 2.87
+    },
+    "timings": {"total_latency_ms": 42.1, ...},
+    "stats": {"num_tiles": 4, "num_zoom_windows": 2, ...}
+  }
+  ```
+
+---
+
 ## 4. The Modern Zooming & Fusion Mechanism
 
 Across all YOLF variants, the zoom refinement mechanism implements strict mathematical and geometric constraints:
@@ -252,6 +469,59 @@ Hardware target resolution is automated in `src/common/__init__.py`:
 2. Intel OpenVINO GPU (`openvino.Core().available_devices` contains `"GPU"`)
 3. Intel XPU (`torch.xpu.is_available()`)
 4. CPU Fallback
+
+### 5.4. Model Weights Management & Download Pre-Checks
+YOLF implements a deterministic, multi-tier resolution hierarchy for detector checkpoints:
+1. **In-Memory Objects**: An instantiated model (e.g. `ultralytics.YOLO` or PyTorch `nn.Module`) is utilized immediately with zero filesystem lookups.
+2. **Explicit File Paths**: If a string path to an existing local file is passed, it is directly resolved.
+3. **Directory Search Order**:
+   - Project weights directory: `./weights/<model_name>`
+   - User home cache: `~/.cache/yolf/weights/<model_name>`
+   - Environment override: `$YOLF_WEIGHTS_DIR/<model_name>`
+4. **Pre-Check Rule Before Download**: Network downloads are NEVER triggered if a local file exists. Furthermore, automatic downloading is strictly restricted to recognized Ultralytics checkpoints (`yolov8n.pt`, `yolov8s.pt`, `yolov8m.pt`, `yolov8l.pt`, `yolov8x.pt`). Unrecognized model names that do not exist locally raise an immediate `ModelNotFoundError` with search paths and remediation instructions.
+
+### 5.5. Structured Error Handling & RFC 7807 Problem Details
+The framework strictly avoids unhandled 500 crashes and generic string errors by providing a machine-readable exception hierarchy (`src/common/exceptions.py`):
+- `YOLFError`: Base class providing `.code`, `.message`, `.details`, `.remediation`, and `.status_code`.
+- `InvalidImageError` (HTTP 400, `code="INVALID_IMAGE"`): Missing, empty, corrupted, or unsupported images.
+- `ConfigurationError` (HTTP 400, `code="CONFIG_ERROR"`): Invalid hyperparameters or unrecognized variants.
+- `ModelNotFoundError` (HTTP 404, `code="MODEL_NOT_FOUND"`): Checkpoint file missing across all search paths.
+- `ModelLoadError` (HTTP 500, `code="MODEL_LOAD_FAILED"`): Framework corruptions or model initialization errors.
+- `InferenceError` (HTTP 500, `code="INFERENCE_FAILED"`): CUDA OOM or detector forward pass crashes.
+- `HardwareDeviceError` (HTTP 500, `code="DEVICE_UNAVAILABLE"`): Requested acceleration device unavailable.
+- `ServerRuntimeError` (HTTP 500, `code="SERVER_ERROR"`): Internal unhandled server exceptions.
+
+On failure, the REST server converts all errors to RFC 7807 Problem Details JSON format:
+```json
+{
+  "error": {
+    "code": "INVALID_IMAGE",
+    "message": "Failed to decode base64 image data.",
+    "details": {"base64_length": 42},
+    "remediation": "Verify the base64 string is correctly encoded."
+  },
+  "status": 400
+}
+```
+
+CLI commands handle failures cleanly, printing concise human-actionable error messages with exit codes:
+- `0`: Success
+- `1`: Runtime / Inference failure
+- `2`: Configuration / CLI argument error
+- `130`: Cancelled / SIGINT
+
+Passing `--debug` outputs the full Python traceback for development debugging.
+
+### 5.6. Modern Package Management (PEP 517 / PEP 621)
+The package is managed via `pyproject.toml` using `setuptools>=61.0`:
+- **Source layout**: `src/` directory with package data bundling `*.yaml`, `*.yml`, and `*.json`.
+- **Script entry points**: `yolf = "yolf.cli:main"`.
+- **Optional dependency bundles**:
+  - `pip install yolf[gpu]`: Hardware acceleration with CUDA PyTorch and torchvision.
+  - `pip install yolf[docs]`: MkDocs Material documentation toolchain.
+  - `pip install yolf[dev]`: pytest, ruff, build, and twine for developers.
+  - `pip install yolf[all]`: Complete installation bundle.
+- **Build verification**: `python -m build --wheel --sdist` produces standalone wheels without packaging test suites or internal docs.
 
 ---
 

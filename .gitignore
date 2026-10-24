@@ -1,39 +1,59 @@
-﻿# Reference repositories (never commit)
+# Reference repositories (never commit)
 ref/
+/ref
 
-# Python Cache & Artifacts
+# Python Cache & Bytecode
 __pycache__/
 *.py[cod]
-*$py.class
+*.class
 *.so
+
+# Distribution & Build
 build/
 dist/
 *.egg-info/
 .eggs/
+*.egg
 
-# Environments
+# Virtual Environments
 .venv/
 venv/
 env/
 .env
+test_env/
 
-# Testing & Coverage
+# Testing, Coverage & Linters
 .pytest_cache/
 .coverage
 htmlcov/
+.mypy_cache/
+.ruff_cache/
 
-# Weights & Models
+# Documentation Builds
+site/
+.cache/
+
+# Model Weights & Checkpoints (never commit weights)
 *.pt
 *.pth
 *.onnx
+*.engine
+*.bin
 weights/*
 !weights/.gitkeep
 models/*
 
-# IDEs & OS
+# IDEs & OS Files
 .vscode/
 .idea/
+*.swp
+*.swo
 .DS_Store
 Thumbs.db
+desktop.ini
 
-/ref
+# Logs & Temporary Files
+logs/
+*.log
+tmp/
+temp/
