@@ -1,0 +1,75 @@
+version: "3.8"
+
+services:
+  # Modality 2 Service 1: Base YOLF (Standard Balanced 2-Layer)
+  yolf-base:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.gpu
+    image: yolf:latest-gpu
+    container_name: yolf-base-server
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - YOLF_VARIANT=base
+      - YOLF_MODEL=yolov8x.pt
+      - YOLF_PORT=5000
+      - YOLF_WEIGHTS_DIR=/app/weights
+      - YOLF_DEVICE=cuda
+    volumes:
+      # Attach local model checkpoints directory to container
+      - ./weights:/app/weights
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # Modality 2 Service 2: YOLF-A (Aggressive Refinement-First)
+  yolf-a:
+    image: yolf:latest-gpu
+    container_name: yolf-a-server
+    restart: unless-stopped
+    ports:
+      - "5001:5000"
+    environment:
+      - YOLF_VARIANT=a
+      - YOLF_MODEL=yolov8x.pt
+      - YOLF_PORT=5000
+      - YOLF_WEIGHTS_DIR=/app/weights
+      - YOLF_DEVICE=cuda
+    volumes:
+      - ./weights:/app/weights
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # Modality 2 Service 3: YOLF-S (Static-First Small Object Domain Variant)
+  yolf-s:
+    image: yolf:latest-gpu
+    container_name: yolf-s-server
+    restart: unless-stopped
+    ports:
+      - "5002:5000"
+    environment:
+      - YOLF_VARIANT=s
+      - YOLF_MODEL=yolov8x.pt
+      - YOLF_PORT=5000
+      - YOLF_WEIGHTS_DIR=/app/weights
+      - YOLF_DEVICE=cuda
+    volumes:
+      - ./weights:/app/weights
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
