@@ -1,0 +1,91 @@
+name: Bug Report
+description: Report a bug, crash, or unexpected behavior in YOLF
+title: "[BUG] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting! Please provide the details below so we can investigate and reproduce the issue quickly.
+        Running `yolf env` provides hardware and device configuration details that help resolve accelerator issues.
+  - type: input
+    id: version
+    attributes:
+      label: YOLF Version
+      description: From `yolf --version` or `pip show yolf`
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: env_output
+    attributes:
+      label: Hardware & Environment Diagnostics (`yolf env`)
+      description: Paste the output of `yolf env` (OS, Python, PyTorch, GPU/device)
+      placeholder: |
+        ================================================================
+          YOLF System & Hardware Environment Diagnostic
+        ================================================================
+          OS Platform:       Windows 11 / Linux
+          Python Executable: 3.10.x
+          PyTorch Version:   2.3.0
+          Active Device:     cuda:0 (NVIDIA GeForce RTX 4090)
+    validations:
+      required: true
+  - type: dropdown
+    id: variant
+    attributes:
+      label: Pipeline Variant
+      description: Which YOLF variant or modality were you using?
+      options:
+        - "Base YOLF (variant='base')"
+        - "YOLF-A (variant='a', aggressive refinement)"
+        - "YOLF-S (variant='s', small-object aerial)"
+        - "HTTP REST Server ('yolf serve' / POST /predict)"
+        - "CLI ('yolf predict')"
+    validations:
+      required: true
+  - type: input
+    id: model_backend
+    attributes:
+      label: Model Backend & Weights
+      description: Model used (e.g. yolov8x.pt, torchvision:fasterrcnn_resnet50_fpn, custom module)
+      placeholder: "yolov8x.pt"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal Reproduction Code / Commands
+      description: Provide a minimal, self-contained Python script or CLI command that triggers the error.
+      placeholder: |
+        from yolf import YOLF
+        detector = YOLF(model="yolov8n.pt", variant="base")
+        res = detector.predict("test.jpg")
+    validations:
+      required: true
+  - type: textarea
+    id: expected_vs_actual
+    attributes:
+      label: Expected vs. Actual Behavior
+      description: What did you expect to happen, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: logs_traceback
+    attributes:
+      label: Console Logs & Error Traceback
+      description: Paste relevant logs or traceback (run with --debug or YOLF_LOG_LEVEL=DEBUG for full detail)
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: pre_submission
+    attributes:
+      label: Pre-Submission Verification
+      options:
+        - label: I verified this issue persists with the latest version of YOLF.
+          required: true
+        - label: I checked existing GitHub issues to make sure this is not a duplicate.
+          required: true
+        - label: No private credentials, proprietary datasets, or large binary weight files are attached.
+          required: true

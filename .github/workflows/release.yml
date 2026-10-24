@@ -1,0 +1,155 @@
+name: Release to PyPI
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+*"
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      pypi_target:
+        description: "Target repository (pypi or testpypi)"
+        required: true
+        default: "pypi"
+        type: choice
+        options:
+          - pypi
+          - testpypi
+      dry_run:
+        description: "Dry run (build, validate, and test without publishing to PyPI)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Run Test Suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Upgrade pip and install CPU PyTorch
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install package and test dependencies
+        run: |
+          pip install ".[dev]"
+
+      - name: Run unit test suite
+        run: |
+          python -m unittest discover -s tests -p "test_*.py"
+
+  build:
+    name: Build & Verify Distributions
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade pip build twine
+
+      - name: Build sdist and wheel
+        run: |
+          python -m build
+
+      - name: Strict twine metadata check
+        run: |
+          twine check --strict dist/*
+
+      - name: Smoke test built wheel in isolated environment
+        run: |
+          python -m venv test_env
+          ./test_env/bin/pip install --upgrade pip
+          ./test_env/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          ./test_env/bin/pip install dist/*.whl
+          ./test_env/bin/yolf --version
+          ./test_env/bin/yolf --env
+          ./test_env/bin/yolf docs --url
+          ./test_env/bin/python -c "import yolf; print('Successfully loaded YOLF v' + yolf.__version__)"
+
+      - name: Generate SHA256 Checksums
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          cd ..
+
+      - name: Upload distribution artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pypi-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-pypi:
+    name: Publish to ${{ inputs.pypi_target || 'PyPI' }}
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.pypi_target || 'pypi' }}
+      url: ${{ (inputs.pypi_target == 'testpypi') && 'https://test.pypi.org/p/yolf' || 'https://pypi.org/p/yolf' }}
+    permissions:
+      id-token: write  # Required for PyPA Trusted Publishing (OIDC)
+
+    steps:
+      - name: Download distribution artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: pypi-dist
+          path: dist/
+
+      - name: Publish to PyPI via Trusted Publishing
+        if: ${{ !(inputs.dry_run) }}
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: ${{ (inputs.pypi_target == 'testpypi') && 'https://test.pypi.org/legacy/' || '' }}
+          verify-metadata: true
+          verbose: true
+
+  github-release:
+    name: Attach Assets to GitHub Release
+    needs: [build, publish-pypi]
+    if: ${{ always() && (needs.build.result == 'success') && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'release') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download distribution artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: pypi-dist
+          path: dist/
+
+      - name: Upload Release Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*
+          generate_release_notes: true
