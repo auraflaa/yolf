@@ -1,0 +1,56 @@
+name: Feature Request
+description: Propose a new feature, model backend adapter, or capability for YOLF
+title: "[FEAT] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve YOLF! Please describe the use case, proposed API design,
+        and how this feature fits into the training-free adaptive inference architecture.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What challenge, limitation, or workflow gap are you trying to address?
+      placeholder: "I am trying to run adaptive inference on high-resolution imagery using..."
+    validations:
+      required: true
+  - type: textarea
+    id: proposed_solution
+    attributes:
+      label: Proposed Solution & API Design
+      description: Describe your proposed solution with illustrative code snippets or CLI invocations.
+      placeholder: |
+        ```python
+        from yolf import YOLF
+        detector = YOLF(model="...", new_param=True)
+        ```
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: What other approaches or existing tools did you consider, and why are they insufficient?
+    validations:
+      required: false
+  - type: checkboxes
+    id: target_components
+    attributes:
+      label: Target Component(s)
+      options:
+        - label: Model Adapters (Ultralytics, Torchvision, Hugging Face, custom PyTorch)
+        - label: Hardware Device Backends (CUDA, MPS, XPU, OpenVINO, CPU)
+        - label: Pipeline Architecture & Fusion (Base YOLF, YOLF-A, YOLF-S)
+        - label: HTTP REST Server (`yolf serve`)
+        - label: Command-Line Interface (`yolf predict`, `yolf env`)
+        - label: Post-Run Analytics & Telemetry
+        - label: Documentation & User Guides
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: Additional Context
+      description: Links to papers, benchmarks, datasets, or external references.
+    validations:
+      required: false

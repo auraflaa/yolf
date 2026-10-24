@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability Reporting
+    url: https://github.com/auraflaa/yolf/security/advisories/new
+    about: Please report security vulnerabilities privately rather than via public issues.
+  - name: Community Discussions & Q&A
+    url: https://github.com/auraflaa/yolf/discussions
+    about: Ask questions, share ideas, and discuss adaptive inference workflows.
