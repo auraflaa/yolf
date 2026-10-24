@@ -1,0 +1,186 @@
+# Copyright 2026 Anonymous Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import unittest
+import numpy as np
+
+try:
+    from yolf.api import DetectionResult, YOLF, YOLFA, YOLFS, _load_image_source
+except ImportError:
+    from src.yolf.api import DetectionResult, YOLF, YOLFA, YOLFS, _load_image_source
+
+
+class TestPackageAPI(unittest.TestCase):
+
+    def test_detection_result_data_structures(self):
+        """Test DetectionResult creation, indexing, to_dict, and length."""
+        boxes = [[10.0, 20.0, 50.0, 60.0], [70.0, 80.0, 100.0, 120.0]]
+        scores = [0.85, 0.42]
+        labels = ["car", "truck"]
+        class_ids = [2, 7]
+
+        res = DetectionResult(
+            boxes=boxes,
+            scores=scores,
+            labels=labels,
+            class_ids=class_ids,
+            orig_shape=(1000, 1000),
+        )
+
+        self.assertEqual(len(res), 2)
+        self.assertEqual(res[0]["label"], "car")
+        self.assertAlmostEqual(res[0]["score"], 0.85, places=4)
+        self.assertEqual(res[1]["class_id"], 7)
+
+        d = res.to_dict()
+        self.assertEqual(len(d), 2)
+        self.assertEqual(d[0]["box"], [10.0, 20.0, 50.0, 60.0])
+
+    def test_load_image_source_numpy(self):
+        """Test loading numpy arrays (BGR and RGB/gray)."""
+        dummy_bgr = np.zeros((100, 100, 3), dtype=np.uint8)
+        img, path = _load_image_source(dummy_bgr)
+        self.assertEqual(img.shape, (100, 100, 3))
+        self.assertIsNone(path)
+
+        dummy_gray = np.zeros((50, 50), dtype=np.uint8)
+        img_gray, _ = _load_image_source(dummy_gray)
+        self.assertEqual(img_gray.shape, (50, 50, 3))
+
+    def test_detector_initialization(self):
+        """Test initialization of YOLF, YOLFA, and YOLFS instances."""
+        det_base = YOLF(confidence=0.3, iou_threshold=0.45)
+        self.assertEqual(det_base.confidence, 0.3)
+        self.assertEqual(det_base.iou_threshold, 0.45)
+        self.assertEqual(det_base.centrality_mode, "v4")
+
+        det_a = YOLFA(confidence=0.2)
+        self.assertEqual(det_a.confidence, 0.2)
+
+        det_s = YOLFS(confidence=0.15)
+        self.assertEqual(det_s.confidence, 0.15)
+
+    def test_post_run_numeric_analytics_variables(self):
+        """Verify that DetectionResult computes and stores post-run analysis as pure numbers without charts."""
+        # Box 1: 20x20 = 400 px² (small)
+        # Box 2: 50x50 = 2500 px² (medium)
+        # Box 3: 150x150 = 22500 px² (large)
+        boxes = [
+            [10.0, 10.0, 30.0, 30.0],
+            [100.0, 100.0, 150.0, 150.0],
+            [200.0, 200.0, 350.0, 350.0],
+        ]
+        scores = [0.90, 0.60, 0.30]
+        labels = ["drone", "car", "car"]
+        class_ids = [0, 1, 1]
+
+        res = DetectionResult(
+            boxes=boxes,
+            scores=scores,
+            labels=labels,
+            class_ids=class_ids,
+            orig_shape=(1000, 1000),
+            timings={"total_latency_ms": 50.0},
+            stats={"num_tiles": 4, "num_zoom_windows": 2},
+        )
+
+        # 1. Detection count variables
+        self.assertEqual(res.count, 3)
+        self.assertEqual(res.num_detections, 3)
+        self.assertEqual(res.class_counts, {"drone": 1, "car": 2})
+
+        # 2. Score statistics
+        self.assertAlmostEqual(res.mean_confidence, 0.60, places=2)
+        self.assertAlmostEqual(res.min_confidence, 0.30, places=2)
+        self.assertAlmostEqual(res.max_confidence, 0.90, places=2)
+
+        # 3. Box area and scale distribution (COCO brackets)
+        self.assertEqual(len(res.box_areas), 3)
+        self.assertAlmostEqual(res.box_areas[0], 400.0, places=1)
+        self.assertAlmostEqual(res.box_areas[1], 2500.0, places=1)
+        self.assertAlmostEqual(res.box_areas[2], 22500.0, places=1)
+        self.assertEqual(res.small_objects, 1)    # 400 < 1024
+        self.assertEqual(res.medium_objects, 1)   # 1024 <= 2500 <= 9216
+        self.assertEqual(res.large_objects, 1)    # 22500 > 9216
+        self.assertAlmostEqual(res.small_object_ratio, 1.0 / 3.0, places=3)
+
+        # 4. Density and spatial metrics
+        # 1000x1000 = 1 MP -> 3 detections / MP
+        self.assertAlmostEqual(res.density_per_mp, 3.0, places=2)
+        self.assertGreater(res.coverage_ratio, 0.0)
+
+        # 5. Throughput and timing
+        self.assertEqual(res.latency_ms, 50.0)
+        self.assertAlmostEqual(res.fps, 20.0, places=1)
+
+        # 6. Tiling metrics
+        self.assertEqual(res.tiles_evaluated, 4)
+        self.assertEqual(res.zoom_crops, 2)
+        self.assertGreaterEqual(res.total_patches, 6)
+
+        # 7. Pure numeric analytics dictionary
+        self.assertIsInstance(res.analytics, dict)
+        self.assertEqual(res.analytics["count"], 3)
+        self.assertEqual(res.analytics["small_objects"], 1)
+        self.assertEqual(res.analytics["class_counts"]["car"], 2)
+
+        # Confirm summary() string generates with pure numbers
+        sum_str = res.summary()
+        self.assertIn("Scale Breakdown", sum_str)
+        self.assertIn("Small (<32px): 1", sum_str)
+
+    def test_detector_telemetry_history(self):
+        """Test detector history tracking, get_analytics(), and reset_analytics()."""
+        try:
+            from common.models import MockDetectionModel
+        except ImportError:
+            from src.common.models import MockDetectionModel
+
+        mock_boxes = [{"box": [10, 10, 30, 30], "score": 0.85, "label": "small_target", "class_id": 0}]
+        model = MockDetectionModel(mock_boxes=mock_boxes)
+        detector = YOLF(model=model, variant="base", device="cpu", enable_zoom=False)
+
+        # Initially history is empty
+        self.assertIsNone(detector.last_result)
+        self.assertIsNone(detector.last_run_stats)
+        self.assertEqual(len(detector.history), 0)
+
+        # Run mock inference
+        dummy_img = np.zeros((640, 640, 3), dtype=np.uint8)
+        res1 = detector.predict(dummy_img)
+
+        # Verify detector tracked post-run numbers
+        self.assertIsNotNone(detector.last_result)
+        self.assertIsNotNone(detector.last_run_stats)
+        self.assertEqual(detector.last_run_stats["count"], res1.count)
+        self.assertEqual(len(detector.history), 1)
+
+        # Run second image
+        res2 = detector.predict(dummy_img)
+        self.assertEqual(len(detector.history), 2)
+
+        # Check aggregated analytics across runs
+        agg = detector.get_analytics()
+        self.assertEqual(agg["total_images"], 2)
+        self.assertIn("total_detections", agg)
+        self.assertIn("average_fps", agg)
+
+        # Test reset
+        detector.reset_analytics()
+        self.assertEqual(len(detector.history), 0)
+        self.assertIsNone(detector.last_result)
+
+
+if __name__ == "__main__":
+    unittest.main()
