@@ -110,17 +110,32 @@ def foveal_suppression_zone(
 # Stage 1: Static Grid Generation
 # ---------------------------------------------------------------------------
 def parse_grid_size(req_grid: Any, width: int, height: int, input_size: int) -> Tuple[int, int]:
-    """Parse grid size into (cols, rows), defaulting to ceil(dim / input_size)."""
-    auto = (max(1, math.ceil(width / input_size)), max(1, math.ceil(height / input_size)))
+    """Parse grid size into (cols, rows), defaulting to ceil(dim / input_size).
+    If req_grid is given in pixels (>= 32), computes cell counts across image dimensions.
+    """
+    auto = (max(1, math.ceil(width / float(input_size))), max(1, math.ceil(height / float(input_size))))
     if req_grid is None:
         return auto
     if isinstance(req_grid, (list, tuple)) and len(req_grid) >= 2:
-        return int(req_grid[0]), int(req_grid[1])
+        c, r = int(req_grid[0]), int(req_grid[1])
+        if c >= 32 or r >= 32:
+            return max(1, math.ceil(width / float(c))), max(1, math.ceil(height / float(r)))
+        return max(1, c), max(1, r)
     if isinstance(req_grid, (int, float)):
-        return int(req_grid), int(req_grid)
+        if req_grid >= 32:
+            return max(1, math.ceil(width / float(req_grid))), max(1, math.ceil(height / float(req_grid)))
+        return max(1, int(req_grid)), max(1, int(req_grid))
     try:
         parts = str(req_grid).split(',')
-        return (int(parts[0]), int(parts[1])) if len(parts) > 1 else (int(parts[0]), int(parts[0]))
+        if len(parts) > 1:
+            c, r = int(parts[0]), int(parts[1])
+            if c >= 32 or r >= 32:
+                return max(1, math.ceil(width / float(c))), max(1, math.ceil(height / float(r)))
+            return max(1, c), max(1, r)
+        val = int(parts[0])
+        if val >= 32:
+            return max(1, math.ceil(width / float(val))), max(1, math.ceil(height / float(val)))
+        return max(1, val), max(1, val)
     except (TypeError, ValueError):
         return auto
 

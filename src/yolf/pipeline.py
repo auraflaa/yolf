@@ -42,10 +42,15 @@ from src.yolf.predictor import Predictor, Dataset
 def load_image(json_data):
     """
     Load an image from various JSON input forms:
+    0. 'image' as direct numpy.ndarray (in-memory execution).
     1. 'image_path' (str): Local path to the image file.
     2. 'image_base64' (str) or 'image' (str starting with base64 data): Base64 encoded image data.
     3. 'image_url' (str): URL to download the image from.
     """
+    # 0. Direct in-memory numpy array
+    if 'image' in json_data and isinstance(json_data['image'], np.ndarray):
+        return json_data['image'], json_data.get('image_path') or 'memory_image.jpg'
+
     # 1. Local path
     if 'image_path' in json_data and json_data['image_path']:
         image_path = json_data['image_path']
@@ -91,7 +96,7 @@ def load_image(json_data):
 
 
 
-def run_pipeline(json_data, dataset, server_config=None):
+def run_pipeline(json_data, dataset="default", dataset_instance=None, server_config=None):
     """
     Execute the standard Yolf balanced pipeline.
     """
@@ -115,28 +120,29 @@ def run_pipeline(json_data, dataset, server_config=None):
 
         gnms_mode = str(json_data.get('gnms_mode', os.getenv('GNMS_MODE', 'co_v4'))).lower()
 
-        model_override = json_data.get('model_name')
-        if model_override:
-            cache_key = f"{dataset}_{model_override}"
-            if cache_key not in Predictor.datasets:
-                base_dir = os.path.dirname(os.path.abspath(__file__))
-                yaml_path = os.path.join(base_dir, 'data', f"{dataset}.yaml")
-                if not os.path.exists(yaml_path):
-                    data_files = os.listdir(os.path.join(base_dir, 'data'))
-                    yaml_path = os.path.join(base_dir, 'data', [f for f in data_files if f.endswith('.yaml')][0])
-                with open(yaml_path, mode='r') as f:
-                    dataset_config = yaml.safe_load(f)
-                ref_device = getattr(list(Predictor.datasets.values())[0], 'device', None) if Predictor.datasets else None
-                Predictor.datasets[cache_key] = Dataset(
-                    dataset=cache_key,
-                    model_path=model_override,
-                    names=dataset_config['names'],
-                    include=dataset_config.get('include'),
-                    device=ref_device
-                )
-            dataset_instance = Predictor.datasets[cache_key]
-        else:
-            dataset_instance = Predictor.datasets[dataset]
+        if dataset_instance is None:
+            model_override = json_data.get('model_name')
+            if model_override:
+                cache_key = f"{dataset}_{model_override}"
+                if cache_key not in Predictor.datasets:
+                    base_dir = os.path.dirname(os.path.abspath(__file__))
+                    yaml_path = os.path.join(base_dir, 'data', f"{dataset}.yaml")
+                    if not os.path.exists(yaml_path):
+                        data_files = os.listdir(os.path.join(base_dir, 'data'))
+                        yaml_path = os.path.join(base_dir, 'data', [f for f in data_files if f.endswith('.yaml')][0])
+                    with open(yaml_path, mode='r') as f:
+                        dataset_config = yaml.safe_load(f)
+                    ref_device = getattr(list(Predictor.datasets.values())[0], 'device', None) if Predictor.datasets else None
+                    Predictor.datasets[cache_key] = Dataset(
+                        dataset=cache_key,
+                        model_path=model_override,
+                        names=dataset_config['names'],
+                        include=dataset_config.get('include'),
+                        device=ref_device
+                    )
+                dataset_instance = Predictor.datasets[cache_key]
+            else:
+                dataset_instance = Predictor.datasets.get(dataset)
         # Resolve confidence
         confidence = None
         if 'confidence' in json_data:
@@ -249,16 +255,36 @@ def run_pipeline(json_data, dataset, server_config=None):
         req_grid = json_data.get('grid_size')
         if req_grid is not None:
             if isinstance(req_grid, (list, tuple)) and len(req_grid) >= 2:
-                grid_size = (int(req_grid[0]), int(req_grid[1]))
+                g0, g1 = int(req_grid[0]), int(req_grid[1])
+                if g0 > 16:
+                    win_size_x, win_size_y = g0, g1
+                    grid_size = (max(1, math.ceil(width / win_size_x)), max(1, math.ceil(height / win_size_y)))
+                else:
+                    grid_size = (g0, g1)
             elif isinstance(req_grid, (int, float)):
-                grid_size = (int(req_grid), int(req_grid))
+                g = int(req_grid)
+                if g > 16:
+                    win_size_x, win_size_y = g, g
+                    grid_size = (max(1, math.ceil(width / win_size_x)), max(1, math.ceil(height / win_size_y)))
+                else:
+                    grid_size = (g, g)
             else:
                 try:
                     if ',' in str(req_grid):
                         parts = str(req_grid).split(',')
-                        grid_size = (int(parts[0]), int(parts[1]))
+                        g0, g1 = int(parts[0]), int(parts[1])
+                        if g0 > 16:
+                            win_size_x, win_size_y = g0, g1
+                            grid_size = (max(1, math.ceil(width / win_size_x)), max(1, math.ceil(height / win_size_y)))
+                        else:
+                            grid_size = (g0, g1)
                     else:
-                        grid_size = (int(req_grid), int(req_grid))
+                        g = int(req_grid)
+                        if g > 16:
+                            win_size_x, win_size_y = g, g
+                            grid_size = (max(1, math.ceil(width / win_size_x)), max(1, math.ceil(height / win_size_y)))
+                        else:
+                            grid_size = (g, g)
                 except Exception:
                     grid_size = (max(1, math.ceil(width / win_size_x)), max(1, math.ceil(height / win_size_y)))
         else:
@@ -280,11 +306,16 @@ def run_pipeline(json_data, dataset, server_config=None):
                 slide_window.append((x1, y1, x2, y2))
                 
         # Dynamic targeted tile placement (Layer 2)
+        enable_zoom = json_data.get('enable_zoom', True)
         tile_budget_raw = json_data.get('max_patch') or json_data.get('patches')
         n1 = len(slide_window)
         min_coverage_tiles = grid_size[0] * grid_size[1]
         
-        if tile_budget_raw is not None:
+        if not enable_zoom:
+            n2_budget = 0
+            n_total_slides = n1
+            target_queue = []
+        elif tile_budget_raw is not None:
             n_total_slides = int(tile_budget_raw)
             if n_total_slides < min_coverage_tiles:
                 raise ValueError(
@@ -552,11 +583,12 @@ def run_pipeline(json_data, dataset, server_config=None):
         stage_metrics['suppressed_centrality_list'] = [round(c, 4) for c in all_suppressed_centralities]
         stage_metrics['patch_merging'] = round(time.perf_counter() - start1, 4)
 
+        img_basename = os.path.basename(str(image_identifier or 'memory_image.jpg'))
         Logger.info('YOLF Merging predictions of file [{}] in {:.2f} sec'.format(
-            image_identifier.split(os.sep)[-1], time.perf_counter() - start1)
+            img_basename, time.perf_counter() - start1)
         )        
         Logger.info('YOLF successfully predicted file [{}] in {:.2f} sec'.format(
-            image_identifier.split(os.sep)[-1], time.perf_counter() - pipeline_start)
+            img_basename, time.perf_counter() - pipeline_start)
         )
         
         json_data_out = {

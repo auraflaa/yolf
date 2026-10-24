@@ -20,66 +20,135 @@ import numpy as np
 import cv2
 from PIL import Image
 
+try:
+    from common.exceptions import InvalidImageError
+except ImportError:
+    from src.common.exceptions import InvalidImageError
+
 
 def load_image(image_input):
     """Load image from file path, URL, base64 string, PIL Image, or OpenCV numpy array.
 
     Returns:
         tuple: (bgr_numpy_array, original_width, original_height)
+
+    Raises:
+        InvalidImageError: If the image cannot be read, decoded, or input is invalid.
     """
     if image_input is None:
-        raise ValueError("Image input cannot be None.")
+        raise InvalidImageError(
+            "Image input cannot be None.",
+            code="IMAGE_NONE_ERROR",
+            remediation="Provide a valid file path, NumPy BGR array, PIL Image, or base64 string.",
+        )
 
     # 1. PIL Image
     if isinstance(image_input, Image.Image):
         rgb_img = np.array(image_input.convert("RGB"))
         bgr_img = cv2.cvtColor(rgb_img, cv2.COLOR_RGB2BGR)
         h, w = bgr_img.shape[:2]
+        if h <= 0 or w <= 0:
+            raise InvalidImageError(
+                f"PIL Image has invalid dimensions: ({w}x{h}).",
+                code="IMAGE_INVALID_DIMENSIONS",
+                details={"width": w, "height": h},
+            )
         return bgr_img, w, h
 
     # 2. Numpy array (OpenCV image)
     if isinstance(image_input, np.ndarray):
+        if image_input.size == 0:
+            raise InvalidImageError(
+                "Numpy array image is empty (size 0).",
+                code="IMAGE_ARRAY_EMPTY",
+                remediation="Ensure input array contains valid image pixel data.",
+            )
         if len(image_input.shape) == 2:  # Grayscale
             bgr_img = cv2.cvtColor(image_input, cv2.COLOR_GRAY2BGR)
-        elif image_input.shape[2] == 4:  # RGBA
+        elif len(image_input.shape) == 3 and image_input.shape[2] == 4:  # RGBA
             bgr_img = cv2.cvtColor(image_input, cv2.COLOR_RGBA2BGR)
-        else:
+        elif len(image_input.shape) == 3 and image_input.shape[2] == 3:
             bgr_img = image_input
+        else:
+            raise InvalidImageError(
+                f"Unsupported numpy image array shape: {image_input.shape}. Expected 2D (grayscale) or 3D (BGR/RGBA).",
+                code="IMAGE_ARRAY_INVALID_SHAPE",
+                details={"shape": list(image_input.shape)},
+            )
         h, w = bgr_img.shape[:2]
         return bgr_img, w, h
 
     # 3. String path, URL, or Base64
     if isinstance(image_input, str):
+        trimmed = image_input.strip()
+
         # Base64 string
-        if image_input.startswith("data:image") or len(image_input) > 512:
+        if trimmed.startswith("data:image") or len(trimmed) > 512:
             try:
-                base64_data = image_input
-                if "base64," in image_input:
-                    base64_data = image_input.split("base64,")[1]
+                base64_data = trimmed
+                if "base64," in trimmed:
+                    base64_data = trimmed.split("base64,")[1]
                 img_bytes = base64.b64decode(base64_data)
                 pil_img = Image.open(io.BytesIO(img_bytes)).convert("RGB")
                 bgr_img = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
                 h, w = bgr_img.shape[:2]
                 return bgr_img, w, h
-            except Exception:
-                pass
+            except Exception as err:
+                raise InvalidImageError(
+                    f"Failed to decode base64 image data: {err}",
+                    code="BASE64_DECODE_FAILED",
+                    details={"error": str(err)},
+                    remediation="Verify base64 payload encoding and MIME prefix.",
+                )
 
         # URL
-        if image_input.startswith("http://") or image_input.startswith("https://"):
-            req = urllib.request.urlopen(image_input)
-            img_array = np.asarray(bytearray(req.read()), dtype=np.uint8)
-            bgr_img = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
-            if bgr_img is None:
-                raise ValueError(f"Could not decode image from URL: {image_input}")
-            h, w = bgr_img.shape[:2]
-            return bgr_img, w, h
+        if trimmed.startswith("http://") or trimmed.startswith("https://"):
+            try:
+                req = urllib.request.urlopen(trimmed, timeout=30)
+                img_array = np.asarray(bytearray(req.read()), dtype=np.uint8)
+                bgr_img = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
+                if bgr_img is None:
+                    raise InvalidImageError(
+                        f"Could not decode image from URL: {trimmed}",
+                        code="URL_IMAGE_DECODE_FAILED",
+                        details={"url": trimmed},
+                    )
+                h, w = bgr_img.shape[:2]
+                return bgr_img, w, h
+            except InvalidImageError:
+                raise
+            except Exception as err:
+                raise InvalidImageError(
+                    f"Failed to fetch image from URL: {trimmed} ({err})",
+                    code="URL_FETCH_FAILED",
+                    details={"url": trimmed, "error": str(err)},
+                    remediation="Verify network connection and URL accessibility.",
+                )
 
         # Local File Path
-        if os.path.exists(image_input):
-            bgr_img = cv2.imread(image_input)
+        if os.path.exists(trimmed):
+            bgr_img = cv2.imread(trimmed)
             if bgr_img is None:
-                raise ValueError(f"Failed to load image from path: {image_input}")
+                raise InvalidImageError(
+                    f"Failed to load image from path: {trimmed}. File may be corrupted or unsupported.",
+                    code="IMAGE_DECODE_FAILED",
+                    details={"path": trimmed},
+                    remediation="Ensure the file is a readable JPEG, PNG, BMP, or TIFF image.",
+                )
             h, w = bgr_img.shape[:2]
             return bgr_img, w, h
+        else:
+            raise InvalidImageError(
+                f"Image file not found: {trimmed}",
+                code="IMAGE_FILE_NOT_FOUND",
+                details={"path": trimmed},
+                remediation=f"Ensure '{trimmed}' exists and is accessible.",
+            )
 
-    raise ValueError(f"Unsupported image input type: {type(image_input)}")
+    raise InvalidImageError(
+        f"Unsupported image input type: {type(image_input).__name__}",
+        code="UNSUPPORTED_IMAGE_TYPE",
+        details={"type": str(type(image_input))},
+        remediation="Pass a valid filepath string, NumPy array, or PIL Image.",
+    )
+

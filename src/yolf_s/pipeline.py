@@ -43,7 +43,11 @@ from src.yolf_s.predictor import Predictor, Dataset
 
 
 def load_image(json_data: Dict[str, Any]) -> Tuple[np.ndarray, str]:
-    """Load an image from local file path, Base64 data, or URL."""
+    """Load an image from local file path, Base64 data, URL, or in-memory numpy array."""
+    # 0. Direct in-memory numpy array
+    if 'image' in json_data and isinstance(json_data['image'], np.ndarray):
+        return json_data['image'], json_data.get('image_path', 'memory_image')
+
     # 1. Local path
     if 'image_path' in json_data and json_data['image_path']:
         image_path = json_data['image_path']

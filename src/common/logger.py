@@ -12,39 +12,100 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""
+Robust Multi-Level Structured Logging Facility
+===============================================
+Provides uniform, high-fidelity logging across YOLF framework packages,
+model adapters, pipelines, and REST servers.
+Features:
+  - Configurable log levels via environment variable `YOLF_LOG_LEVEL` (DEBUG, INFO, WARNING, ERROR).
+  - Safe multi-process logging on Windows with `delay=True` TimedRotatingFileHandler.
+  - Standardized timestamps and format: `[YYYY-MM-DD HH:MM:SS] [LEVEL] [LOGGER_NAME] Message`.
+  - Structured helpers for request logging, model lifecycle, and telemetry.
+"""
+
 import os
 import sys
 import logging
 import logging.handlers
 import traceback
+from typing import Optional, Dict, Any, Tuple
 
-base_dir = os.path.dirname(os.path.abspath(__file__))
-logs_dir = os.path.normpath(os.path.join(base_dir, '..', '..', 'logs'))
-os.makedirs(logs_dir, exist_ok=True)
-LOG_FILENAME = os.path.join(logs_dir, 'yolf_framework.log')
-LOG_LEVEL = logging.INFO
+_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+_LOGS_DIR = os.path.normpath(os.path.join(_BASE_DIR, '..', '..', 'logs'))
+try:
+    os.makedirs(_LOGS_DIR, exist_ok=True)
+except Exception:
+    pass
 
-Logger = logging.getLogger("src.common")
-Logger.setLevel(LOG_LEVEL)
+LOG_FILENAME = os.path.join(_LOGS_DIR, 'yolf_framework.log')
 
-if not Logger.handlers:
-    # Console stream handler
-    console_handler = logging.StreamHandler(sys.stdout)
-    console_formatter = logging.Formatter('%(asctime)s %(levelname)-8s [%(name)s] %(message)s')
-    console_handler.setFormatter(console_formatter)
-    Logger.addHandler(console_handler)
+# Resolve active log level from environment
+_ENV_LEVEL = os.environ.get("YOLF_LOG_LEVEL", "INFO").upper().strip()
+LOG_LEVEL = getattr(logging, _ENV_LEVEL, logging.INFO)
 
-    # File handler
-    try:
-        file_handler = logging.handlers.TimedRotatingFileHandler(LOG_FILENAME, when="midnight", backupCount=5, delay=True)
-        file_formatter = logging.Formatter(u'%(asctime)s %(levelname)-8s %(message)s')
-        file_handler.setFormatter(file_formatter)
-        Logger.addHandler(file_handler)
-    except Exception:
-        pass
+# Standardized formatters
+LOG_FORMAT = '[%(asctime)s] [%(levelname)-7s] [%(name)s] %(message)s'
+DATE_FORMAT = '%Y-%m-%d %H:%M:%S'
+_FORMATTER = logging.Formatter(LOG_FORMAT, datefmt=DATE_FORMAT)
 
 
-def log_exception(e, title):
+def get_logger(name: str = "yolf") -> logging.Logger:
+    """
+    Get or create a configured structured logger.
+
+    Args:
+        name: Hierarchical logger name (e.g. 'yolf', 'yolf.server', 'yolf.models').
+
+    Returns:
+        logging.Logger configured with console and delay-safe file handlers.
+    """
+    log = logging.getLogger(name)
+    log.setLevel(LOG_LEVEL)
+
+    # Avoid duplicate handlers if already configured
+    if not log.handlers:
+        # Console stdout handler
+        console_handler = logging.StreamHandler(sys.stdout)
+        console_handler.setFormatter(_FORMATTER)
+        console_handler.setLevel(LOG_LEVEL)
+        log.addHandler(console_handler)
+
+        # File rotating handler with Windows multi-process delay protection
+        try:
+            file_handler = logging.handlers.TimedRotatingFileHandler(
+                LOG_FILENAME,
+                when="midnight",
+                backupCount=7,
+                delay=True,
+                encoding="utf-8"
+            )
+            file_handler.setFormatter(_FORMATTER)
+            file_handler.setLevel(LOG_LEVEL)
+            log.addHandler(file_handler)
+        except Exception:
+            pass
+
+    return log
+
+
+def set_log_level(level: int) -> None:
+    """Dynamically update global log level across handlers."""
+    global LOG_LEVEL
+    LOG_LEVEL = level
+    for log_name in ("yolf", "yolf.server", "yolf.models", "yolf.api", "src.common"):
+        lg = logging.getLogger(log_name)
+        lg.setLevel(level)
+        for h in lg.handlers:
+            h.setLevel(level)
+
+
+# Backward-compatible global logger
+Logger = get_logger("src.common")
+
+
+def log_exception(e: Exception, title: str = "Unhandled Exception") -> None:
+    """Log an exception with reversed stack trace for deep debugging."""
     exc_type, exc_value, exc_traceback = sys.exc_info()
     exception_data = traceback.format_exception(exc_type, exc_value, exc_traceback)
     exception_data.reverse()
@@ -53,9 +114,43 @@ def log_exception(e, title):
     stack.extend(exception_data)
     stack.reverse()
 
-    reason = title + ' : ' + str(e)
+    reason = f"{title}: {e}"
     Logger.critical(reason.rstrip())
     for line in stack:
-        lines = line.split('\n')
-        for l in filter(None, lines):
+        for l in filter(None, line.split('\n')):
             Logger.critical(l)
+
+
+def log_server_request(
+    log: logging.Logger,
+    method: str,
+    path: str,
+    client_ip: str,
+    source_info: str,
+    variant: str,
+    overrides: Optional[Dict[str, Any]] = None,
+) -> None:
+    """Structured logging for incoming HTTP server inference requests."""
+    override_str = f" overrides={overrides}" if overrides else ""
+    log.info(
+        f"Incoming {method} {path} | Client: {client_ip} | Source: {source_info} | "
+        f"Variant: {variant}{override_str}"
+    )
+
+
+def log_inference_summary(
+    log: logging.Logger,
+    variant: str,
+    shape: Optional[Tuple[int, int]],
+    count: int,
+    small_count: int,
+    latency_ms: float,
+    fps: float,
+    device: str,
+) -> None:
+    """Structured logging for completed inference runs."""
+    dim_str = f"{shape[0]}x{shape[1]}" if shape else "unknown"
+    log.info(
+        f"Inference Completed [{variant}] | Image: {dim_str} | Detections: {count} "
+        f"(small: {small_count}) | Latency: {latency_ms:.1f}ms ({fps:.1f} FPS) | Device: {device}"
+    )
