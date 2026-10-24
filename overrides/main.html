@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block extrahead %}
+  {% set title = page.meta.title if page and page.meta and page.meta.title else (page.title ~ " - " ~ config.site_name if page and page.title and not page.is_homepage else config.site_name) %}
+  {% set desc = page.meta.description if page and page.meta and page.meta.description else config.site_description %}
+  <meta name="keywords" content="YOLF, You Look Only Focused, small object detection, aerial object detection, high resolution imagery, SAHI, YOLT, DAHI, YOLOv8, Centrality NMS, FRS, remote sensing">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="YOLF">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ desc }}">
+  <meta property="og:url" content="{{ page.canonical_url }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ title }}">
+  <meta name="twitter:description" content="{{ desc }}">
+  {% if page and page.is_homepage %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "YOLF",
+    "alternateName": ["yolf", "You Look Only Focused"],
+    "description": "{{ config.site_description }}",
+    "applicationCategory": "ComputerVisionApplication",
+    "operatingSystem": "Windows, macOS, Linux",
+    "softwareVersion": "{{ config.extra.version }}",
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "url": "{{ config.site_url }}",
+    "downloadUrl": "https://pypi.org/project/yolf/",
+    "codeRepository": "https://github.com/auraflaa/yolf",
+    "programmingLanguage": "Python",
+    "keywords": "object detection, small objects, high resolution, aerial imagery, adaptive inference"
+  }
+  </script>
+  {% endif %}
+{% endblock %}

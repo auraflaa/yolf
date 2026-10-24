@@ -1,20 +1,43 @@
-# YOLF Documentation Index
+﻿# YOLF Documentation
 
-Welcome to the documentation for **YOLF (You Look Only Focused)**.
+Welcome to the **YOLF (You Look Only Focused)** documentation.
 
-## Core Documentation
+YOLF is an adaptive inference framework designed for small-object detection in high-resolution images. It wraps standard, off-the-shelf detectors (like YOLOv8) and focuses inference passes dynamically on regions where objects need higher resolution, without requiring model retraining.
 
-- **[README.md](../README.md):** Package overview, quick start, installation, and benchmarks.
-- **[QUICKSTART.md](QUICKSTART.md):** Tutorial on Python API usage, REST server deployment, and configuration.
-- **[ARCHITECTURE.md](ARCHITECTURE.md):** Complete architectural design, 6-stage pipeline flow, and mathematical formulations.
-- **[YOLF_VERSION_HISTORY.md](YOLF_VERSION_HISTORY.md):** Evolution from v1 to v3, parameter accounting matrix, and domain trade-offs.
-- **[YOLF_S_SPEC.md](YOLF_S_SPEC.md):** Technical specification for the YOLF-S static-first small-object variant.
-- **[GLOSSARY.md](GLOSSARY.md):** Key definitions and algorithmic terms.
+---
 
-## Community & Governance
+## Quick Navigation
 
-- **[CONTRIBUTING.md](../CONTRIBUTING.md):** Developer setup, code standards, test execution, and pull request workflow.
-- **[CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md):** Contributor Covenant Code of Conduct v2.1.
-- **[SECURITY.md](../SECURITY.md):** Supported versions and responsible vulnerability disclosure policy.
-- **[CITATION.cff](../CITATION.cff):** Software citation metadata for academic publications.
-- **[LICENSE](../LICENSE):** Apache 2.0 open-source license.
+- **Getting Started**
+  - [Installation Guide](installation.md) — How to install YOLF and configure hardware acceleration.
+  - [5-Minute Quickstart](quickstart.md) — Fast walkthrough covering all three execution modalities.
+  - [CLI Reference](cli.md) — Command-line interface usage, flags, and exit codes.
+  - [Cheatsheet](cheatsheet.md) — Common code snippets and parameter lookup table.
+- **User Guide**
+  - [System Architecture](architecture.md) — How the adaptive tiling and consensus pipeline works.
+  - [Small-Object Preset (YOLF-S)](yolf_s_spec.md) — Guide for drone, aerial, and satellite imagery.
+  - [Hardware Acceleration](guide/hardware.md) — Running on NVIDIA CUDA, Apple MPS, and CPU.
+  - [Error Handling & Troubleshooting](errors.md) — Exception hierarchy, problem details, and debugging.
+- **Reference**
+  - [Python API Reference](api.md) — Comprehensive SDK reference for classes and methods.
+  - [FAQ](faq.md) — Frequently asked questions.
+  - [Troubleshooting Guide](troubleshooting.md) — Solutions to common issues.
+  - [Terminology & Glossary](glossary.md) — Definitions of terms used across YOLF.
+
+---
+
+## The Three Pipeline Presets
+
+| Preset | Python Class | Best Suited For |
+|---|---|---|
+| **Base YOLF** | `yolf.YOLF` | Standard balanced pipeline for general multi-scale imagery where small and large objects coexist. |
+| **YOLF-A** | `yolf.YOLFA` | Aggressive refinement pipeline prioritizing high-density clusters and crowded scenes. |
+| **YOLF-S** | `yolf.YOLFS` | Specialized small-object preset for drone, aerial, and satellite surveillance. |
+
+---
+
+## Three Ways to Deploy
+
+1. **Python Library / Framework**: Use directly in your Python code like SAHI or Synapse (`import yolf`).
+2. **Containerized Docker Server**: Deploy as a microservice with local model checkpoints attached via volume mounts.
+3. **Standalone Host Service**: Run directly on your workstation or VM via the unified CLI (`yolf serve`).
