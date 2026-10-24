@@ -1,37 +1,81 @@
-# YOLF-S: Static-First Adaptive Small-Object Variant
+﻿# Small-Object Preset Guide (YOLF-S)
 
-## 1. Objective & Domain Scope
-
-**YOLF-S** is a specialized architectural variant of YOLF tailored for high-density, small-object detection tasks where objects routinely occupy fewer than 16 pixels (e.g. VisDrone, DOTA, AI-TOD, SeaDronesSee).
-
-In such environments, passing a multi-megapixel image through an initial full-image base pass downsamples small objects below the detector's feature receptive field, inducing catastrophic feature loss. YOLF-S completely eliminates the base pass, operating in a **static-first, radius-routed hierarchy**.
-
-> **Note on Variant Classification:** YOLF-S is an active domain **variant**, not a successor or replacement for Base YOLF. Base YOLF remains the primary balanced framework for general multi-scale visual analysis.
+This guide describes how to configure and deploy the **YOLF-S (Small-Object Preset)** for aerial, satellite, and maritime imagery.
 
 ---
 
-## 2. Pipeline Execution Sequence
+## 1. Overview & Use Case
 
-$$\text{Input Image} \longrightarrow \text{Static Grid} \longrightarrow \text{Static Inference} \longrightarrow \text{Effective Radius Routing} \longrightarrow \text{Dynamic Refinement} \longrightarrow \text{Centrality NMS}$$
+In aerial surveillance, drone footage, and satellite imagery, targets often measure fewer than 16 pixels across. When large multi-megapixel images are downscaled into a standard detector input (such as $640\times 640$), tiny objects lose their visual features and can disappear entirely.
 
-### Stage 1: Static Grid Generation
-Divides the input image into an $n \times m$ grid of non-overlapping $640\text{ px}$ tiles (`tile_size: 640`, `overlap: 0.0`). Edge tiles are aligned to preserve aspect ratio.
+The **YOLF-S preset** is optimized specifically for these environments:
+- **Avoids Downscaling Loss**: Bypasses the downscaled global pass, processing the image directly through native-resolution tiles.
+- **Targeted Sub-Region Refinement**: Analyzes tile detections and automatically applies high-resolution zoom windows over dense or small-object clusters.
+- **Consensus Merging**: Combines detections across overlapping crops into accurate bounding boxes.
 
-### Stage 2: Batched Static Inference
-All static tiles are evaluated in batched forward passes through the frozen detector. Detections are mapped back into global coordinate space.
+> **Classification Note**: YOLF-S is a specialized domain preset tailored for aerial and small-object imagery. For general scenes containing a mix of large, medium, and small objects, use **Base YOLF** (`variant="base"`).
 
-### Stage 3: Tile-Level Effective Radius Routing
-For each tile $T$ containing $N$ detections with confidence $\ge 0.05$ (`route_conf`), an Effective Radius $R_{\text{eff}}$ is computed:
-$$R_{\text{eff}} = \alpha \cdot \sqrt{\frac{w_T^2 + h_T^2}{2}}, \quad \alpha = \alpha_c \cdot \log_{10}(10 + N)$$
-- Detections located within $R_{\text{eff}}$ of the tile center are trusted directly.
-- Detections falling outside the effective radius of all relevant tiles are flagged as **routing triggers** for dynamic refinement.
+---
 
-### Stage 4: Dynamic Sub-Region Refinement
-Flagged routing triggers are clustered to generate up to six $320\text{ px}$ dynamic zoom crops (`target_tile_size: 320`, `max_targets: 6`), magnifying dense out-of-radius regions by $2\times$.
+## 2. Python API Usage
 
-### Stage 5: Scale-Aware Zoom Filtering
-- Discards boxes originating from zoom crops if their longer dimension exceeds $160\text{ px}$ (`zoom_max_box`).
-- Discards boxes touching within 2 px (`edge_px`) of dynamic crop boundaries.
+To use the small-object preset in Python, import `YOLFS` or pass `variant="s"` to `YOLF`:
 
-### Stage 6: Centrality NMS Fusion
-All static tile detections and surviving dynamic zoom detections are fused using geometry-aware Centrality NMS (`global_nms_threshold: 0.4`, `gnms_mode: co_v4`).
+```python
+from yolf import YOLFS
+
+# Initialize detector with the small-object preset
+detector = YOLFS(
+    model="yolov8n.pt",           # Pretrained checkpoint or custom model
+    confidence=0.25,              # Detection confidence threshold
+    tile_size=640,                # Base tile size in pixels
+    target_tile_size=320,         # Zoom refinement crop dimension
+    enable_zoom=True,             # Enable targeted zoom refinement
+    device="cuda",                # "cuda", "mps", "cpu", or auto-detect
+)
+
+# Run inference on high-resolution aerial imagery
+results = detector.predict("aerial_survey.jpg")
+
+# Access detections
+print(f"Detected {results.count} objects")
+print(f"Small objects count: {results.small_objects}")
+print(f"Density per megapixel: {results.density_per_mp:.1f}")
+
+# Export or visualize
+results.save("annotated_aerial.jpg")
+df = results.to_pandas()
+```
+
+---
+
+## 3. Command-Line Interface (CLI)
+
+Run inference with the small-object preset directly from your terminal:
+
+```bash
+# Predict on an aerial image and save annotated output
+yolf predict aerial_survey.jpg --variant s --conf 0.25 --output annotated.jpg
+
+# Launch a dedicated server configured for small-object imagery
+yolf serve --variant s --port 5002 --model yolov8n.pt --device cuda
+```
+
+---
+
+## 4. Recommended Configuration Tips
+
+1. **Confidence Threshold (`confidence`)**:
+   For aerial and drone surveys with small objects, setting confidence between `0.15` and `0.25` often improves small-target recall.
+2. **Tile Size (`tile_size`)**:
+   The default 640 px tile matches standard YOLO training resolution. For ultra-high resolution aerial cameras (e.g. 4K to 8K), the default tile size provides a solid balance of resolution and throughput.
+3. **Hardware Acceleration**:
+   Because YOLF-S processes multiple native tiles, using GPU acceleration (`device="cuda"` or `device="mps"`) significantly increases processing speed.
+
+---
+
+## 5. Next Steps
+
+- [System Architecture](architecture.md) — High-level functional pipeline details.
+- [Python API Reference](api.md) — Full parameter and method documentation.
+- [Hardware Acceleration](guide/hardware.md) — Optimizing throughput across devices.

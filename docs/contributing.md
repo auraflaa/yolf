@@ -1,0 +1,173 @@
+# Contributing to YOLF
+
+Thank you for your interest in contributing to **YOLF (You Look Only Focused)**! YOLF is an open-source, training-free adaptive inference framework for small-object detection on high-resolution imagery.
+
+We welcome contributions across all areas:
+- New model framework adapters (e.g. Torchvision, Hugging Face, custom PyTorch models)
+- Hardware acceleration backends (CUDA, Apple Silicon MPS, Intel XPU, OpenVINO)
+- Pipeline latency and memory optimizations
+- Documentation improvements and user guides
+- Bug reports and reproduction cases
+
+---
+
+## Code of Conduct
+
+All contributors and maintainers are expected to abide by our [Code of Conduct](code_of_conduct.md). We are committed to fostering an inclusive, welcoming, and harassment-free community.
+
+---
+
+## Development Setup
+
+### 1. Prerequisites
+
+- Python 3.8 to 3.12
+- Git
+- PyTorch >= 2.0.0
+- GPU drivers if testing hardware acceleration (CUDA, MPS, XPU, OpenVINO)
+
+### 2. Fork and Clone
+
+```bash
+git clone https://github.com/<your-username>/yolf.git
+cd yolf
+git remote add upstream https://github.com/auraflaa/yolf.git
+git fetch upstream
+```
+
+### 3. Create a Virtual Environment
+
+```bash
+python -m venv .venv
+
+# On Linux / macOS:
+source .venv/bin/activate
+
+# On Windows (PowerShell):
+.venv\Scripts\Activate.ps1
+```
+
+### 4. Install in Editable Mode
+
+```bash
+pip install --upgrade pip
+pip install -e ".[dev,docs]"
+```
+
+Verify your local installation and detected hardware accelerator:
+```bash
+yolf env
+```
+
+---
+
+## Development Workflow
+
+### Branching Conventions
+
+Create a topic branch from `main`:
+```bash
+git checkout -b <type>/<short-description>
+```
+
+Common prefixes:
+- `fix/` — Bug fixes (e.g. `fix/torchvision-score-precision`)
+- `feat/` — New features or model adapters (e.g. `feat/faster-rcnn-adapter`)
+- `perf/` — Latency or throughput optimizations (e.g. `perf/batched-inference`)
+- `docs/` — Documentation updates or corrections (e.g. `docs/api-guide`)
+- `refactor/` — Internal code structure improvements
+
+### Commit Messages
+
+We follow [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+<type>(<scope>): <imperative summary>
+
+[optional detailed description]
+
+[optional issue reference, e.g. Closes #25]
+```
+
+---
+
+## Coding Guidelines
+
+1. **Clean Python & PEP 8**: Adhere to PEP 8 standards with descriptive naming.
+2. **Type Hints**: Annotate public interfaces with standard `typing` annotations.
+3. **Structured Logging**: Use `from common.logger import get_logger` rather than raw `print()` calls.
+4. **Actionable Errors**: Domain exceptions must inherit from `YOLFError` (see [`src/common/exceptions.py`](file:///c:/Users/priya/OneDrive/Desktop/Projects/YOLF-You-Look-Only-Focused/src/common/exceptions.py)) and include error codes, contextual dictionaries, and actionable remediation advice.
+5. **Model Task Validation**: When developing model adapters, ensure non-detection models (image classifiers, segmenters, pose models) are validated upfront and rejected with clear logging.
+6. **Documentation & Privacy Integrity**:
+   - The public repository and docs site serve as developer guides (modeled like Synapse and SAHI).
+   - Do **not** commit code-level novelty formulas, internal research transcripts, or private ablation notes.
+   - All benchmark claims must be reproducible and genuine.
+
+---
+
+## Testing Requirements
+
+Before submitting changes, ensure all unit tests pass:
+
+```bash
+# Full test suite
+python -m unittest discover -s tests -p "test_*.py"
+
+# Specific test modules
+python -m unittest tests/test_models.py
+python -m unittest tests/test_server.py
+python -m unittest tests/test_errors.py
+```
+
+All new features and bug fixes must include corresponding unit tests in `tests/`.
+
+---
+
+## Documentation Verification
+
+Preview documentation changes locally with live reload:
+
+```bash
+mkdocs serve
+```
+
+Validate that documentation builds strictly without errors or warnings:
+
+```bash
+mkdocs build --strict
+```
+
+---
+
+## Submitting Pull Requests
+
+1. Push your branch to your GitHub fork:
+   ```bash
+   git push origin <type>/<short-description>
+   ```
+2. Open a Pull Request against `auraflaa/yolf:main`.
+3. Complete all sections of the [Pull Request Template](file:///c:/Users/priya/OneDrive/Desktop/Projects/YOLF-You-Look-Only-Focused/.github/pull_request_template.md).
+4. Verify that CI test and lint checks pass.
+
+---
+
+## Maintainer Release Process
+
+Releases to PyPI are handled automatically by GitHub Actions:
+
+1. **Tag Version**:
+   ```bash
+   git tag -a v0.1.0 -m "Release v0.1.0"
+   git push origin v0.1.0
+   ```
+2. **Release Workflow (`release.yml`)**:
+   - Runs complete test suite on clean Python 3.11 environment.
+   - Builds `.tar.gz` and `.whl` distributions.
+   - Validates metadata with `twine check --strict`.
+   - Smoke tests isolated wheel installation and entry point binaries (`yolf --version`, `yolf --env`, `yolf docs`).
+   - Generates SHA256 checksums (`SHA256SUMS.txt`).
+   - Publishes to PyPI via PyPA Trusted Publishing (OIDC).
+   - Attaches wheel, source tarball, and checksums to GitHub Release.
+
+Thank you for contributing to YOLF!
+

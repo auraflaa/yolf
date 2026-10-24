@@ -1,6 +1,6 @@
 # YOLF Quickstart Guide
 
-Get up and running with YOLF in minutes.
+Get up and running with YOLF across its 3 distinct execution modalities.
 
 ---
 
@@ -12,87 +12,153 @@ cd yolf
 pip install -e .
 ```
 
-Verify your installation:
+Verify your installation and GPU acceleration compatibility:
 ```bash
-python -c "import src.yolf; print('YOLF successfully imported!')"
+yolf --env
+yolf --version
 ```
 
 ---
 
-## 2. Python Library Usage
+## 2. Modality 1: Python Package & Framework
 
-### Basic Inference
-
-```python
-from src.yolf.pipeline import run_pipeline
-
-payload = {
-    "image_path": "tests/sample.jpg", # Path to your image
-    "confidence": 0.25,               # Minimum detection confidence
-    "threshold": 0.45,                # Internal detector NMS threshold
-    "model": "yolov8x.pt",            # Ultralytics model weights
-}
-
-result = run_pipeline(payload)
-
-# Access results
-boxes = result["bounding_boxes"]
-metrics = result["stage_metrics"]
-
-for box in boxes:
-    cls_name = box["class_name"]
-    score = box["confidence"]
-    x1, y1, x2, y2 = box["box"]
-    print(f"[{cls_name}] {score:.2f} at ({x1:.1f}, {y1:.1f}, {x2:.1f}, {y2:.1f})")
-
-print(f"Inference complete: {len(boxes)} detections across {metrics['total_tiles']} tiles.")
-```
-
-### Running YOLF-S (Small-Object Aerial Variant)
+Use YOLF like SAHI or Synapse directly inside your Python codebase, notebooks, and pipelines with zero server overhead.
 
 ```python
-from src.yolf_s.pipeline import run_pipeline as run_yolf_s
+from yolf import YOLF, YOLFA, YOLFS, detect
 
-payload = {
-    "image_path": "aerial_scene.jpg",
-    "confidence": 0.25,
-    "tile_size": 640,
-    "target_tile_size": 320,
-    "max_targets": 6,
-    "model": "yolov8x.pt"
-}
+# 1. Initialize detector with desired framework variant
+detector = YOLF(
+    model="yolov8x.pt",           # Checkpoint path, name, or HF ID
+    variant="base",               # 'base', 'a', or 's'
+    confidence=0.25,
+    iou_threshold=0.4,
+    grid_size=640,
+    zoom_size=320,
+    enable_zoom=True,
+    device="cuda",                # Auto-detected if None
+)
 
-result = run_yolf_s(payload)
+# 2. Run inference on file paths, NumPy arrays (BGR), or PIL Images
+result = detector.predict("aerial_recon.jpg")
+# Or callable shorthand: result = detector(image_array)
+
+# 3. Print formatted telemetry & timing summary
+print(result.summary())
+
+# 4. Access detections and export to standard formats
+boxes   = result.boxes            # np.ndarray shape (N, 4) in [x1, y1, x2, y2]
+scores  = result.scores           # np.ndarray shape (N,)
+labels  = result.labels           # List[str] class names
+df      = result.to_pandas()      # Pandas DataFrame
+coco    = result.to_coco()        # COCO prediction format
+dict_res= result.to_dict()        # List of detection dicts
+
+# 5. Save visual annotations
+result.save("detections.jpg")
+annotated_bgr = result.plot()
+
+# 6. Direct one-line detection
+res = detect("image.png", model="yolov8n.pt", variant="s", enable_zoom=True)
 ```
 
 ---
 
-## 3. Serving via REST API
+## 3. Modality 2: Containerized Docker Server (Volume Weights)
 
-Each YOLF framework includes a high-performance Flask REST server:
+Deploy YOLF as an isolated microservice container with local model checkpoints attached via volume mounts.
 
+### GPU Accelerated Container (NVIDIA CUDA / ROCm):
 ```bash
-# Serve Base YOLF on port 8000
-python -m src.yolf.runner --port 8000 --model yolov8x.pt
+# Build image
+docker build -t yolf:latest-gpu -f docker/Dockerfile.gpu .
 
-# Serve YOLF-A Aggressive on port 8001
-python -m src.yolf_a.runner --port 8001 --model yolov8x.pt
-
-# Serve YOLF-S Small-Object Variant on port 8033
-python -m src.yolf_s.runner --port 8033 --model yolov8x.pt
+# Run container with volume-mounted model checkpoints
+docker run -d --gpus all \
+  -p 5000:5000 \
+  -v /path/to/local/weights:/app/weights \
+  -e YOLF_VARIANT=base \
+  -e YOLF_MODEL=yolov8x.pt \
+  -e YOLF_DEVICE=cuda \
+  --name yolf-server \
+  yolf:latest-gpu
 ```
 
-Query the server:
+### CPU Container (Lightweight):
 ```bash
-curl -X POST http://localhost:8000/predict_yolt \
+docker build -t yolf:latest-cpu -f docker/Dockerfile.cpu .
+
+docker run -d \
+  -p 5000:5000 \
+  -v /path/to/local/weights:/app/weights \
+  -e YOLF_VARIANT=s \
+  -e YOLF_MODEL=yolov8n.pt \
+  -e YOLF_DEVICE=cpu \
+  --name yolf-cpu-server \
+  yolf:latest-cpu
+```
+
+### Multi-Variant Orchestration via Docker Compose:
+Spins up Base YOLF on port `5000`, YOLF-A on port `5001`, and YOLF-S on port `5002` with shared volume-mounted weights:
+```bash
+docker compose -f docker/docker-compose.yml up -d
+```
+
+---
+
+## 4. Modality 3: Standalone Host System Endpoint Server
+
+Run YOLF directly as a service on your workstation or host system:
+
+```bash
+# Launch server via unified CLI
+yolf serve --variant base --port 5000 --model weights/yolov8x.pt --device cuda
+
+# Or run via Python module
+python -m yolf.server --variant s --port 5000 --model weights/yolov8x.pt
+```
+
+### REST API Usage:
+
+#### Health & Diagnostics
+```bash
+# Liveness probe
+curl http://localhost:5000/health
+
+# Diagnostic info (GPU status, parameters, version)
+curl http://localhost:5000/info
+```
+
+#### Running Predictions
+```bash
+# 1. Multipart file upload:
+curl -X POST http://localhost:5000/predict \
+  -F "file=@aerial.jpg" \
+  -F "confidence=0.3" \
+  -F "enable_zoom=true"
+
+# 2. JSON payload with image path:
+curl -X POST http://localhost:5000/predict \
   -H "Content-Type: application/json" \
-  -d '{"image_path": "path/to/image.jpg", "confidence": 0.25}'
+  -d '{"image_path": "aerial.jpg", "confidence": 0.25, "grid_size": 640}'
+
+# 3. JSON payload with Base64:
+curl -X POST http://localhost:5000/predict \
+  -H "Content-Type: application/json" \
+  -d '{"image_base64": "<base64_string>", "variant": "a"}'
 ```
 
 ---
 
-## 4. Running Tests
+## 5. CLI Quick Commands
 
 ```bash
-python -m unittest discover -s tests -p "test_*.py"
+# Run prediction and save annotated image
+yolf predict aerial.jpg --variant base --conf 0.25 --output output.jpg
+
+# Print JSON detection output
+yolf predict aerial.jpg --variant s --json
+
+# Run without Layer 2 zoom refinement
+yolf predict aerial.jpg --variant base --no-zoom
 ```

@@ -1,0 +1,361 @@
+# Python API Reference
+
+## Framework Classes: `YOLF`, `YOLFA`, `YOLFS`
+
+The primary interface for YOLF when used as a Python package (Modality 1).
+
+```python
+from yolf import YOLF, YOLFA, YOLFS, detect
+
+detector = YOLF(
+    model="yolov8x.pt",           # Ultralytics checkpoint, PyTorch weights, or Hugging Face ID
+    variant="base",               # 'base', 'a' (aggressive), or 's' (small-object)
+    confidence=0.25,              # Minimum candidate detection threshold
+    iou_threshold=0.4,            # Global Centrality NMS fusion threshold
+    grid_size=640,                # Coverage grid slice dimension in pixels
+    zoom_size=320,                # Dynamic Layer 2 zoom crop size in pixels
+    enable_zoom=True,             # Master toggle for Layer 2 zoom refinement
+    overlap_ratio=0.2,            # Overlap between adjacent grid slices
+    alpha_c=1.0,                  # Density scaling factor for centrality scoring
+    centrality_mode="v4",         # Kernel formula: 'v4', 'co_v4', 'pe_v2', 'pe_v4'
+    base_trust_px=160,            # Side length (px) above which base detections are trusted (C=1.1)
+    fragment_contain=0.8,         # Drops boxes >= 80% contained in trusted base boxes
+    frs=True,                     # Foveated Redundancy Suppression
+    frs_dynamic=True,             # Dynamic object-scale rho sizing for FRS
+    routing=True,                 # Effective Radius routing (YOLF-S)
+    r_eff_threshold=0.35,         # Effective Radius threshold for zoom passes
+    cluster_eps=120.0,            # DBSCAN clustering distance (YOLF-A)
+    cluster_min_samples=2,        # DBSCAN minimum prior cluster samples (YOLF-A)
+    device=None,                  # 'cuda', 'mps', 'xpu', 'cpu', or None (auto-detect)
+)
+```
+
+### Detector Methods
+
+- **`predict(source, **overrides) -> DetectionResult`**:
+  Execute inference on an input source (`str` path, `Path`, OpenCV BGR `np.ndarray`, or PIL `Image`). Accepts per-call parameter overrides (`confidence`, `enable_zoom`, `grid_size`, etc.).
+- **`__call__(source, **overrides) -> DetectionResult`**:
+  Callable alias for `predict`.
+- **`get_config() -> Dict[str, Any]`**:
+  Returns the active hyperparameter configuration dictionary.
+- **`get_analytics() -> Dict[str, Any]`**:
+  Computes aggregated post-run numeric telemetry across all processed images:
+  - `total_images`: Total frames processed.
+  - `total_detections`: Cumulative count of detected objects.
+  - `total_small_objects`: Cumulative count of small objects (< 32px / 1024 px^2).
+  - `overall_small_object_ratio`: Cumulative small-object fraction.
+  - `average_latency_ms`: Mean pipeline latency across runs.
+  - `average_fps`: Mean inferred throughput.
+  - `average_detections_per_image`: Mean object density.
+- **`reset_analytics()`**:
+  Clears historical telemetry buffers.
+
+### Detector Attributes (Post-Run State)
+
+- **`detector.last_result`**: The `DetectionResult` instance returned by the most recent inference pass.
+- **`detector.last_run_stats`**: Pure numeric telemetry dictionary (`result.analytics`) from the most recent run.
+- **`detector.history`**: Sequential list of numeric telemetry dictionaries for batch profiling.
+
+---
+
+## Variant Subclasses
+
+### `YOLFA(YOLF)`
+Aggressive refinement-first variant. Clusters uncertain small priors and dense object regions before allocating residual coverage.
+
+### `YOLFS(YOLF)`
+Small-object domain variant. Skips global base pass to prevent downsampling collapse on sub-16px objects, routing via Tile Effective Radius.
+
+> **Important**: YOLF-S is a small-object domain variant, NOT a successor to Base YOLF.
+
+---
+
+## Class: `DetectionResult`
+
+Encapsulates all detection coordinates, classifications, latencies, patch allocations, and **post-run numeric analysis variables**. No charts or graphical plotting libraries are invoked during analysis; all telemetry is stored directly on the object.
+
+```python
+result = detector.predict("aerial.jpg")
+```
+
+### Primary Output Attributes
+- **`result.boxes`**: `np.ndarray` of shape `(N, 4)` in `[x1, y1, x2, y2]` coordinates (`np.float32`).
+- **`result.scores`**: `np.ndarray` of shape `(N,)` with confidence scores in `[0.0, 1.0]` (`np.float32`).
+- **`result.labels`**: List of `N` string class labels (`List[str]`).
+- **`result.class_ids`**: `np.ndarray` of shape `(N,)` with integer class IDs (`np.int32`).
+- **`result.orig_shape`**: Tuple of `(height, width)` of input image.
+
+### Post-Run Numeric Analysis Variables
+All statistics are computed post-run and exposed as direct object attributes:
+
+| Variable | Type | Description |
+|---|---|---|
+| `result.count` / `num_detections` | `int` | Total number of detections kept after fusion. |
+| `result.class_counts` | `Dict[str, int]` | Frequency distribution of detected classes (e.g. `{"car": 12}`). |
+| `result.mean_confidence` | `float` | Mean confidence score across detections. |
+| `result.std_confidence` | `float` | Standard deviation of confidence scores. |
+| `result.min_confidence` / `max_confidence` | `float` | Minimum and maximum confidence scores. |
+| `result.box_areas` | `np.ndarray` | Array of bounding box areas in px^2 (`(x2 - x1) * (y2 - y1)`). |
+| `result.mean_box_area` | `float` | Mean bounding box area (px^2). |
+| `result.median_box_area` | `float` | Median bounding box area (px^2). |
+| `result.min_box_area` / `max_box_area` | `float` | Area range (px^2). |
+| `result.small_objects` | `int` | Count of detections with area < 1024 px^2 (COCO small < 32px). |
+| `result.medium_objects` | `int` | Count of detections with 1024 <= area <= 9216 px^2 (COCO medium). |
+| `result.large_objects` | `int` | Count of detections with area > 9216 px^2 (COCO large > 96px). |
+| `result.small_object_ratio` | `float` | Fraction of detections that are small objects (`small_objects / count`). |
+| `result.density_per_mp` | `float` | Detections per 1,000,000 image pixels. |
+| `result.coverage_ratio` | `float` | Fraction of total image pixels covered by detection boxes. |
+| `result.latency_ms` | `float` | Total end-to-end pipeline latency in milliseconds. |
+| `result.fps` | `float` | Inferred frame rate throughput (1000 / latency). |
+| `result.tiles_evaluated` | `int` | Number of native-resolution coverage grid slices processed. |
+| `result.zoom_crops` | `int` | Number of Layer 2 adaptive zoom crops processed. |
+| `result.total_patches` | `int` | Cumulative image patches submitted to detector. |
+| `result.pixels_processed` | `int` | Total cumulative pixels processed across all patches. |
+| `result.pixel_amplification` | `float` | Ratio of evaluated pixels to original image pixels. |
+| `result.analytics` | `Dict[str, Any]` | Dictionary exporting all above numeric variables in a single object. |
+
+### Export & Visualization Methods
+- **`result.to_dict() -> List[Dict[str, Any]]`**:
+  Returns list of detections with keys `box`, `score`, `label`, `class_id`, and `area`.
+- **`result.to_pandas() -> pd.DataFrame`**:
+  Returns pandas DataFrame with columns `xmin`, `ymin`, `xmax`, `ymax`, `score`, `label`, `class_id`, `area`.
+- **`result.to_coco() -> List[Dict[str, Any]]`**:
+  Returns COCO format predictions with `bbox` in `[x, y, w, h]`, `score`, `category_id`, `category_name`, and `area`.
+- **`result.summary() -> str`**:
+  Returns a clean, formatted text summary of detection counts, scale distribution, latency, and patch efficiency.
+- **`result.plot(image=None) -> np.ndarray`**:
+  Draws bounding boxes and labels onto image array (BGR).
+- **`result.save(output_path, image=None)`**:
+  Saves annotated image to disk.
+
+---
+
+## Supported Model Backends & Universal Adapters
+
+YOLF adapts frozen off-the-shelf detectors seamlessly without retraining. Built-in universal adapters normalize varied framework outputs into a standard detection format:
+
+### 1. Ultralytics Models (`UltralyticsModelAdapter`)
+- YOLOv5, YOLOv8, YOLOv9, YOLOv10, YOLO11 (`yolov8x.pt`, `yolo11x.pt`, etc.)
+- YOLO-World open-vocabulary detectors (`yolov8x-worldv2.pt`)
+- RT-DETR vision transformers (`rtdetr-l.pt`, `rtdetr-x.pt`)
+- Supports `.pt`, `.onnx`, `.engine` (TensorRT), and OpenVINO directory formats.
+
+```python
+# Load standard Ultralytics YOLO checkpoint
+detector = YOLF(model="yolov8x.pt", variant="base")
+```
+
+### 2. Torchvision Object Detection Models (`TorchvisionDetectionAdapter`)
+- Supported models include: Faster R-CNN, RetinaNet, SSD300, SSDLite, and FCOS.
+- Auto-download and load via identifier string: e.g. `"torchvision:fasterrcnn_resnet50_fpn"`, `"torchvision:retinanet_resnet50_fpn"`, `"torchvision:fcos_resnet50_fpn"`.
+- Or pass an already instantiated `torch.nn.Module` detector directly.
+- Standard COCO 91-category class map is mapped automatically.
+
+```python
+# Load Torchvision Faster R-CNN with ResNet-50 FPN backbone
+detector = YOLF(model="torchvision:fasterrcnn_resnet50_fpn", variant="s")
+
+# Or pass custom initialized Torchvision detection module directly
+import torchvision.models.detection as tv_models
+tv_model = tv_models.retinanet_resnet50_fpn(weights="DEFAULT")
+detector = YOLF(model=tv_model, variant="base", device="cuda")
+```
+
+### 3. Hugging Face Transformers (`HuggingFaceModelAdapter`)
+- DETR (`facebook/detr-resnet-50`, `facebook/detr-resnet-101`)
+- Deformable DETR (`SenseTime/deformable-detr`)
+- YOLOS (`hustvl/yolos-small`, `hustvl/yolos-tiny`)
+
+```python
+detector = YOLF(model="facebook/detr-resnet-50", variant="base")
+```
+
+### 4. Custom PyTorch Modules & Callables
+- **`GenericPyTorchDetectionAdapter`**: Wraps any custom `torch.nn.Module` that outputs bounding boxes, scores, and class labels.
+- **`CallableDetectionAdapter`**: Wraps any Python function or callable conforming to `fn(images, conf=...) -> List[List[Dict[str, Any]]]`.
+
+```python
+def my_custom_detector(images, conf=0.25):
+    # Custom inference logic
+    return [[{"box": [10, 10, 50, 50], "score": 0.88, "label": "vehicle", "class_id": 1}]]
+
+detector = YOLF(model=my_custom_detector, variant="base")
+```
+
+---
+
+## Hardware Acceleration & Device Matrix
+
+YOLF natively supports execution across all major hardware compute devices:
+
+| Device Target | Identifier | Hardware Accelerator |
+|---|---|---|
+| **NVIDIA GPU** | `device="cuda"` or `"cuda:0"` | NVIDIA GeForce, RTX, Quadro, Tesla, A100, H100 via PyTorch CUDA. |
+| **Apple Silicon** | `device="mps"` | Apple M1/M2/M3/M4 Metal Performance Shaders. |
+| **Intel GPU** | `device="xpu"` or `"intel:gpu"` | Intel Arc GPUs, Data Center GPU Flex/Max via Intel Extension for PyTorch (IPEX). |
+| **OpenVINO** | `device="intel:cpu"` | Intel Core and Xeon processors with OpenVINO acceleration. |
+| **CPU Fallback** | `device="cpu"` | Universal multi-threaded CPU fallback for all architectures. |
+
+Device selection is automatic by default (`device=None`), discovering available hardware in optimal priority (`cuda` -> `mps` -> `xpu` -> `cpu`).
+
+---
+
+## Universal Output Normalization
+
+Different detection libraries produce varied output formats: Ultralytics outputs `Results` objects with `.boxes`, Torchvision produces lists of dictionaries `[{"boxes": Tensor, "scores": Tensor, "labels": Tensor}]`, Hugging Face produces dictionary prediction outputs, and custom models may emit raw 2D NumPy/PyTorch tensors of shape `(N, 6)`.
+
+YOLF's `normalize_detection_output()` unifies all detection outputs into a standard, robust format:
+
+```python
+List[List[Dict[str, Any]]]
+```
+
+Where each detection entry is structured as:
+```python
+{
+    "box": [x1, y1, x2, y2],  # Bounding box in float pixels [xmin, ymin, xmax, ymax]
+    "score": 0.8800,           # Confidence score rounded to 4 decimal places
+    "label": "airplane",       # String category label
+    "class_id": 4              # Integer category class ID
+}
+```
+
+---
+
+## Non-Detection Task Validation Guard
+
+YOLF is designed specifically for object detection. It enforces an upfront task validation guard across all model adapters:
+
+- **Enforced Task**: Only object detection models (`task='detect'`) are accepted.
+- **Unsupported Tasks**: Image classification (e.g. ResNet, ViT), image segmentation (`segment`), pose estimation (`pose`), and oriented bounding box models (`obb`) are rejected.
+- **Behavior**: When an unsupported model task is detected, YOLF emits a clear, prominent warning in system logs, halts immediately, and raises `ConfigurationError(code="INVALID_MODEL_TASK")` with remediation advice.
+
+```bash
+[WARNING] [yolf.models] Model 'resnet50' appears to be an image classifier, not an object detector.
+ConfigurationError: Model 'resnet50' has task 'classify', not 'detect'. YOLF only supports object detection models.
+Remediation: Please provide an object detection model (e.g. 'yolov8n.pt') instead of a classify model.
+```
+
+---
+
+## HTTP REST Server API & Precedence Hierarchy
+
+YOLF provides a production-ready HTTP REST server (Modalities 2 & 3) powered by Flask and Gunicorn.
+
+### Server Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/predict` | Primary inference endpoint using active server variant. |
+| `POST` | `/predict_yolf` | Alias forcing Base YOLF preset (`variant="base"`). |
+| `POST` | `/predict_yolf_s` | Alias forcing Small-Object preset (`variant="s"`). |
+| `POST` | `/predict_yolf_a` | Alias forcing Aggressive Refinement preset (`variant="a"`). |
+| `GET` | `/health` | Health and readiness check returning `{"status": "healthy"}`. |
+| `GET` | `/info` | Detailed telemetry, hardware diagnostics, and active server defaults. |
+
+### Flexible Request Body Acceptance
+
+The server seamlessly accepts images in multiple formats:
+1. **Multipart Form Upload**: Form file field named `file` or `image`.
+2. **Raw Binary Image Bytes**: Pass raw JPEG, PNG, or BMP bytes directly in the HTTP request body (`Content-Type: image/jpeg` or `application/octet-stream`).
+3. **JSON Payloads**:
+   - `image_path`: Path to an image on the local server or mounted volume.
+   - `image_url`: Public HTTP/HTTPS URL to download and process.
+   - `image_base64`: RFC 4648 Base64 encoded image string.
+
+### Hyperparameter Overriding & Precedence Hierarchy
+
+When the server is launched, command-line arguments and environment variables establish the **baseline server defaults**:
+
+```bash
+yolf serve --variant base --confidence 0.35 --grid-size 800 --no-zoom
+```
+
+Per-request arguments strictly **override** server baseline settings. Precedence is evaluated in strict order (priority on what comes last):
+
+1. **Base Framework Defaults** (Lowest priority)
+2. **Server Startup Arguments** (`--confidence 0.35`, `--grid-size 800`)
+3. **URL Query Parameters** (`/predict?confidence=0.15&enable_zoom=true`)
+4. **Form-Data Fields** (Multipart fields overriding query parameters)
+5. **JSON Body Parameters** (Highest priority: overrides form, query, and server defaults)
+
+All effective parameters applied to each run are tracked and reported in the JSON response under `effective_parameters`.
+
+---
+
+## Structured Multi-Level Logging
+
+YOLF provides a unified, thread-safe structured logging facility (`src.common.logger`):
+
+- **Timestamped Standard Format**: `[%(asctime)s] [%(levelname)s] [%(name)s] %(message)s`
+- **Environment Variable**: Set log level via `YOLF_LOG_LEVEL` (e.g. `export YOLF_LOG_LEVEL=DEBUG`).
+- **Programmatic Control**:
+  ```python
+  from common.logger import set_log_level, get_logger
+  set_log_level("DEBUG")
+  logger = get_logger("yolf.custom")
+  ```
+- **Structured Server Logs**:
+  - `log_server_request`: Logs incoming HTTP requests, client IP, source payload type, active variant, and parameter overrides.
+  - `log_inference_summary`: Logs completed inference, dimensions, detection counts, small object counts, latency in ms, FPS throughput, and active device.
+
+---
+
+## Domain Exception Hierarchy
+
+All framework errors inherit from `YOLFError` and provide error codes, contextual details, and actionable remediation advice.
+
+```python
+from yolf import (
+    YOLFError,
+    InvalidImageError,
+    ConfigurationError,
+    ModelNotFoundError,
+    ModelLoadError,
+    InferenceError,
+    HardwareDeviceError,
+)
+```
+
+| Exception | Base | HTTP | Description |
+|---|---|---|---|
+| `YOLFError` | `Exception` | 500 | Base exception for all framework errors. Includes `.code`, `.details`, `.remediation`, `.status_code`, and `.to_dict()`. |
+| `InvalidImageError` | `YOLFError`, `ValueError` | 400 | Raised when image is None, empty numpy array, unreadable file, or unsupported format. |
+| `ConfigurationError` | `YOLFError`, `ValueError` | 400 | Raised when hyperparameters are invalid (e.g. confidence $\notin (0, 1]$, unknown variant name). |
+| `ModelNotFoundError` | `YOLFError`, `FileNotFoundError` | 404 | Raised when model checkpoint cannot be found locally and auto-download fails or is disabled. |
+| `ModelLoadError` | `YOLFError`, `RuntimeError` | 500 | Raised when weights cannot be loaded into PyTorch or Ultralytics runtime. |
+| `InferenceError` | `YOLFError`, `RuntimeError` | 500 | Raised during model forward pass, CUDA Out of Memory, or tiling pipeline failure. |
+| `HardwareDeviceError` | `YOLFError`, `RuntimeError` | 500 | Raised when requested hardware acceleration device is unavailable. |
+| `ServerRuntimeError` | `YOLFError`, `RuntimeError` | 400/500 | Raised when REST API request parsing or payload extraction fails. |
+
+### `YOLFError` {: #yolferror }
+Base class for all errors raised across the YOLF framework. Exposes:
+- `err.code`: Unique machine-readable error token (e.g. `"IMAGE_FILE_NOT_FOUND"`).
+- `err.message`: Human-readable error description.
+- `err.details`: Dictionary containing relevant contextual state and parameters.
+- `err.remediation`: Actionable advice detailing how to fix the issue.
+- `err.status_code`: Corresponding HTTP REST response code.
+- `err.to_dict()`: Standard RFC Problem Details JSON serialization.
+
+### `InvalidImageError` {: #invalidimageerror }
+Raised when input image data is invalid, non-existent, empty, or unreadable by OpenCV/PIL.
+
+### `ConfigurationError` {: #configurationerror }
+Raised when pipeline hyperparameters (confidence, iou_threshold, grid_size, variant) are invalid or contradictory.
+
+### `ModelNotFoundError` {: #modelnotfounderror }
+Raised when model weights cannot be located on disk, in `./weights/`, or cache, and automatic download is disabled or fails.
+
+### `ModelLoadError` {: #modelloaderror }
+Raised when a checkpoint file exists but cannot be parsed or loaded into memory.
+
+### `InferenceError` {: #inferenceerror }
+Raised during execution if tiling, forward pass, or fusion fails (e.g. CUDA Out of Memory).
+
+### `HardwareDeviceError` {: #hardwaredeviceerror }
+Raised when an explicitly requested accelerator device is unavailable on the host system.
+
+### `ServerRuntimeError` {: #serverruntimeerror }
+Raised when REST API request parsing or payload extraction fails.
+
+

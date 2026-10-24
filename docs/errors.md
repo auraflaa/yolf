@@ -1,0 +1,154 @@
+# Error Handling & Troubleshooting Guide
+
+YOLF provides a domain-specific exception hierarchy, structured RFC-compliant JSON Problem error envelopes for HTTP REST endpoints, and diagnostic exit codes for CLI operations.
+
+---
+
+## 1. Python Exception Hierarchy
+
+All exceptions in YOLF inherit from [`YOLFError`](api.md#yolferror), which provides machine-readable error codes, structured contextual details, and actionable remediation advice.
+
+```
+YOLFError (Base Exception)
+├── InvalidImageError (HTTP 400, ValueError)
+├── ConfigurationError (HTTP 400, ValueError)
+├── ModelNotFoundError (HTTP 404, FileNotFoundError)
+├── ModelLoadError (HTTP 500, RuntimeError)
+├── InferenceError (HTTP 500, RuntimeError)
+├── HardwareDeviceError (HTTP 500, RuntimeError)
+└── ServerRuntimeError (HTTP 400/500, RuntimeError)
+```
+
+### Exception Reference Table
+
+| Exception Class | Base Classes | HTTP Code | Common Error Codes | Primary Cause |
+|---|---|---|---|---|
+| [`YOLFError`](api.md#yolferror) | `Exception` | 500 | `YOLF_GENERAL_ERROR` | Base class for all framework errors. |
+| [`InvalidImageError`](api.md#invalidimageerror) | `YOLFError`, `ValueError` | 400 | `IMAGE_FILE_NOT_FOUND`, `IMAGE_NONE_ERROR`, `IMAGE_DECODE_FAILED`, `IMAGE_ARRAY_EMPTY`, `BASE64_DECODE_FAILED`, `URL_FETCH_FAILED` | Input image file missing, invalid dimensions, empty array, or corrupted binary payload. |
+| [`ConfigurationError`](api.md#configurationerror) | `YOLFError`, `ValueError` | 400 | `INVALID_VARIANT`, `INVALID_CONFIDENCE`, `INVALID_IOU`, `INVALID_GRID_SIZE`, `INVALID_ZOOM_SIZE`, `INVALID_MODEL_TASK` | Pipeline hyperparameters out of valid bounds or unsupported model task (e.g. classification/segmentation instead of detection). |
+| [`ModelNotFoundError`](api.md#modelnotfounderror) | `YOLFError`, `FileNotFoundError` | 404 | `MODEL_NOT_FOUND` | Model checkpoint not found on disk, in `./weights/`, or cache, and automatic download failed. |
+| [`ModelLoadError`](api.md#modelloaderror) | `YOLFError`, `RuntimeError` | 500 | `MODEL_LOAD_FAILED` | Checkpoint file exists but failed to initialize in PyTorch or Ultralytics runtime. |
+| [`InferenceError`](api.md#inferenceerror) | `YOLFError`, `RuntimeError` | 500 | `INFERENCE_FAILED`, `PIPELINE_INFERENCE_FAILED` | Detection forward pass failed, out-of-memory (CUDA OOM), or tiling execution error. |
+| [`HardwareDeviceError`](api.md#hardwaredeviceerror) | `YOLFError`, `RuntimeError` | 500 | `DEVICE_UNAVAILABLE` | Explicitly requested compute accelerator (CUDA/MPS/XPU) cannot be initialized. |
+| [`ServerRuntimeError`](api.md#serverruntimeerror) | `YOLFError`, `RuntimeError` | 400/500 | `MISSING_FILE_FIELD`, `NO_IMAGE_PROVIDED` | REST endpoint payload extraction or decoding error. |
+
+---
+
+## 2. Catching Exceptions in Python
+
+```python
+from yolf import YOLF, detect
+from yolf.api import YOLFError, InvalidImageError, ConfigurationError, InferenceError
+
+try:
+    detector = YOLF(model="yolov8x.pt", variant="base", confidence=0.25)
+    result = detector.predict("aerial_recon.jpg")
+    print(f"Detected {result.count} objects in {result.latency_ms:.1f} ms.")
+
+except InvalidImageError as e:
+    print(f"[Image Error] {e.code}: {e.message}")
+    print(f"Action: {e.remediation}")
+    print(f"Context: {e.details}")
+
+except ConfigurationError as e:
+    print(f"[Config Error] {e.code}: {e.message}")
+    print(f"Action: {e.remediation}")
+
+except InferenceError as e:
+    print(f"[Inference Failure] {e.code}: {e.message}")
+    print(f"Action: {e.remediation}")
+
+except YOLFError as e:
+    print(f"[YOLF Error] {e.code}: {e.message}")
+```
+
+---
+
+## 3. HTTP REST API Error Format (RFC 7807)
+
+When running YOLF as an HTTP microservice (`yolf serve` or Docker container), errors are returned as standardized JSON Problem Details:
+
+### Schema
+
+```json
+{
+  "error": {
+    "type": "InvalidImageError",
+    "code": "IMAGE_FILE_NOT_FOUND",
+    "message": "Image file not found: non_existent.jpg",
+    "details": {
+      "path": "non_existent.jpg"
+    },
+    "remediation": "Ensure 'non_existent.jpg' exists and is accessible."
+  },
+  "status": "error",
+  "success": false
+}
+```
+
+### Common HTTP Error Status Codes
+
+- **400 Bad Request**:
+  - Missing `file` or `image` field in multipart uploads (`MISSING_FILE_FIELD`).
+  - Corrupted or undecodable image bytes (`IMAGE_DECODE_FAILED`).
+  - Invalid Base64 encoding string (`BASE64_DECODE_FAILED`).
+  - Out-of-bounds hyperparameter overrides (e.g. `confidence: 1.5`).
+- **404 Not Found**:
+  - Target model checkpoint not found on server (`MODEL_NOT_FOUND`).
+  - Requesting an unregistered URL route (`ENDPOINT_NOT_FOUND`).
+- **500 Internal Server Error**:
+  - GPU Out of Memory (CUDA OOM) or runtime inference crash (`INFERENCE_FAILED`).
+  - Corrupted PyTorch weights file on disk (`MODEL_LOAD_FAILED`).
+
+---
+
+## 4. CLI Exit Codes & Error Reporting
+
+The `yolf` command-line utility uses structured POSIX exit codes:
+
+| Exit Code | Meaning | Example Scenario |
+|---|---|---|
+| `0` | **Success** | Inference completed or diagnostics printed successfully. |
+| `1` | **Runtime / Inference Failure** | Image file not found, model weights corrupted, or CUDA OOM. |
+| `2` | **Configuration / Argument Error** | Invalid confidence flag (`--conf 2.5`), unrecognized variant, or malformed CLI arguments. |
+| `130` | **Process Terminated** | Interrupted by user with `Ctrl+C` (`SIGINT`). |
+
+### CLI Error Output Example
+
+```bash
+$ yolf predict missing.jpg --model yolov8x.pt
+
+[ERROR] InvalidImageError (IMAGE_FILE_NOT_FOUND):
+  Image file not found: missing.jpg
+  Remediation: Ensure 'missing.jpg' exists and is accessible.
+```
+
+To display full Python stack tracebacks for debugging:
+
+```bash
+yolf predict aerial.jpg --debug
+```
+
+---
+
+## 5. Troubleshooting Common Scenarios
+
+### Scenario A: CUDA Out of Memory (OOM)
+- **Symptom**: `torch.cuda.OutOfMemoryError: CUDA out of memory`.
+- **Cause**: Gigapixel images with small `grid_size` generate dozens of simultaneous slice tensors if batch size is too large.
+- **Remediation**:
+  1. Increase `grid_size` from 640 to 960 or 1280 to reduce total patch count.
+  2. Disable zoom refinement if not needed (`--no-zoom` or `enable_zoom=False`).
+  3. Force CPU execution if GPU VRAM is under 4 GB (`--device cpu` or `device="cpu"`).
+
+### Scenario B: Model Checkpoint Not Found
+- **Symptom**: `[MODEL_NOT_FOUND] Model checkpoint not found at 'custom_weights.pt'`.
+- **Remediation**:
+  1. Place the `.pt` file into `./weights/custom_weights.pt` or specify the absolute path.
+  2. In Docker, mount the host directory: `-v /host/weights:/app/weights` and set `-e YOLF_WEIGHTS_DIR=/app/weights`.
+
+### Scenario C: Image Format Unreadable by OpenCV
+- **Symptom**: `[IMAGE_DECODE_FAILED] Failed to decode image from path`.
+- **Remediation**:
+  1. Ensure the file is not 0 bytes: `ls -lh image.jpg`.
+  2. Verify format is standard 8-bit RGB/BGR JPEG, PNG, BMP, or TIFF. For 16-bit multi-band satellite GeoTIFFs, convert to 8-bit 3-channel BGR before passing to YOLF.
