@@ -1,0 +1,25 @@
+names:
+  - NO-Hardhat
+  - NO-Mask
+  - NO-Safety Vest
+  - Person
+  - Hardhat
+  - Mask
+  - Safety Cone
+  - Safety Vest
+  - machinery
+  - vehicle
+
+model: yolov8x.pt
+
+include:
+  - NO-Hardhat
+  - NO-Mask
+  - NO-Safety Vest
+  - Person
+  - Hardhat
+  - Mask
+  - Safety Cone
+  - Safety Vest
+  - machinery
+  - vehicle

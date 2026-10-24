@@ -1,0 +1,65 @@
+# YOLF-A (Aggressive Adaptive Inference) Configuration
+name: detector_aggressive
+target: 640
+
+# Server configuration
+host: "0.0.0.0"
+port: 8001
+
+# Model configuration
+model: yolov8x.pt
+
+datasets:
+  - 'person.yaml'
+  # - 'ppe.yaml'
+
+debug: false
+diagnostics: false
+
+# Operation calculation level & Effective Radius
+ocl: image                    # 'image' (global image-level radius) or 'tile' (tile-level)
+alpha_c: 1.0                  # Effective radius density coefficient
+alpha: null                   # Manual alpha override (null = auto)
+radius: null                  # Manual radius override (null = auto)
+
+# Layer 1 Coverage Grid Size
+grid_size: null
+grid: true
+
+# Layer 2 Dynamic Zoom Hyperparameters
+target_select: uncertain      # 'uncertain' or 'score'
+target_tile_size: 320         # Zoom refinement crop dimension (320px)
+max_targets: 6                # Maximum dynamic targeted crops
+max_patch: null               # Total budget override
+target_min_count: 2
+uncertain_max_score: 0.5
+uncertain_max_size: 64
+zoom_skip_large: 0
+zoom_skip_score: 0.25
+
+# Scale-Aware Zoom Filtering
+zoom_filter: true             # Filter out truncated border fragments & oversized boxes from zoom crops
+zoom_max_box: 160             # Max dimension (px) in image coordinates
+edge_px: 2                    # Margin (px) to reject truncated border objects
+
+# Base Pass Trust Gating in Fusion
+base_trust_px: 160            # Base detections >= base_trust_px receive supreme trust (1.1)
+base_centrality_scale: 0.5    # Centrality scaling factor for standard base detections
+
+# Global Geometry-Aware Fusion
+fusion: centrality_nms        # 'centrality_nms' or 'legacy_gnms'
+fusion_centrality_weight: 0.5 # Centrality rank weight w_cent in: rank = score * ((1 - w) + w * clip(centrality, 0, 1))
+global_nms_threshold: 0.4     # IoU threshold for global NMS suppression
+sort_by_centrality: false
+
+# Centrality Kernel Hyperparameters
+gnms_mode: co_v4              # 'co_v4', 'pe_v2', 'co_v2', 'pe_v4', 'original'
+beta: 0.5
+s_min: 0.05
+lambda_pe: 1.0
+sigma_scale: 0.25
+tau_scale: 0.3333
+
+# Model Confidence & IoU Thresholds
+confidence: 0.25
+threshold: 0.45

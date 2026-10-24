@@ -1,0 +1,72 @@
+# YOLF Standard Configuration
+name: detector
+target: 640
+
+# Server configuration
+host: "0.0.0.0"
+port: 8000
+
+# Model configuration
+model: yolov8x.pt
+
+datasets:
+  - 'person.yaml'
+  # - 'ppe.yaml'
+
+debug: false
+diagnostics: false
+
+# Operation calculation level & Effective Radius
+ocl: image                    # 'image' (global image-level radius) or 'tile' (tile-level)
+alpha_c: 1.0                  # Effective radius density coefficient
+alpha: null                   # Manual alpha override (null = auto)
+radius: null                  # Manual radius override (null = auto)
+
+# Layer 1 Coverage Grid Size (null defaults to dynamic grid calculation based on input size)
+grid_size: null
+grid: true
+
+# Layer 2 Dynamic Zoom Hyperparameters
+target_select: uncertain      # 'uncertain' (priors clustering) or 'score' (historical prior score)
+target_tile_size: 320         # Zoom refinement crop dimension (320px = 2x zoom into 640px detector input)
+max_targets: 6                # Maximum number of targeted zoom crops
+max_patch: null               # Legacy total budget override (null defaults to coverage grid + max_targets)
+target_min_count: 2           # Min candidate priors needed to anchor a zoom window
+uncertain_max_score: 0.5      # Conf upper bound for uncertain candidate priors
+uncertain_max_size: 64        # Size upper bound (px) for uncertain candidate priors
+zoom_skip_large: 0            # Skip placing zoom windows over large confident detections (0 = off)
+zoom_skip_score: 0.25         # Confidence threshold for detections triggering zoom_skip_large
+
+# Scale-Aware Zoom Filtering
+zoom_filter: true             # Filter out truncated border fragments & oversized boxes from zoom crops
+zoom_max_box: 160             # Max dimension (px) in image coordinates for boxes kept from zoom crops
+edge_px: 2                    # Border margin (px) to reject truncated objects
+
+# Base Pass Trust Gating in Fusion
+base_trust_px: 160            # Base detections >= base_trust_px receive supreme trust (centrality = 1.1)
+base_centrality_scale: 0.5    # Centrality scaling factor for standard base-pass detections
+
+# Global Geometry-Aware Fusion
+fusion: centrality_nms        # 'centrality_nms' (centrality-weighted greedy NMS) or 'legacy_gnms'
+fusion_centrality_weight: 0.5 # Centrality rank weight w_cent in: rank = score * ((1 - w) + w * clip(centrality, 0, 1))
+global_nms_threshold: 0.4     # IoU threshold for global NMS suppression
+sort_by_centrality: false
+
+# Centrality Kernel Hyperparameters
+gnms_mode: co_v4              # 'co_v4', 'pe_v2', 'co_v2', 'pe_v4', 'original'
+beta: 0.5
+s_min: 0.05
+lambda_pe: 1.0
+sigma_scale: 0.25             # co_v4 Gaussian kernel scale
+tau_scale: 0.3333             # pe_v4 sigmoid temperature scale
+
+# Model Confidence & IoU Thresholds
+confidence: 0.25
+threshold: 0.45
+
+# YOLF-v3 (EXP-015, owner adopted 2026-10-17; BENCHMARKING §5 V11): grid tiles
+# get the zoom windows' edge-touch test (drop boxes cut by an inner tile
+# border), and fused boxes >= 80% inside a trusted base box (>= base_trust_px)
+# are dropped as fragments. Held-out: 5/6 wins, no loss > 0.005.
+grid_edge_drop: true
+fragment_contain: 0.8

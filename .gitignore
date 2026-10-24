@@ -1,0 +1,39 @@
+﻿# Reference repositories (never commit)
+ref/
+
+# Python Cache & Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Environments
+.venv/
+venv/
+env/
+.env
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Weights & Models
+*.pt
+*.pth
+*.onnx
+weights/*
+!weights/.gitkeep
+models/*
+
+# IDEs & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+/ref

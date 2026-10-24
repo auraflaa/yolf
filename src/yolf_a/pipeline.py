@@ -1,0 +1,600 @@
+# Copyright 2026 Anonymous Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""
+Yolf-A Aggressive Pipeline Execution
+====================================
+Implements the aggressive compute allocation algorithm (Yolf-A).
+Prioritizes Object-Centric Targeted Refinement first, followed by Adaptive Coverage
+Completion (Residual Integral Filling) for leftover spatial gaps.
+Supports local paths, URLs, and Base64-encoded image input formats.
+"""
+
+import os
+import gc
+import cv2
+import time
+import math
+import random
+import traceback
+import numpy as np
+from copy import deepcopy
+import torch
+import base64
+import requests
+import yaml
+
+from src.yolf_a.logger import Logger
+from src.yolf_a import utils
+from src.yolf_a.predictor import Predictor, Dataset
+
+
+def load_image(json_data):
+    """
+    Load an image from various JSON input forms:
+    1. 'image_path' (str): Local path to the image file.
+    2. 'image_base64' (str) or 'image' (str starting with base64 data): Base64 encoded image data.
+    3. 'image_url' (str): URL to download the image from.
+    """
+    # 1. Local path
+    if 'image_path' in json_data and json_data['image_path']:
+        image_path = json_data['image_path']
+        if os.path.exists(image_path):
+            img = cv2.imread(image_path)
+            if img is not None:
+                return img, image_path
+            raise ValueError(f"Failed to read image at path: {image_path}")
+    
+    # 2. Base64 encoded string
+    for key in ['image_base64', 'image']:
+        if key in json_data and json_data[key]:
+            data_str = json_data[key]
+            if isinstance(data_str, str):
+                if data_str.startswith('data:image'):
+                    # Strip mime type header
+                    header, data_str = data_str.split(';base64,', 1)
+                try:
+                    img_bytes = base64.b64decode(data_str)
+                    nparr = np.frombuffer(img_bytes, np.uint8)
+                    img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+                    if img is not None:
+                        return img, "base64_upload"
+                except Exception as e:
+                    pass
+                    
+    # 3. URL
+    if 'image_url' in json_data and json_data['image_url']:
+        url = json_data['image_url']
+        try:
+            resp = requests.get(url, timeout=10)
+            if resp.status_code == 200:
+                nparr = np.frombuffer(resp.content, np.uint8)
+                img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+                if img is not None:
+                    return img, url
+        except Exception as e:
+            raise ValueError(f"Failed to download image from URL: {url}. Details: {e}")
+            
+    raise ValueError("No valid image input found. Provide 'image_path', 'image_base64' / 'image', or 'image_url'.")
+
+
+
+
+
+def run_pipeline(json_data, dataset, server_config=None):
+    """
+    Execute the Yolf-A aggressive pipeline.
+    """
+    try:
+        t_decode_start = time.perf_counter()
+        image, image_identifier = load_image(json_data)
+        height, width, _ = image.shape
+        decode_time = round(time.perf_counter() - t_decode_start, 4)
+        
+        # --- PIPELINE START ---
+        pipeline_start = time.perf_counter()
+        masked = image.copy()
+
+        # Load hyperparameters with priority: config.yaml -> server_config -> request payload
+        from src.yolf_a.config import Config
+        cfg_mgr = Config()
+        merged_cfg = cfg_mgr.merge_params(server_config=server_config, request_payload=json_data)
+        for k, v in merged_cfg.items():
+            if k not in json_data or json_data[k] is None:
+                json_data[k] = v
+
+        gnms_mode = str(json_data.get('gnms_mode', os.getenv('GNMS_MODE', 'co_v4'))).lower()
+
+        model_override = json_data.get('model_name')
+        if model_override:
+            cache_key = f"{dataset}_{model_override}"
+            if cache_key not in Predictor.datasets:
+                base_dir = os.path.dirname(os.path.abspath(__file__))
+                yaml_path = os.path.join(base_dir, 'data', f"{dataset}.yaml")
+                if not os.path.exists(yaml_path):
+                    data_files = os.listdir(os.path.join(base_dir, 'data'))
+                    yaml_path = os.path.join(base_dir, 'data', [f for f in data_files if f.endswith('.yaml')][0])
+                with open(yaml_path, mode='r') as f:
+                    dataset_config = yaml.safe_load(f)
+                ref_device = getattr(list(Predictor.datasets.values())[0], 'device', None) if Predictor.datasets else None
+                Predictor.datasets[cache_key] = Dataset(
+                    dataset=cache_key,
+                    model_path=model_override,
+                    names=dataset_config['names'],
+                    include=dataset_config.get('include'),
+                    device=ref_device
+                )
+            dataset_instance = Predictor.datasets[cache_key]
+        else:
+            dataset_instance = Predictor.datasets[dataset]
+        # Resolve confidence
+        confidence = None
+        if 'confidence' in json_data:
+            confidence = json_data['confidence']
+        elif 'models' in json_data and dataset in json_data['models'] and 'confidence' in json_data['models'][dataset]:
+            confidence = json_data['models'][dataset]['confidence']
+        if confidence is None:
+            confidence = merged_cfg.get('confidence', 0.25)
+        confidence = float(confidence)
+
+        # Resolve threshold
+        threshold = None
+        if 'threshold' in json_data:
+            threshold = json_data['threshold']
+        elif 'models' in json_data and dataset in json_data['models'] and 'threshold' in json_data['models'][dataset]:
+            threshold = json_data['models'][dataset]['threshold']
+        if threshold is None:
+            threshold = merged_cfg.get('threshold', 0.45)
+        threshold = float(threshold)
+
+        # Resolve global NMS threshold
+        global_nms_threshold = None
+        if 'global_nms_threshold' in json_data:
+            global_nms_threshold = json_data['global_nms_threshold']
+        if global_nms_threshold is None:
+            global_nms_threshold = merged_cfg.get('global_nms_threshold', 0.4)
+        global_nms_threshold = float(global_nms_threshold)
+
+        stage_metrics = {
+            'image_decode': decode_time,
+            'tile_radius_list': [],
+            'tile_alpha_list': [],
+            'suppressed_centrality_list': []
+        }
+        
+        ocl = json_data.get('ocl', merged_cfg.get('ocl', 'image'))
+        
+        # --- GLOBAL DISCOVERY (BASE PASS) ---
+        t0 = time.perf_counter()
+        base_detections = []
+        detections, ratio, dwdh = dataset_instance.predict(masked, conf=confidence)
+        
+        for det in detections:
+            det = det.detach().cpu().numpy()
+            if det.shape == (0,):
+                continue
+            bboxes, scores, classes = det[:, :4], det[:, 4], det[:, 5]
+            for bbox, bclass, score in zip(bboxes, classes, scores):
+                bbox -= np.array(dwdh * 2)
+                bbox /= ratio
+                bbox = bbox.round().astype(np.int32).tolist()
+                
+                bclass_label = dataset_instance.label(int(bclass))
+                if bclass_label == 'p':
+                    bclass_label = 'person'
+                    
+                if bclass_label not in dataset_instance.include:
+                    continue
+                
+                base_detections.append({
+                    'label': bclass_label,
+                    'score': float(score),
+                    'orig_bbox': [bbox[0], bbox[1], bbox[2], bbox[3]]
+                })
+        
+        # Sort target queue by centrality if enabled, otherwise by score
+        sort_by_centrality = json_data.get('sort_by_centrality', merged_cfg.get('sort_by_centrality', False))
+        if sort_by_centrality:
+            for obj in base_detections:
+                x1, y1, x2, y2 = obj['orig_bbox']
+                tile_dim = Predictor.input_size
+                bw, bh = x2 - x1, y2 - y1
+                if bw > tile_dim or bh > tile_dim:
+                    obj['centrality'] = 1.1
+                else:
+                    Q = utils.calculate_centrality([x1, y1, x2, y2], [0, 0, width, height], float(obj['score']), gnms_mode, json_data)
+                    obj['centrality'] = Q * 0.5
+            target_queue = sorted(base_detections, key=lambda x: x['centrality'], reverse=True)
+        else:
+            target_queue = sorted(base_detections, key=lambda x: x['score'], reverse=True)
+        
+        # Density-Aware Tiling Pre-calculations
+        min_tile_dim = Predictor.input_size
+        ALPHA_C = float(json_data.get('alpha_c', merged_cfg.get('alpha_c', 1.0)))
+        manual_alpha = json_data.get('alpha', merged_cfg.get('alpha'))
+        manual_radius = json_data.get('radius', merged_cfg.get('radius'))
+        
+        for obj in target_queue:
+            x1, y1, x2, y2 = obj['orig_bbox']
+            obj['cx'] = (x1 + x2) / 2.0
+            obj['cy'] = (y1 + y2) / 2.0
+            obj['obj_scale'] = max(x2 - x1, y2 - y1) / min_tile_dim
+            
+        stage_metrics['base_pass'] = round(time.perf_counter() - t0, 4)
+
+        # --- TILE PREPARATION PHASE ---
+        t1 = time.perf_counter()
+        indx = 0
+        win_size_x = Predictor.input_size
+        win_size_y = Predictor.input_size
+        slide_window = []
+        batch_im_id_list = []
+        batch_im_name_list = []
+        batch_img_bytes_list = []    
+
+        image_copy = masked.copy()
+
+        # Object-Centric Targeted Refinement - Override from config/request if provided
+        req_grid = json_data.get('grid_size')
+        if req_grid is not None:
+            if isinstance(req_grid, (list, tuple)) and len(req_grid) >= 2:
+                grid_size = (int(req_grid[0]), int(req_grid[1]))
+            elif isinstance(req_grid, (int, float)):
+                grid_size = (int(req_grid), int(req_grid))
+            else:
+                try:
+                    if ',' in str(req_grid):
+                        parts = str(req_grid).split(',')
+                        grid_size = (int(parts[0]), int(parts[1]))
+                    else:
+                        grid_size = (int(req_grid), int(req_grid))
+                except Exception:
+                    grid_size = (max(1, math.ceil(width / win_size_x)), max(1, math.ceil(height / win_size_y)))
+        else:
+            grid_size = (max(1, math.ceil(width / win_size_x)), max(1, math.ceil(height / win_size_y)))
+
+        min_coverage_tiles = grid_size[0] * grid_size[1]
+        tile_budget_raw = json_data.get('max_patch') or json_data.get('patches')
+        
+        if tile_budget_raw is not None:
+            n_total_slides = int(tile_budget_raw)
+            if n_total_slides < min_coverage_tiles:
+                raise ValueError(
+                    f"Requested tile budget ({n_total_slides}) is smaller than "
+                    f"the minimum coverage grid ({min_coverage_tiles}) for "
+                    f"image {width}x{height}."
+                )
+            n_budget = n_total_slides - min_coverage_tiles
+            residual_budget = min_coverage_tiles
+        else:
+            n_total_slides = (grid_size[0] + 1) * (grid_size[1] + 1) * 2
+            n_budget = n_total_slides - min_coverage_tiles
+            residual_budget = min_coverage_tiles
+
+        stage_metrics['tile_budget'] = n_total_slides
+        stage_metrics['min_coverage_tiles'] = min_coverage_tiles
+        
+        if manual_alpha is not None and str(manual_alpha).lower() != 'auto':
+            global_alpha = float(manual_alpha)
+        else:
+            global_alpha = ALPHA_C * math.log10(10 + len(target_queue))
+            
+        if manual_radius is not None and str(manual_radius).lower() != 'auto':
+            global_radius = float(manual_radius)
+        else:
+            if len(target_queue) > 0:
+                avg_scale = sum(obj['obj_scale'] for obj in target_queue) / len(target_queue)
+                global_radius = max(0.1, 1.0 - global_alpha * avg_scale)
+            else:
+                global_radius = 0.85
+
+        if ocl == 'image':
+            stage_metrics['tile_alpha_list'].append(round(global_alpha, 4))
+            stage_metrics['tile_radius_list'].append(round(global_radius, 4))
+        
+        # Targeted zoom tile size (defaults to 320 px)
+        target_tile = json_data.get('target_tile_size', merged_cfg.get('target_tile_size'))
+        try:
+            target_tile = int(target_tile) if target_tile not in (None, '', 'auto') else 320
+        except (TypeError, ValueError):
+            target_tile = 320
+        target_tile = max(64, min(target_tile, max(width, height)))
+        stage_metrics['target_tile_size'] = target_tile
+
+        # Target selection: 'uncertain' (default) or 'score'
+        target_select = str(json_data.get('target_select', merged_cfg.get('target_select', 'uncertain'))).lower()
+        stage_metrics['target_select'] = target_select
+        max_targets_val = json_data.get('max_targets', merged_cfg.get('max_targets'))
+        if max_targets_val not in (None, ''):
+            n_budget = min(n_budget, max(0, int(max_targets_val)))
+
+        n_targeted = 0
+        if target_select == 'uncertain':
+            u_score = float(json_data.get('uncertain_max_score', merged_cfg.get('uncertain_max_score', 0.5)))
+            u_size = float(json_data.get('uncertain_max_size', merged_cfg.get('uncertain_max_size', 64)))
+            cands = [((o['orig_bbox'][0] + o['orig_bbox'][2]) / 2.0, (o['orig_bbox'][1] + o['orig_bbox'][3]) / 2.0)
+                     for o in base_detections
+                     if o['score'] < u_score and max(o['orig_bbox'][2] - o['orig_bbox'][0],
+                                                     o['orig_bbox'][3] - o['orig_bbox'][1]) <= u_size]
+            stage_metrics['uncertain_candidates'] = len(cands)
+            wins = utils.select_uncertain_windows(cands, width, height, target_tile, max(0, n_budget),
+                                                  int(json_data.get('target_min_count', merged_cfg.get('target_min_count', 2))))
+            skip_large = float(json_data.get('zoom_skip_large', merged_cfg.get('zoom_skip_large', 0)) or 0)
+            stage_metrics['zoom_skip_large'] = skip_large
+            if skip_large > 0:
+                skip_score = float(json_data.get('zoom_skip_score', merged_cfg.get('zoom_skip_score', 0.25)))
+                large = [o['orig_bbox'] for o in base_detections
+                         if o['score'] >= skip_score and max(o['orig_bbox'][2] - o['orig_bbox'][0],
+                                                             o['orig_bbox'][3] - o['orig_bbox'][1]) >= skip_large]
+                wins, stage_metrics['windows_skipped_large'] = utils.windows_clear_of_large(wins, large)
+            for win in wins:
+                slide_window.append(win)
+                n_budget -= 1
+            n_targeted = len(wins)
+            target_queue = []
+
+        while n_budget > 0 and len(target_queue) > 0:
+            target = target_queue.pop(0)
+            tx1, ty1, tx2, ty2 = target['orig_bbox']
+            cx = (tx1 + tx2) / 2
+            cy = (ty1 + ty2) / 2
+            
+            x1 = max(0, int(cx - target_tile / 2))
+            y1 = max(0, int(cy - target_tile / 2))
+            x2 = min(width, int(cx + target_tile / 2))
+            y2 = min(height, int(cy + target_tile / 2))
+            
+            slide_window.append((x1, y1, x2, y2))
+            n_budget -= 1
+            n_targeted += 1
+
+            if ocl == 'tile':
+                tile_alpha, tile_radius = utils.effective_radius(
+                    [obj['obj_scale'] for obj in target_queue], ALPHA_C, manual_alpha, manual_radius
+                )
+                stage_metrics['tile_alpha_list'].append(round(tile_alpha, 4))
+                stage_metrics['tile_radius_list'].append(round(tile_radius, 4))
+                half_central = tile_radius / 2.0
+            else:
+                half_central = global_radius / 2.0
+            
+            # Foveated Redundancy Suppression (FRS)
+            effective_x1, effective_y1, effective_x2, effective_y2 = utils.foveal_suppression_zone(
+                x1, y1, x2, y2, half_central
+            )
+            
+            new_queue = []
+            for obj in target_queue:
+                ocx = (obj['orig_bbox'][0] + obj['orig_bbox'][2]) / 2
+                ocy = (obj['orig_bbox'][1] + obj['orig_bbox'][3]) / 2
+                if not utils.centroid_in_foveal_zone(ocx, ocy, (effective_x1, effective_y1, effective_x2, effective_y2)):
+                    new_queue.append(obj)
+            target_queue = new_queue
+
+        # Adaptive Coverage Completion (Residual Integral Filling)
+        coverage = np.zeros((height, width), dtype=bool)
+        for (x1, y1, x2, y2) in slide_window:
+            coverage[y1:y2, x1:x2] = True
+            
+        patch_width = width // grid_size[0]
+        patch_height = height // grid_size[1]
+        
+        uncovered_mask = (~coverage).astype(np.uint8)
+        integral = cv2.integral(uncovered_mask)
+
+        for j in range(grid_size[1]):
+            for i in range(grid_size[0]):
+                if residual_budget is not None and residual_budget <= 0:
+                    break
+                gcx = int((i + 0.5) * patch_width)
+                gcy = int((j + 0.5) * patch_height)
+                
+                gx1 = int(gcx - win_size_x / 2)
+                gy1 = int(gcy - win_size_y / 2)
+                gx2 = gx1 + win_size_x
+                gy2 = gy1 + win_size_y
+                
+                if gx1 < 0: gx1, gx2 = 0, min(width, win_size_x)
+                if gy1 < 0: gy1, gy2 = 0, min(height, win_size_y)
+                if gx2 > width: gx2, gx1 = width, max(0, width - win_size_x)
+                if gy2 > height: gy2, gy1 = height, max(0, height - win_size_y)
+
+                # Integral sum over gy1:gy2, gx1:gx2
+                new_covered = integral[gy2, gx2] - integral[gy1, gx2] - integral[gy2, gx1] + integral[gy1, gx1]
+                
+                if new_covered > 0:
+                    slide_window.append((gx1, gy1, gx2, gy2))
+                    if residual_budget is not None:
+                        residual_budget -= 1
+            if residual_budget is not None and residual_budget <= 0:
+                break
+
+        # Crop sliding windows
+        for (x1, y1, x2, y2) in slide_window:
+            img_crop = masked[y1:y2, x1:x2, :]
+            batch_im_id_list.append(indx)
+            batch_im_name_list.append('frame_{}'.format(indx))
+            batch_img_bytes_list.append(img_crop)
+            indx += 1
+            
+        stage_metrics['tile_prep'] = round(time.perf_counter() - t1, 4)
+        
+        # --- BATCH INFERENCE ---
+        inf_start = time.perf_counter()
+        detections_list, ratios_list, dwdhs_list = dataset_instance.predict_batch(batch_img_bytes_list, conf=confidence, iou=threshold)
+        stage_metrics['patch_inference'] = round(time.perf_counter() - inf_start, 4)
+
+        # Scale-aware filter for targeted zoom crops
+        zoom_filter = str(json_data.get('zoom_filter', merged_cfg.get('zoom_filter', True))).lower() in ('1', 'true', 'yes')
+        zoom_max_box = float(json_data.get('zoom_max_box', merged_cfg.get('zoom_max_box')) or target_tile / 2.0)
+        edge_px = int(json_data.get('edge_px', merged_cfg.get('edge_px', 2)))
+        stage_metrics['zoom_filter'] = zoom_filter
+        zoom_dropped = 0
+
+        bounding_boxes_yolt = []
+        for batch_im_id, batch_im_name, batch_win_pos, detections, ratio, dwdh in zip(
+            batch_im_id_list, batch_im_name_list, slide_window, detections_list, ratios_list, dwdhs_list
+        ):
+            frame_def = {
+                'frame_id': batch_im_id,
+                'frame_pos': batch_win_pos,
+            }
+            bbox_list = []
+            det = detections.detach().cpu().numpy()
+            if det.shape[0] > 0:
+                bboxes, scores, classes = det[:, :4], det[:, 4], det[:, 5]
+                for bbox, bclass, score in zip(bboxes, classes, scores):
+                    bbox -= np.array(dwdh * 2)
+                    bbox /= ratio
+                    bbox = bbox.round().astype(np.int32).tolist()
+                    xywh = bbox[0], bbox[1], bbox[2] - bbox[0], bbox[3] - bbox[1]
+
+                    bclass_label = dataset_instance.label(int(bclass))
+                    if bclass_label == 'p':
+                        bclass_label = 'person'
+                        
+                    if bclass_label not in dataset_instance.include:
+                        continue
+
+                    # Apply scale-aware filter on targeted zoom crops (batch_im_id < n_targeted)
+                    if zoom_filter and batch_im_id < n_targeted and not utils.keep_zoom_detection(
+                            bbox, batch_win_pos, width, height, zoom_max_box, edge_px):
+                        zoom_dropped += 1
+                        continue
+
+                    # Calculate Centrality (Geometric Trust)
+                    centrality = utils.calculate_centrality(bbox, batch_win_pos, score, gnms_mode, json_data)
+
+                    boundbox = {
+                        'label': bclass_label,
+                        'score': str(score),
+                        'bbox': xywh,
+                        'centrality': centrality
+                    }
+                    bbox_list.append(boundbox)  
+            
+            frame_def['bounding_boxes'] = bbox_list
+            bounding_boxes_yolt.append(frame_def)
+            
+        # Inject ALL Base Pass objects with scale-aware trust
+        base_pass_keepers = []
+        tile_dim = Predictor.input_size
+        base_trust_px = float(json_data.get('base_trust_px', merged_cfg.get('base_trust_px', 160.0)) or 160.0)
+        base_scale = float(json_data.get('base_centrality_scale', merged_cfg.get('base_centrality_scale', 0.5)))
+        stage_metrics['base_trust_px'] = base_trust_px
+        stage_metrics['base_centrality_scale'] = base_scale
+        for obj in base_detections:
+            if float(obj['score']) < confidence:
+                continue
+            x1, y1, x2, y2 = obj['orig_bbox']
+            bw, bh = x2 - x1, y2 - y1
+            if bw > base_trust_px or bh > base_trust_px:
+                centrality = 1.1  # Supreme trust for large objects
+            else:
+                Q = utils.calculate_centrality([x1, y1, x2, y2], [0, 0, width, height], float(obj['score']), gnms_mode, json_data)
+                centrality = Q * base_scale
+            base_pass_keepers.append({
+                'label': obj['label'],
+                'score': str(obj['score']),
+                'bbox': [x1, y1, bw, bh],
+                'centrality': centrality
+            })
+        
+        if base_pass_keepers:
+            bounding_boxes_yolt.append({
+                'frame_id': 'base_pass_all',
+                'frame_pos': [0, 0, width, height],
+                'bounding_boxes': base_pass_keepers
+            })
+        
+        stage_metrics['layer1_grid'] = 0.0
+        stage_metrics['layer2_grid'] = 0.0
+        stage_metrics['tiles_count'] = len(slide_window)
+        stage_metrics['targeted_tiles'] = n_targeted
+        stage_metrics['zoom_dropped'] = zoom_dropped
+        stage_metrics['base_pass_inference'] = 1
+        
+        del batch_img_bytes_list
+        
+        # Merge patch predictions using Centrality NMS (or legacy GNMS)
+        start1 = time.perf_counter()
+        fusion_mode = str(json_data.get('fusion', merged_cfg.get('fusion', 'centrality_nms'))).lower()
+        fusion_w = float(json_data.get('fusion_centrality_weight', merged_cfg.get('fusion_centrality_weight', 0.5)))
+        stage_metrics['fusion'] = fusion_mode
+        bounding_boxes = []
+        all_suppressed_centralities = []
+        for label in dataset_instance.include:
+            if fusion_mode == 'legacy_gnms':
+                merged, suppressed_c = utils.merge_patch_predictions(
+                    bounding_boxes_yolt, label, image_copy, global_nms_threshold, sort_by_centrality=sort_by_centrality
+                )
+            elif fusion_mode == 'centrality_nms':
+                merged, suppressed_c = utils.fuse_centrality_nms(
+                    bounding_boxes_yolt, label, global_nms_threshold, fusion_w
+                )
+            else:
+                raise ValueError(f"unknown fusion mode {fusion_mode!r} (expected 'centrality_nms' or 'legacy_gnms')")
+            bounding_boxes.extend(merged)
+            all_suppressed_centralities.extend(suppressed_c)
+            
+        bounding_boxes = [box for box in bounding_boxes if float(box['score']) >= confidence]
+        stage_metrics['suppressed_centrality_list'] = [round(c, 4) for c in all_suppressed_centralities]
+        stage_metrics['patch_merging'] = round(time.perf_counter() - start1, 4)
+
+        Logger.info('YOLF Merging predictions of file [{}] in {:.2f} sec'.format(
+            image_identifier.split(os.sep)[-1], time.perf_counter() - start1)
+        )        
+        Logger.info('YOLF successfully predicted file [{}] in {:.2f} sec'.format(
+            image_identifier.split(os.sep)[-1], time.perf_counter() - pipeline_start)
+        )
+        
+        json_data_out = {
+            'predicted': image_identifier,
+            'predict_time': round(time.perf_counter() - pipeline_start, 4),
+            'min_confidence': confidence,
+            'applied_threshold': threshold,
+            'prediction_type': 'yolf_aggressive',
+            'stage_metrics': stage_metrics,
+            'bounding_boxes': bounding_boxes,
+            'status': 'success'
+        }
+
+        # Cleanup
+        del masked, image_copy, bounding_boxes_yolt, batch_im_id_list, batch_im_name_list, slide_window
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+        return json_data_out
+
+    except KeyError as ke:
+        traceback.print_exc()
+        Logger.critical(f'KeyError in predict_yolt_input: {ke}.')
+        return {
+            'status': 'error',
+            'predict_error': 'key_error',
+            'message': f'Configuration or request mismatch: {ke}'
+        }
+    except Exception as ex:
+        traceback.print_exc()
+        Logger.critical('exception in predict_yolt_input : {}'.format(ex))
+        return {
+            'status': 'error',
+            'predict_error': 'exception',
+            'message': str(ex),
+            'recieved': json_data
+        }
+
+
+# Alias for backward compatibility
+predict_yolt_input = run_pipeline
