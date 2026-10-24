@@ -30,7 +30,18 @@ def _debug_enabled() -> bool:
     Utility functions to merge the predictions of patches from Yolf-A
 """
 
-
+def plot_boxes(image, boxes):
+    try:
+        import cv2
+    except ImportError:
+        Logger.warning("OpenCV (cv2) not installed; skipping plot_boxes")
+        return
+    for box in boxes:
+        x1, y1, x2, y2, score = box[:5]
+        x1, y1, x2, y2 = map(round, [x1, y1, x2, y2])
+        image = cv2.rectangle(image, (x1, y1), (x2, y2), (0, 255, 0), thickness=2)
+        image = cv2.putText(image, f"{score:.4f}", (x1, y1 + 23), fontFace=cv2.FONT_HERSHEY_SIMPLEX, fontScale=1, color=(255, 255, 255), thickness=2)
+    cv2.imwrite("stitched.jpg", image)
 
 
 def nms(dets, thresh, sort_by_centrality=False):
