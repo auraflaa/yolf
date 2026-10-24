@@ -34,9 +34,14 @@ import base64
 import requests
 import yaml
 
-from src.yolf.logger import Logger
-from src.yolf import utils
-from src.yolf.predictor import Predictor, Dataset
+try:
+    from yolf.logger import Logger
+    from yolf import utils
+    from yolf.predictor import Predictor, Dataset
+except ImportError:
+    from src.yolf.logger import Logger
+    from src.yolf import utils
+    from src.yolf.predictor import Predictor, Dataset
 
 
 def load_image(json_data):

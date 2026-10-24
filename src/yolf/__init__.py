@@ -37,9 +37,6 @@ try:
         HardwareDeviceError,
     )
     from common.device import select_device, get_device_info, DEFAULT_DEVICE
-    from yolf.pipeline import run_pipeline as run_yolf
-    from yolf_a.pipeline import run_pipeline as run_yolf_a
-    from yolf_s.pipeline import run_pipeline as run_yolf_s
 except ImportError:
     from src.yolf.api import (
         YOLF,
@@ -57,9 +54,33 @@ except ImportError:
         HardwareDeviceError,
     )
     from src.common.device import select_device, get_device_info, DEFAULT_DEVICE
-    from src.yolf.pipeline import run_pipeline as run_yolf
-    from src.yolf_a.pipeline import run_pipeline as run_yolf_a
-    from src.yolf_s.pipeline import run_pipeline as run_yolf_s
+
+
+def run_yolf(*args, **kwargs):
+    """Execute standard YOLF pipeline."""
+    try:
+        from yolf.pipeline import run_pipeline
+    except ImportError:
+        from src.yolf.pipeline import run_pipeline
+    return run_pipeline(*args, **kwargs)
+
+
+def run_yolf_a(*args, **kwargs):
+    """Execute aggressive YOLF-A pipeline."""
+    try:
+        from yolf_a.pipeline import run_pipeline
+    except ImportError:
+        from src.yolf_a.pipeline import run_pipeline
+    return run_pipeline(*args, **kwargs)
+
+
+def run_yolf_s(*args, **kwargs):
+    """Execute small-object YOLF-S pipeline."""
+    try:
+        from yolf_s.pipeline import run_pipeline
+    except ImportError:
+        from src.yolf_s.pipeline import run_pipeline
+    return run_pipeline(*args, **kwargs)
 
 DOCS_URL = "https://auraflaa.github.io/yolf/"
 __docs__ = DOCS_URL
