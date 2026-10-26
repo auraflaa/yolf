@@ -18,24 +18,28 @@ import logging.handlers
 import traceback
 import os
 
-base_dir = os.path.dirname(os.path.abspath(__file__))
-logs_dir = os.path.normpath(os.path.join(base_dir, '..', '..', 'logs'))
-os.makedirs(logs_dir, exist_ok=True)
-LOG_FILENAME = os.path.join(logs_dir, 'yolf_s_predictor.log')
+from yolf.common.log_paths import get_log_file
+
+LOG_FILENAME = get_log_file('yolf_s_predictor.log')
 LOG_LEVEL = logging.INFO
 
-Logger = logging.getLogger("src.yolf_s")
+Logger = logging.getLogger("yolf_s")
 Logger.setLevel(LOG_LEVEL)
 
 if not Logger.handlers:
-    try:
-        handler = logging.handlers.TimedRotatingFileHandler(
-            LOG_FILENAME, when="midnight", backupCount=5, delay=True
-        )
-        formatter = logging.Formatter(u'%(asctime)s %(levelname)-8s %(message)s')
-        handler.setFormatter(formatter)
-        Logger.addHandler(handler)
-    except Exception:
+    file_ready = False
+    if LOG_FILENAME:
+        try:
+            handler = logging.handlers.TimedRotatingFileHandler(
+                LOG_FILENAME, when="midnight", backupCount=5, delay=True
+            )
+            formatter = logging.Formatter(u'%(asctime)s %(levelname)-8s %(message)s')
+            handler.setFormatter(formatter)
+            Logger.addHandler(handler)
+            file_ready = True
+        except Exception:
+            file_ready = False
+    if not file_ready:
         # Fallback to standard console stream handler if file cannot be locked
         console_handler = logging.StreamHandler(sys.stdout)
         console_handler.setFormatter(logging.Formatter(u'%(asctime)s %(levelname)-8s %(message)s'))

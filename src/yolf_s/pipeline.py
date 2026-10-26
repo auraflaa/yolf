@@ -41,11 +41,15 @@ try:
     from yolf_s.config import Config
     from yolf_s import utils
     from yolf_s.predictor import Predictor, Dataset
+    from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError
+    from yolf.params import coalesce, to_bool
 except ImportError:
-    from src.yolf_s.logger import Logger
-    from src.yolf_s.config import Config
-    from src.yolf_s import utils
-    from src.yolf_s.predictor import Predictor, Dataset
+    from yolf_s.logger import Logger
+    from yolf_s.config import Config
+    from yolf_s import utils
+    from yolf_s.predictor import Predictor, Dataset
+    from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError
+    from yolf.params import coalesce, to_bool
 
 
 def load_image(json_data: Dict[str, Any]) -> Tuple[np.ndarray, str]:
@@ -61,7 +65,12 @@ def load_image(json_data: Dict[str, Any]) -> Tuple[np.ndarray, str]:
             img = cv2.imread(image_path)
             if img is not None:
                 return img, image_path
-            raise ValueError(f"Failed to read image at path: {image_path}")
+            raise InvalidImageError(
+                f"Failed to decode image at path: {image_path}",
+                code="IMAGE_DECODE_FAILED",
+                details={"path": image_path},
+                remediation="Verify that the file is a readable JPEG/PNG/TIFF image.",
+            )
 
     # 2. Base64 encoded string
     for key in ['image_base64', 'image']:
@@ -90,9 +99,18 @@ def load_image(json_data: Dict[str, Any]) -> Tuple[np.ndarray, str]:
                 if img is not None:
                     return img, url
         except Exception as e:
-            raise ValueError(f"Failed to download image from URL: {url}. Details: {e}")
+            raise InvalidImageError(
+                f"Failed to download image from URL: {url}",
+                code="IMAGE_DOWNLOAD_FAILED",
+                details={"url": url, "error": str(e)},
+                remediation="Check the URL, network access, and that the response is an image.",
+            ) from e
 
-    raise ValueError("No valid image input found in request (provide image_path, image_base64, or image_url).")
+    raise InvalidImageError(
+        "No valid image input found in request (provide image_path, image_base64, or image_url).",
+        code="NO_IMAGE_INPUT",
+        remediation="Pass a local path, a base64 payload, or an image URL.",
+    )
 
 
 def _to_candidates(
@@ -155,6 +173,7 @@ def run_pipeline(
 ) -> Dict[str, Any]:
     """Execute the YOLF-S Static-First adaptive inference pipeline."""
     pipeline_start = time.perf_counter()
+    request_keys = set(json_data.keys())
     try:
         # Resolve dataset instance
         if dataset_instance is None:
@@ -184,11 +203,29 @@ def run_pipeline(
         zoom_max_box = float(cfg.get('zoom_max_box', target_tile / 2.0))
         edge_px = int(cfg.get('edge_px', 2))
         fusion_weight = float(cfg.get('fusion_centrality_weight', 0.5))
-        global_nms_thresh = float(cfg.get('global_nms_threshold', 0.4))
+        global_nms_thresh = float(coalesce(
+            json_data, cfg, 'global_nms_threshold', 'fusion_iou_threshold',
+            default=0.4, explicit=request_keys,
+        ))
         gnms_mode = str(cfg.get('gnms_mode', 'co_v4')).lower()
         class_aware = bool(str(cfg.get('class_aware', True)).lower() in ('1', 'true', 'yes'))
-        confidence = float(cfg.get('confidence', 0.25))
-        threshold = float(cfg.get('threshold', 0.45))
+        confidence = float(coalesce(
+            json_data, cfg, 'confidence', default=0.25, explicit=request_keys
+        ))
+        threshold = float(coalesce(
+            json_data, cfg, 'iou_threshold', 'threshold',
+            default=0.45, explicit=request_keys,
+        ))
+        base_pass_iou = float(coalesce(
+            json_data, cfg, 'base_pass_iou',
+            default=threshold, explicit=request_keys,
+        ))
+        frs_enabled = to_bool(coalesce(
+            json_data, cfg, 'frs', default=True, explicit=request_keys
+        ), default=True)
+        frs_dynamic = to_bool(coalesce(
+            json_data, cfg, 'frs_dynamic', default=True, explicit=request_keys
+        ), default=True)
         diagnostics = bool(str(cfg.get('diagnostics', False)).lower() in ('1', 'true', 'yes'))
 
         # Load image
@@ -238,8 +275,8 @@ def run_pipeline(
         # Stage 4: Dynamic Object-Focused Zoom Window Placement
         # -------------------------------------------------------------------
         t0 = time.perf_counter()
-        frs_radius = 0.85
-        if refine:
+        frs_radius = 0.0 if not frs_enabled else 0.85
+        if frs_enabled and frs_dynamic and refine:
             _, frs_radius = utils.effective_radius(
                 [utils._obj_scale(c['bbox'], input_size) for c in direct + refine],
                 alpha_c, manual_alpha, manual_radius
@@ -326,6 +363,10 @@ def run_pipeline(
             'gnms_mode': gnms_mode,
             'fusion_centrality_weight': fusion_weight,
             'global_nms_threshold': global_nms_thresh,
+            'base_pass_iou': round(base_pass_iou, 4),
+            'frs': frs_enabled,
+            'frs_dynamic': frs_dynamic,
+            'frs_radius': round(float(frs_radius), 4),
             'class_aware': class_aware,
             'routing': use_routing,
             'dynamic': use_dynamic,
@@ -368,7 +409,14 @@ def run_pipeline(
                     f"({len(tiles)} static + {len(windows)} dynamic tiles, {len(bounding_boxes)} detections)")
         return out
 
+    except YOLFError:
+        raise
     except Exception as ex:
         traceback.print_exc()
         Logger.critical(f"Exception in yolf_s.run_pipeline: {ex}")
-        return {'status': 'error', 'predict_error': 'exception', 'message': str(ex)}
+        raise InferenceError(
+            f"YOLF-S inference failed: {ex}",
+            code="PIPELINE_INFERENCE_FAILED",
+            details={"error": str(ex)},
+            remediation="Inspect the traceback, verify the model/device, and retry with --debug.",
+        ) from ex

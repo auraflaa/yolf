@@ -62,4 +62,10 @@ tau_scale: 0.3333
 
 # Model Confidence & IoU Thresholds
 confidence: 0.25
-threshold: 0.45
+threshold: 0.45               # Detector NMS IoU (public API: iou_threshold)
+base_pass_iou: 0.25           # NMS IoU for the global discovery/base pass
+overlap: 0.0                  # Coverage-grid overlap fraction [0.0, 0.9]
+
+# Foveated Redundancy Suppression (FRS)
+frs: true
+frs_dynamic: true

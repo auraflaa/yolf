@@ -25,12 +25,12 @@ import numpy as np
 import logging
 from typing import List, Tuple, Any
 
-from src.yolf_s.logger import Logger
-from src.common.device import DEFAULT_DEVICE
-from src.common.weights import download_weight_file, get_openvino_export_path
-from src.common.model_guards import raise_load_failure
-from src.common.runtime import effective_dataset_files, max_batch, chunked
-from src.evaluation.labels import canonical_label
+from yolf_s.logger import Logger
+from yolf.common.device import DEFAULT_DEVICE
+from yolf.common.weights import download_weight_file, get_openvino_export_path
+from yolf.common.model_guards import raise_load_failure
+from yolf.common.runtime import effective_dataset_files, max_batch, chunked
+from yolf.evaluation.labels import canonical_label
 
 
 class Dataset:
