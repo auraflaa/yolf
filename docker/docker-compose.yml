@@ -1,7 +1,6 @@
-version: "3.8"
-
 services:
-  # Modality 2 Service 1: Base YOLF (Standard Balanced 2-Layer)
+  # Modality 2 Service 1: Base YOLF (standard balanced two-layer pipeline).
+
   yolf-base:
     build:
       context: ..
@@ -9,17 +8,35 @@ services:
     image: yolf:latest-gpu
     container_name: yolf-base-server
     restart: unless-stopped
+    init: true
     ports:
       - "5000:5000"
     environment:
-      - YOLF_VARIANT=base
-      - YOLF_MODEL=yolov8x.pt
-      - YOLF_PORT=5000
-      - YOLF_WEIGHTS_DIR=/app/weights
-      - YOLF_DEVICE=cuda
+      YOLF_VARIANT: base
+      YOLF_MODEL: ${YOLF_MODEL:-yolov8x.pt}
+      YOLF_DEVICE: cuda
+      YOLF_WEIGHTS_DIR: /app/weights
+      YOLF_SERVER_HOST: 0.0.0.0
+      YOLF_SERVER_PORT: "5000"
+      # Set YOLF_SERVER_API_KEY in the host environment to require bearer auth.
+      YOLF_SERVER_API_KEY: ${YOLF_SERVER_API_KEY:-}
+      YOLF_SERVER_RATE_LIMIT: ${YOLF_SERVER_RATE_LIMIT:-120}
+      # Local paths and remote URLs are denied unless explicitly enabled.
+      YOLF_ALLOW_LOCAL_PATHS: ${YOLF_ALLOW_LOCAL_PATHS:-0}
+      YOLF_ALLOW_REMOTE_IMAGES: ${YOLF_ALLOW_REMOTE_IMAGES:-0}
+      YOLF_LOG_TO_FILE: ${YOLF_LOG_TO_FILE:-0}
     volumes:
-      # Attach local model checkpoints directory to container
       - ./weights:/app/weights
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$${YOLF_SERVER_PORT}/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     deploy:
       resources:
         reservations:
@@ -28,21 +45,41 @@ services:
               count: all
               capabilities: [gpu]
 
-  # Modality 2 Service 2: YOLF-A (Aggressive Refinement-First)
+  # Modality 2 Service 2: YOLF-A (aggressive refinement-first pipeline).
   yolf-a:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.gpu
     image: yolf:latest-gpu
     container_name: yolf-a-server
     restart: unless-stopped
+    init: true
     ports:
       - "5001:5000"
     environment:
-      - YOLF_VARIANT=a
-      - YOLF_MODEL=yolov8x.pt
-      - YOLF_PORT=5000
-      - YOLF_WEIGHTS_DIR=/app/weights
-      - YOLF_DEVICE=cuda
+      YOLF_VARIANT: a
+      YOLF_MODEL: ${YOLF_MODEL:-yolov8x.pt}
+      YOLF_DEVICE: cuda
+      YOLF_WEIGHTS_DIR: /app/weights
+      YOLF_SERVER_HOST: 0.0.0.0
+      YOLF_SERVER_PORT: "5000"
+      YOLF_SERVER_API_KEY: ${YOLF_SERVER_API_KEY:-}
+      YOLF_SERVER_RATE_LIMIT: ${YOLF_SERVER_RATE_LIMIT:-120}
+      YOLF_ALLOW_LOCAL_PATHS: ${YOLF_ALLOW_LOCAL_PATHS:-0}
+      YOLF_ALLOW_REMOTE_IMAGES: ${YOLF_ALLOW_REMOTE_IMAGES:-0}
+      YOLF_LOG_TO_FILE: ${YOLF_LOG_TO_FILE:-0}
     volumes:
       - ./weights:/app/weights
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$${YOLF_SERVER_PORT}/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     deploy:
       resources:
         reservations:
@@ -51,21 +88,41 @@ services:
               count: all
               capabilities: [gpu]
 
-  # Modality 2 Service 3: YOLF-S (Static-First Small Object Domain Variant)
+  # Modality 2 Service 3: YOLF-S (static-first small-object aerial pipeline).
   yolf-s:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.gpu
     image: yolf:latest-gpu
     container_name: yolf-s-server
     restart: unless-stopped
+    init: true
     ports:
       - "5002:5000"
     environment:
-      - YOLF_VARIANT=s
-      - YOLF_MODEL=yolov8x.pt
-      - YOLF_PORT=5000
-      - YOLF_WEIGHTS_DIR=/app/weights
-      - YOLF_DEVICE=cuda
+      YOLF_VARIANT: s
+      YOLF_MODEL: ${YOLF_MODEL:-yolov8x.pt}
+      YOLF_DEVICE: cuda
+      YOLF_WEIGHTS_DIR: /app/weights
+      YOLF_SERVER_HOST: 0.0.0.0
+      YOLF_SERVER_PORT: "5000"
+      YOLF_SERVER_API_KEY: ${YOLF_SERVER_API_KEY:-}
+      YOLF_SERVER_RATE_LIMIT: ${YOLF_SERVER_RATE_LIMIT:-120}
+      YOLF_ALLOW_LOCAL_PATHS: ${YOLF_ALLOW_LOCAL_PATHS:-0}
+      YOLF_ALLOW_REMOTE_IMAGES: ${YOLF_ALLOW_REMOTE_IMAGES:-0}
+      YOLF_LOG_TO_FILE: ${YOLF_LOG_TO_FILE:-0}
     volumes:
       - ./weights:/app/weights
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$${YOLF_SERVER_PORT}/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     deploy:
       resources:
         reservations:
