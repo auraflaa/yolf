@@ -16,9 +16,9 @@
 YOLF-S: Static-First Adaptive Inference for Small-Object Detection
 """
 
-from src.yolf_s.config import Config
-from src.yolf_s.predictor import Predictor, Dataset
-from src.yolf_s import pipeline
-from src.yolf_s import utils
+from yolf_s.config import Config
+from yolf_s.predictor import Predictor, Dataset
+from yolf_s import pipeline
+from yolf_s import utils
 
 __all__ = ['Config', 'Predictor', 'Dataset', 'pipeline', 'utils']

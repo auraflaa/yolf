@@ -29,10 +29,13 @@ import torch
 from glob import glob
 from collections import defaultdict
 import numpy as np
-from src.common import Logger, DEFAULT_DEVICE, download_weight_file, get_openvino_export_path
-from src.common.runtime import effective_dataset_files, max_batch, chunked
-from src.common.model_guards import raise_load_failure
-from src.evaluation.labels import canonical_label
+from yolf.common.logger import Logger
+from yolf.common.device import DEFAULT_DEVICE
+from yolf.common.weights import download_weight_file, get_openvino_export_path
+from yolf.common.runtime import effective_dataset_files, max_batch, chunked
+from yolf.common.model_guards import raise_load_failure
+from yolf.errors import ModelLoadError
+from yolf.evaluation.labels import canonical_label
 from typing import List
 
 
@@ -232,9 +235,16 @@ class Predictor:
                 Logger.info(f'Warming up predictors with file [{image_path}] in {end - start:.2f} sec')
                 
         except Exception as ex:
+            Predictor.instance = None
             Logger.critical(f'Exception during initialization: {ex}')
-            import traceback
-            traceback.print_exc()
-            os._exit(1)
-        
+            raise ModelLoadError(
+                f"Failed to initialize YOLF-A predictors: {ex}",
+                details={"model": model_name, "device": device},
+                remediation=(
+                    "Run 'yolf env' to verify hardware and PyTorch, then check that the "
+                    "model checkpoint is readable. Install missing extras with: "
+                    'pip install "yolf[detect]"'
+                ),
+            ) from ex
+
         return Predictor.instance
