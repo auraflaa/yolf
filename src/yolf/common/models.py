@@ -29,6 +29,7 @@ All adapters normalize predictions into a unified schema:
 
 import os
 import sys
+import inspect
 import logging
 from typing import List, Dict, Any, Union, Optional, Tuple, Callable
 from pathlib import Path
@@ -37,15 +38,25 @@ import torch
 import torch.nn as nn
 
 try:
-    from common.device import select_device, DEFAULT_DEVICE
-    from common.weights import resolve_model_weights, get_weights_dir, download_model_weights
-    from common.exceptions import ModelNotFoundError, ModelLoadError, InferenceError, ConfigurationError
-    from common.logger import get_logger
+    from yolf.common.device import select_device, DEFAULT_DEVICE
+    from yolf.common.weights import (
+        resolve_model_weights,
+        get_weights_dir,
+        download_model_weights,
+        get_openvino_export_path,
+    )
+    from yolf.common.exceptions import ModelNotFoundError, ModelLoadError, InferenceError, ConfigurationError
+    from yolf.common.logger import get_logger
 except ImportError:
-    from src.common.device import select_device, DEFAULT_DEVICE
-    from src.common.weights import resolve_model_weights, get_weights_dir, download_model_weights
-    from src.common.exceptions import ModelNotFoundError, ModelLoadError, InferenceError, ConfigurationError
-    from src.common.logger import get_logger
+    from yolf.common.device import select_device, DEFAULT_DEVICE
+    from yolf.common.weights import (
+        resolve_model_weights,
+        get_weights_dir,
+        download_model_weights,
+        get_openvino_export_path,
+    )
+    from yolf.common.exceptions import ModelNotFoundError, ModelLoadError, InferenceError, ConfigurationError
+    from yolf.common.logger import get_logger
 
 logger = get_logger("yolf.models")
 
@@ -245,6 +256,8 @@ class BaseDetectionModel:
     def __init__(self, model_path: Optional[str] = None, device: Optional[str] = None, **kwargs):
         self.model_path = model_path
         self.device = select_device(device)
+        #: Class-name map ``{class_id: label}`` populated by concrete adapters.
+        self.names: Dict[int, str] = {}
         self.kwargs = kwargs
 
     def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
@@ -281,6 +294,7 @@ class UltralyticsModelAdapter(BaseDetectionModel):
             self._init_from_path(str(model))
         else:
             self.model = model
+            self._record_names()
 
         # Strict validation: verify that model is an object detector
         self._validate_task()
@@ -346,6 +360,73 @@ class UltralyticsModelAdapter(BaseDetectionModel):
             except Exception as e:
                 logger.warning(f"Could not move Ultralytics model to {self.device}: {e}")
 
+        # ``intel:*`` devices execute through the Ultralytics OpenVINO backend,
+        # which maps ``device="intel:gpu"`` onto the OpenVINO device "GPU".
+        # Export the checkpoint to IR on first use and reload it. Export
+        # failures propagate: silently running the intel device on CPU is not
+        # an acceptable fallback.
+        if path.endswith(".pt") and self.device.startswith("intel:"):
+            self._materialize_openvino_export(path)
+
+        self._record_names()
+
+    def _record_names(self) -> None:
+        """Expose the backend's class-name map for the dataset bridge."""
+        try:
+            self.names = dict(getattr(self.model, "names", {}) or {})
+        except Exception:  # pragma: no cover - defensive
+            self.names = {}
+
+    def _materialize_openvino_export(self, path: str) -> None:
+        """Export ``path`` to OpenVINO IR (if needed) and reload the model."""
+        import shutil
+
+        ov_path = get_openvino_export_path(path)
+        if os.path.exists(ov_path):
+            reload_path = ov_path
+        else:
+            logger.info(
+                "OpenVINO IR not found for %s; exporting to %s for device %s...",
+                path,
+                ov_path,
+                self.device,
+            )
+            exported = self.model.export(format="openvino", dynamic=True)
+            if not exported or not os.path.exists(exported):
+                raise ModelLoadError(
+                    f"OpenVINO export of {path!r} did not produce an export "
+                    f"directory (got {exported!r}).",
+                    code="OPENVINO_EXPORT_FAILED",
+                    details={"path": path, "export_result": str(exported)},
+                    remediation=(
+                        "Export manually with `yolo export model=<weights> "
+                        "format=openvino` or run with device='cpu'. Intel "
+                        "device execution requires OpenVINO IR; YOLF never "
+                        "falls back to CPU silently. See docs/api.md (Hardware "
+                        "Acceleration & Device Matrix) and "
+                        "docs/troubleshooting.md (OpenVINO export failed)."
+                    ),
+                )
+            if os.path.abspath(exported) != os.path.abspath(ov_path):
+                if os.path.exists(ov_path):
+                    shutil.rmtree(ov_path)
+                shutil.move(exported, ov_path)
+            reload_path = ov_path
+
+        reload_cls = type(self.model)
+        try:
+            init_params = inspect.signature(reload_cls.__init__).parameters
+        except (TypeError, ValueError):  # pragma: no cover - defensive
+            init_params = {}
+        if "task" in init_params:
+            self.model = reload_cls(str(reload_path), task=self.task)
+        else:
+            self.model = reload_cls(str(reload_path))
+        self.model_path = reload_path
+        logger.info(
+            "Loaded OpenVINO model %s for device %s.", reload_path, self.device
+        )
+
     def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
         if self.model is None or len(images) == 0:
             return [[] for _ in images]
@@ -355,7 +436,7 @@ class UltralyticsModelAdapter(BaseDetectionModel):
                 source=images,
                 conf=conf,
                 verbose=False,
-                device=self.device if not self.device.startswith("intel:") else "cpu",
+                device=self.device,
                 **kwargs,
             )
         except Exception as err:

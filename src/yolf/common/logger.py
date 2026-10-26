@@ -31,14 +31,9 @@ import logging.handlers
 import traceback
 from typing import Optional, Dict, Any, Tuple
 
-_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-_LOGS_DIR = os.path.normpath(os.path.join(_BASE_DIR, '..', '..', 'logs'))
-try:
-    os.makedirs(_LOGS_DIR, exist_ok=True)
-except Exception:
-    pass
+from yolf.common.log_paths import get_log_file
 
-LOG_FILENAME = os.path.join(_LOGS_DIR, 'yolf_framework.log')
+LOG_FILENAME = get_log_file('yolf_framework.log')
 
 # Resolve active log level from environment
 _ENV_LEVEL = os.environ.get("YOLF_LOG_LEVEL", "INFO").upper().strip()
@@ -72,19 +67,20 @@ def get_logger(name: str = "yolf") -> logging.Logger:
         log.addHandler(console_handler)
 
         # File rotating handler with Windows multi-process delay protection
-        try:
-            file_handler = logging.handlers.TimedRotatingFileHandler(
-                LOG_FILENAME,
-                when="midnight",
-                backupCount=7,
-                delay=True,
-                encoding="utf-8"
-            )
-            file_handler.setFormatter(_FORMATTER)
-            file_handler.setLevel(LOG_LEVEL)
-            log.addHandler(file_handler)
-        except Exception:
-            pass
+        if LOG_FILENAME:
+            try:
+                file_handler = logging.handlers.TimedRotatingFileHandler(
+                    LOG_FILENAME,
+                    when="midnight",
+                    backupCount=7,
+                    delay=True,
+                    encoding="utf-8"
+                )
+                file_handler.setFormatter(_FORMATTER)
+                file_handler.setLevel(LOG_LEVEL)
+                log.addHandler(file_handler)
+            except Exception:
+                pass
 
     return log
 
@@ -93,7 +89,7 @@ def set_log_level(level: int) -> None:
     """Dynamically update global log level across handlers."""
     global LOG_LEVEL
     LOG_LEVEL = level
-    for log_name in ("yolf", "yolf.server", "yolf.models", "yolf.api", "src.common"):
+    for log_name in ("yolf", "yolf.server", "yolf.models", "yolf.api", "common"):
         lg = logging.getLogger(log_name)
         lg.setLevel(level)
         for h in lg.handlers:
@@ -101,7 +97,7 @@ def set_log_level(level: int) -> None:
 
 
 # Backward-compatible global logger
-Logger = get_logger("src.common")
+Logger = get_logger("common")
 
 
 def log_exception(e: Exception, title: str = "Unhandled Exception") -> None:

@@ -12,36 +12,50 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""
-Hardware and Device Management
-==============================
-Provides unified hardware acceleration detection across NVIDIA CUDA, AMD ROCm,
-Apple Silicon MPS, Intel XPU, Intel OpenVINO, and CPU fallbacks.
+"""Hardware and device management.
+
+torch is treated as an optional dependency here so that ``yolf env`` and the
+package import path work in a core-only installation.  When torch is missing,
+device selection deterministically falls back to CPU and the diagnostics report
+``torch_installed: false`` instead of raising.
 """
 
-import os
-import sys
-import platform
-import logging
+from __future__ import annotations
+
 import json
-from typing import Optional, Union, Dict, Any
-import torch
+import logging
+import os
+import platform
+import sys
+from typing import Any, Dict, Optional, Union
+
+try:  # Optional: keep the package importable without the detection stack.
+    import torch
+except ImportError:  # pragma: no cover - exercised in core-only installs
+    torch = None  # type: ignore[assignment]
 
 logger = logging.getLogger("yolf.device")
 
-# Monkeypatch OpenVINO structure for backward compatibility if present
+# Monkeypatch OpenVINO structure for backward compatibility if present.
 try:
     import openvino as ov
-    sys.modules['openvino.runtime'] = ov
+
+    sys.modules["openvino.runtime"] = ov
     ov.runtime = ov
 except Exception:
     pass
 
 
+def torch_available() -> bool:
+    """Return whether PyTorch is importable."""
+    return torch is not None
+
+
 def is_openvino_gpu_available() -> bool:
-    """Check if Intel OpenVINO GPU plugin is available."""
+    """Check if the Intel OpenVINO GPU plugin is available."""
     try:
         import openvino as ov
+
         core = ov.Core()
         return "GPU" in core.available_devices
     except Exception:
@@ -50,42 +64,44 @@ def is_openvino_gpu_available() -> bool:
 
 def is_mps_available() -> bool:
     """Check if Apple Silicon Metal Performance Shaders (MPS) is available."""
-    return bool(getattr(torch.backends, "mps", None) and torch.backends.mps.is_available())
+    if torch is None:
+        return False
+    return bool(
+        getattr(torch.backends, "mps", None) and torch.backends.mps.is_available()
+    )
 
 
 def is_xpu_available() -> bool:
     """Check if Intel Arc / Data Center GPU (XPU) is available."""
+    if torch is None:
+        return False
     return bool(hasattr(torch, "xpu") and torch.xpu.is_available())
 
 
-def select_device(device: Optional[Union[str, torch.device]] = None) -> str:
+def select_device(device: Optional[Union[str, Any]] = None) -> str:
+    """Select an execution device with graceful, explicit fallbacks.
+
+    Priority when ``device`` is None: CUDA/ROCm -> MPS -> XPU -> OpenVINO GPU
+    -> CPU.  If torch is not installed every request resolves to ``"cpu"``.
     """
-    Select execution device with graceful fallbacks.
+    if torch is None:
+        if device is not None and str(device).lower().strip() not in ("cpu", ""):
+            logger.warning(
+                "PyTorch is not installed; ignoring device=%r and using CPU. "
+                'Install detection dependencies with: pip install "yolf[detect]"',
+                device,
+            )
+        return "cpu"
 
-    Priority if device is None:
-        1. NVIDIA CUDA or AMD ROCm (cuda:0)
-        2. Apple Silicon MPS (mps)
-        3. Intel XPU (xpu:0)
-        4. Intel OpenVINO GPU (intel:gpu)
-        5. CPU fallback (cpu)
-
-    Args:
-        device: Device request ('cuda', 'cuda:0', 'mps', 'xpu', 'intel:gpu', 'cpu', None).
-
-    Returns:
-        Canonical device string identifier.
-    """
     if device is not None:
         if isinstance(device, torch.device):
             device_str = str(device)
         else:
             device_str = str(device).lower().strip()
 
-        # User explicitly requested CPU
         if device_str == "cpu":
             return "cpu"
 
-        # User requested CUDA or ROCm
         if device_str.startswith("cuda"):
             if torch.cuda.is_available():
                 return device_str if ":" in device_str else "cuda:0"
@@ -94,46 +110,40 @@ def select_device(device: Optional[Union[str, torch.device]] = None) -> str:
                 return "mps"
             return "cpu"
 
-        # User requested Apple Silicon MPS
         if device_str == "mps":
             if is_mps_available():
                 return "mps"
             logger.warning("Apple Silicon MPS requested but not available. Falling back to CPU.")
             return "cpu"
 
-        # User requested Intel XPU
         if device_str.startswith("xpu"):
             if is_xpu_available():
                 return device_str if ":" in device_str else "xpu:0"
             logger.warning("Intel XPU requested but not available. Falling back to CPU.")
             return "cpu"
 
-        # User requested OpenVINO GPU
         if device_str in ("intel:gpu", "openvino"):
             if is_openvino_gpu_available():
                 return "intel:gpu"
             logger.warning("OpenVINO GPU requested but not available. Falling back to CPU.")
             return "cpu"
 
-        # Unknown string, try torch.device parsing or fallback
         try:
             _ = torch.device(device_str)
             return device_str
         except Exception:
-            logger.warning(f"Unrecognized device '{device}'. Falling back to CPU.")
+            logger.warning("Unrecognized device %r. Falling back to CPU.", device)
             return "cpu"
 
-    # Automatic selection
     if torch.cuda.is_available():
         return "cuda:0"
-    elif is_mps_available():
+    if is_mps_available():
         return "mps"
-    elif is_xpu_available():
+    if is_xpu_available():
         return "xpu:0"
-    elif is_openvino_gpu_available():
+    if is_openvino_gpu_available():
         return "intel:gpu"
-    else:
-        return "cpu"
+    return "cpu"
 
 
 def get_default_device() -> str:
@@ -145,10 +155,28 @@ DEFAULT_DEVICE = get_default_device()
 
 
 def get_device_info() -> Dict[str, Any]:
+    """Collect system hardware and acceleration status.
+
+    Always returns a JSON-serializable mapping, including when torch is absent.
     """
-    Collect system hardware and acceleration status.
-    Returns dictionary with device capabilities and platform environment.
-    """
+    if torch is None:
+        return {
+            "torch_installed": False,
+            "active_device": "cpu",
+            "device_name": "CPU",
+            "cuda_available": False,
+            "cuda_version": None,
+            "cuda_device_count": 0,
+            "mps_available": False,
+            "xpu_available": False,
+            "openvino_available": is_openvino_gpu_available(),
+            "torch_version": None,
+            "os": f"{platform.system()} {platform.release()} ({platform.machine()})",
+            "python_version": platform.python_version(),
+            "cpu_threads": os.cpu_count() or 1,
+            "bf16_supported": False,
+        }
+
     cuda_avail = torch.cuda.is_available()
     mps_avail = is_mps_available()
     xpu_avail = is_xpu_available()
@@ -171,7 +199,8 @@ def get_device_info() -> Dict[str, Any]:
     elif openvino_avail:
         dev_name = "Intel OpenVINO GPU"
 
-    info = {
+    info: Dict[str, Any] = {
+        "torch_installed": True,
         "active_device": active_dev,
         "device_name": dev_name,
         "cuda_available": cuda_avail,
@@ -184,7 +213,11 @@ def get_device_info() -> Dict[str, Any]:
         "os": f"{platform.system()} {platform.release()} ({platform.machine()})",
         "python_version": platform.python_version(),
         "cpu_threads": torch.get_num_threads(),
-        "bf16_supported": bool(cuda_avail and hasattr(torch.cuda, "is_bf16_supported") and torch.cuda.is_bf16_supported()),
+        "bf16_supported": bool(
+            cuda_avail
+            and hasattr(torch.cuda, "is_bf16_supported")
+            and torch.cuda.is_bf16_supported()
+        ),
     }
 
     if cuda_avail:
@@ -199,19 +232,20 @@ def get_device_info() -> Dict[str, Any]:
 
 
 def print_env_info(as_json: bool = False):
-    """Print formatted hardware environment diagnostics (similar to synapse-sr --env)."""
+    """Print formatted hardware environment diagnostics."""
     info = get_device_info()
     if as_json:
         print(json.dumps(info, indent=2))
         return
 
+    torch_version = info.get("torch_version") or "not installed (install yolf[detect])"
     print("=" * 60)
     print(" YOLF Execution Environment Diagnostics")
     print("=" * 60)
     print(f"  Active Device:      {info['active_device']} ({info['device_name']})")
     print(f"  Operating System:   {info['os']}")
     print(f"  Python Version:     {info['python_version']}")
-    print(f"  PyTorch Version:    {info['torch_version']}")
+    print(f"  PyTorch Version:    {torch_version}")
     print(f"  CPU Threads:        {info['cpu_threads']}")
     print(f"  CUDA Available:     {info['cuda_available']} (version: {info['cuda_version']})")
     print(f"  Apple MPS:          {info['mps_available']}")
@@ -219,5 +253,8 @@ def print_env_info(as_json: bool = False):
     print(f"  OpenVINO GPU:       {info['openvino_available']}")
     print(f"  BF16 Supported:     {info['bf16_supported']}")
     if "cuda_memory_total_gb" in info:
-        print(f"  CUDA Memory:        {info['cuda_memory_free_gb']} GB free / {info['cuda_memory_total_gb']} GB total")
+        print(
+            f"  CUDA Memory:        {info['cuda_memory_free_gb']} GB free / "
+            f"{info['cuda_memory_total_gb']} GB total"
+        )
     print("=" * 60)
