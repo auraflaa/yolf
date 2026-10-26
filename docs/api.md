@@ -11,13 +11,15 @@ detector = YOLF(
     model="yolov8x.pt",           # Ultralytics checkpoint, PyTorch weights, or Hugging Face ID
     variant="base",               # 'base', 'a' (aggressive), or 's' (small-object)
     confidence=0.25,              # Minimum candidate detection threshold
-    iou_threshold=0.4,            # Global Centrality NMS fusion threshold
-    grid_size=640,                # Coverage grid slice dimension in pixels
+    iou_threshold=0.4,            # Detector NMS IoU (per-patch candidates)
+    base_pass_iou=0.25,           # NMS IoU for the global discovery/base pass
+    global_nms_threshold=0.4,     # Fusion IoU (alias: fusion_iou_threshold)
+    target_tile_size=640,         # Coverage grid slice dimension in pixels
     zoom_size=320,                # Dynamic Layer 2 zoom crop size in pixels
     enable_zoom=True,             # Master toggle for Layer 2 zoom refinement
-    overlap_ratio=0.2,            # Overlap between adjacent grid slices
+    overlap=0.2,                  # Overlap between adjacent grid slices (alias: overlap_ratio)
     alpha_c=1.0,                  # Density scaling factor for centrality scoring
-    centrality_mode="v4",         # Kernel formula: 'v4', 'co_v4', 'pe_v2', 'pe_v4'
+    centrality_mode="co_v4",      # Centrality kernel (shorthand 'v4' = 'co_v4'; also 'pe_v2', 'pe_v4', 'co_v2')
     base_trust_px=160,            # Side length (px) above which base detections are trusted (C=1.1)
     fragment_contain=0.8,         # Drops boxes >= 80% contained in trusted base boxes
     frs=True,                     # Foveated Redundancy Suppression
@@ -29,6 +31,12 @@ detector = YOLF(
     device=None,                  # 'cuda', 'mps', 'xpu', 'cpu', or None (auto-detect)
 )
 ```
+
+`iou_threshold` is detector NMS. It is not the fusion threshold and not the
+evaluation IoU. Use `global_nms_threshold` (or its alias
+`fusion_iou_threshold`) for centrality fusion, and `base_pass_iou` for the
+global discovery pass. `threshold` is accepted as a legacy alias for
+`iou_threshold` at the API boundary.
 
 ### Detector Methods
 
@@ -116,7 +124,12 @@ All statistics are computed post-run and exposed as direct object attributes:
 
 ### Export & Visualization Methods
 - **`result.to_dict() -> List[Dict[str, Any]]`**:
-  Returns list of detections with keys `box`, `score`, `label`, `class_id`, and `area`.
+  Returns list of detections with keys `box` (`[x1, y1, x2, y2]`), `bbox`
+  (`[x, y, width, height]`, COCO-compatible), `score`, `label`, `class_id`,
+  and `area`.
+- **`result.to_evaluation(image_id=None) -> Dict[str, Any]`**:
+  Returns the `{image_id: {"bounding_boxes": [...]}}` structure expected by
+  `yolf.evaluation`.
 - **`result.to_pandas() -> pd.DataFrame`**:
   Returns pandas DataFrame with columns `xmin`, `ymin`, `xmax`, `ymax`, `score`, `label`, `class_id`, `area`.
 - **`result.to_coco() -> List[Dict[str, Any]]`**:
@@ -192,11 +205,11 @@ YOLF natively supports execution across all major hardware compute devices:
 |---|---|---|
 | **NVIDIA GPU** | `device="cuda"` or `"cuda:0"` | NVIDIA GeForce, RTX, Quadro, Tesla, A100, H100 via PyTorch CUDA. |
 | **Apple Silicon** | `device="mps"` | Apple M1/M2/M3/M4 Metal Performance Shaders. |
-| **Intel GPU** | `device="xpu"` or `"intel:gpu"` | Intel Arc GPUs, Data Center GPU Flex/Max via Intel Extension for PyTorch (IPEX). |
-| **OpenVINO** | `device="intel:cpu"` | Intel Core and Xeon processors with OpenVINO acceleration. |
+| **Intel GPU (IPEX)** | `device="xpu"` | Intel Arc GPUs via a PyTorch build with Intel Extension for PyTorch (XPU) support. |
+| **OpenVINO** | `device="openvino"`, `"intel:cpu"`, or `"intel:gpu"` | Intel CPUs and Intel Arc/integrated GPUs through the Ultralytics OpenVINO backend. `.pt` checkpoints are exported to OpenVINO IR on first use (stored under `weights/openvino/<model>_openvino_model`) and reloaded; export failures raise instead of silently falling back to CPU. |
 | **CPU Fallback** | `device="cpu"` | Universal multi-threaded CPU fallback for all architectures. |
 
-Device selection is automatic by default (`device=None`), discovering available hardware in optimal priority (`cuda` -> `mps` -> `xpu` -> `cpu`).
+Device selection is automatic by default (`device=None`), discovering available hardware in optimal priority (`cuda` -> `mps` -> `xpu` -> `openvino`/`intel:gpu` -> `cpu`).
 
 ---
 
@@ -240,7 +253,7 @@ Remediation: Please provide an object detection model (e.g. 'yolov8n.pt') instea
 
 ## HTTP REST Server API & Precedence Hierarchy
 
-YOLF provides a production-ready HTTP REST server (Modalities 2 & 3) powered by Flask and Gunicorn.
+YOLF provides a production-ready HTTP REST server (Modalities 2 & 3) powered by Flask and Gunicorn. Install it with `pip install "yolf[server]"` (and the detector extra if the server must run inference).
 
 ### Server Endpoints
 
@@ -250,18 +263,41 @@ YOLF provides a production-ready HTTP REST server (Modalities 2 & 3) powered by 
 | `POST` | `/predict_yolf` | Alias forcing Base YOLF preset (`variant="base"`). |
 | `POST` | `/predict_yolf_s` | Alias forcing Small-Object preset (`variant="s"`). |
 | `POST` | `/predict_yolf_a` | Alias forcing Aggressive Refinement preset (`variant="a"`). |
-| `GET` | `/health` | Health and readiness check returning `{"status": "healthy"}`. |
+| `GET` | `/health` | Public health and readiness check returning `{"status": "healthy"}`. |
 | `GET` | `/info` | Detailed telemetry, hardware diagnostics, and active server defaults. |
+| `GET` | `/metrics` | Prometheus text-format request and inference metrics. |
+| `GET` | `/` | Version, variant, defaults, security posture, and endpoint map. |
+
+When authentication or rate limiting is enabled, only `/health` is public.
+Authenticate with `Authorization: Bearer <key>` or `X-API-Key: <key>`.
 
 ### Flexible Request Body Acceptance
 
-The server seamlessly accepts images in multiple formats:
+The server accepts images in multiple formats:
+
 1. **Multipart Form Upload**: Form file field named `file` or `image`.
-2. **Raw Binary Image Bytes**: Pass raw JPEG, PNG, or BMP bytes directly in the HTTP request body (`Content-Type: image/jpeg` or `application/octet-stream`).
-3. **JSON Payloads**:
-   - `image_path`: Path to an image on the local server or mounted volume.
-   - `image_url`: Public HTTP/HTTPS URL to download and process.
-   - `image_base64`: RFC 4648 Base64 encoded image string.
+2. **Raw Binary Image Bytes**: Raw JPEG, PNG, or BMP bytes in the request body
+   (`Content-Type: image/jpeg` or `application/octet-stream`).
+3. **JSON with `image_base64`**: RFC 4648 Base64-encoded image string. This is
+   always available.
+4. **JSON with `image_path`**: Local server path. **Disabled by default**;
+   enable with `--allow-local-paths` and constrain it with `--input-dir`.
+5. **JSON with `image_url`**: HTTP/HTTPS URL. **Disabled by default**; enable
+   with `--allow-remote-images`. Private, loopback, link-local, and internal
+   hosts are blocked, and `--allowed-hosts` can narrow the allowlist further.
+
+### Built-in server security controls
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `YOLF_SERVER_API_KEY` / `--api-key` | unset | Require a bearer token on all non-health endpoints. |
+| `YOLF_SERVER_RATE_LIMIT` / `--rate-limit` | `120` req/min | Per-client sliding-window limit; `0` disables it. |
+| `YOLF_MAX_UPLOAD_BYTES` / `--max-upload-bytes` | 32 MiB | Maximum request-body size. |
+| `YOLF_MAX_IMAGE_PIXELS` / `--max-image-pixels` | 100 MP | Maximum decoded image pixels, guarding decompression bombs. |
+| `YOLF_ALLOW_LOCAL_PATHS` / `--allow-local-paths` | `false` | Permit `image_path` inputs. |
+| `YOLF_SERVER_INPUT_DIR` / `--input-dir` | unset | Root that local paths must stay beneath. |
+| `YOLF_ALLOW_REMOTE_IMAGES` / `--allow-remote-images` | `false` | Permit screened `image_url` inputs. |
+| `YOLF_ALLOWED_HOSTS` / `--allowed-hosts` | unset | Comma-separated remote-host allowlist. |
 
 ### Hyperparameter Overriding & Precedence Hierarchy
 
@@ -279,19 +315,26 @@ Per-request arguments strictly **override** server baseline settings. Precedence
 4. **Form-Data Fields** (Multipart fields overriding query parameters)
 5. **JSON Body Parameters** (Highest priority: overrides form, query, and server defaults)
 
-All effective parameters applied to each run are tracked and reported in the JSON response under `effective_parameters`.
+Endpoint aliases (`/predict_yolf_a`, `/predict_yolf_s`) override a
+body-supplied `variant` so the alias always runs the advertised preset. All
+effective parameters applied to each run are tracked and reported in the JSON
+response under `effective_parameters`.
 
 ---
 
 ## Structured Multi-Level Logging
 
-YOLF provides a unified, thread-safe structured logging facility (`src.common.logger`):
+YOLF provides a unified, thread-safe structured logging facility (`yolf.common.logger`):
 
 - **Timestamped Standard Format**: `[%(asctime)s] [%(levelname)s] [%(name)s] %(message)s`
 - **Environment Variable**: Set log level via `YOLF_LOG_LEVEL` (e.g. `export YOLF_LOG_LEVEL=DEBUG`).
+- **File Logging**: File logging is enabled by default and writes to a
+  user-owned directory: `YOLF_LOG_DIR`, `%LOCALAPPDATA%\yolf\logs` on Windows,
+  `$XDG_STATE_HOME/yolf/logs` on Linux, or `~/.cache/yolf/logs`. Set
+  `YOLF_LOG_TO_FILE=0` to disable it.
 - **Programmatic Control**:
   ```python
-  from common.logger import set_log_level, get_logger
+  from yolf.common.logger import set_log_level, get_logger
   set_log_level("DEBUG")
   logger = get_logger("yolf.custom")
   ```

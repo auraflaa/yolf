@@ -49,24 +49,54 @@ Standard object detectors are trained on fixed input resolutions (e.g., $640 \ti
 
 ## Installation
 
-Install via `pip`:
+The core package is import-light and installs the CLI, configuration system, and
+evaluation library:
 
 ```bash
 pip install yolf
 ```
 
+The detector stack (PyTorch, Torchvision, Ultralytics, OpenCV, Pillow) is an
+optional extra because it is large and platform-specific:
+
+```bash
+# Detector + Python API + CLI inference
+pip install "yolf[detect]"
+
+# REST inference server
+pip install "yolf[server]"
+
+# Detector and server together
+pip install "yolf[detect,server]"
+```
+
+CUDA, ROCm, Apple MPS, and CPU execution are selected by the installed PyTorch
+build; there is no separate GPU extra. Install the PyTorch build that matches
+your hardware first if you need a specific accelerator, then install
+`"yolf[detect]"`.
+
 ### Optional Extras
 
 ```bash
-# GPU acceleration support (CUDA)
-pip install yolf[gpu]
+# Benchmark export helpers (pandas, matplotlib)
+pip install "yolf[bench]"
+
+# Hugging Face model adapters
+pip install "yolf[hf]"
+
+# OpenVINO execution
+pip install "yolf[openvino]"
 
 # Documentation dependencies
-pip install yolf[docs]
+pip install "yolf[docs]"
 
 # Full bundle with development and testing tools
-pip install yolf[all]
+pip install "yolf[all]"
 ```
+
+Calling `YOLF(...)` without the detector extra raises
+`MissingDependencyError` with the exact install command instead of an import
+traceback.
 
 ---
 
@@ -93,7 +123,7 @@ print(f"Latency: {results.latency_ms:.1f} ms")
 # 4. Save visualization or export data
 results.save("annotated_output.jpg")
 df = results.to_pandas()
-coco_dict = results.to_coco()
+coco_results = results.to_coco()
 ```
 
 Convenience one-liner:

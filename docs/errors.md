@@ -92,13 +92,39 @@ When running YOLF as an HTTP microservice (`yolf serve` or Docker container), er
   - Missing `file` or `image` field in multipart uploads (`MISSING_FILE_FIELD`).
   - Corrupted or undecodable image bytes (`IMAGE_DECODE_FAILED`).
   - Invalid Base64 encoding string (`BASE64_DECODE_FAILED`).
+  - Malformed or non-object JSON body (`INVALID_JSON`).
   - Out-of-bounds hyperparameter overrides (e.g. `confidence: 1.5`).
+- **403 Forbidden** (denied by default; see [security.md](security.md)):
+  - Server-local image paths disabled (`LOCAL_PATHS_DISABLED`) — enable with `YOLF_ALLOW_LOCAL_PATHS=1` plus `YOLF_SERVER_INPUT_DIR`.
+  - Remote image URLs disabled (`REMOTE_IMAGES_DISABLED`) — enable with `YOLF_ALLOW_REMOTE_IMAGES=1`.
+  - URL resolves to a private/loopback address (`URL_HOST_NOT_ALLOWED`).
+  - Path outside `YOLF_SERVER_INPUT_DIR` (`LOCAL_PATH_OUTSIDE_INPUT_DIR`).
+- **401 Unauthorized**:
+  - Missing or wrong bearer/API key (`UNAUTHORIZED`) — set `YOLF_SERVER_API_KEY` or `--api-key`.
 - **404 Not Found**:
   - Target model checkpoint not found on server (`MODEL_NOT_FOUND`).
   - Requesting an unregistered URL route (`ENDPOINT_NOT_FOUND`).
+- **413 Payload Too Large**:
+  - Request body over `YOLF_MAX_UPLOAD_BYTES` (`PAYLOAD_TOO_LARGE`).
+  - Decoded image over `YOLF_MAX_IMAGE_PIXELS` (`IMAGE_TOO_LARGE`).
+- **429 Too Many Requests**:
+  - Per-client sliding-window limit over `YOLF_SERVER_RATE_LIMIT` (`RATE_LIMIT_EXCEEDED`); response includes `Retry-After`.
 - **500 Internal Server Error**:
   - GPU Out of Memory (CUDA OOM) or runtime inference crash (`INFERENCE_FAILED`).
   - Corrupted PyTorch weights file on disk (`MODEL_LOAD_FAILED`).
+
+Every error response carries a `remediation` field pointing to the relevant
+documentation page; the table below maps codes to the same guidance.
+
+| Code | HTTP | Remediation source |
+|---|---|---|
+| `LOCAL_PATHS_DISABLED`, `REMOTE_IMAGES_DISABLED`, `URL_HOST_NOT_ALLOWED`, `LOCAL_PATH_OUTSIDE_INPUT_DIR` | 403 | [security.md](security.md) |
+| `UNAUTHORIZED` | 401 | [security.md](security.md) |
+| `PAYLOAD_TOO_LARGE`, `IMAGE_TOO_LARGE` | 413 | [security.md](security.md) |
+| `RATE_LIMIT_EXCEEDED` | 429 | [security.md](security.md) |
+| `INVALID_JSON`, `ENDPOINT_NOT_FOUND` | 400/404 | [api.md](api.md) |
+| `OPENVINO_EXPORT_FAILED` | — | [api.md](api.md#hardware-acceleration-device-matrix), [troubleshooting.md](troubleshooting.md) |
+| `MISSING_OPTIONAL_DEPENDENCY` | — | [installation.md](installation.md) |
 
 ---
 

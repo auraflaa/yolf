@@ -14,9 +14,10 @@ YOLF is an adaptive inference framework designed for small-object detection in h
   - [CLI Reference](cli.md) — Command-line interface usage, flags, and exit codes.
   - [Cheatsheet](cheatsheet.md) — Common code snippets and parameter lookup table.
 - **User Guide**
-  - [System Architecture](architecture.md) — How the adaptive tiling and consensus pipeline works.
-  - [Small-Object Preset (YOLF-S)](yolf_s_spec.md) — Guide for drone, aerial, and satellite imagery.
-  - [Hardware Acceleration](guide/hardware.md) — Running on NVIDIA CUDA, Apple MPS, and CPU.
+  - [System Architecture](architecture.md) - How the adaptive tiling and consensus pipeline works.
+  - [Small-Object Preset (YOLF-S)](yolf_s_spec.md) - Guide for drone, aerial, and satellite imagery.
+  - [Reproducible Benchmarks](benchmarking.md) - Provenance, deterministic sampling, and the result ledger.
+  - [Hardware Acceleration](guide/hardware.md) - Running on NVIDIA CUDA, Apple MPS, and CPU.
   - [Error Handling & Troubleshooting](errors.md) — Exception hierarchy, problem details, and debugging.
 - **Reference**
   - [Python API Reference](api.md) — Comprehensive SDK reference for classes and methods.

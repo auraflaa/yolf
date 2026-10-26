@@ -460,15 +460,16 @@ Ultralytics YOLO assumes that incoming NumPy image arrays are in **BGR format** 
 - All predictors in `src/` pass native BGR images directly.
 
 ### 5.2. Fail-Fast Model Loading Guards
-- **Rule**: If a requested model checkpoint fails to load, the system **must raise a `RuntimeError`** via `src.common.model_guards.raise_load_failure(requested_model, resolved_path, cause)`.
+- **Rule**: If a requested model checkpoint fails to load, the system **must raise a `RuntimeError`** via `yolf.common.model_guards.raise_load_failure(requested_model, resolved_path, cause)`.
 - **Prohibited**: Under no circumstances should a predictor catch a loading failure and silently substitute `yolov8x.pt` or `yolov8n.pt`. Silent fallbacks invalidate benchmark reproducibility and corrupt cross-framework comparisons.
 
 ### 5.3. Hardware Acceleration Fallback Order
-Hardware target resolution is automated in `src/common/__init__.py`:
-1. CUDA GPU (`torch.cuda.is_available()`)
-2. Intel OpenVINO GPU (`openvino.Core().available_devices` contains `"GPU"`)
+Hardware target resolution is automated in `src/yolf/common/device.py`:
+1. CUDA/ROCm GPU (`torch.cuda.is_available()`)
+2. Apple MPS (`torch.backends.mps.is_available()`)
 3. Intel XPU (`torch.xpu.is_available()`)
-4. CPU Fallback
+4. Intel OpenVINO GPU (`openvino.Core().available_devices` contains `"GPU"`; select with `device="openvino"` / `"intel:gpu"`)
+5. CPU Fallback
 
 ### 5.4. Model Weights Management & Download Pre-Checks
 YOLF implements a deterministic, multi-tier resolution hierarchy for detector checkpoints:
@@ -481,7 +482,7 @@ YOLF implements a deterministic, multi-tier resolution hierarchy for detector ch
 4. **Pre-Check Rule Before Download**: Network downloads are NEVER triggered if a local file exists. Furthermore, automatic downloading is strictly restricted to recognized Ultralytics checkpoints (`yolov8n.pt`, `yolov8s.pt`, `yolov8m.pt`, `yolov8l.pt`, `yolov8x.pt`). Unrecognized model names that do not exist locally raise an immediate `ModelNotFoundError` with search paths and remediation instructions.
 
 ### 5.5. Structured Error Handling & RFC 7807 Problem Details
-The framework strictly avoids unhandled 500 crashes and generic string errors by providing a machine-readable exception hierarchy (`src/common/exceptions.py`):
+The framework strictly avoids unhandled 500 crashes and generic string errors by providing a machine-readable exception hierarchy (canonical module `yolf.errors`; `src/yolf/common/exceptions.py` re-exports it for compatibility):
 - `YOLFError`: Base class providing `.code`, `.message`, `.details`, `.remediation`, and `.status_code`.
 - `InvalidImageError` (HTTP 400, `code="INVALID_IMAGE"`): Missing, empty, corrupted, or unsupported images.
 - `ConfigurationError` (HTTP 400, `code="CONFIG_ERROR"`): Invalid hyperparameters or unrecognized variants.
@@ -517,10 +518,11 @@ The package is managed via `pyproject.toml` using `setuptools>=61.0`:
 - **Source layout**: `src/` directory with package data bundling `*.yaml`, `*.yml`, and `*.json`.
 - **Script entry points**: `yolf = "yolf.cli:main"`.
 - **Optional dependency bundles**:
-  - `pip install yolf[gpu]`: Hardware acceleration with CUDA PyTorch and torchvision.
-  - `pip install yolf[docs]`: MkDocs Material documentation toolchain.
-  - `pip install yolf[dev]`: pytest, ruff, build, and twine for developers.
-  - `pip install yolf[all]`: Complete installation bundle.
+  - `pip install "yolf[detect]"`: Detector stack — PyTorch, Torchvision, Ultralytics, OpenCV. CUDA/ROCm/MPS speed comes from the installed PyTorch build; there is no separate GPU extra.
+  - `pip install "yolf[server]"`: REST inference server (Flask).
+  - `pip install "yolf[docs]"`: MkDocs Material documentation toolchain.
+  - `pip install "yolf[dev]"`: pytest, ruff, build, and twine for developers.
+  - `pip install "yolf[all]"`: Complete installation bundle.
 - **Build verification**: `python -m build --wheel --sdist` produces standalone wheels without packaging test suites or internal docs.
 
 ---
@@ -687,7 +689,7 @@ The following table documents the empirical verification and resolution of all f
 | **6** | **Medium** | Server-config layer ignored in `run_pipeline()` | **RIGHT $\to$ FIXED** | **Verified Right.** CLI server flags were not forwarded to `merge_params()` in `yolf` and `yolf_a`. Fixed by accepting `server_config` in `run_pipeline()`, passing it from runners, and populating missing or `null` request parameters. |
 | **7** | **Medium** | `gnms_mode` default changed from `pe_v2` to `co_v4` | **RIGHT** | **Verified Right (Intentional).** Empirical testing proved that `co_v4` (Gaussian decay centered on the tile centroid) generates superior bounding box consensus compared to linear Euclidean decay. Default aligned to `co_v4` across all config YAML files. |
 | **8** | **Medium** | Redundant duplicate `import openvino as ov` in `device.py` | **RIGHT $\to$ FIXED** | **Verified Right.** Removed duplicate local import inside `get_default_device()`. |
-| **9** | **Medium** | `src/common/weights.py` path resolution and YOLO compatibility | **RIGHT $\to$ FIXED** | **Verified Right.** Unified weights resolution to repo-root `PROJECT_ROOT / "weights"` ensuring deterministic checkpoint discovery while retaining necessary YOLOv7 hub compatibility. |
+| **9** | **Medium** | `src/yolf/common/weights.py` path resolution and YOLO compatibility | **RIGHT $\to$ FIXED** | **Verified Right.** Unified weights resolution to repo-root `PROJECT_ROOT / "weights"` ensuring deterministic checkpoint discovery while retaining necessary YOLOv7 hub compatibility. |
 | **10**| **Medium** | `src/yolf_s` default model and fail-fast arity | **RIGHT $\to$ FIXED** | **Verified Right.** Corrected `raise_load_failure` arity in `src/yolf_s/predictor.py` and validated strict fail-fast semantics without fallback to unverified checkpoints. |
 | **11**| **Medium** | External-baselines migration half-staged at git level | **RIGHT $\to$ FIXED** | **Verified Right.** Staged the new `src/` modular baseline directories (`src/crenet`, `src/cz`, `src/dmnet`, `src/glsan`, `src/mmdet`, `src/sahi`, `src/uc`, `src/yolov10`, `src/_shared/`, `src/yolf_s/`) so git tracks renames and working tree is clean. |
 
