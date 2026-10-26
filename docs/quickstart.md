@@ -9,8 +9,18 @@ Get up and running with YOLF across its 3 distinct execution modalities.
 ```bash
 git clone https://github.com/auraflaa/yolf.git
 cd yolf
-pip install -e .
+pip install -e ".[detect]"
 ```
+
+Add the `server` extra for the REST service, or use `".[detect,server]"` for
+both:
+
+```bash
+pip install -e ".[server]"
+```
+
+The bare `pip install -e .` installs only the core package: the CLI starts, but
+detector construction raises `MissingDependencyError` with an install hint.
 
 Verify your installation and GPU acceleration compatibility:
 ```bash
