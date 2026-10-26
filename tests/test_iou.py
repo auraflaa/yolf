@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from src.evaluation.iou import box_iou, box_iou_matrix
+from yolf.evaluation.iou import box_iou, box_iou_matrix
 
 
 class TestBoxIou(unittest.TestCase):

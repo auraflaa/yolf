@@ -3,7 +3,7 @@ touches_inner_edge, drop_fragments, fragment_origins)."""
 
 import unittest
 
-from src.yolf import utils
+from yolf import utils
 
 
 def box(x, y, w, h, s, label="person"):

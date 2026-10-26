@@ -12,30 +12,32 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""
-Unit Tests for YOLF Server (Modalities 2 & 3: Container & Host Endpoint)
-=======================================================================
-Verifies HTTP REST API endpoints (/health, /info, /predict) for:
-  - JSON payloads (Base64, local paths)
-  - Multipart form-data image uploads
-  - Raw binary image bytes in request body
-  - Volume weights path resolution
-  - Hyperparameter override hierarchy & precedence
+"""Unit tests for the YOLF REST server.
+
+Covers the public endpoints, hyperparameter precedence, canonical/alias
+handling, authentication, rate limiting, request-size caps, SSRF/path guards,
+Prometheus metrics, and structured domain-error statuses.
 """
 
-import os
+import base64
 import io
 import json
+import os
+import tempfile
 import unittest
-import numpy as np
-import cv2
 
-try:
-    from yolf.server import create_app, resolve_model_path
-    from common.models import MockDetectionModel
-except ImportError:
-    from src.yolf.server import create_app, resolve_model_path
-    from src.common.models import MockDetectionModel
+import cv2
+import numpy as np
+
+from yolf.common.models import MockDetectionModel
+from yolf.server import create_app, resolve_model_path
+
+
+def _jpeg_bytes(width: int = 320, height: int = 320) -> bytes:
+    image = np.zeros((height, width, 3), dtype=np.uint8)
+    ok, encoded = cv2.imencode(".jpg", image)
+    assert ok
+    return encoded.tobytes()
 
 
 class TestYOLFServerEndpoints(unittest.TestCase):
@@ -59,14 +61,16 @@ class TestYOLFServerEndpoints(unittest.TestCase):
         self.client = self.app.test_client()
 
     def test_root_index(self):
-        """GET / returns server metadata and available endpoints."""
+        """GET / returns server metadata, security posture, and endpoints."""
         resp = self.client.get("/")
         self.assertEqual(resp.status_code, 200)
         data = resp.get_json()
         self.assertIn("name", data)
         self.assertEqual(data["variant"], "base")
         self.assertIn("server_defaults", data)
-        self.assertIn("endpoints", data)
+        self.assertIn("security", data)
+        self.assertFalse(data["security"]["authentication"])
+        self.assertIn("metrics", data["endpoints"])
 
     def test_health_probe(self):
         """GET /health probe returns 200 healthy status."""
@@ -88,11 +92,29 @@ class TestYOLFServerEndpoints(unittest.TestCase):
         self.assertIn("device_info", data)
         self.assertIn("server_analytics", data)
 
+    def test_metrics_endpoint(self):
+        """GET /metrics exposes Prometheus text-format counters."""
+        resp = self.client.get("/metrics")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("text/plain", resp.content_type)
+        body = resp.get_data(as_text=True)
+        self.assertIn("yolf_server_info", body)
+        self.assertIn("yolf_server_uptime_seconds", body)
+        self.assertIn("yolf_inference_requests_total 0", body)
+
+        # A successful inference increments the counters.
+        payload = {
+            "image_base64": base64.b64encode(_jpeg_bytes()).decode("ascii"),
+            "enable_zoom": False,
+        }
+        self.client.post("/predict", json=payload)
+        body = self.client.get("/metrics").get_data(as_text=True)
+        self.assertIn("yolf_inference_requests_total 1", body)
+        self.assertIn("yolf_inference_latency_seconds_count 1", body)
+
     def test_predict_multipart_upload(self):
-        """POST /predict with multipart file upload returns detections and numeric analytics."""
-        img = np.zeros((640, 640, 3), dtype=np.uint8)
-        _, img_encoded = cv2.imencode(".jpg", img)
-        img_bytes = img_encoded.tobytes()
+        """POST /predict with multipart file upload returns detections and analytics."""
+        img_bytes = _jpeg_bytes(640, 640)
 
         data = {
             "file": (io.BytesIO(img_bytes), "test_aerial.jpg"),
@@ -107,19 +129,20 @@ class TestYOLFServerEndpoints(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         res = resp.get_json()
         self.assertEqual(res["status"], "success")
+        self.assertIn("schema_version", res)
         self.assertIn("bounding_boxes", res)
         self.assertIn("analytics", res)
         self.assertIn("count", res["analytics"])
         self.assertIn("timings", res)
         self.assertIn("stats", res)
         self.assertGreaterEqual(res["total_detections"], 1)
+        self.assertIn("box", res["bounding_boxes"][0])
+        self.assertIn("bbox", res["bounding_boxes"][0])
+        self.assertFalse(res["effective_parameters"]["enable_zoom"])
 
     def test_predict_json_base64(self):
         """POST /predict with JSON Base64 encoded payload."""
-        import base64
-        img = np.zeros((500, 500, 3), dtype=np.uint8)
-        _, img_encoded = cv2.imencode(".jpg", img)
-        b64_str = base64.b64encode(img_encoded.tobytes()).decode("utf-8")
+        b64_str = base64.b64encode(_jpeg_bytes(500, 500)).decode("utf-8")
 
         payload = {
             "image_base64": b64_str,
@@ -137,15 +160,23 @@ class TestYOLFServerEndpoints(unittest.TestCase):
         self.assertIn("analytics", res)
         self.assertGreaterEqual(res["total_detections"], 1)
 
+    def test_predict_data_url(self):
+        """JSON data-URL base64 payloads are accepted."""
+        raw = _jpeg_bytes(320, 320)
+        payload = {
+            "image_base64": "data:image/jpeg;base64,"
+            + base64.b64encode(raw).decode("ascii"),
+            "enable_zoom": False,
+        }
+        resp = self.client.post("/predict", json=payload)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.get_json()["status"], "success")
+
     def test_predict_raw_binary_image(self):
         """POST /predict with raw image bytes in HTTP request body."""
-        img = np.zeros((400, 400, 3), dtype=np.uint8)
-        _, img_encoded = cv2.imencode(".png", img)
-        raw_bytes = img_encoded.tobytes()
-
         resp = self.client.post(
             "/predict?confidence=0.3",
-            data=raw_bytes,
+            data=_jpeg_bytes(400, 400),
             content_type="image/png",
         )
         self.assertEqual(resp.status_code, 200)
@@ -155,41 +186,49 @@ class TestYOLFServerEndpoints(unittest.TestCase):
 
     def test_hyperparameter_override_precedence(self):
         """
-        Verify that request-level parameters strictly override server baseline defaults.
-        Server was initialized with: confidence=0.35, grid_size=800.
-        Request specifies: confidence=0.15.
-        Effective parameters should have: confidence=0.15 (overridden) and grid_size=800 (inherited).
+        Request-level parameters strictly override server baseline defaults.
+        Server was initialized with confidence=0.35 and grid_size=800.
         """
-        img = np.zeros((640, 640, 3), dtype=np.uint8)
-        _, img_encoded = cv2.imencode(".jpg", img)
-        raw_bytes = img_encoded.tobytes()
-
-        payload = {
-            "confidence": 0.15,  # Request override
-        }
         resp = self.client.post(
             "/predict",
             data={
-                "file": (io.BytesIO(raw_bytes), "test.jpg"),
+                "file": (io.BytesIO(_jpeg_bytes(640, 640)), "test.jpg"),
                 "confidence": "0.15",
             },
             content_type="multipart/form-data",
         )
         self.assertEqual(resp.status_code, 200)
-        res = resp.get_json()
-        eff_params = res["effective_parameters"]
+        eff_params = resp.get_json()["effective_parameters"]
         self.assertEqual(eff_params["confidence"], 0.15)
-        self.assertEqual(eff_params["grid_size"], 800)  # Preserved from server startup defaults
+        self.assertEqual(eff_params["grid_size"], 800)
+
+    def test_threshold_alias_maps_to_iou_threshold(self):
+        """A request-level historical 'threshold' overrides server iou_threshold."""
+        app = create_app(
+            variant="base",
+            model=self.mock_model,
+            device="cpu",
+            iou_threshold=0.4,
+            enable_zoom=False,
+        )
+        client = app.test_client()
+        resp = client.post(
+            "/predict?threshold=0.7&zoom_size=512",
+            data=_jpeg_bytes(400, 400),
+            content_type="image/jpeg",
+        )
+        self.assertEqual(resp.status_code, 200)
+        eff = resp.get_json()["effective_parameters"]
+        self.assertEqual(eff["iou_threshold"], 0.7)
+        self.assertNotIn("threshold", eff)
+        self.assertEqual(eff["target_tile_size"], 512)
+        self.assertNotIn("zoom_size", eff)
 
     def test_endpoint_variant_aliases(self):
-        """Endpoint aliases (/predict_yolf_s, /predict_yolf_a) automatically set variant."""
-        img = np.zeros((400, 400, 3), dtype=np.uint8)
-        _, img_encoded = cv2.imencode(".jpg", img)
-        raw_bytes = img_encoded.tobytes()
-
+        """Endpoint aliases (/predict_yolf_s, /predict_yolf_a) force their variant."""
         resp = self.client.post(
             "/predict_yolf_s",
-            data=raw_bytes,
+            data=_jpeg_bytes(400, 400),
             content_type="image/jpeg",
         )
         self.assertEqual(resp.status_code, 200)
@@ -197,15 +236,172 @@ class TestYOLFServerEndpoints(unittest.TestCase):
 
     def test_weights_dir_resolution(self):
         """Verify model weights directory resolution via YOLF_WEIGHTS_DIR."""
-        import tempfile
         with tempfile.TemporaryDirectory() as tmp_dir:
             weight_file = os.path.join(tmp_dir, "custom_weights.pt")
-            with open(weight_file, "w") as f:
+            with open(weight_file, "w", encoding="utf-8") as f:
                 f.write("mock_weight")
 
             os.environ["YOLF_WEIGHTS_DIR"] = tmp_dir
-            resolved = resolve_model_path("custom_weights.pt")
-            self.assertEqual(os.path.realpath(resolved), os.path.realpath(weight_file))
+            try:
+                resolved = resolve_model_path("custom_weights.pt")
+                self.assertEqual(
+                    os.path.realpath(resolved), os.path.realpath(weight_file)
+                )
+            finally:
+                os.environ.pop("YOLF_WEIGHTS_DIR", None)
+
+    # ------------------------------------------------------------------
+    # Security and error-status coverage
+    # ------------------------------------------------------------------
+    def test_authentication_required_when_configured(self):
+        app = create_app(
+            variant="base",
+            model=self.mock_model,
+            device="cpu",
+            api_key="s3cret-token",
+        )
+        client = app.test_client()
+
+        self.assertEqual(client.get("/health").status_code, 200)
+
+        denied = client.get("/info")
+        self.assertEqual(denied.status_code, 401)
+        self.assertEqual(denied.get_json()["error"]["code"], "UNAUTHORIZED")
+        self.assertIn("Bearer", denied.headers.get("WWW-Authenticate", ""))
+
+        allowed = client.get(
+            "/info", headers={"Authorization": "Bearer s3cret-token"}
+        )
+        self.assertEqual(allowed.status_code, 200)
+
+        allowed_key = client.get(
+            "/metrics", headers={"X-API-Key": "s3cret-token"}
+        )
+        self.assertEqual(allowed_key.status_code, 200)
+
+        wrong = client.get("/info", headers={"Authorization": "Bearer nope"})
+        self.assertEqual(wrong.status_code, 401)
+
+        metrics_denied = client.get("/metrics")
+        self.assertEqual(metrics_denied.status_code, 401)
+
+    def test_rate_limit_returns_429(self):
+        app = create_app(
+            variant="base",
+            model=self.mock_model,
+            device="cpu",
+            rate_limit=2,
+        )
+        client = app.test_client()
+        self.assertEqual(client.get("/info").status_code, 200)
+        self.assertEqual(client.get("/info").status_code, 200)
+        limited = client.get("/info")
+        self.assertEqual(limited.status_code, 429)
+        self.assertEqual(limited.get_json()["error"]["code"], "RATE_LIMIT_EXCEEDED")
+        self.assertIn("Retry-After", limited.headers)
+        # Health probes are always exempt.
+        self.assertEqual(client.get("/health").status_code, 200)
+
+    def test_payload_size_cap_returns_413(self):
+        app = create_app(
+            variant="base",
+            model=self.mock_model,
+            device="cpu",
+            max_upload_bytes=1024,
+        )
+        client = app.test_client()
+        resp = client.post(
+            "/predict",
+            data=b"x" * 4096,
+            content_type="application/octet-stream",
+        )
+        self.assertEqual(resp.status_code, 413)
+        self.assertEqual(resp.get_json()["error"]["code"], "PAYLOAD_TOO_LARGE")
+
+    def test_remote_image_urls_disabled_by_default(self):
+        resp = self.client.post(
+            "/predict", json={"image_url": "https://example.com/a.jpg"}
+        )
+        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(
+            resp.get_json()["error"]["code"], "REMOTE_IMAGES_DISABLED"
+        )
+
+    def test_local_paths_disabled_by_default(self):
+        resp = self.client.post(
+            "/predict", json={"image_path": "C:\\secret\\image.jpg"}
+        )
+        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(resp.get_json()["error"]["code"], "LOCAL_PATHS_DISABLED")
+
+    def test_private_remote_url_blocked(self):
+        app = create_app(
+            variant="base",
+            model=self.mock_model,
+            device="cpu",
+            allow_remote_images=True,
+        )
+        client = app.test_client()
+        for url in (
+            "http://127.0.0.1/a.jpg",
+            "http://localhost/a.jpg",
+            "http://169.254.169.254/latest/meta-data",
+            "http://[::1]/a.jpg",
+            "file:///etc/passwd",
+        ):
+            resp = client.post("/predict", json={"image_url": url})
+            self.assertEqual(resp.status_code, 403, msg=url)
+            self.assertEqual(
+                resp.get_json()["error"]["code"],
+                "URL_HOST_NOT_ALLOWED"
+                if url.startswith("http")
+                else "URL_SCHEME_NOT_ALLOWED",
+                msg=url,
+            )
+
+    def test_local_path_input_dir_confinement(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            app = create_app(
+                variant="base",
+                model=self.mock_model,
+                device="cpu",
+                allow_local_paths=True,
+                input_dir=tmp_dir,
+            )
+            client = app.test_client()
+            outside = os.path.join(os.path.dirname(tmp_dir), "outside.jpg")
+            resp = client.post("/predict", json={"image_path": outside})
+            self.assertEqual(resp.status_code, 403)
+            self.assertEqual(
+                resp.get_json()["error"]["code"],
+                "LOCAL_PATH_OUTSIDE_INPUT_DIR",
+            )
+
+    def test_invalid_parameter_returns_400(self):
+        resp = self.client.post(
+            "/predict?confidence=2.5",
+            data=_jpeg_bytes(320, 320),
+            content_type="image/jpeg",
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.get_json()["error"]["code"], "INVALID_CONFIDENCE")
+
+    def test_missing_image_returns_400(self):
+        resp = self.client.post("/predict", json={})
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.get_json()["error"]["code"], "NO_IMAGE_PROVIDED")
+
+    def test_malformed_json_returns_400(self):
+        resp = self.client.post(
+            "/predict", data="{not json", content_type="application/json"
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.get_json()["error"]["code"], "INVALID_JSON")
+
+    def test_method_not_allowed_returns_structured_json(self):
+        resp = self.client.get("/predict")
+        self.assertEqual(resp.status_code, 405)
+        self.assertEqual(resp.get_json()["error"]["code"], "METHOD_NOT_ALLOWED")
 
 
 if __name__ == "__main__":

@@ -41,8 +41,8 @@ class _FakeTensor:
         return self._arr
 
 
-from src.yolf_s import utils, pipeline
-from src.yolf_s.config import Config
+from yolf_s import utils, pipeline
+from yolf_s.config import Config
 
 
 class MockDataset:
@@ -198,7 +198,7 @@ class TestYolfS(unittest.TestCase):
         mock_ds = MockDataset(test_objects)
         synth_img = make_coordinate_image(1280, 640)
 
-        with mock.patch('src.yolf_s.pipeline.load_image', return_value=(synth_img, 'synthetic.png')):
+        with mock.patch('yolf_s.pipeline.load_image', return_value=(synth_img, 'synthetic.png')):
             req = {
                 'image_path': 'synthetic.png',
                 'confidence': 0.25,

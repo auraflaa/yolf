@@ -3,8 +3,8 @@ import os
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from src.evaluation.iou import box_iou as calculate_iou
-from src.evaluation.ap import evaluate_ap
+from yolf.evaluation.iou import box_iou as calculate_iou
+from yolf.evaluation.ap import evaluate_ap
 
 
 class EvaluationTest(unittest.TestCase):

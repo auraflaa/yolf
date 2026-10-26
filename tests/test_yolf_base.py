@@ -30,10 +30,10 @@ from unittest.mock import patch, MagicMock
 
 try:
     from yolf.api import YOLF, DetectionResult, DEFAULT_BASE_CONFIG
-    from common.models import MockDetectionModel
+    from yolf.common.models import MockDetectionModel
 except ImportError:
-    from src.yolf.api import YOLF, DetectionResult, DEFAULT_BASE_CONFIG
-    from src.common.models import MockDetectionModel
+    from yolf.api import YOLF, DetectionResult, DEFAULT_BASE_CONFIG
+    from yolf.common.models import MockDetectionModel
 
 
 class TestBaseYOLFFramework(unittest.TestCase):
@@ -42,7 +42,7 @@ class TestBaseYOLFFramework(unittest.TestCase):
         """Verify Base YOLF default hyperparameters conform to specification."""
         self.assertEqual(DEFAULT_BASE_CONFIG["variant"], "base")
         self.assertEqual(DEFAULT_BASE_CONFIG["grid_size"], 640)
-        self.assertEqual(DEFAULT_BASE_CONFIG["zoom_size"], 320)
+        self.assertEqual(DEFAULT_BASE_CONFIG["target_tile_size"], 320)
         self.assertTrue(DEFAULT_BASE_CONFIG["enable_zoom"])
         self.assertEqual(DEFAULT_BASE_CONFIG["base_trust_px"], 160)
         self.assertEqual(DEFAULT_BASE_CONFIG["fragment_contain"], 0.8)
