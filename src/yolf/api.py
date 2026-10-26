@@ -12,63 +12,104 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""YOLF high-level Python API.
+
+The public classes (:class:`YOLF`, :class:`YOLFA`, :class:`YOLFS`) and helpers
+(:func:`detect`, :func:`predict`) make YOLF usable directly from Python on file
+paths, NumPy arrays, PIL images, URLs, and base64 payloads.
+
+Public parameter names are canonical and versioned:
+
+* ``iou_threshold`` -- detector NMS IoU (per-patch candidate suppression).
+* ``global_nms_threshold`` (alias ``fusion_iou_threshold``) -- fusion IoU.
+* ``base_pass_iou`` -- NMS IoU for the global discovery/base pass.
+* ``target_tile_size`` (alias ``zoom_size``) -- Layer-2 zoom crop size.
+* ``overlap`` (alias ``overlap_ratio``) -- coverage-grid overlap fraction.
+* ``gnms_mode`` (alias ``centrality_mode``) -- centrality kernel formula.
+
+The historical spellings remain accepted.  When both an alias and its canonical
+name are supplied, the canonical name wins.  Named presets such as
+``campaign_v3`` provide defaults only; explicit values always override them.
 """
-YOLF High-Level Python Package API
-==================================
-Provides user-facing classes (YOLF, YOLFA, YOLFS) and functions (detect, predict)
-allowing YOLF to be used as a Python library on file paths, NumPy arrays,
-and PIL Images without needing an HTTP server.
-"""
+
+from __future__ import annotations
 
 import os
 import time
 from pathlib import Path
-from typing import Union, List, Dict, Any, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
+
 import cv2
 import numpy as np
 import torch
 
-try:
-    from common.device import select_device, DEFAULT_DEVICE
-    from common.models import BaseDetectionModel, create_model_adapter, MockDetectionModel
-    from common.weights import get_weights_dir, resolve_model_weights, download_model_weights
-    from common.image_loader import load_image
-    from common.exceptions import (
-        YOLFError,
-        InvalidImageError,
-        ConfigurationError,
-        ModelNotFoundError,
-        ModelLoadError,
-        InferenceError,
-        HardwareDeviceError,
-    )
-except ImportError:
-    from src.common.device import select_device, DEFAULT_DEVICE
-    from src.common.models import BaseDetectionModel, create_model_adapter, MockDetectionModel
-    from src.common.weights import get_weights_dir, resolve_model_weights, download_model_weights
-    from src.common.image_loader import load_image
-    from src.common.exceptions import (
-        YOLFError,
-        InvalidImageError,
-        ConfigurationError,
-        ModelNotFoundError,
-        ModelLoadError,
-        InferenceError,
-        HardwareDeviceError,
-    )
+from yolf.common.device import DEFAULT_DEVICE, select_device
+from yolf.common.image_loader import load_image
+from yolf.common.models import (
+    BaseDetectionModel,
+    MockDetectionModel,
+    create_model_adapter,
+)
+from yolf.common.weights import (
+    download_model_weights,
+    get_weights_dir,
+    resolve_model_weights,
+)
+from yolf.errors import (
+    ConfigurationError,
+    HardwareDeviceError,
+    InferenceError,
+    InvalidImageError,
+    MissingDependencyError,
+    ModelLoadError,
+    ModelNotFoundError,
+    YOLFError,
+)
+from yolf.params import normalize_params
+from yolf.presets import resolve_preset
+
+#: Version of the public detection dictionary schema.
+SCHEMA_VERSION = "1.0"
+
+#: Centrality kernels understood by :func:`yolf.utils.calculate_centrality`.
+VALID_GNMS_MODES = (
+    "original",
+    "base",
+    "co",
+    "co_v1",
+    "co_v2",
+    "co_v4",
+    "pe",
+    "pe_v1",
+    "pe_v2",
+    "pe_v4",
+)
+
+#: Public shorthand -> canonical kernel name.
+GNMS_MODE_ALIASES = {
+    "v4": "co_v4",
+    "v2": "co_v2",
+    "v1": "co_v1",
+    "corridor": "co_v4",
+    "projection": "pe_v2",
+}
 
 
-# Default configurations for each framework
-DEFAULT_BASE_CONFIG = {
+# Default configurations use canonical public names.  The pipelines receive a
+# synchronized payload that also contains their internal names (for example
+# ``threshold`` for detector NMS and ``zoom_size`` for older backends).
+DEFAULT_BASE_CONFIG: Dict[str, Any] = {
     "variant": "base",
     "grid_size": 640,
-    "zoom_size": 320,
+    "target_tile_size": 320,
     "enable_zoom": True,
-    "overlap_ratio": 0.2,
+    "overlap": 0.2,
     "confidence": 0.25,
     "iou_threshold": 0.4,
+    "base_pass_iou": 0.25,
+    "global_nms_threshold": 0.4,
     "alpha_c": 1.0,
-    "centrality_mode": "v4",
+    "gnms_mode": "co_v4",
     "grid_edge_drop": True,
     "zoom_filter": True,
     "base_trust_px": 160,
@@ -77,78 +118,319 @@ DEFAULT_BASE_CONFIG = {
     "frs_dynamic": True,
 }
 
-DEFAULT_A_CONFIG = {
+DEFAULT_A_CONFIG: Dict[str, Any] = {
     "variant": "a",
+    "grid_size": 640,
+    "target_tile_size": 320,
+    "enable_zoom": True,
+    "overlap": 0.0,
     "confidence": 0.25,
     "iou_threshold": 0.4,
+    "base_pass_iou": 0.25,
+    "global_nms_threshold": 0.4,
     "cluster_eps": 120,
     "cluster_min_samples": 2,
     "refinement_first": True,
-    "enable_zoom": True,
     "residual_coverage": True,
     "alpha_c": 1.0,
-    "centrality_mode": "v4",
+    "gnms_mode": "co_v4",
+    "frs": True,
+    "frs_dynamic": True,
 }
 
-DEFAULT_S_CONFIG = {
+DEFAULT_S_CONFIG: Dict[str, Any] = {
     "variant": "s",
     "skip_base_pass": True,
     "static_grid": True,
+    "tile_size": 640,
     "grid_size": 640,
-    "zoom_size": 320,
+    "target_tile_size": 320,
+    "overlap": 0.0,
     "routing": True,
+    "route_conf": 0.05,
     "r_eff_threshold": 0.35,
     "enable_zoom": True,
     "confidence": 0.25,
     "iou_threshold": 0.4,
+    "base_pass_iou": 0.25,
+    "global_nms_threshold": 0.4,
     "alpha_c": 1.0,
-    "centrality_mode": "v4",
+    "gnms_mode": "co_v4",
+    "frs": True,
+    "frs_dynamic": True,
 }
+
+_VARIANT_DEFAULTS: Dict[str, Dict[str, Any]] = {
+    "base": DEFAULT_BASE_CONFIG,
+    "a": DEFAULT_A_CONFIG,
+    "s": DEFAULT_S_CONFIG,
+}
+
+_BOOL_KEYS = (
+    "enable_zoom",
+    "grid",
+    "grid_edge_drop",
+    "zoom_filter",
+    "frs",
+    "frs_dynamic",
+    "routing",
+    "dynamic",
+    "class_aware",
+    "sort_by_centrality",
+    "diagnostics",
+    "skip_base_pass",
+    "static_grid",
+    "refinement_first",
+    "residual_coverage",
+)
+
+_INT_KEYS = (
+    "grid_size",
+    "tile_size",
+    "target_tile_size",
+    "max_targets",
+    "max_patch",
+    "target_min_count",
+    "uncertain_max_size",
+    "cluster_min_samples",
+    "edge_px",
+)
+
+_FLOAT_KEYS = (
+    "confidence",
+    "iou_threshold",
+    "global_nms_threshold",
+    "base_pass_iou",
+    "overlap",
+    "alpha_c",
+    "alpha",
+    "radius",
+    "fusion_centrality_weight",
+    "sigma_scale",
+    "tau_scale",
+    "beta",
+    "s_min",
+    "lambda_pe",
+    "zoom_skip_large",
+    "zoom_skip_score",
+    "cluster_eps",
+    "route_conf",
+    "r_eff_threshold",
+    "zoom_max_box",
+    "base_trust_px",
+    "base_centrality_scale",
+    "fragment_contain",
+)
+
+
+def canonical_gnms_mode(value: Any) -> str:
+    """Return the canonical centrality-kernel spelling.
+
+    ``"v4"`` is accepted as a historical shorthand for ``"co_v4"``; the
+    returned value is always one of :data:`VALID_GNMS_MODES`.
+    """
+    mode = str(value).strip().lower().replace("-", "_")
+    mode = GNMS_MODE_ALIASES.get(mode, mode)
+    if mode not in VALID_GNMS_MODES:
+        raise ConfigurationError(
+            f"Unknown centrality/gnms mode {value!r}.",
+            code="INVALID_GNMS_MODE",
+            details={"gnms_mode": value, "valid": list(VALID_GNMS_MODES)},
+            remediation=(
+                "Choose one of: co_v4 (default), pe_v2, pe_v4, co_v2, "
+                "original, or base."
+            ),
+        )
+    return mode
+
+
+def _as_bool(value: Any, key: str) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return bool(value)
+    text = str(value).strip().lower()
+    if text in ("1", "true", "yes", "on", "enable", "enabled"):
+        return True
+    if text in ("0", "false", "no", "off", "disable", "disabled", "none", "null"):
+        return False
+    raise ConfigurationError(
+        f"Parameter {key!r} expects a boolean, got {value!r}.",
+        code="INVALID_BOOLEAN",
+        details={key: value},
+        remediation="Use one of: true/false, 1/0, yes/no, on/off.",
+    )
+
+
+def _coerce_config(config: Dict[str, Any]) -> Dict[str, Any]:
+    """Coerce known values to their canonical Python types in-place."""
+    for key in _FLOAT_KEYS:
+        value = config.get(key)
+        if value is None:
+            continue
+        if isinstance(value, str) and value.strip().lower() in ("auto", "none", "null", ""):
+            config[key] = None
+            continue
+        try:
+            config[key] = float(value)
+        except (TypeError, ValueError) as exc:
+            raise ConfigurationError(
+                f"Parameter {key!r} expects a number, got {value!r}.",
+                code="INVALID_NUMERIC_PARAMETER",
+                details={key: value},
+                remediation=f"Pass a numeric value for {key!r} (for example 0.25).",
+            ) from exc
+    for key in _INT_KEYS:
+        value = config.get(key)
+        if value is None:
+            continue
+        try:
+            config[key] = int(float(value))
+        except (TypeError, ValueError) as exc:
+            raise ConfigurationError(
+                f"Parameter {key!r} expects an integer, got {value!r}.",
+                code="INVALID_INTEGER_PARAMETER",
+                details={key: value},
+                remediation=f"Pass an integer value for {key!r} (for example 640).",
+            ) from exc
+    for key in _BOOL_KEYS:
+        if key in config and config[key] is not None:
+            config[key] = _as_bool(config[key], key)
+    if "gnms_mode" in config and config["gnms_mode"] is not None:
+        config["gnms_mode"] = canonical_gnms_mode(config["gnms_mode"])
+    return config
+
+
+def _normalize_api_params(params: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Canonicalize public aliases and collapse ``threshold`` to ``iou_threshold``."""
+    normalized = normalize_params(params or {})
+    # ``threshold`` is the pipeline's historical name for detector NMS.  At
+    # the public API boundary the canonical name is ``iou_threshold``.
+    if "threshold" in normalized and "iou_threshold" not in normalized:
+        normalized["iou_threshold"] = normalized.pop("threshold")
+    else:
+        normalized.pop("threshold", None)
+    return normalized
+
+
+def _preset_config(name: str) -> Dict[str, Any]:
+    """Return a preset mapped onto canonical public names."""
+    preset = dict(resolve_preset(name))
+    if "threshold" in preset:
+        preset.setdefault("iou_threshold", preset.pop("threshold"))
+    return _normalize_api_params(preset)
+
+
+def _validate_config(config: Dict[str, Any]) -> None:
+    """Validate ranges and cross-parameter constraints."""
+    confidence = config.get("confidence", 0.25)
+    if not (0.0 < confidence <= 1.0):
+        raise ConfigurationError(
+            f"confidence must be in the range (0.0, 1.0], got {confidence}.",
+            code="INVALID_CONFIDENCE",
+            details={"confidence": confidence},
+            remediation="Set confidence to a value between 0.0 and 1.0 (e.g. 0.25).",
+        )
+    for key in ("iou_threshold", "global_nms_threshold", "base_pass_iou"):
+        value = config.get(key)
+        if value is None:
+            continue
+        if not (0.0 <= value <= 1.0):
+            raise ConfigurationError(
+                f"{key} must be in the range [0.0, 1.0], got {value}.",
+                code="INVALID_IOU",
+                details={key: value},
+                remediation=f"Set {key} to a value between 0.0 and 1.0 (e.g. 0.4).",
+            )
+    overlap = config.get("overlap")
+    if overlap is not None and not (0.0 <= overlap < 1.0):
+        raise ConfigurationError(
+            f"overlap must be in the range [0.0, 1.0), got {overlap}.",
+            code="INVALID_OVERLAP",
+            details={"overlap": overlap},
+            remediation="Set overlap to a value between 0.0 and 0.9.",
+        )
+    for key in ("grid_size", "target_tile_size", "tile_size"):
+        value = config.get(key)
+        if value is not None and value <= 0:
+            raise ConfigurationError(
+                f"{key} must be a positive integer, got {value}.",
+                code="INVALID_GRID_SIZE",
+                details={key: value},
+                remediation=f"Set {key} to a positive integer (e.g. 640).",
+            )
+    max_targets = config.get("max_targets")
+    if max_targets is not None and max_targets < 0:
+        raise ConfigurationError(
+            f"max_targets must be non-negative, got {max_targets}.",
+            code="INVALID_MAX_TARGETS",
+            details={"max_targets": max_targets},
+            remediation="Set max_targets to 0 (disable zoom) or a positive integer.",
+        )
+
+
+def validate_config(
+    params: Optional[Dict[str, Any]] = None,
+    *,
+    variant: str = "base",
+    preset: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Validate public hyperparameters without loading a model or image.
+
+    This is the cheap pre-flight used by the CLI and by integrations that want
+    actionable errors before allocating a checkpoint.  It applies the same
+    defaults, preset overlays, alias precedence, coercion, and range checks as
+    :class:`YOLF`.
+
+    Args:
+        params: Canonical names or historical aliases; ``None`` values ignored.
+        variant: ``'base'``, ``'a'``, or ``'s'``.
+        preset: Optional named preset (``campaign_v3``, ``fast``, ...).
+
+    Returns:
+        The fully resolved canonical configuration dictionary.
+
+    Raises:
+        ConfigurationError: If the variant, preset, or any parameter is invalid.
+    """
+    variant_key = str(variant).strip().lower()
+    if variant_key not in _VARIANT_DEFAULTS:
+        raise ConfigurationError(
+            f"Unknown YOLF variant {variant!r}. Expected one of: 'base', 'a', 's'.",
+            code="INVALID_VARIANT",
+            details={"variant": variant},
+            remediation="Choose 'base' (balanced), 'a' (aggressive), or 's' (small-object aerial).",
+        )
+    config: Dict[str, Any] = dict(_VARIANT_DEFAULTS[variant_key])
+    if preset:
+        config.update(_preset_config(str(preset)))
+    overrides = _normalize_api_params(dict(params or {}))
+    overrides.pop("preset", None)
+    overrides.pop("variant", None)
+    config.update({k: v for k, v in overrides.items() if v is not None})
+    _coerce_config(config)
+    _validate_config(config)
+    return config
 
 
 class DetectionResult:
-    """
-    Encapsulates detection outputs, latencies, tile allocation telemetry,
-    and post-run numeric analysis.
-
-    All post-run metrics and analytics are computed and stored cleanly as
-    numerical variables (int, float, ndarray, dict) directly on this object,
-    avoiding heavy charting libraries while providing complete numeric telemetry.
+    """Detections, timings, tile-allocation telemetry, and numeric analytics.
 
     Attributes:
-        boxes: NumPy array of shape (N, 4) in [x1, y1, x2, y2] coordinates.
-        scores: NumPy array of shape (N,) with confidence scores in [0.0, 1.0].
-        labels: List of N string class labels.
-        class_ids: NumPy array of shape (N,) with integer class IDs.
-        orig_shape: Tuple of (height, width) of input image.
-        timings: Dict of stage execution latencies in milliseconds.
-        stats: Dict of tile allocation and suppression counts.
-        metadata: Dict with variant info, device, and hyperparameters.
+        boxes: NumPy array of shape ``(N, 4)`` in ``[x1, y1, x2, y2]`` pixel
+            coordinates.
+        scores: NumPy array of shape ``(N,)`` with confidence scores.
+        labels: List of ``N`` string class labels.
+        class_ids: NumPy array of shape ``(N,)`` with integer class IDs.
+        orig_shape: ``(height, width)`` of the input image.
+        timings: Stage execution latencies in milliseconds.
+        stats: Tile-allocation and suppression counts.
+        metadata: Variant, device, model, preset, and per-run configuration.
 
-        Post-Run Numeric Analytics (stored variables):
-        count / num_detections: Total detections kept (int).
-        class_counts: Frequency map of detected labels (Dict[str, int]).
-        mean_confidence: Mean confidence score (float).
-        std_confidence: Standard deviation of confidence (float).
-        min_confidence / max_confidence: Confidence range (float).
-        box_areas: Array of bounding box areas in px² (np.ndarray).
-        mean_box_area / median_box_area: Mean and median box area (float).
-        min_box_area / max_box_area: Area range (float).
-        small_objects: Detections with area < 1024 px² (32x32 px COCO standard) (int).
-        medium_objects: Detections with 1024 <= area <= 9216 px² (int).
-        large_objects: Detections with area > 9216 px² (96x96 px COCO standard) (int).
-        small_object_ratio: Ratio of small objects to total detections (float).
-        density_per_mp: Number of detections per 1,000,000 image pixels (float).
-        coverage_ratio: Total bounding box area divided by image area (float).
-        latency_ms: Total pipeline latency in milliseconds (float).
-        fps: Inferred throughput in frames per second (float).
-        tiles_evaluated: Number of static/coverage grid slices processed (int).
-        zoom_crops: Number of dynamic Layer 2 zoom crops processed (int).
-        total_patches: Total image patches submitted to detector (int).
-        pixels_processed: Cumulative pixel count evaluated across patches (int).
-        pixel_amplification: Ratio of evaluated pixels to original image pixels (float).
-        analytics: Dictionary containing all computed numeric variables (Dict[str, Any]).
+    The object also exposes pure-numeric analytics such as ``count``,
+    ``small_objects``, ``density_per_mp``, ``latency_ms``, and ``fps``.
     """
+
     def __init__(
         self,
         boxes: Union[np.ndarray, List[List[float]]],
@@ -161,8 +443,22 @@ class DetectionResult:
         metadata: Optional[Dict[str, Any]] = None,
         source_image: Optional[np.ndarray] = None,
     ):
-        self.boxes = np.asarray(boxes, dtype=np.float32) if len(boxes) > 0 else np.zeros((0, 4), dtype=np.float32)
-        self.scores = np.asarray(scores, dtype=np.float32) if len(scores) > 0 else np.zeros((0,), dtype=np.float32)
+        self.boxes = (
+            np.asarray(boxes, dtype=np.float32)
+            if len(boxes) > 0
+            else np.zeros((0, 4), dtype=np.float32)
+        )
+        if self.boxes.ndim != 2 or self.boxes.shape[1] != 4:
+            raise InferenceError(
+                f"Detections must have shape (N, 4); received {self.boxes.shape}.",
+                code="INVALID_DETECTION_SCHEMA",
+                details={"shape": list(self.boxes.shape)},
+            )
+        self.scores = (
+            np.asarray(scores, dtype=np.float32)
+            if len(scores) > 0
+            else np.zeros((0,), dtype=np.float32)
+        )
         self.labels = list(labels)
         if class_ids is not None and len(class_ids) > 0:
             self.class_ids = np.asarray(class_ids, dtype=np.int32)
@@ -174,17 +470,15 @@ class DetectionResult:
         self.metadata = metadata or {}
         self._source_image = source_image
 
-        # --- Post-Run Numeric Analysis (Computed as pure numerical variables) ---
+        # --- Post-run numeric analysis -------------------------------------
         self.count: int = len(self.boxes)
         self.num_detections: int = self.count
 
-        # Class counts
         counts: Dict[str, int] = {}
-        for l in self.labels:
-            counts[l] = counts.get(l, 0) + 1
+        for label in self.labels:
+            counts[label] = counts.get(label, 0) + 1
         self.class_counts: Dict[str, int] = counts
 
-        # Score statistics
         if self.count > 0:
             self.mean_confidence: float = round(float(np.mean(self.scores)), 4)
             self.std_confidence: float = round(float(np.std(self.scores)), 4)
@@ -196,7 +490,6 @@ class DetectionResult:
             self.min_confidence = 0.0
             self.max_confidence = 0.0
 
-        # Bounding box scale & area statistics
         if self.count > 0:
             widths = np.maximum(0.0, self.boxes[:, 2] - self.boxes[:, 0])
             heights = np.maximum(0.0, self.boxes[:, 3] - self.boxes[:, 1])
@@ -206,11 +499,15 @@ class DetectionResult:
             self.min_box_area: float = round(float(np.min(self.box_areas)), 2)
             self.max_box_area: float = round(float(np.max(self.box_areas)), 2)
 
-            # COCO scale brackets (<32² px = small, 32²-96² px = medium, >96² px = large)
+            # COCO scale brackets (<32^2 px, 32^2..96^2 px, >96^2 px).
             self.small_objects: int = int(np.sum(self.box_areas < 1024.0))
-            self.medium_objects: int = int(np.sum((self.box_areas >= 1024.0) & (self.box_areas <= 9216.0)))
+            self.medium_objects: int = int(
+                np.sum((self.box_areas >= 1024.0) & (self.box_areas <= 9216.0))
+            )
             self.large_objects: int = int(np.sum(self.box_areas > 9216.0))
-            self.small_object_ratio: float = round(float(self.small_objects / max(self.count, 1)), 4)
+            self.small_object_ratio: float = round(
+                float(self.small_objects / max(self.count, 1)), 4
+            )
         else:
             self.box_areas = np.zeros((0,), dtype=np.float32)
             self.mean_box_area = 0.0
@@ -222,32 +519,65 @@ class DetectionResult:
             self.large_objects = 0
             self.small_object_ratio = 0.0
 
-        # Spatial density and coverage
         if self.orig_shape and len(self.orig_shape) >= 2:
             h, w = self.orig_shape[0], self.orig_shape[1]
             img_pixels = float(h * w)
             self.image_pixels: int = int(img_pixels)
-            self.density_per_mp: float = round(float(self.count / (img_pixels / 1e6)), 2) if img_pixels > 0 else 0.0
+            self.density_per_mp: float = (
+                round(float(self.count / (img_pixels / 1e6)), 2)
+                if img_pixels > 0
+                else 0.0
+            )
             total_box_area = float(np.sum(self.box_areas)) if self.count > 0 else 0.0
-            self.coverage_ratio: float = round(float(total_box_area / img_pixels), 4) if img_pixels > 0 else 0.0
+            self.coverage_ratio: float = (
+                round(float(total_box_area / img_pixels), 4)
+                if img_pixels > 0
+                else 0.0
+            )
         else:
             self.image_pixels = 0
             self.density_per_mp = 0.0
             self.coverage_ratio = 0.0
 
-        # Latency & FPS
-        self.latency_ms: float = round(float(self.timings.get("total_latency_ms", self.timings.get("total_time_ms", 0.0))), 2)
-        self.fps: float = round(1000.0 / max(self.latency_ms, 1e-3), 2) if self.latency_ms > 0 else 0.0
+        self.latency_ms: float = round(
+            float(
+                self.timings.get(
+                    "total_latency_ms", self.timings.get("total_time_ms", 0.0)
+                )
+            ),
+            2,
+        )
+        self.fps: float = (
+            round(1000.0 / max(self.latency_ms, 1e-3), 2)
+            if self.latency_ms > 0
+            else 0.0
+        )
 
-        # Tiling & patch telemetry
-        self.tiles_evaluated: int = int(self.stats.get("num_tiles", self.stats.get("tiles_evaluated", 0)))
-        self.zoom_crops: int = int(self.stats.get("num_zoom_windows", self.stats.get("zoom_crops", 0)))
-        default_patches = self.tiles_evaluated + self.zoom_crops + (1 if self.metadata.get("variant") != "s" else 0)
-        self.total_patches: int = int(self.stats.get("total_patches", default_patches))
-        self.pixels_processed: int = int(self.stats.get("total_pixels_processed", self.total_patches * 640 * 640))
-        self.pixel_amplification: float = round(float(self.pixels_processed / max(self.image_pixels, 1)), 2) if self.image_pixels > 0 else 0.0
+        self.tiles_evaluated: int = int(
+            self.stats.get("num_tiles", self.stats.get("tiles_evaluated", 0))
+        )
+        self.zoom_crops: int = int(
+            self.stats.get("num_zoom_windows", self.stats.get("zoom_crops", 0))
+        )
+        default_patches = (
+            self.tiles_evaluated
+            + self.zoom_crops
+            + (1 if self.metadata.get("variant") != "s" else 0)
+        )
+        self.total_patches: int = int(
+            self.stats.get("total_patches", default_patches)
+        )
+        self.pixels_processed: int = int(
+            self.stats.get(
+                "total_pixels_processed", self.total_patches * 640 * 640
+            )
+        )
+        self.pixel_amplification: float = (
+            round(float(self.pixels_processed / max(self.image_pixels, 1)), 2)
+            if self.image_pixels > 0
+            else 0.0
+        )
 
-        # Exportable pure-numeric analytics dictionary
         self.analytics: Dict[str, Any] = {
             "count": self.count,
             "class_counts": self.class_counts,
@@ -278,43 +608,141 @@ class DetectionResult:
         return self.count
 
     def __getitem__(self, idx: int) -> Dict[str, Any]:
+        b = self.boxes[idx]
+        width = float(b[2] - b[0])
+        height = float(b[3] - b[1])
         return {
-            "box": self.boxes[idx].tolist(),
+            "box": [float(v) for v in b.tolist()],
+            "bbox": [float(b[0]), float(b[1]), width, height],
             "score": round(float(self.scores[idx]), 4),
             "label": self.labels[idx],
             "class_id": int(self.class_ids[idx]),
-            "area": round(float(self.box_areas[idx]), 2) if idx < len(self.box_areas) else 0.0,
+            "area": (
+                round(float(self.box_areas[idx]), 2)
+                if idx < len(self.box_areas)
+                else 0.0
+            ),
         }
 
     def __repr__(self) -> str:
         var = self.metadata.get("variant", "YOLF")
         return (
             f"<DetectionResult ({var}): {self.count} detections, "
-            f"small: {self.small_objects} ({self.small_object_ratio*100:.1f}%), "
+            f"small: {self.small_objects} ({self.small_object_ratio * 100:.1f}%), "
             f"latency: {self.latency_ms:.1f}ms, fps: {self.fps:.1f}>"
         )
 
+    def validate(self) -> "DetectionResult":
+        """Validate array shapes and finite coordinates.
+
+        Returns ``self`` so the method can be used inline.  Raises
+        :class:`~yolf.errors.InferenceError` when the detection schema is
+        inconsistent.
+        """
+        if self.boxes.shape != (self.count, 4):
+            raise InferenceError(
+                f"box array shape {self.boxes.shape} does not match count {self.count}.",
+                code="INVALID_DETECTION_SCHEMA",
+                details={"boxes_shape": list(self.boxes.shape), "count": self.count},
+            )
+        if len(self.scores) != self.count:
+            raise InferenceError(
+                f"score array length {len(self.scores)} does not match count {self.count}.",
+                code="INVALID_DETECTION_SCHEMA",
+                details={"scores": len(self.scores), "count": self.count},
+            )
+        if len(self.labels) != self.count or len(self.class_ids) != self.count:
+            raise InferenceError(
+                "label/class_id lengths do not match the number of boxes.",
+                code="INVALID_DETECTION_SCHEMA",
+                details={
+                    "labels": len(self.labels),
+                    "class_ids": len(self.class_ids),
+                    "count": self.count,
+                },
+            )
+        if self.count and not np.isfinite(self.boxes).all():
+            raise InferenceError(
+                "Detection boxes contain NaN or infinite coordinates.",
+                code="NON_FINITE_DETECTIONS",
+            )
+        if self.count and not np.isfinite(self.scores).all():
+            raise InferenceError(
+                "Detection scores contain NaN or infinite values.",
+                code="NON_FINITE_DETECTIONS",
+            )
+        return self
+
     def to_dict(self) -> List[Dict[str, Any]]:
-        """Return detections as list of dictionaries."""
-        results = []
+        """Return detections as a list of schema-stable dictionaries.
+
+        Each record contains both ``box`` (``[x1, y1, x2, y2]``, historical) and
+        ``bbox`` (``[x, y, width, height]``, COCO-compatible).
+        """
+        results: List[Dict[str, Any]] = []
         for i in range(self.count):
-            results.append({
-                "box": [round(float(coord), 2) for coord in self.boxes[i]],
-                "score": round(float(self.scores[i]), 4),
-                "label": self.labels[i],
-                "class_id": int(self.class_ids[i]),
-                "area": round(float(self.box_areas[i]), 2) if i < len(self.box_areas) else 0.0,
-            })
+            b = self.boxes[i]
+            results.append(
+                {
+                    "box": [round(float(coord), 2) for coord in b],
+                    "bbox": [
+                        round(float(b[0]), 2),
+                        round(float(b[1]), 2),
+                        round(float(b[2] - b[0]), 2),
+                        round(float(b[3] - b[1]), 2),
+                    ],
+                    "score": round(float(self.scores[i]), 4),
+                    "label": self.labels[i],
+                    "class_id": int(self.class_ids[i]),
+                    "area": (
+                        round(float(self.box_areas[i]), 2)
+                        if i < len(self.box_areas)
+                        else 0.0
+                    ),
+                }
+            )
         return results
+
+    def to_evaluation(self, image_id: Optional[str] = None) -> Dict[str, Any]:
+        """Return predictions in the format expected by :mod:`yolf.evaluation`.
+
+        The evaluation matcher consumes ``{image_id: {"bounding_boxes": [...]}}``
+        with ``bbox`` in ``[x1, y1, x2, y2]`` coordinates and this method emits
+        exactly that structure.
+        """
+        key = (
+            image_id
+            or self.metadata.get("image_id")
+            or self.metadata.get("source")
+            or "image"
+        )
+        boxes = []
+        for i in range(self.count):
+            b = self.boxes[i]
+            boxes.append(
+                {
+                    "label": self.labels[i],
+                    "bbox": [float(b[0]), float(b[1]), float(b[2]), float(b[3])],
+                    "score": float(self.scores[i]),
+                }
+            )
+        return {str(key): {"bounding_boxes": boxes}}
 
     def to_pandas(self):
         """Export detections to a pandas DataFrame."""
         try:
             import pandas as pd
-            records = []
-            for i in range(self.count):
-                b = self.boxes[i]
-                records.append({
+        except ImportError as exc:
+            raise MissingDependencyError(
+                "pandas is required for DetectionResult.to_pandas().",
+                details={"error": str(exc)},
+                remediation='Install it with: pip install "yolf[bench]"',
+            ) from exc
+        records = []
+        for i in range(self.count):
+            b = self.boxes[i]
+            records.append(
+                {
                     "xmin": float(b[0]),
                     "ymin": float(b[1]),
                     "xmax": float(b[2]),
@@ -322,11 +750,12 @@ class DetectionResult:
                     "score": float(self.scores[i]),
                     "label": self.labels[i],
                     "class_id": int(self.class_ids[i]),
-                    "area": float(self.box_areas[i]) if i < len(self.box_areas) else 0.0,
-                })
-            return pd.DataFrame(records)
-        except ImportError:
-            raise ImportError("pandas is required for to_pandas(). Run `pip install pandas`.")
+                    "area": (
+                        float(self.box_areas[i]) if i < len(self.box_areas) else 0.0
+                    ),
+                }
+            )
+        return pd.DataFrame(records)
 
     def to_coco(self) -> List[Dict[str, Any]]:
         """Export detections in COCO-compatible prediction format."""
@@ -335,18 +764,24 @@ class DetectionResult:
             b = self.boxes[i]
             w = float(b[2] - b[0])
             h = float(b[3] - b[1])
-            coco_preds.append({
-                "bbox": [float(b[0]), float(b[1]), w, h],
-                "score": float(self.scores[i]),
-                "category_id": int(self.class_ids[i]),
-                "category_name": self.labels[i],
-                "area": float(w * h),
-            })
+            coco_preds.append(
+                {
+                    "bbox": [float(b[0]), float(b[1]), w, h],
+                    "score": float(self.scores[i]),
+                    "category_id": int(self.class_ids[i]),
+                    "category_name": self.labels[i],
+                    "area": float(w * h),
+                }
+            )
         return coco_preds
 
     def summary(self) -> str:
-        """Return a formatted string summarizing numeric telemetry and scale distribution."""
-        img_info = f"{self.orig_shape} [{self.image_pixels / 1e6:.2f} MP]" if self.orig_shape else "Unknown"
+        """Return a formatted summary of detections and numeric telemetry."""
+        img_info = (
+            f"{self.orig_shape} [{self.image_pixels / 1e6:.2f} MP]"
+            if self.orig_shape
+            else "Unknown"
+        )
         lines = [
             "=" * 60,
             f" YOLF Detection & Telemetry Summary [{self.metadata.get('variant', 'base').upper()}]",
@@ -354,9 +789,9 @@ class DetectionResult:
             f"  Image Shape:        {img_info}",
             f"  Detections Kept:    {self.count}",
             f"  Mean Confidence:    {self.mean_confidence:.4f} (std: {self.std_confidence:.4f}, min: {self.min_confidence:.4f}, max: {self.max_confidence:.4f})",
-            f"  Scale Breakdown:    Small (<32px): {self.small_objects} ({self.small_object_ratio*100:.1f}%) | Med: {self.medium_objects} | Large: {self.large_objects}",
+            f"  Scale Breakdown:    Small (<32px): {self.small_objects} ({self.small_object_ratio * 100:.1f}%) | Med: {self.medium_objects} | Large: {self.large_objects}",
             f"  Mean Box Area:      {self.mean_box_area:.1f} px² (median: {self.median_box_area:.1f} px²)",
-            f"  Density / MP:       {self.density_per_mp:.2f} objects/MP (coverage: {self.coverage_ratio*100:.2f}%)",
+            f"  Density / MP:       {self.density_per_mp:.2f} objects/MP (coverage: {self.coverage_ratio * 100:.2f}%)",
             f"  Device:             {self.metadata.get('device', 'cpu')}",
             f"  Total Latency:      {self.latency_ms:.2f} ms ({self.fps:.2f} FPS)",
             f"  Tiles Evaluated:    {self.tiles_evaluated}",
@@ -371,41 +806,69 @@ class DetectionResult:
         """Draw bounding boxes and labels onto the image (BGR)."""
         img = image if image is not None else self._source_image
         if img is None:
-            raise ValueError("No image provided to plot onto.")
+            raise InvalidImageError(
+                "No image provided to plot onto.",
+                code="NO_IMAGE_FOR_PLOT",
+                remediation="Pass the source image explicitly or call predict() before plot().",
+            )
         annotated = img.copy()
-
-        for i, (box, score, label) in enumerate(zip(self.boxes, self.scores, self.labels)):
+        for box, score, label in zip(self.boxes, self.scores, self.labels):
             x1, y1, x2, y2 = map(int, box)
-            color = (0, 255, 128)  # High-vis green
+            color = (0, 255, 128)
             cv2.rectangle(annotated, (x1, y1), (x2, y2), color, 2)
             caption = f"{label} {score:.2f}"
-            t_size, _ = cv2.getTextSize(caption, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
-            cv2.rectangle(annotated, (x1, y1 - t_size[1] - 4), (x1 + t_size[0], y1), color, -1)
-            cv2.putText(annotated, caption, (x1, y1 - 2), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 1, cv2.LINE_AA)
-
+            t_size, _ = cv2.getTextSize(
+                caption, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1
+            )
+            cv2.rectangle(
+                annotated, (x1, y1 - t_size[1] - 4), (x1 + t_size[0], y1), color, -1
+            )
+            cv2.putText(
+                annotated,
+                caption,
+                (x1, y1 - 2),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.5,
+                (0, 0, 0),
+                1,
+                cv2.LINE_AA,
+            )
         return annotated
 
-    def save(self, output_path: Union[str, Path], image: Optional[np.ndarray] = None):
-        """Save annotated detection image to disk."""
+    def save(
+        self, output_path: Union[str, Path], image: Optional[np.ndarray] = None
+    ) -> None:
+        """Save an annotated detection image to disk."""
         annotated = self.plot(image)
         output_path = str(output_path)
         os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
-        cv2.imwrite(output_path, annotated)
+        if not cv2.imwrite(output_path, annotated):
+            raise InferenceError(
+                f"Failed to write annotated image to {output_path!r}.",
+                code="IMAGE_WRITE_FAILED",
+                details={"path": output_path},
+                remediation="Check that the output directory exists and is writable.",
+            )
 
 
 class ModelDatasetBridge:
-    """
-    Bridge connecting any BaseDetectionModel adapter (Ultralytics YOLO, RT-DETR,
-    Transformers, or Mock) into the Dataset interface expected by YOLF pipelines.
-    """
+    """Adapt a :class:`BaseDetectionModel` to the pipeline Dataset interface."""
+
     def __init__(self, model_adapter: BaseDetectionModel, device: str = "cpu"):
         self.model = model_adapter
         self.device = str(device)
         self.torch_device = torch.device("cpu")
         self.dname = "model"
-        names_dict = getattr(model_adapter, "id2label", None) or getattr(model_adapter, "names", None) or {}
+        names_dict = (
+            getattr(model_adapter, "id2label", None)
+            or getattr(model_adapter, "names", None)
+            or {}
+        )
         if isinstance(names_dict, dict):
-            self.names = [names_dict.get(i, str(i)) for i in range(max(len(names_dict), 80))]
+            self.names = [
+                names_dict.get(i, str(i))
+                for i in range(max(len(names_dict), 80))
+            ]
         elif isinstance(names_dict, list):
             self.names = list(names_dict)
         else:
@@ -424,307 +887,445 @@ class ModelDatasetBridge:
         self._seen_labels.add(lbl)
         return lbl
 
-    def predict(self, image: np.ndarray, conf: float = 0.25, iou: float = 0.45, patch_no: Any = None):
+    def predict(
+        self,
+        image: np.ndarray,
+        conf: float = 0.25,
+        iou: float = 0.45,
+        patch_no: Any = None,
+    ):
         dets_list, ratios, dwdhs = self.predict_batch([image], conf=conf, iou=iou)
         return dets_list, ratios[0], dwdhs[0]
 
-    def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, iou: float = 0.45):
+    def predict_batch(
+        self, images: List[np.ndarray], conf: float = 0.25, iou: float = 0.45
+    ):
         if not images:
             return [], [], []
         raw_batch = self.model.predict_batch(images, conf=conf, iou=iou)
         dets_list = []
         for det_records in raw_batch:
             if not det_records:
-                dets_list.append(torch.empty((0, 6), dtype=torch.float32, device=self.torch_device))
+                dets_list.append(
+                    torch.empty((0, 6), dtype=torch.float32, device=self.torch_device)
+                )
             else:
                 rows = []
-                for d in det_records:
-                    b = d["box"]
-                    score = float(d.get("score", 0.0))
-                    cls_id = float(d.get("class_id", 0))
-                    lbl = d.get("label", str(int(cls_id)))
+                for det in det_records:
+                    b = det["box"]
+                    score = float(det.get("score", 0.0))
+                    cls_id = float(det.get("class_id", 0))
+                    lbl = det.get("label", str(int(cls_id)))
                     self._seen_labels.add(lbl)
-                    rows.append([float(b[0]), float(b[1]), float(b[2]), float(b[3]), score, cls_id])
-                dets_list.append(torch.tensor(rows, dtype=torch.float32, device=self.torch_device))
+                    rows.append(
+                        [
+                            float(b[0]),
+                            float(b[1]),
+                            float(b[2]),
+                            float(b[3]),
+                            score,
+                            cls_id,
+                        ]
+                    )
+                dets_list.append(
+                    torch.tensor(
+                        rows, dtype=torch.float32, device=self.torch_device
+                    )
+                )
         ratios = [1.0] * len(images)
         dwdhs = [(0.0, 0.0)] * len(images)
         return dets_list, ratios, dwdhs
 
 
 def _load_image_source(source: Any) -> Tuple[np.ndarray, Optional[str]]:
-    """Convert source (filepath, Path, numpy array, PIL Image, URL, base64) into BGR numpy array."""
-    path_str = str(source) if isinstance(source, (str, Path)) and os.path.exists(str(source)) else None
+    """Convert a source into a BGR NumPy array and optional local path."""
+    path_str = (
+        str(source)
+        if isinstance(source, (str, Path)) and os.path.exists(str(source))
+        else None
+    )
     bgr_img, _, _ = load_image(source)
     return bgr_img, path_str
 
 
 class YOLF:
-    """
-    YOLF: You Look Only Focused
-    ===========================
-    High-level framework for adaptive small-object detection on high-resolution imagery.
+    """YOLF: You Look Only Focused.
 
-    Supports:
-      - variant='base': Standard balanced multi-scale compute allocation.
-      - variant='a': Aggressive refinement-first compute allocation.
-      - variant='s': Small-object domain variant with static-first tiling and Effective Radius routing.
-      - Ultralytics YOLO (v5, v8, v9, v10, 11, World), RT-DETR Transformers, Hugging Face models.
+    High-level adaptive small-object detector.
 
     Args:
-        model: Ultralytics model path/name, Hugging Face identifier, or model instance.
-        variant: Pipeline variant ('base', 'a', or 's'). Default: 'base'.
-        confidence: Minimum confidence threshold. Default: 0.25.
-        iou_threshold: Centrality NMS IoU fusion threshold. Default: 0.4.
-        grid_size: Coverage grid slice size in pixels. Default: 640.
-        zoom_size: Zoom crop window size in pixels. Default: 320.
-        enable_zoom: Whether to execute Layer 2 zoom refinement. Default: True.
-        overlap_ratio: Overlap ratio between adjacent grid slices. Default: 0.2.
-        alpha_c: Power weighting exponent for tile-local centrality scoring. Default: 1.0.
-        centrality_mode: Centrality formula ('v4', 'original', 'pe_v4', 'co_v4'). Default: 'v4'.
-        base_trust_px: Minimum bounding box side (px) to qualify as trusted base. Default: 160.
-        fragment_contain: Suppression threshold for boxes inside trusted base. Default: 0.8.
-        frs: Enable Foveated Redundancy Suppression. Default: True.
-        frs_dynamic: Enable dynamic object-scale rho sizing for FRS. Default: True.
-        routing: Enable tile-level Effective Radius routing (YOLF-S). Default: True.
-        r_eff_threshold: Routing threshold for Tile Effective Radius. Default: 0.35.
-        cluster_eps: DBSCAN spatial clustering distance (YOLF-A). Default: 120.
-        cluster_min_samples: DBSCAN minimum cluster samples (YOLF-A). Default: 2.
-        batch_size: Max slice batch size for forward passes. Default: None (auto).
-        device: 'cuda', 'mps', 'xpu', 'intel:gpu', 'cpu', or None (auto-detect).
+        model: Ultralytics checkpoint/name, Torchvision identifier, Hugging Face
+            ID, ``BaseDetectionModel``, ``torch.nn.Module``, or callable.
+        variant: ``'base'`` (balanced), ``'a'`` (aggressive), or ``'s'``
+            (static-first small-object domain preset).
+        preset: Optional named preset (e.g. ``campaign_v3``).  Explicit values
+            override preset values.
+        confidence: Candidate confidence threshold. Default: 0.25.
+        iou_threshold: Detector NMS IoU. Default: 0.4.
+        base_pass_iou: NMS IoU for the global discovery pass. Default: 0.25.
+        global_nms_threshold: Fusion IoU threshold (alias
+            ``fusion_iou_threshold``). Default: 0.4.
+        grid_size: Coverage tile size in pixels. Default: 640.
+        target_tile_size: Layer-2 zoom crop size (alias ``zoom_size``).
+        overlap: Coverage-grid overlap fraction (alias ``overlap_ratio``).
+        gnms_mode: Centrality kernel (alias ``centrality_mode``). Default:
+            ``co_v4``; ``"v4"`` is accepted as a shorthand.
+        device: ``'cuda'``, ``'mps'``, ``'xpu'``, ``'intel:gpu'``, ``'cpu'``, or
+            ``None`` for auto-detection.
+
+    Additional keyword arguments (``max_targets``, ``fusion``,
+    ``cluster_eps``, ``frs``, ``routing``, ...) are validated where known and
+    forwarded to the selected pipeline.
     """
+
     def __init__(
         self,
         model: Union[str, Any] = "yolov8x.pt",
         variant: str = "base",
-        confidence: float = 0.25,
-        iou_threshold: float = 0.4,
-        grid_size: int = 640,
-        zoom_size: int = 320,
-        enable_zoom: bool = True,
-        overlap_ratio: float = 0.2,
-        alpha_c: float = 1.0,
-        centrality_mode: str = "v4",
-        base_trust_px: int = 160,
-        fragment_contain: float = 0.8,
-        frs: bool = True,
-        frs_dynamic: bool = True,
-        routing: bool = True,
-        r_eff_threshold: float = 0.35,
-        cluster_eps: float = 120,
-        cluster_min_samples: int = 2,
+        confidence: Optional[float] = None,
+        iou_threshold: Optional[float] = None,
+        grid_size: Optional[int] = None,
+        target_tile_size: Optional[int] = None,
+        enable_zoom: Optional[bool] = None,
+        overlap: Optional[float] = None,
+        alpha_c: Optional[float] = None,
+        gnms_mode: Optional[str] = None,
+        base_trust_px: Optional[float] = None,
+        fragment_contain: Optional[float] = None,
+        frs: Optional[bool] = None,
+        frs_dynamic: Optional[bool] = None,
+        routing: Optional[bool] = None,
+        r_eff_threshold: Optional[float] = None,
+        cluster_eps: Optional[float] = None,
+        cluster_min_samples: Optional[int] = None,
         batch_size: Optional[int] = None,
         device: Optional[str] = None,
+        *,
+        preset: Optional[str] = None,
+        base_pass_iou: Optional[float] = None,
+        global_nms_threshold: Optional[float] = None,
         **kwargs,
     ):
-        # Validate hyperparameters with actionable remediation
-        self.variant = variant.lower().strip()
-        if self.variant not in ("base", "a", "s"):
+        self.variant = str(variant).lower().strip()
+        if self.variant not in _VARIANT_DEFAULTS:
             raise ConfigurationError(
-                f"Unknown YOLF variant '{variant}'. Expected one of: 'base', 'a', 's'.",
+                f"Unknown YOLF variant {variant!r}. Expected one of: 'base', 'a', 's'.",
                 code="INVALID_VARIANT",
                 details={"variant": variant},
-                remediation="Choose 'base' (standard balanced), 'a' (aggressive refinement), or 's' (small-object aerial).",
+                remediation=(
+                    "Choose 'base' (balanced), 'a' (aggressive), or "
+                    "'s' (small-object aerial)."
+                ),
             )
-        if not (0.0 < confidence <= 1.0):
-            raise ConfigurationError(
-                f"Confidence threshold must be in range (0.0, 1.0], got {confidence}.",
-                code="INVALID_CONFIDENCE",
-                details={"confidence": confidence},
-                remediation="Set confidence to a value between 0.0 and 1.0 (e.g. 0.25).",
-            )
-        if not (0.0 <= iou_threshold <= 1.0):
-            raise ConfigurationError(
-                f"IoU threshold must be in range [0.0, 1.0], got {iou_threshold}.",
-                code="INVALID_IOU",
-                details={"iou_threshold": iou_threshold},
-                remediation="Set iou_threshold to a value between 0.0 and 1.0 (e.g. 0.4).",
-            )
-        if grid_size <= 0:
-            raise ConfigurationError(
-                f"grid_size must be a positive integer, got {grid_size}.",
-                code="INVALID_GRID_SIZE",
-                details={"grid_size": grid_size},
-                remediation="Set grid_size to a positive integer (e.g. 640).",
-            )
-        if zoom_size <= 0:
-            raise ConfigurationError(
-                f"zoom_size must be a positive integer, got {zoom_size}.",
-                code="INVALID_ZOOM_SIZE",
-                details={"zoom_size": zoom_size},
-                remediation="Set zoom_size to a positive integer (e.g. 320).",
-            )
+
+        explicit = _normalize_api_params(
+            {
+                "confidence": confidence,
+                "iou_threshold": iou_threshold,
+                "grid_size": grid_size,
+                "target_tile_size": target_tile_size,
+                "enable_zoom": enable_zoom,
+                "overlap": overlap,
+                "alpha_c": alpha_c,
+                "gnms_mode": gnms_mode,
+                "base_trust_px": base_trust_px,
+                "fragment_contain": fragment_contain,
+                "frs": frs,
+                "frs_dynamic": frs_dynamic,
+                "routing": routing,
+                "r_eff_threshold": r_eff_threshold,
+                "cluster_eps": cluster_eps,
+                "cluster_min_samples": cluster_min_samples,
+                "base_pass_iou": base_pass_iou,
+                "global_nms_threshold": global_nms_threshold,
+            }
+        )
+        explicit = {k: v for k, v in explicit.items() if v is not None}
+        extra = _normalize_api_params(kwargs)
+
+        config: Dict[str, Any] = dict(_VARIANT_DEFAULTS[self.variant])
+        if preset:
+            config.update(_preset_config(preset))
+        config.update(extra)
+        # Explicit named arguments always win over aliases in **kwargs.
+        config.update(explicit)
+        config.pop("variant", None)
+        _coerce_config(config)
+        _validate_config(config)
+        self._config = config
+        self.preset = str(preset) if preset else None
 
         self.raw_model = model
         self.device = select_device(device)
-        self.confidence = confidence
-        self.iou_threshold = iou_threshold
-        self.grid_size = grid_size
-        self.zoom_size = zoom_size
-
-        self.enable_zoom = enable_zoom
-        self.overlap_ratio = overlap_ratio
-        self.alpha_c = alpha_c
-        self.centrality_mode = centrality_mode
-        self.base_trust_px = base_trust_px
-        self.fragment_contain = fragment_contain
-        self.frs = frs
-        self.frs_dynamic = frs_dynamic
-        self.routing = routing
-        self.r_eff_threshold = r_eff_threshold
-        self.cluster_eps = cluster_eps
-        self.cluster_min_samples = cluster_min_samples
         self.batch_size = batch_size
-        self.extra_kwargs = kwargs
 
-        # Load appropriate model adapter
-        self.model_adapter = create_model_adapter(model, device=self.device)
-        self._dataset_bridge = ModelDatasetBridge(self.model_adapter, device=self.device)
+        # Commonly accessed attributes (canonical plus compatibility aliases).
+        self.confidence = float(config["confidence"])
+        self.iou_threshold = float(config["iou_threshold"])
+        self.base_pass_iou = float(config.get("base_pass_iou", 0.25))
+        self.global_nms_threshold = float(
+            config.get("global_nms_threshold", 0.4)
+        )
+        self.grid_size = int(config["grid_size"])
+        self.target_tile_size = int(config["target_tile_size"])
+        self.zoom_size = self.target_tile_size  # historical alias
+        self.enable_zoom = bool(config["enable_zoom"])
+        self.overlap = float(config.get("overlap", 0.0))
+        self.overlap_ratio = self.overlap  # historical alias
+        self.alpha_c = float(config.get("alpha_c", 1.0))
+        self.gnms_mode = canonical_gnms_mode(config.get("gnms_mode", "co_v4"))
+        self.centrality_mode = self.gnms_mode  # historical alias
+        self.base_trust_px = float(config.get("base_trust_px", 160))
+        self.fragment_contain = float(config.get("fragment_contain", 0.8))
+        self.frs = bool(config.get("frs", True))
+        self.frs_dynamic = bool(config.get("frs_dynamic", True))
+        self.routing = bool(config.get("routing", True))
+        self.r_eff_threshold = float(config.get("r_eff_threshold", 0.35))
+        self.cluster_eps = float(config.get("cluster_eps", 120))
+        self.cluster_min_samples = int(config.get("cluster_min_samples", 2))
 
-        # Post-run numeric tracking variables stored on detector object
+        try:
+            self.model_adapter = create_model_adapter(model, device=self.device)
+        except YOLFError:
+            raise
+        except Exception as exc:
+            raise ModelLoadError(
+                f"Failed to initialize the detection model {model!r}: {exc}",
+                details={"model": str(model), "device": self.device},
+                remediation=(
+                    "Verify the checkpoint path or model identifier, then run "
+                    "'yolf env'. Install detection dependencies with: "
+                    'pip install "yolf[detect]"'
+                ),
+            ) from exc
+        self._dataset_bridge = ModelDatasetBridge(
+            self.model_adapter, device=self.device
+        )
+
         self.last_result: Optional[DetectionResult] = None
         self.last_run_stats: Optional[Dict[str, Any]] = None
         self.history: List[Dict[str, Any]] = []
 
     def get_config(self) -> Dict[str, Any]:
-        """Return the dictionary of active framework hyperparameters."""
-        cfg = {
-            "variant": self.variant,
-            "device": self.device,
-            "confidence": self.confidence,
-            "iou_threshold": self.iou_threshold,
-            "grid_size": self.grid_size,
-            "zoom_size": self.zoom_size,
-            "enable_zoom": self.enable_zoom,
-            "overlap_ratio": self.overlap_ratio,
-            "alpha_c": self.alpha_c,
-            "centrality_mode": self.centrality_mode,
-            "base_trust_px": self.base_trust_px,
-            "fragment_contain": self.fragment_contain,
-            "frs": self.frs,
-            "frs_dynamic": self.frs_dynamic,
-            "routing": self.routing,
-            "r_eff_threshold": self.r_eff_threshold,
-            "cluster_eps": self.cluster_eps,
-            "cluster_min_samples": self.cluster_min_samples,
-        }
-        cfg.update(self.extra_kwargs)
+        """Return the active canonical hyperparameters."""
+        cfg = dict(self._config)
+        cfg.update(
+            {
+                "variant": self.variant,
+                "device": self.device,
+                "gnms_mode": self.gnms_mode,
+            }
+        )
+        if self.preset:
+            cfg["preset"] = self.preset
         return cfg
 
-    def predict(self, source: Any, **overrides) -> DetectionResult:
+    def _resolve_run_config(self, overrides: Dict[str, Any]) -> Dict[str, Any]:
+        """Merge per-call overrides over the instance configuration.
+
+        ``variant`` is kept in the resolved mapping (rather than discarded)
+        because it selects the pipeline per request.  The instance
+        configuration remains the baseline so server-level settings still
+        apply when an endpoint alias dispatches to another variant.
         """
-        Execute adaptive inference on the given image source.
+        config = dict(self._config)
+        normalized = _normalize_api_params(overrides)
+        preset_name = normalized.pop("preset", None)
+        if preset_name:
+            config.update(_preset_config(str(preset_name)))
+        config.update(normalized)
+
+        variant = config.get("variant")
+        if variant is not None:
+            variant = str(variant).lower().strip()
+            if variant not in _VARIANT_DEFAULTS:
+                raise ConfigurationError(
+                    f"Unknown YOLF variant {variant!r}.",
+                    code="INVALID_VARIANT",
+                    details={"variant": variant},
+                    remediation="Choose one of: base, a, s.",
+                )
+            config["variant"] = variant
+
+        _coerce_config(config)
+        _validate_config(config)
+        return config
+
+    def _build_payload(
+        self, config: Dict[str, Any], image: np.ndarray, path_str: Optional[str]
+    ) -> Dict[str, Any]:
+        """Build a pipeline payload with synchronized canonical/internal keys."""
+        payload: Dict[str, Any] = {
+            "image": image,
+            "image_path": path_str,
+            "confidence": config["confidence"],
+            # ``threshold`` is the detector-NMS name used by the pipelines.
+            "threshold": config["iou_threshold"],
+            "iou_threshold": config["iou_threshold"],
+            "base_pass_iou": config.get("base_pass_iou", 0.25),
+            "global_nms_threshold": config.get(
+                "global_nms_threshold", 0.4
+            ),
+            "grid_size": config["grid_size"],
+            "tile_size": config.get("tile_size", config["grid_size"]),
+            "target_tile_size": config["target_tile_size"],
+            "zoom_size": config["target_tile_size"],
+            "enable_zoom": config["enable_zoom"],
+            "overlap": config.get("overlap", 0.0),
+            "overlap_ratio": config.get("overlap", 0.0),
+            "alpha_c": config.get("alpha_c", 1.0),
+            "gnms_mode": config.get("gnms_mode", "co_v4"),
+            "centrality_mode": config.get("gnms_mode", "co_v4"),
+            "device": self.device,
+        }
+        # Forward every extra parameter (max_targets, fusion, frs, ...).
+        for key, value in config.items():
+            if key not in payload and value is not None:
+                payload[key] = value
+        if self.preset:
+            payload.setdefault("preset", self.preset)
+        payload.setdefault("variant", self.variant)
+        return payload
+
+    def _run_variant_pipeline(
+        self, variant: str, payload: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        variant = str(variant).lower().strip()
+        module_name = {
+            "s": "yolf_s.pipeline",
+            "a": "yolf_a.pipeline",
+        }.get(variant, "yolf.pipeline")
+        try:
+            module = __import__(module_name, fromlist=["run_pipeline"])
+        except ImportError as exc:
+            raise MissingDependencyError(
+                f"The {variant!r} pipeline requires optional detection dependencies ({exc}).",
+                details={"variant": variant, "module": module_name},
+                remediation='Install them with: pip install "yolf[all]"',
+            ) from exc
+        return module.run_pipeline(
+            json_data=payload,
+            dataset="default",
+            dataset_instance=self._dataset_bridge,
+            server_config={"DEVICE": self.device},
+        )
+
+    def predict(self, source: Any, **overrides) -> DetectionResult:
+        """Run adaptive inference on an image source.
 
         Args:
-            source: Image filepath (str or Path), NumPy array (BGR), or PIL Image.
-            **overrides: Optional per-call parameter overrides (confidence, enable_zoom, etc.).
+            source: Local path, URL, base64 string, BGR NumPy array, or PIL Image.
+            **overrides: Per-call parameter overrides.  Canonical names and
+                historical aliases are both accepted; explicit values win over
+                the instance configuration and any preset.
 
         Returns:
-            DetectionResult instance with detections, timings, and allocation stats.
+            A validated :class:`DetectionResult`.
         """
         start_time = time.perf_counter()
         img, path_str = _load_image_source(source)
         h, w = img.shape[:2]
 
-        conf = overrides.get("confidence", self.confidence)
-        iou_thresh = overrides.get("iou_threshold", self.iou_threshold)
-        enable_zoom = overrides.get("enable_zoom", self.enable_zoom)
-        dev = overrides.get("device", self.device)
-        var = overrides.get("variant", self.variant).lower().strip()
-
-        # Build payload for pipeline
-        req_payload = {
-            "image": img,
-            "image_path": path_str,
-            "confidence": conf,
-            "threshold": iou_thresh,
-            "iou_threshold": iou_thresh,
-            "grid_size": overrides.get("grid_size", self.grid_size),
-            "zoom_size": overrides.get("zoom_size", self.zoom_size),
-            "enable_zoom": enable_zoom,
-            "overlap_ratio": overrides.get("overlap_ratio", self.overlap_ratio),
-            "alpha_c": overrides.get("alpha_c", self.alpha_c),
-            "centrality_mode": overrides.get("centrality_mode", self.centrality_mode),
-            "base_trust_px": overrides.get("base_trust_px", self.base_trust_px),
-            "fragment_contain": overrides.get("fragment_contain", self.fragment_contain),
-            "frs": overrides.get("frs", self.frs),
-            "frs_dynamic": overrides.get("frs_dynamic", self.frs_dynamic),
-            "routing": overrides.get("routing", self.routing),
-            "device": dev,
-        }
-        req_payload.update(self.extra_kwargs)
-        req_payload.update(overrides)
-
-        # Route to appropriate framework execution
-        if var in ("s", "yolf_s", "small"):
-            try:
-                from yolf_s.pipeline import run_pipeline
-            except ImportError:
-                from src.yolf_s.pipeline import run_pipeline
-        elif var in ("a", "yolf_a", "aggressive"):
-            try:
-                from yolf_a.pipeline import run_pipeline
-            except ImportError:
-                from src.yolf_a.pipeline import run_pipeline
-        else:
-            try:
-                from yolf.pipeline import run_pipeline
-            except ImportError:
-                from src.yolf.pipeline import run_pipeline
+        config = self._resolve_run_config(dict(overrides))
+        variant = str(config.pop("variant", self.variant)).lower().strip()
+        if variant not in _VARIANT_DEFAULTS:
+            raise ConfigurationError(
+                f"Unknown YOLF variant {variant!r}.",
+                code="INVALID_VARIANT",
+                details={"variant": variant},
+                remediation="Choose one of: base, a, s.",
+            )
+        payload = self._build_payload(config, img, path_str)
+        # The endpoint alias (or a direct ``variant=`` override) wins over the
+        # detector instance's default pipeline.
+        payload["variant"] = variant
 
         try:
-            raw_output = run_pipeline(
-                json_data=req_payload,
-                dataset="default",
-                dataset_instance=self._dataset_bridge,
-                server_config={"DEVICE": dev},
-            )
+            raw_output = self._run_variant_pipeline(variant, payload)
         except YOLFError:
             raise
-        except Exception as err:
+        except Exception as exc:
             raise InferenceError(
-                f"YOLF pipeline execution failed on image shape ({h}x{w}): {err}",
+                f"YOLF pipeline execution failed on image shape ({h}x{w}): {exc}",
                 code="PIPELINE_INFERENCE_FAILED",
-                details={"image_shape": [h, w], "variant": var, "device": dev, "error": str(err)},
-                remediation="If CUDA Out of Memory, reduce grid_size or run on CPU with device='cpu'.",
-            ) from err
+                details={
+                    "image_shape": [h, w],
+                    "variant": variant,
+                    "device": self.device,
+                    "error": str(exc),
+                },
+                remediation=(
+                    "If CUDA ran out of memory, reduce grid_size or run on CPU "
+                    "with device='cpu'."
+                ),
+            ) from exc
 
         total_time_ms = (time.perf_counter() - start_time) * 1000.0
 
-        # Parse detections
-        boxes, scores, labels, class_ids = [], [], [], []
-        raw_dets = []
-        if isinstance(raw_output, dict):
-            raw_dets = raw_output.get("bounding_boxes", raw_output.get("detections", []))
-            stage_metrics = raw_output.get("stage_metrics", {})
-        elif isinstance(raw_output, list):
-            raw_dets = raw_output
-            stage_metrics = {}
-        else:
-            stage_metrics = {}
+        if not isinstance(raw_output, dict):
+            raise InferenceError(
+                f"Pipeline returned {type(raw_output).__name__}, expected a mapping.",
+                code="INVALID_PIPELINE_OUTPUT",
+                details={"variant": variant},
+            )
+        if raw_output.get("status") == "error":
+            raise InferenceError(
+                raw_output.get("message", "Pipeline reported an unspecified error."),
+                code=str(raw_output.get("predict_error", "PIPELINE_ERROR")).upper(),
+                details={"variant": variant, "response": raw_output},
+            )
 
+        raw_dets = raw_output.get(
+            "bounding_boxes", raw_output.get("detections", [])
+        )
+        stage_metrics = raw_output.get("stage_metrics", {}) or {}
+
+        boxes: List[List[float]] = []
+        scores: List[float] = []
+        labels: List[str] = []
+        class_ids: List[int] = []
         for det in raw_dets:
-            if isinstance(det, dict):
-                # Standardize bounding box extraction
-                b = det.get("box", det.get("bbox", [0, 0, 0, 0]))
-                boxes.append(b)
-                scores.append(det.get("score", det.get("confidence", 0.0)))
-                labels.append(det.get("label", det.get("class_name", "object")))
-                class_ids.append(det.get("class_id", det.get("class", 0)))
+            if not isinstance(det, dict):
+                continue
+            box = det.get("box", det.get("bbox"))
+            if box is None or len(box) != 4:
+                continue
+            boxes.append([float(v) for v in box])
+            scores.append(float(det.get("score", det.get("confidence", 0.0))))
+            labels.append(str(det.get("label", det.get("class_name", "object"))))
+            class_ids.append(int(det.get("class_id", det.get("class", 0))))
 
-        # Format timings and stats
+        if variant == "s":
+            inference_seconds = float(stage_metrics.get("static_inference", 0.0)) + float(
+                stage_metrics.get("dynamic_inference", 0.0)
+            )
+            fusion_seconds = float(stage_metrics.get("global_nms", 0.0))
+            num_tiles = int(stage_metrics.get("static_tiles", 0))
+            num_zoom = int(stage_metrics.get("dynamic_crops", 0))
+        else:
+            inference_seconds = float(stage_metrics.get("base_pass", 0.0)) + float(
+                stage_metrics.get("patch_inference", 0.0)
+            )
+            fusion_seconds = float(stage_metrics.get("patch_merging", 0.0))
+            num_tiles = int(stage_metrics.get("tiles_count", 0))
+            num_zoom = int(stage_metrics.get("targeted_tiles", 0))
+
         timings = {
             "total_latency_ms": total_time_ms,
-            "inference_latency_ms": stage_metrics.get("inference_time", stage_metrics.get("static_inference", 0.0)) * 1000.0,
-            "fusion_latency_ms": stage_metrics.get("global_nms", 0.0) * 1000.0,
+            "inference_latency_ms": inference_seconds * 1000.0,
+            "fusion_latency_ms": fusion_seconds * 1000.0,
         }
         stats = {
-            "num_tiles": stage_metrics.get("total_tiles", stage_metrics.get("static_tiles", 0)),
-            "num_zoom_windows": stage_metrics.get("dynamic_crops", stage_metrics.get("zoom_windows", 0)),
-            "total_pixels_processed": stage_metrics.get("crop_pixels", 0),
+            "num_tiles": num_tiles,
+            "num_zoom_windows": num_zoom,
+            "total_pixels_processed": int(stage_metrics.get("crop_pixels", 0)),
             "final_detections": len(boxes),
         }
 
-        res = DetectionResult(
+        image_id = (
+            os.path.basename(path_str) if path_str else "memory_image"
+        )
+        result = DetectionResult(
             boxes=boxes,
             scores=scores,
             labels=labels,
@@ -732,22 +1333,29 @@ class YOLF:
             orig_shape=(h, w),
             timings=timings,
             stats=stats,
-            metadata={"variant": var, "device": dev, "model": str(self.raw_model)},
+            metadata={
+                "variant": variant,
+                "device": self.device,
+                "model": str(self.raw_model),
+                "image_id": image_id,
+                "preset": self.preset,
+                "gnms_mode": payload["gnms_mode"],
+                "iou_threshold": payload["iou_threshold"],
+                "global_nms_threshold": payload["global_nms_threshold"],
+                "base_pass_iou": payload["base_pass_iou"],
+                "schema_version": SCHEMA_VERSION,
+            },
             source_image=img,
         )
+        result.validate()
 
-        # Store post-run numeric telemetry on detector instance
-        self.last_result = res
-        self.last_run_stats = res.analytics
-        self.history.append(res.analytics)
-
-        return res
+        self.last_result = result
+        self.last_run_stats = result.analytics
+        self.history.append(result.analytics)
+        return result
 
     def get_analytics(self) -> Dict[str, Any]:
-        """
-        Compute aggregate post-run statistics across all processed frames/images.
-        Returns pure numeric variables (counts, averages, latencies, FPS).
-        """
+        """Compute aggregate post-run statistics across processed images."""
         if not self.history:
             return {
                 "total_images": 0,
@@ -764,20 +1372,23 @@ class YOLF:
         total_small = sum(h.get("small_objects", 0) for h in self.history)
         latencies = [h.get("latency_ms", 0.0) for h in self.history]
         avg_lat = round(float(np.mean(latencies)), 2) if latencies else 0.0
-        avg_fps = round(1000.0 / max(avg_lat, 1e-3), 2) if avg_lat > 0 else 0.0
-
+        avg_fps = (
+            round(1000.0 / max(avg_lat, 1e-3), 2) if avg_lat > 0 else 0.0
+        )
         return {
             "total_images": total_runs,
             "total_detections": total_dets,
             "total_small_objects": total_small,
-            "overall_small_object_ratio": round(total_small / max(total_dets, 1), 4),
+            "overall_small_object_ratio": round(
+                total_small / max(total_dets, 1), 4
+            ),
             "average_latency_ms": avg_lat,
             "average_fps": avg_fps,
             "average_detections_per_image": round(total_dets / total_runs, 2),
         }
 
-    def reset_analytics(self):
-        """Reset historical run telemetry buffer."""
+    def reset_analytics(self) -> None:
+        """Reset the historical run-telemetry buffer."""
         self.history.clear()
         self.last_result = None
         self.last_run_stats = None
@@ -787,32 +1398,38 @@ class YOLF:
 
 
 class YOLFA(YOLF):
-    """
-    YOLF-A: Aggressive Refinement Framework
-    =======================================
-    Prioritizes uncertainty and dense object clusters before residual coverage.
-    """
-    def __init__(self, model: Union[str, Any] = "yolov8x.pt", **kwargs):
-        cfg = DEFAULT_A_CONFIG.copy()
-        cfg.update(kwargs)
-        cfg["variant"] = "a"
-        super().__init__(model=model, **cfg)
+    """YOLF-A: aggressive refinement-first processing for dense scenes."""
+
+    def __init__(
+        self,
+        model: Union[str, Any] = "yolov8x.pt",
+        *,
+        preset: Optional[str] = None,
+        **kwargs,
+    ):
+        kwargs.pop("variant", None)
+        super().__init__(
+            model=model, variant="a", preset=preset, **kwargs
+        )
 
 
 class YOLFS(YOLF):
-    """
-    YOLF-S: Small-Object Domain Variant Framework
-    =============================================
-    Static-first adaptive inference that skips the initial base pass to prevent
-    downsampling collapse on sub-16px objects, routing via Tile Effective Radius.
+    """YOLF-S: static-first small-object aerial/satellite domain variant.
 
-    Note: YOLF-S is a domain variant tailored for small-object imagery, NOT a successor to Base YOLF.
+    YOLF-S is a domain variant, not a successor to base YOLF.
     """
-    def __init__(self, model: Union[str, Any] = "yolov8x.pt", **kwargs):
-        cfg = DEFAULT_S_CONFIG.copy()
-        cfg.update(kwargs)
-        cfg["variant"] = "s"
-        super().__init__(model=model, **cfg)
+
+    def __init__(
+        self,
+        model: Union[str, Any] = "yolov8x.pt",
+        *,
+        preset: Optional[str] = None,
+        **kwargs,
+    ):
+        kwargs.pop("variant", None)
+        super().__init__(
+            model=model, variant="s", preset=preset, **kwargs
+        )
 
 
 def detect(
@@ -820,15 +1437,22 @@ def detect(
     model: Union[str, Any] = "yolov8x.pt",
     variant: str = "base",
     device: Optional[str] = None,
+    preset: Optional[str] = None,
     **kwargs,
 ) -> DetectionResult:
-    """
-    High-level functional interface to run detection with one line.
+    """Run YOLF detection with a one-line functional interface.
 
-    Example:
+    Example::
+
         >>> result = yolf.detect("aerial.jpg", model="yolov8x.pt", variant="s")
     """
-    detector = YOLF(model=model, variant=variant, device=device, **kwargs)
+    detector = YOLF(
+        model=model,
+        variant=variant,
+        device=device,
+        preset=preset,
+        **kwargs,
+    )
     return detector.predict(source)
 
 
@@ -836,7 +1460,7 @@ predict = detect
 
 
 __all__ = [
-
+    "SCHEMA_VERSION",
     "YOLF",
     "YOLFA",
     "YOLFS",
@@ -846,6 +1470,9 @@ __all__ = [
     "DEFAULT_BASE_CONFIG",
     "DEFAULT_A_CONFIG",
     "DEFAULT_S_CONFIG",
+    "VALID_GNMS_MODES",
+    "canonical_gnms_mode",
+    "validate_config",
     "get_weights_dir",
     "resolve_model_weights",
     "download_model_weights",
@@ -857,4 +1484,5 @@ __all__ = [
     "ModelLoadError",
     "InferenceError",
     "HardwareDeviceError",
+    "MissingDependencyError",
 ]

@@ -57,3 +57,8 @@ logs/
 *.log
 tmp/
 temp/
+
+# Benchmark outputs.  The ledger itself (benchmarks/ledger.jsonl) is
+# intentionally tracked when results are cited; run artifacts are not.
+benchmarks/runs/
+*.jsonl.lock

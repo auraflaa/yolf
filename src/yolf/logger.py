@@ -18,19 +18,19 @@ import logging.handlers
 import traceback
 
 import os
-base_dir = os.path.dirname(os.path.abspath(__file__))
-logs_dir = os.path.normpath(os.path.join(base_dir, '..', '..', 'logs'))
-os.makedirs(logs_dir, exist_ok=True)
-LOG_FILENAME = os.path.join(logs_dir, 'yolo_predictor.log')
+from yolf.common.log_paths import get_log_file
+
+LOG_FILENAME = get_log_file('yolo_predictor.log')
 LOG_LEVEL = logging.INFO
 
 Logger = logging.getLogger(__name__)
 Logger.setLevel(LOG_LEVEL)
 try:
-    handler = logging.handlers.TimedRotatingFileHandler(LOG_FILENAME, when="midnight", backupCount=5, delay=True)
-    formatter = logging.Formatter(u'%(asctime)s %(levelname)-8s %(message)s')
-    handler.setFormatter(formatter)
-    Logger.addHandler(handler)
+    if LOG_FILENAME:
+        handler = logging.handlers.TimedRotatingFileHandler(LOG_FILENAME, when="midnight", backupCount=5, delay=True)
+        formatter = logging.Formatter(u'%(asctime)s %(levelname)-8s %(message)s')
+        handler.setFormatter(formatter)
+        Logger.addHandler(handler)
 except Exception:
     pass
 

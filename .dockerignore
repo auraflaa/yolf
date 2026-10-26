@@ -8,6 +8,8 @@ __pycache__/
 *.pyo
 *.pyd
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
 .coverage
 htmlcov/
 site/
@@ -20,6 +22,14 @@ experiments/
 DatasetPipline/
 Statistics/
 logs/
+tests/
+benchmarks/
+docs/
+mkdocs.yml
+weights/
+*.pt
+*.pth
+*.onnx
 *.mp4
 *.avi
 *.png
