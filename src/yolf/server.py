@@ -12,175 +12,677 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""
-YOLF REST API Server
-====================
-Provides an isolated, production-ready HTTP endpoint server for YOLF, YOLF-A, and YOLF-S.
-Supports:
-  - Modality 2: Containerized Docker server with volume-mounted model weights.
-  - Modality 3: Standalone host system endpoint service.
+"""YOLF REST API server.
 
-Parameter Precedence:
-  Server Launch Defaults (CLI flags / environment) -> Per-Request Overrides (URL args, form, JSON).
-  What comes last takes priority.
+The server exposes the Python API over HTTP for container and standalone
+deployments.  It deliberately treats every request field and uploaded filename
+as untrusted input:
+
+* request bodies are capped (``YOLF_MAX_UPLOAD_BYTES``),
+* remote image URLs and server-local paths are denied unless explicitly enabled
+  (``YOLF_ALLOW_REMOTE_IMAGES`` / ``YOLF_ALLOW_LOCAL_PATHS``),
+* remote hosts are resolved and screened against loopback, private, link-local,
+  reserved, and multicast ranges,
+* optional bearer-token authentication is available through
+  ``YOLF_SERVER_API_KEY``,
+* per-client sliding-window rate limiting is available through
+  ``YOLF_SERVER_RATE_LIMIT`` (requests per minute; ``0`` disables it).
+
+Parameter precedence is: server startup defaults -> query string -> form fields
+-> JSON body.  Later layers win, and both canonical names and historical
+aliases are accepted.  See :mod:`yolf.params` for the canonical spelling.
+
+Security note: URL screening resolves the hostname before the pipeline fetches
+it, which mitigates straightforward SSRF but cannot fully prevent DNS
+rebinding.  Run the server with ``allow_remote_images=False`` (the default)
+whenever remote image input is not required.
 """
 
+from __future__ import annotations
+
+import base64
+import binascii
+import hmac
+import ipaddress
 import os
-import sys
+import socket
+import threading
 import time
-import json
-import logging
+from collections import deque
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Any, Deque, Dict, Iterable, Mapping, Optional, Tuple
+from urllib.parse import urlparse
+
 import cv2
 import numpy as np
-from flask import Flask, request, jsonify
+from flask import Flask, Response, jsonify, request
 
-try:
-    from yolf.api import YOLF, YOLFA, YOLFS, DetectionResult
-    from yolf import __version__
-    from common.device import select_device, get_device_info
-    from common.weights import resolve_model_weights, get_weights_dir, download_model_weights
-    from common.logger import get_logger, log_server_request, log_inference_summary
-    from common.exceptions import (
-        YOLFError,
-        InvalidImageError,
-        ConfigurationError,
-        ModelNotFoundError,
-        ModelLoadError,
-        InferenceError,
-        ServerRuntimeError,
-    )
-except ImportError:
-    from src.yolf.api import YOLF, YOLFA, YOLFS, DetectionResult
-    from src.yolf import __version__
-    from src.common.device import select_device, get_device_info
-    from src.common.weights import resolve_model_weights, get_weights_dir, download_model_weights
-    from src.common.logger import get_logger, log_server_request, log_inference_summary
-    from src.common.exceptions import (
-        YOLFError,
-        InvalidImageError,
-        ConfigurationError,
-        ModelNotFoundError,
-        ModelLoadError,
-        InferenceError,
-        ServerRuntimeError,
-    )
+from yolf import __version__
+from yolf.api import SCHEMA_VERSION, DetectionResult, YOLF
+from yolf.common.device import get_device_info
+from yolf.common.logger import get_logger, log_inference_summary, log_server_request
+from yolf.common.weights import resolve_model_weights
+from yolf.errors import (
+    ConfigurationError,
+    InvalidImageError,
+    ServerRuntimeError,
+    YOLFError,
+)
+from yolf.params import (
+    KNOWN_HYPERPARAM_KEYS,
+    add_hyperparameter_args,
+    extract_hyperparameters,
+    extract_params_from_dict,
+    normalize_params,
+    parse_param_value,
+    to_bool,
+)
 
 logger = get_logger("yolf.server")
 
-# Parameter keys recognized as YOLF hyperparameters
-KNOWN_HYPERPARAM_KEYS = {
-    "confidence": float,
-    "conf": float,
-    "threshold": float,
-    "iou_threshold": float,
-    "iou": float,
-    "grid_size": int,
-    "tile_size": int,
-    "zoom_size": int,
-    "target_tile_size": int,
-    "enable_zoom": bool,
-    "overlap_ratio": float,
-    "overlap": float,
-    "alpha_c": float,
-    "alpha": float,
-    "radius": float,
-    "ocl": str,
-    "centrality_mode": str,
-    "gnms_mode": str,
-    "fusion": str,
-    "fusion_centrality_weight": float,
-    "sigma_scale": float,
-    "tau_scale": float,
-    "max_targets": int,
-    "max_patch": int,
-    "target_select": str,
-    "target_min_count": int,
-    "uncertain_max_score": float,
-    "uncertain_max_size": int,
-    "cluster_eps": float,
-    "cluster_min_samples": int,
-    "routing": bool,
-    "route_conf": float,
-    "r_eff_threshold": float,
-    "zoom_filter": bool,
-    "zoom_max_box": int,
-    "edge_px": int,
-    "base_trust_px": int,
-    "base_centrality_scale": float,
-    "fragment_contain": float,
-    "grid_edge_drop": bool,
-    "frs": bool,
-    "frs_dynamic": bool,
-    "class_aware": bool,
-    "variant": str,
-    "device": str,
-}
+#: Default maximum request-body size (32 MiB).  Override with
+#: ``YOLF_MAX_UPLOAD_BYTES`` or ``create_app(max_upload_bytes=...)``.
+DEFAULT_MAX_UPLOAD_BYTES = 32 * 1024 * 1024
 
+#: Default maximum decoded image size (100 megapixels).
+DEFAULT_MAX_IMAGE_PIXELS = 100_000_000
 
-def parse_param_value(key: str, val: Any) -> Any:
-    """Parse string/raw parameter value into its target Python type."""
-    if val is None:
-        return None
-    target_type = KNOWN_HYPERPARAM_KEYS.get(key)
-    if target_type == bool:
-        if isinstance(val, bool):
-            return val
-        return str(val).lower().strip() in ("1", "true", "yes", "on", "enable")
-    if target_type == int:
-        try:
-            return int(val)
-        except (ValueError, TypeError):
-            return val
-    if target_type == float:
-        try:
-            return float(val)
-        except (ValueError, TypeError):
-            return val
-    if target_type == str:
-        return str(val).strip()
-    return val
+#: Maximum accepted remote image URL length.
+MAX_URL_LENGTH = 4096
 
+#: Request paths that never require authentication or rate limiting.
+PUBLIC_PATHS = frozenset({"/health"})
 
-def extract_params_from_dict(raw_dict: Dict[str, Any]) -> Dict[str, Any]:
-    """Extract and parse known YOLF parameters from a dictionary."""
-    parsed = {}
-    for k, v in raw_dict.items():
-        clean_k = k.lower().replace("-", "_")
-        if clean_k in KNOWN_HYPERPARAM_KEYS:
-            parsed[clean_k] = parse_param_value(clean_k, v)
-        elif k in KNOWN_HYPERPARAM_KEYS:
-            parsed[k] = parse_param_value(k, v)
-    return parsed
+#: Hostname suffixes that are always treated as internal.
+_BLOCKED_HOST_SUFFIXES = (
+    ".localhost",
+    ".local",
+    ".internal",
+    ".home.arpa",
+    ".lan",
+)
 
 
 def resolve_model_path(model_identifier: Any, weights_dir: Optional[str] = None) -> Any:
-    """Resolve model path against local paths, volume mounts, and proper weights folder."""
+    """Resolve model path against local paths, volume mounts, and weights folder.
+
+    Kept as a public helper for backwards compatibility with callers that used
+    the old server module directly.
+    """
     return resolve_model_weights(model_identifier, weights_dir=weights_dir)
 
 
+# ---------------------------------------------------------------------------
+# Error helpers
+# ---------------------------------------------------------------------------
+def _json_error(
+    message: str,
+    code: str,
+    status_code: int,
+    *,
+    remediation: Optional[str] = None,
+    details: Optional[Dict[str, Any]] = None,
+) -> Tuple[Response, int]:
+    """Build an RFC-7807-style JSON error response."""
+    return (
+        jsonify(
+            {
+                "error": {
+                    "type": "ServerError",
+                    "code": code,
+                    "message": message,
+                    "details": details or {},
+                    "remediation": remediation
+                    or "Consult the YOLF documentation for request examples.",
+                },
+                "status": "error",
+                "success": False,
+            }
+        ),
+        status_code,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Metrics
+# ---------------------------------------------------------------------------
+def _metric_label(value: Any) -> str:
+    """Escape a Prometheus label value."""
+    return (
+        str(value)
+        .replace("\\", "\\\\")
+        .replace("\n", "\\n")
+        .replace('"', '\\"')
+    )
+
+
+class ServerMetrics:
+    """Thread-safe, dependency-free Prometheus text-format metrics."""
+
+    def __init__(self, variant: str, device: str) -> None:
+        self.variant = str(variant)
+        self.device = str(device)
+        self.started_at = time.monotonic()
+        self._lock = threading.Lock()
+        self._requests: Dict[Tuple[str, str, str], int] = {}
+        self._inference_total = 0
+        self._inference_errors = 0
+        self._detections_total = 0
+        self._latency_sum = 0.0
+        self._latency_count = 0
+
+    def record_request(self, method: str, endpoint: str, status: int) -> None:
+        key = (str(method), str(endpoint), str(status))
+        with self._lock:
+            self._requests[key] = self._requests.get(key, 0) + 1
+
+    def record_inference(
+        self, latency_seconds: float, detections: int, success: bool = True
+    ) -> None:
+        with self._lock:
+            self._inference_total += 1
+            if not success:
+                self._inference_errors += 1
+            else:
+                self._detections_total += max(0, int(detections))
+            self._latency_sum += max(0.0, float(latency_seconds))
+            self._latency_count += 1
+
+    def render(self) -> str:
+        with self._lock:
+            requests = dict(self._requests)
+            inference_total = self._inference_total
+            inference_errors = self._inference_errors
+            detections_total = self._detections_total
+            latency_sum = self._latency_sum
+            latency_count = self._latency_count
+        uptime = max(0.0, time.monotonic() - self.started_at)
+        lines = [
+            "# HELP yolf_server_info Build and runtime information.",
+            "# TYPE yolf_server_info gauge",
+            (
+                'yolf_server_info{version="%s",variant="%s",device="%s"} 1'
+                % (
+                    _metric_label(__version__),
+                    _metric_label(self.variant),
+                    _metric_label(self.device),
+                )
+            ),
+            "# HELP yolf_server_uptime_seconds Seconds since server startup.",
+            "# TYPE yolf_server_uptime_seconds gauge",
+            f"yolf_server_uptime_seconds {uptime:.3f}",
+            "# HELP yolf_server_requests_total HTTP requests processed.",
+            "# TYPE yolf_server_requests_total counter",
+        ]
+        for (method, endpoint, status), count in sorted(requests.items()):
+            lines.append(
+                'yolf_server_requests_total{method="%s",endpoint="%s",status="%s"} %d'
+                % (
+                    _metric_label(method),
+                    _metric_label(endpoint),
+                    _metric_label(status),
+                    count,
+                )
+            )
+        lines.extend(
+            [
+                "# HELP yolf_inference_requests_total Inference requests started.",
+                "# TYPE yolf_inference_requests_total counter",
+                f"yolf_inference_requests_total {inference_total}",
+                "# HELP yolf_inference_errors_total Inference requests that failed.",
+                "# TYPE yolf_inference_errors_total counter",
+                f"yolf_inference_errors_total {inference_errors}",
+                "# HELP yolf_detections_total Detections returned to clients.",
+                "# TYPE yolf_detections_total counter",
+                f"yolf_detections_total {detections_total}",
+                "# HELP yolf_inference_latency_seconds End-to-end inference latency.",
+                "# TYPE yolf_inference_latency_seconds summary",
+                f"yolf_inference_latency_seconds_sum {latency_sum:.6f}",
+                f"yolf_inference_latency_seconds_count {latency_count}",
+            ]
+        )
+        return "\n".join(lines) + "\n"
+
+
+class SlidingWindowRateLimiter:
+    """Per-key sliding-window limiter (requests per minute)."""
+
+    def __init__(self, limit: int, window_seconds: float = 60.0) -> None:
+        self.limit = max(0, int(limit))
+        self.window_seconds = float(window_seconds)
+        self._lock = threading.Lock()
+        self._events: Dict[str, Deque[float]] = {}
+
+    def check(self, key: str) -> Tuple[bool, float]:
+        """Return ``(allowed, retry_after_seconds)``."""
+        if self.limit <= 0:
+            return True, 0.0
+        now = time.monotonic()
+        cutoff = now - self.window_seconds
+        with self._lock:
+            events = self._events.setdefault(str(key), deque())
+            while events and events[0] <= cutoff:
+                events.popleft()
+            if len(events) >= self.limit:
+                retry_after = max(0.0, self.window_seconds - (now - events[0]))
+                return False, retry_after
+            events.append(now)
+            # Opportunistically drop idle keys so a long-lived server does not
+            # accumulate one deque per client address forever.
+            if len(self._events) > 4096:
+                stale = [
+                    k for k, q in self._events.items() if not q or q[-1] <= cutoff
+                ]
+                for k in stale:
+                    self._events.pop(k, None)
+            return True, 0.0
+
+
+# ---------------------------------------------------------------------------
+# Input security helpers
+# ---------------------------------------------------------------------------
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+
+
+def _env_bool(name: str, default: bool) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return to_bool(raw, default=default)
+
+
+def _validate_image_size(image: np.ndarray, max_pixels: int) -> None:
+    if not isinstance(image, np.ndarray) or image.size == 0:
+        raise InvalidImageError(
+            "Decoded image is empty.",
+            code="EMPTY_IMAGE",
+            remediation="Provide a non-empty JPEG, PNG, or BMP image.",
+        )
+    if image.ndim < 2:
+        raise InvalidImageError(
+            "Decoded image has an invalid shape.",
+            code="INVALID_IMAGE_SHAPE",
+            details={"shape": list(image.shape)},
+        )
+    height, width = int(image.shape[0]), int(image.shape[1])
+    if height <= 0 or width <= 0:
+        raise InvalidImageError(
+            "Decoded image has zero dimensions.",
+            code="EMPTY_IMAGE",
+            details={"width": width, "height": height},
+        )
+    if max_pixels > 0 and height * width > max_pixels:
+        raise InvalidImageError(
+            f"Image is too large: {width}x{height} exceeds the "
+            f"{max_pixels} pixel server limit.",
+            code="IMAGE_TOO_LARGE",
+            details={"width": width, "height": height, "max_pixels": max_pixels},
+            remediation=(
+                "Resize the image before upload or raise YOLF_MAX_IMAGE_PIXELS "
+                "after reviewing the server's memory budget. See "
+                "docs/security.md (Upload and pixel limits)."
+            ),
+        )
+
+
+def _decode_image_bytes(
+    data: bytes, *, max_pixels: int, source_desc: str
+) -> np.ndarray:
+    if not data:
+        raise InvalidImageError(
+            f"Empty image payload from {source_desc}.",
+            code="EMPTY_IMAGE",
+            remediation="Provide a non-empty JPEG, PNG, or BMP image.",
+        )
+    nparr = np.frombuffer(data, np.uint8)
+    image = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+    if image is None:
+        raise InvalidImageError(
+            f"Failed to decode image binary payload from {source_desc}.",
+            code="IMAGE_DECODE_FAILED",
+            details={"source": source_desc, "bytes": len(data)},
+            remediation="Ensure the payload is a valid, uncorrupted JPEG, PNG, or BMP image.",
+        )
+    _validate_image_size(image, max_pixels)
+    return image
+
+
+def _decode_base64_image(raw: str, *, max_pixels: int) -> np.ndarray:
+    text = raw.strip()
+    if text.startswith("data:"):
+        if ";base64," not in text:
+            raise InvalidImageError(
+                "Malformed data URL: expected ';base64,' separator.",
+                code="BASE64_DECODE_FAILED",
+            )
+        text = text.split(";base64,", 1)[1]
+    try:
+        data = base64.b64decode(text, validate=False)
+    except (binascii.Error, ValueError) as exc:
+        raise InvalidImageError(
+            f"Base64 image decode failed: {exc}",
+            code="BASE64_DECODE_FAILED",
+            details={"error": str(exc)},
+            remediation="Ensure image is valid RFC 4648 base64-encoded image data.",
+        ) from exc
+    return _decode_image_bytes(
+        data, max_pixels=max_pixels, source_desc="base64_string"
+    )
+
+
+def _validate_local_path(path_value: Any, input_dir: Optional[str]) -> str:
+    if not isinstance(path_value, (str, os.PathLike)):
+        raise ConfigurationError(
+            "image_path must be a filesystem path string.",
+            code="INVALID_IMAGE_PATH",
+            details={"type": type(path_value).__name__},
+        )
+    raw = os.fspath(path_value)
+    if not raw.strip():
+        raise ConfigurationError(
+            "image_path may not be empty.",
+            code="INVALID_IMAGE_PATH",
+        )
+    if "\x00" in raw:
+        raise ServerRuntimeError(
+            "Local image paths may not contain NUL bytes.",
+            code="LOCAL_PATH_DISABLED",
+            status_code=403,
+            remediation="Send image bytes instead of a local filesystem path.",
+        )
+    resolved = Path(raw).expanduser().resolve()
+    if input_dir:
+        root = Path(input_dir).expanduser().resolve()
+        if resolved != root and root not in resolved.parents:
+            raise ServerRuntimeError(
+                "Requested image path is outside the configured input directory.",
+                code="LOCAL_PATH_OUTSIDE_INPUT_DIR",
+                details={"input_dir": str(root)},
+                status_code=403,
+                remediation=(
+                    "Place the image inside YOLF_SERVER_INPUT_DIR or upload "
+                    "it. See docs/security.md (Local path inputs)."
+                ),
+            )
+    if not resolved.is_file():
+        raise InvalidImageError(
+            f"Local image path does not exist or is not a file: {resolved}",
+            code="IMAGE_NOT_FOUND",
+            details={"path": str(resolved)},
+            remediation="Verify the path or upload the image bytes.",
+        )
+    return str(resolved)
+
+
+def _validate_remote_url(
+    url_value: Any, allowed_hosts: Iterable[str]
+) -> str:
+    url = str(url_value).strip()
+    if len(url) > MAX_URL_LENGTH:
+        raise ConfigurationError(
+            f"Image URL exceeds the {MAX_URL_LENGTH} character limit.",
+            code="URL_TOO_LONG",
+            details={"length": len(url)},
+        )
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https"):
+        raise ServerRuntimeError(
+            "Only http:// and https:// image URLs are allowed.",
+            code="URL_SCHEME_NOT_ALLOWED",
+            details={"scheme": parsed.scheme},
+            status_code=403,
+            remediation="Use an http(s) URL or upload image bytes.",
+        )
+    if parsed.username or parsed.password:
+        raise ServerRuntimeError(
+            "Image URLs may not contain embedded credentials.",
+            code="URL_CREDENTIALS_NOT_ALLOWED",
+            status_code=403,
+            remediation="Remove the user:password section from the URL.",
+        )
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not host:
+        raise InvalidImageError(
+            "Image URL has no hostname.",
+            code="INVALID_URL",
+            details={"url": url},
+        )
+    allowlist = {str(h).strip().lower().rstrip(".") for h in allowed_hosts if h}
+    if allowlist and host not in allowlist:
+        raise ServerRuntimeError(
+            f"Image URL host {host!r} is not in YOLF_ALLOWED_HOSTS.",
+            code="URL_HOST_NOT_ALLOWED",
+            details={"host": host},
+            status_code=403,
+            remediation="Add the host to YOLF_ALLOWED_HOSTS or upload image bytes.",
+        )
+    if any(host.endswith(suffix) for suffix in _BLOCKED_HOST_SUFFIXES):
+        raise ServerRuntimeError(
+            f"Image URL host {host!r} resolves to a private/internal name.",
+            code="URL_HOST_NOT_ALLOWED",
+            details={"host": host},
+            status_code=403,
+            remediation="Use a public host or upload image bytes.",
+        )
+
+    try:
+        literal_ip = ipaddress.ip_address(host)
+        addresses = {literal_ip}
+    except ValueError:
+        try:
+            infos = socket.getaddrinfo(host, None)
+        except socket.gaierror as exc:
+            raise InvalidImageError(
+                f"Could not resolve image URL host {host!r}.",
+                code="URL_HOST_UNRESOLVED",
+                details={"host": host, "error": str(exc)},
+            ) from exc
+        addresses = set()
+        for info in infos:
+            try:
+                addresses.add(ipaddress.ip_address(info[4][0]))
+            except ValueError:
+                continue
+    for address in addresses:
+        if (
+            address.is_private
+            or address.is_loopback
+            or address.is_link_local
+            or address.is_reserved
+            or address.is_multicast
+            or address.is_unspecified
+        ):
+            raise ServerRuntimeError(
+                "Image URL resolves to a private, loopback, or otherwise "
+                "non-public address.",
+                code="URL_HOST_NOT_ALLOWED",
+                details={"host": host, "address": str(address)},
+                status_code=403,
+                remediation=(
+                    "Use a public host or upload image bytes. Loopback, "
+                    "private, and link-local targets are always refused; "
+                    "narrowly allow hosts with YOLF_ALLOWED_HOSTS. See "
+                    "docs/security.md (Remote image inputs)."
+                ),
+            )
+    return url
+
+
+def _source_from_mapping(
+    mapping: Mapping[str, Any],
+    *,
+    allow_local_paths: bool,
+    allow_remote_images: bool,
+    input_dir: Optional[str],
+    allowed_hosts: Iterable[str],
+    max_pixels: int,
+) -> Tuple[Optional[Any], str]:
+    """Extract an image source from JSON/form fields with security guards."""
+    if mapping.get("image_path"):
+        if not allow_local_paths:
+            raise ServerRuntimeError(
+                "Server-local image paths are disabled.",
+                code="LOCAL_PATHS_DISABLED",
+                status_code=403,
+                remediation=(
+                    "Upload image bytes, or restart with "
+                    "YOLF_ALLOW_LOCAL_PATHS=1 and a restricted "
+                    "YOLF_SERVER_INPUT_DIR. See docs/security.md "
+                    "(Built-in Server Security Controls)."
+                ),
+            )
+        return _validate_local_path(mapping["image_path"], input_dir), (
+            "path(%s)" % _safe_log_value(mapping["image_path"])
+        )
+
+    url_value = mapping.get("image_url") or mapping.get("url")
+    if url_value:
+        if not allow_remote_images:
+            raise ServerRuntimeError(
+                "Remote image URLs are disabled.",
+                code="REMOTE_IMAGES_DISABLED",
+                status_code=403,
+                remediation=(
+                    "Upload image bytes, or restart with "
+                    "YOLF_ALLOW_REMOTE_IMAGES=1 after reviewing SSRF exposure. "
+                    "See docs/security.md (Built-in Server Security Controls)."
+                ),
+            )
+        validated = _validate_remote_url(url_value, allowed_hosts)
+        return validated, "url(%s)" % _safe_log_value(validated)
+
+    raw_data = (
+        mapping.get("image_base64")
+        or mapping.get("base64")
+        or mapping.get("image")
+    )
+    if isinstance(raw_data, str) and raw_data.strip():
+        return (
+            _decode_base64_image(raw_data, max_pixels=max_pixels),
+            "base64_string",
+        )
+    return None, "unknown"
+
+
+def _safe_log_value(value: Any, limit: int = 160) -> str:
+    """Strip control characters from untrusted values before logging."""
+    text = "".join(
+        ch if ch.isprintable() else " " for ch in str(value)
+    ).strip()
+    return text[:limit]
+
+
+def _api_params(raw: Mapping[str, Any]) -> Dict[str, Any]:
+    """Extract request parameters and fold ``threshold`` into the public name.
+
+    At the public boundary the detector-NMS key is ``iou_threshold``.  The
+    pipeline's historical ``threshold`` spelling is accepted, but folding it
+    here (per layer) lets a request-level ``threshold`` override a server-level
+    ``iou_threshold`` without canonical-name precedence hiding the override.
+    """
+    params = extract_params_from_dict(raw)
+    if "threshold" in params and "iou_threshold" not in params:
+        params["iou_threshold"] = params.pop("threshold")
+    else:
+        params.pop("threshold", None)
+    return params
+
+
+# ---------------------------------------------------------------------------
+# Application factory
+# ---------------------------------------------------------------------------
 def create_app(
     variant: Optional[str] = None,
     model: Optional[str] = None,
     device: Optional[str] = None,
-    **server_startup_hyperparams,
+    *,
+    api_key: Optional[str] = None,
+    rate_limit: Optional[int] = None,
+    rate_window_seconds: float = 60.0,
+    max_upload_bytes: Optional[int] = None,
+    max_image_pixels: Optional[int] = None,
+    allow_local_paths: Optional[bool] = None,
+    allow_remote_images: Optional[bool] = None,
+    input_dir: Optional[str] = None,
+    allowed_hosts: Optional[Iterable[str]] = None,
+    **server_startup_hyperparams: Any,
 ) -> Flask:
-    """
-    Application factory creating an isolated Flask server for YOLF inference.
-    Stores server startup hyperparameters as the baseline defaults, which can
-    be overridden on a per-request basis by API call arguments.
-    """
-    app = Flask(__name__)
+    """Create an isolated Flask application for YOLF inference.
 
-    # Priority for server initialization: Function arguments -> Environment variables -> Defaults
-    eff_variant = variant or os.environ.get("YOLF_VARIANT", "base")
+    Args:
+        variant: ``base``, ``a``, or ``s``.  Falls back to ``YOLF_VARIANT``.
+        model: Model identifier, path, or detection-model instance.
+        device: Requested compute device; ``None`` auto-selects.
+        api_key: Optional bearer token.  Falls back to
+            ``YOLF_SERVER_API_KEY`` (legacy: ``YOLF_API_KEY``).  When set, every
+            endpoint except ``/health`` requires ``Authorization: Bearer ...``
+            or ``X-API-Key``.
+        rate_limit: Requests per client per window.  ``0`` disables the
+            limiter.  Falls back to ``YOLF_SERVER_RATE_LIMIT`` (default 120).
+        rate_window_seconds: Sliding-window length in seconds (default 60).
+        max_upload_bytes: Request-body cap.  Falls back to
+            ``YOLF_MAX_UPLOAD_BYTES`` (default 32 MiB).
+        max_image_pixels: Decoded-image pixel cap.  Falls back to
+            ``YOLF_MAX_IMAGE_PIXELS`` (default 100 MP).
+        allow_local_paths: Permit ``image_path`` inputs.  Defaults to
+            ``YOLF_ALLOW_LOCAL_PATHS`` (false).
+        allow_remote_images: Permit ``image_url`` inputs.  Defaults to
+            ``YOLF_ALLOW_REMOTE_IMAGES`` (false).
+        input_dir: Optional root that local paths must stay beneath.
+        allowed_hosts: Optional hostname allowlist for remote image URLs.
+        **server_startup_hyperparams: Baseline hyperparameters for every
+            request.  Request query/form/JSON values override them.
+    """
+    eff_variant = str(
+        variant or os.environ.get("YOLF_VARIANT", "base")
+    ).strip().lower()
     raw_model = model or os.environ.get("YOLF_MODEL", "yolov8x.pt")
     eff_model = resolve_model_path(raw_model)
     eff_device = device or os.environ.get("YOLF_DEVICE", None)
 
-    # Clean server startup defaults (extract known hyperparams)
-    parsed_server_defaults = extract_params_from_dict(server_startup_hyperparams)
+    if api_key is None:
+        api_key = os.environ.get("YOLF_SERVER_API_KEY") or os.environ.get(
+            "YOLF_API_KEY"
+        )
+    eff_api_key = str(api_key).strip() if api_key else ""
+
+    if rate_limit is None:
+        rate_limit = _env_int("YOLF_SERVER_RATE_LIMIT", 120)
+    if max_upload_bytes is None:
+        max_upload_bytes = _env_int(
+            "YOLF_MAX_UPLOAD_BYTES", DEFAULT_MAX_UPLOAD_BYTES
+        )
+    if max_image_pixels is None:
+        max_image_pixels = _env_int(
+            "YOLF_MAX_IMAGE_PIXELS", DEFAULT_MAX_IMAGE_PIXELS
+        )
+    if allow_local_paths is None:
+        allow_local_paths = _env_bool("YOLF_ALLOW_LOCAL_PATHS", False)
+    if allow_remote_images is None:
+        allow_remote_images = _env_bool("YOLF_ALLOW_REMOTE_IMAGES", False)
+    if input_dir is None:
+        input_dir = os.environ.get("YOLF_SERVER_INPUT_DIR") or None
+    if allowed_hosts is None:
+        raw_hosts = os.environ.get("YOLF_ALLOWED_HOSTS", "")
+        allowed_hosts = [h for h in raw_hosts.split(",") if h.strip()]
+
+    app = Flask(__name__)
+    app.config["MAX_CONTENT_LENGTH"] = max(0, int(max_upload_bytes))
+    app.config["YOLF_MAX_IMAGE_PIXELS"] = max(0, int(max_image_pixels))
+    app.config["YOLF_ALLOW_LOCAL_PATHS"] = bool(allow_local_paths)
+    app.config["YOLF_ALLOW_REMOTE_IMAGES"] = bool(allow_remote_images)
+    app.config["YOLF_SERVER_INPUT_DIR"] = input_dir
+    app.config["YOLF_ALLOWED_HOSTS"] = tuple(allowed_hosts)
+    app.config["YOLF_API_KEY"] = eff_api_key
+    app.config["YOLF_RATE_LIMIT"] = max(0, int(rate_limit))
+    app.config["YOLF_SCHEMA_VERSION"] = SCHEMA_VERSION
+
+    # Clean server startup defaults (canonical names, typed values).
+    parsed_server_defaults = _api_params(server_startup_hyperparams)
     parsed_server_defaults["variant"] = eff_variant
     if eff_device:
         parsed_server_defaults["device"] = eff_device
@@ -189,7 +691,6 @@ def create_app(
     init_kwargs.pop("variant", None)
     init_kwargs.pop("device", None)
 
-    # Instantiate underlying unified YOLF engine with server baseline settings
     detector = YOLF(
         model=eff_model,
         variant=eff_variant,
@@ -197,99 +698,241 @@ def create_app(
         **init_kwargs,
     )
 
-    app.config["YOLF_DETECTOR"] = detector
-    app.config["YOLF_VARIANT"] = eff_variant
-    app.config["YOLF_MODEL"] = str(raw_model)
-    app.config["YOLF_DEVICE"] = str(detector.device)
-    app.config["SERVER_DEFAULTS"] = parsed_server_defaults
-
-    logger.info(
-        f"Initialized YOLF Server Engine | Model: {raw_model} | Variant: {eff_variant} | "
-        f"Device: {detector.device} | Server Defaults: {parsed_server_defaults}"
+    metrics = ServerMetrics(eff_variant, detector.device)
+    limiter = SlidingWindowRateLimiter(
+        app.config["YOLF_RATE_LIMIT"], window_seconds=rate_window_seconds
     )
 
+    app.config["YOLF_DETECTOR"] = detector
+    app.config["YOLF_VARIANT"] = eff_variant
+    app.config["YOLF_MODEL"] = _safe_log_value(raw_model)
+    app.config["YOLF_DEVICE"] = str(detector.device)
+    app.config["SERVER_DEFAULTS"] = parsed_server_defaults
+    app.config["YOLF_METRICS"] = metrics
+    app.config["YOLF_LIMITER"] = limiter
+
+    logger.info(
+        "Initialized YOLF server | Model: %s | Variant: %s | Device: %s | "
+        "Auth: %s | Rate limit: %s/min | Local paths: %s | Remote URLs: %s",
+        app.config["YOLF_MODEL"],
+        eff_variant,
+        detector.device,
+        "enabled" if eff_api_key else "disabled",
+        app.config["YOLF_RATE_LIMIT"] or "unlimited",
+        bool(allow_local_paths),
+        bool(allow_remote_images),
+    )
+
+    # -- Request guards -----------------------------------------------------
+    @app.before_request
+    def _guard_request():
+        if request.path in PUBLIC_PATHS:
+            return None
+
+        client_ip = request.remote_addr or "unknown"
+        allowed, retry_after = limiter.check(client_ip)
+        if not allowed:
+            response, status = _json_error(
+                "Rate limit exceeded.",
+                "RATE_LIMIT_EXCEEDED",
+                429,
+                details={"limit": limiter.limit, "window_seconds": rate_window_seconds},
+                remediation=(
+                    "Retry later or raise YOLF_SERVER_RATE_LIMIT (0 disables "
+                    "the limiter). See docs/security.md (Rate limiting)."
+                ),
+            )
+            response.headers["Retry-After"] = str(max(1, int(retry_after + 0.5)))
+            return response, status
+
+        if eff_api_key:
+            provided = ""
+            auth_header = request.headers.get("Authorization", "")
+            if auth_header.lower().startswith("bearer "):
+                provided = auth_header[7:].strip()
+            if not provided:
+                provided = request.headers.get("X-API-Key", "").strip()
+            if not provided or not hmac.compare_digest(provided, eff_api_key):
+                response, status = _json_error(
+                    "Authentication required.",
+                    "UNAUTHORIZED",
+                    401,
+                    remediation=(
+                        "Send 'Authorization: Bearer <key>' or "
+                        "'X-API-Key: <key>'. Configure the key with "
+                        "YOLF_SERVER_API_KEY or --api-key; see docs/security.md "
+                        "(Bearer authentication)."
+                    ),
+                )
+                response.headers["WWW-Authenticate"] = "Bearer"
+                return response, status
+        return None
+
+    @app.after_request
+    def _record_request(response):
+        endpoint = request.url_rule.rule if request.url_rule else request.path
+        metrics.record_request(request.method, endpoint, response.status_code)
+        return response
+
+    # -- Error handlers -----------------------------------------------------
+    @app.errorhandler(YOLFError)
+    def _handle_yolf_error(err: YOLFError):
+        logger.warning(
+            "Domain error [%s]: %s (HTTP %s)",
+            err.code,
+            err.message,
+            err.status_code,
+        )
+        return jsonify(err.to_dict()), err.status_code
+
+    @app.errorhandler(400)
+    def _handle_bad_request(err):
+        return _json_error(
+            getattr(err, "description", str(err)),
+            "BAD_REQUEST",
+            400,
+            remediation="Verify request payload schema, form keys, or JSON formatting.",
+        )
+
+    @app.errorhandler(401)
+    def _handle_unauthorized(err):
+        return _json_error(
+            "Authentication required.",
+            "UNAUTHORIZED",
+            401,
+            remediation=(
+            "Send 'Authorization: Bearer <key>' or 'X-API-Key: <key>'. "
+            "Configure the key with YOLF_SERVER_API_KEY or --api-key; see "
+            "docs/security.md (Bearer authentication)."
+        ),
+        )
+
+    @app.errorhandler(404)
+    def _handle_not_found(err):
+        return _json_error(
+            getattr(err, "description", str(err)),
+            "ENDPOINT_NOT_FOUND",
+            404,
+            remediation=(
+                "Available endpoints: POST /predict, GET /health, GET /info, "
+                "GET /metrics. See docs/api.md (REST API reference)."
+            ),
+        )
+
+    @app.errorhandler(405)
+    def _handle_method_not_allowed(err):
+        return _json_error(
+            "HTTP method not allowed for this endpoint.",
+            "METHOD_NOT_ALLOWED",
+            405,
+            remediation="Check the endpoint documentation for supported methods.",
+        )
+
+    @app.errorhandler(413)
+    def _handle_payload_too_large(err):
+        return _json_error(
+            "Request payload exceeds the server limit.",
+            "PAYLOAD_TOO_LARGE",
+            413,
+            details={"max_upload_bytes": app.config["MAX_CONTENT_LENGTH"]},
+            remediation=(
+                "Reduce the image size or raise YOLF_MAX_UPLOAD_BYTES after "
+                "reviewing the server's memory budget. See docs/security.md "
+                "(Upload and pixel limits)."
+            ),
+        )
+
+    @app.errorhandler(429)
+    def _handle_rate_limited(err):
+        return _json_error(
+            "Rate limit exceeded.",
+            "RATE_LIMIT_EXCEEDED",
+            429,
+            remediation=(
+                "Retry later or raise YOLF_SERVER_RATE_LIMIT (0 disables the "
+                "limiter). See docs/security.md (Rate limiting)."
+            ),
+        )
+
+    @app.errorhandler(500)
+    def _handle_internal_error(err):
+        logger.exception("Internal 500 server error")
+        return _json_error(
+            "An internal server error occurred.",
+            "INTERNAL_SERVER_ERROR",
+            500,
+            remediation=(
+                "Check server console logs for details, then see "
+                "docs/troubleshooting.md and docs/errors.md. File an issue "
+                "if the problem persists."
+            ),
+        )
+
+    # -- Read-only endpoints ------------------------------------------------
     @app.route("/", methods=["GET"])
     def index():
-        return jsonify({
-            "name": "YOLF Inference Server",
-            "version": __version__,
-            "variant": app.config["YOLF_VARIANT"],
-            "model": app.config["YOLF_MODEL"],
-            "device": app.config["YOLF_DEVICE"],
-            "server_defaults": app.config["SERVER_DEFAULTS"],
-            "endpoints": {
-                "predict": "POST /predict",
-                "health": "GET /health",
-                "info": "GET /info",
-            },
-        })
+        return jsonify(
+            {
+                "name": "YOLF Inference Server",
+                "version": __version__,
+                "variant": app.config["YOLF_VARIANT"],
+                "model": app.config["YOLF_MODEL"],
+                "device": app.config["YOLF_DEVICE"],
+                "schema_version": SCHEMA_VERSION,
+                "server_defaults": app.config["SERVER_DEFAULTS"],
+                "security": {
+                    "authentication": bool(app.config["YOLF_API_KEY"]),
+                    "rate_limit_per_minute": app.config["YOLF_RATE_LIMIT"],
+                    "allow_local_paths": app.config["YOLF_ALLOW_LOCAL_PATHS"],
+                    "allow_remote_images": app.config["YOLF_ALLOW_REMOTE_IMAGES"],
+                    "max_upload_bytes": app.config["MAX_CONTENT_LENGTH"],
+                },
+                "endpoints": {
+                    "predict": "POST /predict",
+                    "health": "GET /health",
+                    "info": "GET /info",
+                    "metrics": "GET /metrics",
+                },
+            }
+        )
 
     @app.route("/health", methods=["GET"])
     def health():
-        return jsonify({
-            "status": "healthy",
-            "version": __version__,
-            "variant": app.config["YOLF_VARIANT"],
-            "device": app.config["YOLF_DEVICE"],
-            "model": app.config["YOLF_MODEL"],
-        }), 200
+        return jsonify(
+            {
+                "status": "healthy",
+                "version": __version__,
+                "variant": app.config["YOLF_VARIANT"],
+                "device": app.config["YOLF_DEVICE"],
+                "model": app.config["YOLF_MODEL"],
+            }
+        ), 200
 
     @app.route("/info", methods=["GET"])
     def info():
         active_detector = app.config["YOLF_DETECTOR"]
-        return jsonify({
-            "version": __version__,
-            "variant": app.config["YOLF_VARIANT"],
-            "model": app.config["YOLF_MODEL"],
-            "config": active_detector.get_config(),
-            "server_defaults": app.config["SERVER_DEFAULTS"],
-            "device_info": get_device_info(),
-            "server_analytics": active_detector.get_analytics(),
-        }), 200
+        return jsonify(
+            {
+                "version": __version__,
+                "schema_version": SCHEMA_VERSION,
+                "variant": app.config["YOLF_VARIANT"],
+                "model": app.config["YOLF_MODEL"],
+                "config": active_detector.get_config(),
+                "server_defaults": app.config["SERVER_DEFAULTS"],
+                "device_info": get_device_info(),
+                "server_analytics": active_detector.get_analytics(),
+            }
+        ), 200
 
-    @app.errorhandler(YOLFError)
-    def handle_yolf_error(err: YOLFError):
-        """Global RFC 7807 handler for all domain-specific YOLF exceptions."""
-        logger.warning(f"Domain error [{err.code}]: {err.message} (HTTP {err.status_code})")
-        return jsonify(err.to_dict()), err.status_code
+    @app.route("/metrics", methods=["GET"])
+    def metrics_endpoint():
+        return Response(
+            metrics.render(),
+            status=200,
+            mimetype="text/plain; version=0.0.4; charset=utf-8",
+        )
 
-    @app.errorhandler(400)
-    def handle_bad_request(err):
-        return jsonify({
-            "error": {
-                "code": "BAD_REQUEST",
-                "message": getattr(err, "description", str(err)),
-                "remediation": "Verify request payload schema, form keys, or JSON formatting.",
-            },
-            "status": "error",
-            "status_code": 400,
-        }), 400
-
-    @app.errorhandler(404)
-    def handle_not_found(err):
-        return jsonify({
-            "error": {
-                "code": "ENDPOINT_NOT_FOUND",
-                "message": getattr(err, "description", str(err)),
-                "remediation": "Available endpoints: POST /predict, GET /health, GET /info.",
-            },
-            "status": "error",
-            "status_code": 404,
-        }), 404
-
-    @app.errorhandler(500)
-    def handle_internal_error(err):
-        logger.exception("Internal 500 server error")
-        return jsonify({
-            "error": {
-                "code": "INTERNAL_SERVER_ERROR",
-                "message": "An internal server error occurred.",
-                "remediation": "Check server console logs for details.",
-            },
-            "status": "error",
-            "status_code": 500,
-        }), 500
-
+    # -- Inference endpoint -------------------------------------------------
     @app.route("/predict", methods=["POST"])
     @app.route("/predict_yolf", methods=["POST"])
     @app.route("/predict_yolt", methods=["POST"])
@@ -300,90 +943,106 @@ def create_app(
         client_ip = request.remote_addr or "unknown"
         source_desc = "unknown"
         source = None
+        started = time.perf_counter()
 
-        # Build effective parameters with strict precedence:
-        # Base Defaults -> Server Startup Defaults -> Query Args -> Form -> JSON Body (Priority on what comes last)
-        effective_params = dict(app.config.get("SERVER_DEFAULTS", {}))
+        variant_override = _variant_for_path(request.path)
+        effective_params: Dict[str, Any] = dict(
+            app.config.get("SERVER_DEFAULTS", {})
+        )
 
-        # Check endpoint alias for variant override
-        if request.path.endswith("_yolf_a"):
-            effective_params["variant"] = "a"
-        elif request.path.endswith("_yolf_s"):
-            effective_params["variant"] = "s"
-        elif request.path.endswith("_yolf"):
-            effective_params["variant"] = "base"
-
-        # 1. Merge Query String Arguments (e.g. ?confidence=0.3&enable_zoom=false)
+        # 1. Query-string overrides.
         if request.args:
-            effective_params.update(extract_params_from_dict(request.args.to_dict()))
+            effective_params.update(_api_params(request.args.to_dict()))
 
-        # 2. Extract image and parameters from Multipart Form-Data
-        if request.files:
+        # 2. Multipart uploads and form fields.
+        if request.files or request.form:
             file_obj = request.files.get("file") or request.files.get("image")
-            if file_obj:
-                source_desc = f"multipart_file({file_obj.filename})"
-                file_bytes = file_obj.read()
-                nparr = np.frombuffer(file_bytes, np.uint8)
-                source = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-                if source is None:
-                    raise InvalidImageError(
-                        "Failed to decode uploaded image binary payload.",
-                        code="IMAGE_DECODE_FAILED",
-                        remediation="Ensure the uploaded file is a valid, uncorrupted JPEG, PNG, or BMP image.",
-                    )
-            # Merge form field parameters (overriding query args and server defaults)
+            if file_obj is not None:
+                filename = _safe_log_value(file_obj.filename or "upload")
+                source_desc = "multipart_file(%s)" % filename
+                source = _decode_image_bytes(
+                    file_obj.read(),
+                    max_pixels=app.config["YOLF_MAX_IMAGE_PIXELS"],
+                    source_desc=source_desc,
+                )
             if request.form:
-                effective_params.update(extract_params_from_dict(request.form.to_dict()))
+                effective_params.update(_api_params(request.form.to_dict()))
+            if source is None and request.form:
+                source, source_desc = _source_from_mapping(
+                    request.form,
+                    allow_local_paths=app.config["YOLF_ALLOW_LOCAL_PATHS"],
+                    allow_remote_images=app.config["YOLF_ALLOW_REMOTE_IMAGES"],
+                    input_dir=app.config["YOLF_SERVER_INPUT_DIR"],
+                    allowed_hosts=app.config["YOLF_ALLOWED_HOSTS"],
+                    max_pixels=app.config["YOLF_MAX_IMAGE_PIXELS"],
+                )
 
-        # 3. Extract image and parameters from JSON Body
+        # 3. JSON body.
         elif request.is_json:
-            json_data = request.get_json(silent=True) or {}
+            json_data = request.get_json(silent=True)
+            if json_data is None:
+                raise ConfigurationError(
+                    "Malformed or empty JSON body.",
+                    code="INVALID_JSON",
+                    remediation=(
+                        "Send a valid JSON object, upload image bytes, or use "
+                        "multipart/form-data. See docs/api.md (Endpoints)."
+                    ),
+                )
+            if not isinstance(json_data, dict):
+                raise ConfigurationError(
+                    "JSON body must be an object.",
+                    code="INVALID_JSON",
+                    details={"type": type(json_data).__name__},
+                    remediation=(
+                        "Wrap fields in a top-level JSON object, e.g. "
+                        '{"image_base64": "..."}. See docs/api.md (Endpoints).'
+                    ),
+                )
+            source, source_desc = _source_from_mapping(
+                json_data,
+                allow_local_paths=app.config["YOLF_ALLOW_LOCAL_PATHS"],
+                allow_remote_images=app.config["YOLF_ALLOW_REMOTE_IMAGES"],
+                input_dir=app.config["YOLF_SERVER_INPUT_DIR"],
+                allowed_hosts=app.config["YOLF_ALLOWED_HOSTS"],
+                max_pixels=app.config["YOLF_MAX_IMAGE_PIXELS"],
+            )
+            effective_params.update(_api_params(json_data))
 
-            if "image_path" in json_data:
-                source = json_data["image_path"]
-                source_desc = f"path({source})"
-            elif "image_url" in json_data or "url" in json_data:
-                source = json_data.get("image_url") or json_data.get("url")
-                source_desc = f"url({source})"
-            elif "image_base64" in json_data or "base64" in json_data or "image" in json_data:
-                raw_data = json_data.get("image_base64") or json_data.get("base64") or json_data.get("image")
-                source_desc = "base64_string"
-                if isinstance(raw_data, str) and raw_data.startswith("data:image"):
-                    raw_data = raw_data.split(";base64,", 1)[1]
-                if isinstance(raw_data, str):
-                    import base64
-                    try:
-                        img_bytes = base64.b64decode(raw_data)
-                        nparr = np.frombuffer(img_bytes, np.uint8)
-                        source = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-                    except Exception as e:
-                        raise InvalidImageError(
-                            f"Base64 image decode failed: {e}",
-                            code="BASE64_DECODE_FAILED",
-                            details={"error": str(e)},
-                            remediation="Ensure image string is valid RFC 4648 base64 encoded image data.",
-                        )
-                elif isinstance(raw_data, np.ndarray):
-                    source = raw_data
-
-            # Merge JSON body parameters (highest priority: overrides form, query args, and server defaults)
-            effective_params.update(extract_params_from_dict(json_data))
-
-        # 4. Extract raw image bytes directly from HTTP request body
+        # 4. Raw image bytes in the request body.
         elif request.data:
-            content_type = request.content_type or ""
-            if content_type.startswith("image/") or content_type == "application/octet-stream" or len(request.data) > 0:
-                nparr = np.frombuffer(request.data, np.uint8)
-                source = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-                if source is not None:
-                    source_desc = f"raw_bytes({len(request.data)} bytes)"
+            data = request.data
+            content_type = (request.content_type or "").lower()
+            if (
+                content_type.startswith("image/")
+                or content_type == "application/octet-stream"
+                or data
+            ):
+                source_desc = "raw_bytes(%d bytes)" % len(data)
+                source = _decode_image_bytes(
+                    data,
+                    max_pixels=app.config["YOLF_MAX_IMAGE_PIXELS"],
+                    source_desc=source_desc,
+                )
 
         if source is None:
             raise InvalidImageError(
                 "No valid image found in request payload.",
                 code="NO_IMAGE_PROVIDED",
-                remediation="Provide multipart file upload ('file'), raw image bytes, or JSON with 'image_path', 'image_url', or 'image_base64'.",
+                remediation=(
+                    "Provide a multipart file upload ('file'), raw image bytes, "
+                    "or JSON with 'image_base64'.  Local paths and remote URLs "
+                    "must be enabled explicitly by the operator."
+                ),
             )
+
+        # Endpoint alias wins over a body-supplied variant.
+        if variant_override is not None:
+            effective_params["variant"] = variant_override
+
+        # Canonicalize aliases once more after all layers are merged.  The
+        # detector API maps ``threshold`` to ``iou_threshold``.
+        effective_params = normalize_params(effective_params)
 
         log_server_request(
             logger,
@@ -395,9 +1054,19 @@ def create_app(
             overrides=effective_params,
         )
 
-        # Execute prediction with full overridden parameter set
-        res: DetectionResult = active_detector.predict(source, **effective_params)
+        try:
+            res: DetectionResult = active_detector.predict(
+                source, **effective_params
+            )
+        except Exception:
+            metrics.record_inference(
+                time.perf_counter() - started, 0, success=False
+            )
+            raise
 
+        metrics.record_inference(
+            time.perf_counter() - started, res.count, success=True
+        )
         log_inference_summary(
             logger,
             variant=res.metadata.get("variant", app.config["YOLF_VARIANT"]),
@@ -409,89 +1078,34 @@ def create_app(
             device=res.metadata.get("device", app.config["YOLF_DEVICE"]),
         )
 
-        return jsonify({
-            "status": "success",
-            "success": True,
-            "variant": res.metadata.get("variant", app.config["YOLF_VARIANT"]),
-            "image_shape": res.orig_shape,
-            "total_detections": res.count,
-            "bounding_boxes": res.to_dict(),
-            "analytics": res.analytics,
-            "effective_parameters": effective_params,
-            "timings": res.timings,
-            "stats": res.stats,
-        }), 200
+        return jsonify(
+            {
+                "status": "success",
+                "success": True,
+                "schema_version": SCHEMA_VERSION,
+                "variant": res.metadata.get("variant", app.config["YOLF_VARIANT"]),
+                "image_shape": res.orig_shape,
+                "total_detections": res.count,
+                "bounding_boxes": res.to_dict(),
+                "analytics": res.analytics,
+                "effective_parameters": effective_params,
+                "timings": res.timings,
+                "stats": res.stats,
+            }
+        ), 200
 
     return app
 
 
-def add_hyperparameter_args(parser):
-    """Register all YOLF algorithmic and fusion hyperparameter CLI flags."""
-    # Detection & Confidence
-    parser.add_argument("--confidence", "--conf", "-c", type=float, default=None, help="Candidate detection confidence threshold (default: 0.25)")
-    parser.add_argument("--iou-threshold", "--iou", "--threshold", type=float, default=None, help="Centrality NMS fusion IoU threshold (default: 0.4)")
-    parser.add_argument("--fusion", choices=["centrality_nms", "legacy_gnms"], default=None, help="Fusion algorithm (default: centrality_nms)")
-    parser.add_argument("--fusion-centrality-weight", type=float, default=None, help="Weight w in score ranking (default: 0.5)")
-    parser.add_argument("--centrality-mode", "--gnms-mode", choices=["v4", "co_v4", "pe_v2", "pe_v4", "co_v2", "original"], default=None, help="Centrality kernel formula (default: v4)")
-    parser.add_argument("--sigma-scale", type=float, default=None, help="Gaussian sigma scale for co_v4 (default: 0.25)")
-    parser.add_argument("--tau-scale", type=float, default=None, help="Sigmoid temperature scale for pe_v4 (default: 0.3333)")
-    parser.add_argument("--class-aware", dest="class_aware", action="store_true", default=None, help="Class-aware suppression")
-    parser.add_argument("--class-agnostic", dest="class_aware", action="store_false", default=None, help="Class-agnostic suppression")
-
-    # Grid & Slicing
-    parser.add_argument("--grid-size", "--tile-size", type=int, default=None, help="Coverage grid slice size in pixels (default: 640)")
-    parser.add_argument("--zoom-size", "--target-tile-size", type=int, default=None, help="Layer 2 zoom window crop size in pixels (default: 320)")
-    parser.add_argument("--overlap-ratio", "--overlap", type=float, default=None, help="Tile overlap ratio (default: 0.2)")
-    parser.add_argument("--enable-zoom", dest="enable_zoom", action="store_true", default=None, help="Enable Layer 2 zoom refinement")
-    parser.add_argument("--no-zoom", dest="enable_zoom", action="store_false", default=None, help="Disable Layer 2 zoom refinement")
-    parser.add_argument("--max-targets", type=int, default=None, help="Maximum dynamic zoom crop budget (default: 6)")
-    parser.add_argument("--max-patch", type=int, default=None, help="Total patch ceiling budget")
-
-    # Selection & Prior Clustering
-    parser.add_argument("--target-select", choices=["uncertain", "score", "density"], default=None, help="Zoom allocation policy (default: uncertain)")
-    parser.add_argument("--target-min-count", type=int, default=None, help="Minimum priors to anchor zoom window (default: 2)")
-    parser.add_argument("--uncertain-max-score", type=float, default=None, help="Upper confidence for uncertain priors (default: 0.5)")
-    parser.add_argument("--uncertain-max-size", type=int, default=None, help="Max box side px for uncertain priors (default: 64)")
-    parser.add_argument("--cluster-eps", type=float, default=None, help="DBSCAN clustering distance eps (default: 120)")
-    parser.add_argument("--cluster-min-samples", type=int, default=None, help="DBSCAN min samples (default: 2)")
-
-    # Effective Radius & Routing
-    parser.add_argument("--routing", dest="routing", action="store_true", default=None, help="Enable Tile Effective Radius routing")
-    parser.add_argument("--no-routing", dest="routing", action="store_false", default=None, help="Disable Tile Effective Radius routing")
-    parser.add_argument("--route-conf", type=float, default=None, help="Min confidence evaluated for routing radius (default: 0.05)")
-    parser.add_argument("--r-eff-threshold", type=float, default=None, help="Effective Radius routing threshold (default: 0.35)")
-    parser.add_argument("--alpha-c", type=float, default=None, help="Density scaling factor alpha_c (default: 1.0)")
-    parser.add_argument("--alpha", type=float, default=None, help="Manual override for density alpha")
-    parser.add_argument("--radius", type=float, default=None, help="Manual override for foveal radius")
-    parser.add_argument("--ocl", choices=["image", "tile"], default=None, help="Operation calculation level (default: image)")
-
-    # Boundary Filtering & Containment
-    parser.add_argument("--zoom-filter", dest="zoom_filter", action="store_true", default=None, help="Enable zoom scale-aware filter")
-    parser.add_argument("--no-zoom-filter", dest="zoom_filter", action="store_false", default=None, help="Disable zoom scale-aware filter")
-    parser.add_argument("--zoom-max-box", type=int, default=None, help="Max box px allowed from zoom crops (default: 160)")
-    parser.add_argument("--edge-px", type=int, default=None, help="Margin px to reject boundary edge boxes (default: 2)")
-    parser.add_argument("--base-trust-px", type=int, default=None, help="Size px above which base boxes receive C=1.1 (default: 160)")
-    parser.add_argument("--base-centrality-scale", type=float, default=None, help="Centrality multiplier for smaller base boxes (default: 0.5)")
-    parser.add_argument("--fragment-contain", type=float, default=None, help="Containment threshold for dropping interior fragments (default: 0.8)")
-    parser.add_argument("--grid-edge-drop", dest="grid_edge_drop", action="store_true", default=None, help="Drop boxes cut by inner grid seams")
-    parser.add_argument("--no-grid-edge-drop", dest="grid_edge_drop", action="store_false", default=None, help="Keep boxes cut by grid seams")
-    parser.add_argument("--frs", dest="frs", action="store_true", default=None, help="Enable Foveated Redundancy Suppression")
-    parser.add_argument("--no-frs", dest="frs", action="store_false", default=None, help="Disable Foveated Redundancy Suppression")
-    parser.add_argument("--frs-dynamic", dest="frs_dynamic", action="store_true", default=None, help="Enable dynamic rho sizing for FRS")
-    parser.add_argument("--no-frs-dynamic", dest="frs_dynamic", action="store_false", default=None, help="Disable dynamic rho sizing for FRS")
-    return parser
-
-
-def extract_hyperparameters(args) -> Dict[str, Any]:
-    """Extract non-None hyperparameter values from parsed CLI arguments namespace."""
-    hyperparams = {}
-    for key in KNOWN_HYPERPARAM_KEYS:
-        if key in ("variant", "device", "model"):
-            continue
-        val = getattr(args, key, None)
-        if val is not None:
-            hyperparams[key] = val
-    return hyperparams
+def _variant_for_path(path: str) -> Optional[str]:
+    """Map an endpoint alias to a variant, or ``None`` for generic /predict."""
+    if path.endswith("_yolf_a"):
+        return "a"
+    if path.endswith("_yolf_s"):
+        return "s"
+    if path.endswith("_yolf"):
+        return "base"
+    return None
 
 
 def run_server(
@@ -500,10 +1114,32 @@ def run_server(
     variant: str = "base",
     model: str = "yolov8x.pt",
     device: Optional[str] = None,
-    **detector_kwargs,
+    *,
+    api_key: Optional[str] = None,
+    rate_limit: Optional[int] = None,
+    max_upload_bytes: Optional[int] = None,
+    max_image_pixels: Optional[int] = None,
+    allow_local_paths: Optional[bool] = None,
+    allow_remote_images: Optional[bool] = None,
+    input_dir: Optional[str] = None,
+    allowed_hosts: Optional[Iterable[str]] = None,
+    **detector_kwargs: Any,
 ):
     """Entrypoint to launch the standalone HTTP endpoint server."""
-    app = create_app(variant=variant, model=model, device=device, **detector_kwargs)
+    app = create_app(
+        variant=variant,
+        model=model,
+        device=device,
+        api_key=api_key,
+        rate_limit=rate_limit,
+        max_upload_bytes=max_upload_bytes,
+        max_image_pixels=max_image_pixels,
+        allow_local_paths=allow_local_paths,
+        allow_remote_images=allow_remote_images,
+        input_dir=input_dir,
+        allowed_hosts=allowed_hosts,
+        **detector_kwargs,
+    )
     banner = [
         "=" * 64,
         f"  YOLF Inference REST Server v{__version__}",
@@ -511,24 +1147,119 @@ def run_server(
         f"  Model:          {model}",
         f"  Variant:        {variant.upper()}",
         f"  Active Device:  {app.config['YOLF_DEVICE']}",
+        f"  Auth:           {'enabled' if app.config['YOLF_API_KEY'] else 'disabled'}",
+        f"  Rate limit:     {app.config['YOLF_RATE_LIMIT'] or 'unlimited'} req/min",
         f"  Active Defaults:{app.config.get('SERVER_DEFAULTS', {})}",
         "=" * 64,
     ]
     print("\n" + "\n".join(banner) + "\n", flush=True)
-    logger.info(f"Starting server on http://{host}:{port}")
+    logger.info("Starting server on http://%s:%s", host, port)
     app.run(host=host, port=port)
 
 
 if __name__ == "__main__":
     import argparse
-    parser = argparse.ArgumentParser(description="YOLF Isolated REST API Server with Full Hyperparameter CLI")
-    parser.add_argument("--host", default=os.environ.get("YOLF_HOST", "0.0.0.0"), help="Host address")
-    parser.add_argument("--port", "-p", type=int, default=int(os.environ.get("YOLF_PORT", "5000")), help="Port number")
-    parser.add_argument("--variant", "-V", default=os.environ.get("YOLF_VARIANT", "base"), choices=["base", "a", "s"], help="YOLF variant")
-    parser.add_argument("--model", "-m", default=os.environ.get("YOLF_MODEL", "yolov8x.pt"), help="Model checkpoint path or name")
-    parser.add_argument("--device", "-d", default=os.environ.get("YOLF_DEVICE", None), help="Hardware device (cuda, mps, xpu, cpu)")
+
+    parser = argparse.ArgumentParser(
+        description="YOLF Isolated REST API Server with Full Hyperparameter CLI"
+    )
+    parser.add_argument(
+        "--host",
+        default=os.environ.get("YOLF_SERVER_HOST")
+        or os.environ.get("YOLF_HOST", "0.0.0.0"),
+        help="Host address",
+    )
+    parser.add_argument(
+        "--port",
+        "-p",
+        type=int,
+        default=_env_int(
+            "YOLF_SERVER_PORT", _env_int("YOLF_PORT", 5000)
+        ),
+        help="Port number",
+    )
+    parser.add_argument(
+        "--variant",
+        "-V",
+        default=os.environ.get("YOLF_VARIANT", "base"),
+        choices=["base", "a", "s"],
+        help="YOLF variant",
+    )
+    parser.add_argument(
+        "--model",
+        "-m",
+        default=os.environ.get("YOLF_MODEL", "yolov8x.pt"),
+        help="Model checkpoint path or name",
+    )
+    parser.add_argument(
+        "--device",
+        "-d",
+        default=os.environ.get("YOLF_DEVICE", None),
+        help="Hardware device (cuda, mps, xpu, cpu)",
+    )
+    parser.add_argument(
+        "--api-key",
+        default=os.environ.get("YOLF_SERVER_API_KEY") or os.environ.get("YOLF_API_KEY"),
+        help="Require this bearer token on all non-health endpoints",
+    )
+    parser.add_argument(
+        "--rate-limit",
+        type=int,
+        default=_env_int("YOLF_SERVER_RATE_LIMIT", 120),
+        help="Requests per minute per client (0 disables)",
+    )
+    parser.add_argument(
+        "--max-upload-bytes",
+        type=int,
+        default=_env_int("YOLF_MAX_UPLOAD_BYTES", DEFAULT_MAX_UPLOAD_BYTES),
+        help="Maximum request-body size in bytes",
+    )
+    parser.add_argument(
+        "--allow-local-paths",
+        action="store_true",
+        default=_env_bool("YOLF_ALLOW_LOCAL_PATHS", False),
+        help="Allow image_path inputs (restrict with --input-dir)",
+    )
+    parser.add_argument(
+        "--allow-remote-images",
+        action="store_true",
+        default=_env_bool("YOLF_ALLOW_REMOTE_IMAGES", False),
+        help="Allow image_url inputs after SSRF screening",
+    )
+    parser.add_argument(
+        "--input-dir",
+        default=os.environ.get("YOLF_SERVER_INPUT_DIR") or None,
+        help="Root directory local image paths must stay beneath",
+    )
     add_hyperparameter_args(parser)
     args = parser.parse_args()
 
     hyperparams = extract_hyperparameters(args)
-    run_server(host=args.host, port=args.port, variant=args.variant, model=args.model, device=args.device, **hyperparams)
+    run_server(
+        host=args.host,
+        port=args.port,
+        variant=args.variant,
+        model=args.model,
+        device=args.device,
+        api_key=args.api_key,
+        rate_limit=args.rate_limit,
+        max_upload_bytes=args.max_upload_bytes,
+        allow_local_paths=args.allow_local_paths,
+        allow_remote_images=args.allow_remote_images,
+        input_dir=args.input_dir,
+        **hyperparams,
+    )
+
+
+__all__ = [
+    "create_app",
+    "run_server",
+    "resolve_model_path",
+    "ServerMetrics",
+    "SlidingWindowRateLimiter",
+    "KNOWN_HYPERPARAM_KEYS",
+    "parse_param_value",
+    "extract_params_from_dict",
+    "add_hyperparameter_args",
+    "extract_hyperparameters",
+]

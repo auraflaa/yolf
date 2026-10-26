@@ -25,38 +25,21 @@ import unittest
 import numpy as np
 from unittest.mock import patch, MagicMock
 
-try:
-    from common.exceptions import (
-        YOLFError,
-        InvalidImageError,
-        ConfigurationError,
-        ModelNotFoundError,
-        ModelLoadError,
-        InferenceError,
-        HardwareDeviceError,
-        ServerRuntimeError,
-    )
-    from common.image_loader import load_image
-    from common.models import MockDetectionModel
-    from yolf.api import YOLF, detect
-    from yolf.server import create_app
-    from yolf.cli import main as cli_main
-except ImportError:
-    from src.common.exceptions import (
-        YOLFError,
-        InvalidImageError,
-        ConfigurationError,
-        ModelNotFoundError,
-        ModelLoadError,
-        InferenceError,
-        HardwareDeviceError,
-        ServerRuntimeError,
-    )
-    from src.common.image_loader import load_image
-    from src.common.models import MockDetectionModel
-    from src.yolf.api import YOLF, detect
-    from src.yolf.server import create_app
-    from src.yolf.cli import main as cli_main
+from yolf.errors import (
+    YOLFError,
+    InvalidImageError,
+    ConfigurationError,
+    ModelNotFoundError,
+    ModelLoadError,
+    InferenceError,
+    HardwareDeviceError,
+    ServerRuntimeError,
+)
+from yolf.common.image_loader import load_image
+from yolf.common.models import MockDetectionModel
+from yolf.api import YOLF, detect
+from yolf.server import create_app
+from yolf.cli import main as cli_main
 
 
 class TestErrorHandling(unittest.TestCase):

@@ -29,7 +29,7 @@ if _src_dir not in sys.path:
 try:
     from yolf.cli import main
 except ImportError:
-    from src.yolf.cli import main
+    from yolf.cli import main
 
 
 class TestCLI(unittest.TestCase):
@@ -91,7 +91,7 @@ class TestCLI(unittest.TestCase):
         try:
             from yolf.server import extract_hyperparameters, add_hyperparameter_args
         except ImportError:
-            from src.yolf.server import extract_hyperparameters, add_hyperparameter_args
+            from yolf.server import extract_hyperparameters, add_hyperparameter_args
         import argparse
 
         parser = argparse.ArgumentParser()

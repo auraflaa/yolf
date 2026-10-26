@@ -23,11 +23,13 @@ res = model.predict("satellite.tif")
 | Parameter | Default | Description |
 |---|---|---|
 | `confidence` | `0.25` | Minimum prediction confidence threshold. |
-| `iou_threshold` | `0.4` | Fusion IoU threshold for Centrality NMS. |
+| `iou_threshold` | `0.4` | Detector NMS IoU threshold (per-patch candidate suppression). |
+| `base_pass_iou` | `0.25` | NMS IoU for the global base pass. |
+| `global_nms_threshold` | `0.4` | Fusion/global NMS IoU threshold (alias `fusion_iou_threshold`). |
 | `grid_size` | `640` | Coverage grid native slice size in pixels. |
 | `zoom_size` | `320` | High-resolution uncertainty zoom window size. |
-| `overlap_ratio` | `0.2` | Tiling overlap ratio between adjacent grid tiles. |
+| `overlap` | `0.2` | Overlap between adjacent grid tiles (alias `overlap_ratio`). |
 | `alpha_c` | `1.0` | Weighting coefficient for tile-local centrality scoring. |
-| `centrality_mode` | `"v4"` | Centrality calculation formula (v4 strict monotonicity). |
+| `centrality_mode` | `"co_v4"` | Centrality calculation formula (`co_v4` default, shorthand `v4`; also `pe_v2`, `pe_v4`, `co_v2`, `original`, `base`). |
 | `fragment_contain` | `0.8` | Suppresses fused boxes contained >= 80% inside trusted base boxes. |
 | `base_trust_px` | `160` | Minimum bounding box dimension (px) to qualify as a trusted base box. |

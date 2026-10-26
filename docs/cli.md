@@ -34,21 +34,24 @@ python -m yolf.server [OPTIONS]
 | `--port`, `-p` | `int` | `5000` | Port to listen on. |
 | `--variant`, `-V` | `str` | `base` | YOLF pipeline variant (`base`, `a`, or `s`). |
 | `--model`, `-m` | `str` | `yolov8x.pt` | Model checkpoint path, name, or Hugging Face ID. Resolved against `YOLF_WEIGHTS_DIR` if mounted. |
-| `--device`, `-d` | `str` | Auto | Execution device (`cuda`, `mps`, `xpu`, `cpu`). |
+| `--device`, `-d` | `str` | Auto-detect | Execution device (`cuda`, `mps`, `xpu`, `openvino`/`intel:gpu`, `cpu`). |
+| `--api-key` | `str` | unset | Require a bearer token on all non-health endpoints. |
 
 ### Algorithmic & Hyperparameter Arguments
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--confidence`, `--conf`, `-c` | `float` | `0.25` | Candidate detection confidence threshold. |
-| `--iou-threshold`, `--iou`, `--threshold` | `float` | `0.4` | Global Centrality NMS fusion IoU threshold. |
+| `--iou-threshold`, `--iou`, `--threshold` | `float` | `0.4` | Detector NMS IoU threshold passed to the backend (per-patch candidates). |
+| `--base-pass-iou` | `float` | `0.25` | NMS IoU for the global base pass. |
+| `--global-nms-threshold`, `--fusion-iou-threshold` | `float` | `0.4` | IoU threshold for centrality-weighted global fusion. |
 | `--grid-size`, `--tile-size` | `int` | `640` | Coverage grid slice dimension in pixels. |
 | `--zoom-size`, `--target-tile-size` | `int` | `320` | Layer 2 dynamic zoom crop window size in pixels. |
 | `--overlap-ratio`, `--overlap` | `float` | `0.2` | Overlap ratio between adjacent grid slices. |
 | `--enable-zoom` / `--no-zoom` | flag | `True` | Master toggle to enable or disable Layer 2 zoom refinement. |
 | `--max-targets` | `int` | `6` | Maximum dynamic zoom crop budget per frame. |
 | `--max-patch` | `int` | None | Total patch ceiling budget ($N_{grid} + N_{targets}$). |
-| `--target-select` | `str` | `uncertain` | Zoom placement policy (`uncertain`, `score`, `density`). |
+| `--target-select` | `str` | `uncertain` | Zoom placement policy (`uncertain`, `score`). |
 | `--target-min-count` | `int` | `2` | Minimum candidate priors required to anchor a zoom window. |
 | `--uncertain-max-score` | `float` | `0.5` | Upper confidence bound for a base box to qualify as uncertain. |
 | `--uncertain-max-size` | `int` | `64` | Maximum bounding box dimension (px) for uncertain priors. |
@@ -70,7 +73,7 @@ python -m yolf.server [OPTIONS]
 | `--grid-edge-drop` / `--no-grid-edge-drop` | flag | `True` | Drop boxes cut by inner grid seams; keep at outer borders. |
 | `--fusion` | `str` | `centrality_nms` | Global fusion algorithm (`centrality_nms` or `legacy_gnms`). |
 | `--fusion-centrality-weight` | `float` | `0.5` | Centrality weight w in ranking score. |
-| `--centrality-mode`, `--gnms-mode` | `str` | `v4` | Centrality formula (`v4`, `co_v4`, `pe_v2`, `pe_v4`, `original`). |
+| `--centrality-mode`, `--gnms-mode` | `str` | `co_v4` | Centrality formula (`co_v4` default, shorthand `v4`; also `pe_v2`, `pe_v4`, `co_v2`, `original`, `base`). |
 | `--sigma-scale` | `float` | `0.25` | Gaussian kernel standard deviation scale for `co_v4`. |
 | `--tau-scale` | `float` | `0.3333` | Sigmoid temperature scale for `pe_v4`. |
 | `--class-aware` / `--class-agnostic` | flag | `True` | Class-aware vs class-agnostic suppression. |

@@ -40,10 +40,10 @@ project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
-from src.yolf_s.logger import Logger
-from src.yolf_s.predictor import Predictor
-from src.yolf_s import pipeline
-from src.yolf_s.config import Config
+from yolf_s.logger import Logger
+from yolf_s.predictor import Predictor
+from yolf_s import pipeline
+from yolf_s.config import Config
 
 app = Flask(__name__)
 num_neurocores = 1

@@ -26,7 +26,7 @@ import torch.nn as nn
 from unittest.mock import MagicMock, patch
 
 try:
-    from common.models import (
+    from yolf.common.models import (
         BaseDetectionModel,
         UltralyticsModelAdapter,
         HuggingFaceModelAdapter,
@@ -36,9 +36,9 @@ try:
         create_model_adapter,
         normalize_detection_output,
     )
-    from common.exceptions import ConfigurationError, ModelLoadError
+    from yolf.common.exceptions import ConfigurationError, ModelLoadError
 except ImportError:
-    from src.common.models import (
+    from yolf.common.models import (
         BaseDetectionModel,
         UltralyticsModelAdapter,
         HuggingFaceModelAdapter,
@@ -48,7 +48,7 @@ except ImportError:
         create_model_adapter,
         normalize_detection_output,
     )
-    from src.common.exceptions import ConfigurationError, ModelLoadError
+    from yolf.common.exceptions import ConfigurationError, ModelLoadError
 
 
 class TestModelAdapters(unittest.TestCase):

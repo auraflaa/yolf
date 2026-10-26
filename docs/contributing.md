@@ -95,8 +95,8 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 
 1. **Clean Python & PEP 8**: Adhere to PEP 8 standards with descriptive naming.
 2. **Type Hints**: Annotate public interfaces with standard `typing` annotations.
-3. **Structured Logging**: Use `from common.logger import get_logger` rather than raw `print()` calls.
-4. **Actionable Errors**: Domain exceptions must inherit from `YOLFError` (see [`src/common/exceptions.py`](file:///c:/Users/priya/OneDrive/Desktop/Projects/YOLF-You-Look-Only-Focused/src/common/exceptions.py)) and include error codes, contextual dictionaries, and actionable remediation advice.
+3. **Structured Logging**: Use `from yolf.common.logger import get_logger` rather than raw `print()` calls.
+4. **Actionable Errors**: Domain exceptions must inherit from `YOLFError` (see [`src/yolf/errors.py`](../src/yolf/errors.py); the legacy `src/yolf/common/exceptions.py` is a compatibility re-export) and include error codes, contextual dictionaries, and actionable remediation advice.
 5. **Model Task Validation**: When developing model adapters, ensure non-detection models (image classifiers, segmenters, pose models) are validated upfront and rejected with clear logging.
 6. **Documentation & Privacy Integrity**:
    - The public repository and docs site serve as developer guides (modeled like Synapse and SAHI).

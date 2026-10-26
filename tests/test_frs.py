@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import math
 import unittest
 
-from src.yolf.frs import (
+from yolf.frs import (
     dynamic_rho,
     foveated_radius,
     is_centroid_in_foveated_zone,

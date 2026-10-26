@@ -45,6 +45,7 @@ nav:
   - User Guide:
       - System Architecture: architecture.md
       - Small-Object Preset (YOLF-S): yolf_s_spec.md
+      - Reproducible Benchmarks: benchmarking.md
       - Hardware Acceleration: guide/hardware.md
       - Error Handling: errors.md
   - API Reference: api.md

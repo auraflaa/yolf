@@ -42,11 +42,11 @@ import json
 import threading
 from flask import Flask, request, jsonify, render_template
 import concurrent.futures
-from src.yolf_a import pipeline
+from yolf_a import pipeline
 import argparse
 
-from src.yolf_a.logger import Logger
-from src.yolf_a.predictor import Predictor
+from yolf_a.logger import Logger
+from yolf_a.predictor import Predictor
 
 collect_call = 0
 app = Flask(__name__)
@@ -155,7 +155,7 @@ def sample():
 
 
 if __name__ == '__main__':
-    from src.yolf_a.config import Config
+    from yolf_a.config import Config
 
     parser = argparse.ArgumentParser(description='YOLF-A Predict Runner')
     parser.add_argument('--port', type=int, default=None, help='Port to run the service on')

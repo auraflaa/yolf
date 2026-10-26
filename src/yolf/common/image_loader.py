@@ -18,12 +18,12 @@ import base64
 import urllib.request
 import numpy as np
 import cv2
-from PIL import Image
+from PIL import Image, ImageFile
 
-try:
-    from common.exceptions import InvalidImageError
-except ImportError:
-    from src.common.exceptions import InvalidImageError
+from yolf.errors import InvalidImageError
+
+# Some real-world aerial tiles are slightly truncated; let Pillow decode them.
+ImageFile.LOAD_TRUNCATED_IMAGES = True
 
 
 def load_image(image_input):
