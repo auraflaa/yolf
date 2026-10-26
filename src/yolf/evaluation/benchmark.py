@@ -6,12 +6,12 @@ or runs pipeline directly if torch/ultralytics are available.
 
 Usage:
     # From pre-computed prediction files (lightweight — only numpy needed)
-    python -m src.evaluation \\
+    python -m evaluation \\
         --dataset visdrone --data-dir /path/to/visdrone \\
         --predictions results_yolf.json results_yolf_a.json results_yolt.json
 
     # With optional output
-    python -m src.evaluation \\
+    python -m evaluation \\
         --dataset visdrone --data-dir /path/to/visdrone \\
         --predictions results.json --output report.json --report-text report.txt
 
@@ -78,7 +78,7 @@ def _export_groundtruth(args):
     with open(output_path, "w") as f:
         json.dump(gt, f, indent=2)
     print(f"Ground truth written to: {output_path}")
-    print(f"Testers can now use: python -m src.evaluation --groundtruth {output_path} --predictions ...")
+    print(f"Testers can now use: python -m evaluation --groundtruth {output_path} --predictions ...")
 
 
 def run_benchmark(args):
