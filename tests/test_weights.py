@@ -27,21 +27,21 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 try:
-    from common.weights import (
+    from yolf.common.weights import (
         get_weights_dir,
         is_yolo_model_name,
         resolve_model_weights,
         download_model_weights,
     )
-    from common.models import MockDetectionModel
+    from yolf.common.models import MockDetectionModel
 except ImportError:
-    from src.common.weights import (
+    from yolf.common.weights import (
         get_weights_dir,
         is_yolo_model_name,
         resolve_model_weights,
         download_model_weights,
     )
-    from src.common.models import MockDetectionModel
+    from yolf.common.models import MockDetectionModel
 
 
 class TestWeightsManagement(unittest.TestCase):

@@ -5,8 +5,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import math
 import unittest
 import numpy as np
-from src.yolf.utils import calculate_centrality as yolf_calculate_centrality
-from src.yolf_a.utils import calculate_centrality as yolf_a_calculate_centrality
+from yolf.utils import calculate_centrality as yolf_calculate_centrality
+from yolf_a.utils import calculate_centrality as yolf_a_calculate_centrality
 
 
 class CentralityModesTest(unittest.TestCase):

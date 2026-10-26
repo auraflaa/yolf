@@ -27,10 +27,10 @@ import numpy as np
 
 try:
     from yolf.api import YOLF, YOLFA, DetectionResult, DEFAULT_A_CONFIG
-    from common.models import MockDetectionModel
+    from yolf.common.models import MockDetectionModel
 except ImportError:
-    from src.yolf.api import YOLF, YOLFA, DetectionResult, DEFAULT_A_CONFIG
-    from src.common.models import MockDetectionModel
+    from yolf.api import YOLF, YOLFA, DetectionResult, DEFAULT_A_CONFIG
+    from yolf.common.models import MockDetectionModel
 
 
 class TestYOLFAFramework(unittest.TestCase):
@@ -41,7 +41,7 @@ class TestYOLFAFramework(unittest.TestCase):
         self.assertTrue(DEFAULT_A_CONFIG["refinement_first"])
         self.assertEqual(DEFAULT_A_CONFIG["cluster_eps"], 120)
         self.assertEqual(DEFAULT_A_CONFIG["cluster_min_samples"], 2)
-        self.assertEqual(DEFAULT_A_CONFIG["centrality_mode"], "v4")
+        self.assertEqual(DEFAULT_A_CONFIG["gnms_mode"], "co_v4")
 
     def test_yolf_a_initialization_modes(self):
         """YOLFA can be created via YOLFA() or YOLF(variant='a')."""
