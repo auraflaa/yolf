@@ -21,7 +21,7 @@ import math
 from collections import defaultdict
 from itertools import combinations as comb
 from functools import reduce
-from src.yolf.logger import Logger
+from yolf.logger import Logger
 
 def _debug_enabled() -> bool:
     return str(os.getenv('DEBUG', 'False')).strip().lower() in ('1', 'true', 'yes', 'on')

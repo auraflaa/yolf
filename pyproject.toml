@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=61.0", "wheel"]
+requires = ["setuptools>=77.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "yolf"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Training-free adaptive small-object detection for high-resolution imagery"
 readme = "README.md"
 authors = [
@@ -22,9 +22,11 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: Scientific/Engineering :: Image Recognition",
     "Operating System :: OS Independent",
+    "Typing :: Typed",
 ]
 keywords = [
     "computer-vision",
@@ -39,27 +41,47 @@ keywords = [
     "sahi",
     "yolt",
 ]
+
+# Deliberately minimal: these are enough for ``import yolf``, the evaluation
+# utilities, presets, configuration files, and the dependency-light CLI.
 dependencies = [
-    "torch>=2.0.0",
-    "torchvision>=0.15.0",
-    "ultralytics>=8.0.0",
-    "opencv-python-headless>=4.8.0",
     "numpy>=1.23.0",
-    "pyyaml>=6.0",
+    "PyYAML>=6.0",
     "requests>=2.28.0",
-    "flask>=2.2.0",
     "tqdm>=4.65.0",
 ]
 
 [project.optional-dependencies]
+detect = [
+    "torch>=2.0.0",
+    "torchvision>=0.15.0",
+    "ultralytics>=8.0.0",
+    "opencv-python-headless>=4.8.0",
+    "Pillow>=9.0.0",
+]
+server = [
+    "flask>=2.2.0",
+    "gunicorn>=21.2.0; platform_system != 'Windows'",
+]
+bench = [
+    "pandas>=2.0.0",
+    "matplotlib>=3.7.0",
+]
+hf = [
+    "transformers>=4.30.0",
+]
+openvino = [
+    "openvino>=2023.1.0",
+]
 dev = [
+    "build>=1.0.0",
+    "mypy>=1.8.0",
     "pytest>=7.4.0",
     "pytest-cov>=4.1.0",
-    "ruff>=0.1.0",
-    "flake8>=6.0.0",
-    "build>=1.0.0",
+    "ruff>=0.4.0",
     "twine>=4.0.0",
-    "scipy>=1.10.0",
+    "types-PyYAML>=6.0.0",
+    "types-requests>=2.28.0",
 ]
 docs = [
     "mkdocs>=1.5.0",
@@ -67,12 +89,8 @@ docs = [
     "mkdocstrings[python]>=0.24.0",
     "pymdown-extensions>=10.7",
 ]
-gpu = [
-    "torch>=2.0.0",
-    "torchvision>=0.15.0",
-]
 all = [
-    "yolf[dev,docs,gpu]",
+    "yolf[detect,server,bench,hf,openvino,dev,docs]",
 ]
 
 [project.scripts]
@@ -83,15 +101,58 @@ Homepage = "https://github.com/auraflaa/yolf"
 Documentation = "https://auraflaa.github.io/yolf/"
 Repository = "https://github.com/auraflaa/yolf.git"
 Issues = "https://github.com/auraflaa/yolf/issues"
+Changelog = "https://github.com/auraflaa/yolf/releases"
+
+[tool.setuptools.dynamic]
+version = { attr = "yolf._version.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["yolf*", "common*", "evaluation*", "dahi*", "gois*", "uc*", "yolo*", "yolt*"]
-exclude = ["tests*", "docs*", "docker*", "overrides*"]
+include = ["yolf*", "yolf_a*", "yolf_s*"]
+exclude = ["tests*", "benchmarks*", "docs*", "docker*", "overrides*", "ref*"]
 
 [tool.setuptools.package-data]
-"*" = ["*.yaml", "*.yml", "*.json"]
+yolf = ["*.yaml", "*.yml", "*.json", "data/*.yaml", "py.typed"]
+yolf_a = ["*.yaml", "*.yml", "data/*.yaml", "py.typed"]
+yolf_s = ["*.yaml", "*.yml", "data/*.yaml", "py.typed"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "benchmarks/tests"]
 pythonpath = ["src", "."]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["src/yolf", "src/yolf_a", "src/yolf_s"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "E501",  # long explanatory strings in CLI help
+    "UP006", # typing.List etc. are still common in this codebase
+    "UP035",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["F401", "F811"]
+
+[tool.mypy]
+python_version = "3.9"
+packages = ["yolf"]
+warn_unused_ignores = true
+ignore_missing_imports = true
+no_implicit_optional = true

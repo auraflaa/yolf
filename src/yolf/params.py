@@ -1,0 +1,357 @@
+# Copyright 2026 Anonymous Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Canonical hyperparameter names, aliases, and CLI argument definitions.
+
+Keeping this module free of torch/OpenCV/Flask is what makes ``yolf --help``,
+``yolf --version``, and ``yolf docs`` work in a core-only installation.
+"""
+
+from typing import Any, Dict, Iterable, Mapping, Optional
+
+# Public (preferred) name -> historical/internal name.  The public API accepts
+# both; payloads sent to the pipelines always use the canonical/internal name.
+ALIASES: Dict[str, str] = {
+    "zoom_size": "target_tile_size",
+    "zoom_tile_size": "target_tile_size",
+    "overlap_ratio": "overlap",
+    "centrality_mode": "gnms_mode",
+    "fusion_iou_threshold": "global_nms_threshold",
+    "gnms_iou_threshold": "global_nms_threshold",
+    "conf": "confidence",
+    "iou": "threshold",
+    "max_patches": "max_patch",
+    "patches": "max_patch",
+    "base_pass_iou_threshold": "base_pass_iou",
+}
+
+# Values used by the request parser for type coercion.
+PARAM_TYPES: Dict[str, type] = {
+    "confidence": float,
+    "threshold": float,
+    "iou_threshold": float,
+    "base_pass_iou": float,
+    "global_nms_threshold": float,
+    "grid_size": int,
+    "tile_size": int,
+    "target_tile_size": int,
+    "enable_zoom": bool,
+    "grid": bool,
+    "overlap": float,
+    "alpha_c": float,
+    "alpha": float,
+    "radius": float,
+    "ocl": str,
+    "gnms_mode": str,
+    "fusion": str,
+    "fusion_centrality_weight": float,
+    "sigma_scale": float,
+    "tau_scale": float,
+    "beta": float,
+    "s_min": float,
+    "lambda_pe": float,
+    "max_targets": int,
+    "max_patch": int,
+    "target_select": str,
+    "target_min_count": int,
+    "uncertain_max_score": float,
+    "uncertain_max_size": int,
+    "zoom_skip_large": float,
+    "zoom_skip_score": float,
+    "cluster_eps": float,
+    "cluster_min_samples": int,
+    "routing": bool,
+    "route_conf": float,
+    "r_eff_threshold": float,
+    "zoom_filter": bool,
+    "zoom_max_box": float,
+    "edge_px": int,
+    "base_trust_px": float,
+    "base_centrality_scale": float,
+    "fragment_contain": float,
+    "grid_edge_drop": bool,
+    "frs": bool,
+    "frs_dynamic": bool,
+    "class_aware": bool,
+    "sort_by_centrality": bool,
+    "diagnostics": bool,
+    "dynamic": bool,
+    "dynamic_select": str,
+    "preset": str,
+    "variant": str,
+    "device": str,
+}
+
+# Backwards-compatible name used by server.py and older user code.
+KNOWN_HYPERPARAM_KEYS = PARAM_TYPES
+
+
+def canonical_name(key: str) -> str:
+    """Return the canonical payload name for a user-facing parameter key."""
+    clean = str(key).strip().lower().lstrip("-").replace("-", "_")
+    return ALIASES.get(clean, clean)
+
+
+def parse_param_value(key: str, value: Any) -> Any:
+    """Coerce a string/raw value to the declared type, leaving bad values alone.
+
+    Validation is intentionally deferred to the detector/configuration layer so
+    callers get an actionable :class:`~yolf.errors.ConfigurationError` rather
+    than a generic ``ValueError`` from an HTTP parser.
+    """
+    if value is None:
+        return None
+    target = PARAM_TYPES.get(canonical_name(key))
+    if target is bool:
+        if isinstance(value, bool):
+            return value
+        return str(value).strip().lower() in ("1", "true", "yes", "on", "enable")
+    if target is int:
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return value
+    if target is float:
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return value
+    if target is str:
+        return str(value).strip()
+    return value
+
+
+def extract_params_from_dict(raw: Mapping[str, Any]) -> Dict[str, Any]:
+    """Extract and type-coerce known parameters from an HTTP/CLI mapping.
+
+    Canonical spellings win over historical aliases regardless of mapping
+    order, matching :func:`normalize_params`.  Unknown keys are ignored so a
+    request body may carry unrelated fields (for example ``image_base64``).
+    """
+    parsed: Dict[str, Any] = {}
+    for key, value in normalize_params(raw).items():
+        if key in PARAM_TYPES:
+            parsed[key] = parse_param_value(key, value)
+    return parsed
+
+
+def normalize_params(
+    params: Optional[Mapping[str, Any]],
+    *,
+    keep_aliases: bool = False,
+) -> Dict[str, Any]:
+    """Return a new mapping with public aliases rewritten to canonical names.
+
+    When both an alias and its canonical name are present, the canonical value
+    wins (it is the more explicit modern spelling).  ``keep_aliases`` preserves
+    the original alias keys for diagnostics/backwards compatibility.
+    """
+    if not params:
+        return {}
+    supplied = {
+        str(k).strip().lower().lstrip("-").replace("-", "_"): v
+        for k, v in params.items()
+    }
+    normalized: Dict[str, Any] = {}
+    if keep_aliases:
+        normalized.update(supplied)
+    for key, value in supplied.items():
+        canonical = ALIASES.get(key, key)
+        # If the canonical spelling is also supplied, it wins regardless of
+        # insertion order.  This makes alias precedence deterministic.
+        if key != canonical and canonical in supplied:
+            continue
+        normalized[canonical] = value
+    return normalized
+
+
+def known_keys() -> Iterable[str]:
+    """Return the canonical parser keys (useful for documentation/tests)."""
+    return tuple(PARAM_TYPES.keys())
+
+
+def to_bool(value: Any, default: bool = False) -> bool:
+    """Coerce CLI/YAML/HTTP values to a boolean."""
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return bool(value)
+    return str(value).strip().lower() in ("1", "true", "yes", "on", "enable", "enabled")
+
+
+def coalesce(
+    params: Mapping[str, Any],
+    merged: Optional[Mapping[str, Any]] = None,
+    *names: str,
+    default: Any = None,
+    explicit: Optional[Iterable[str]] = None,
+) -> Any:
+    """Return the first non-``None`` value for ``names``.
+
+    Resolution order is designed for the pipeline's three configuration layers:
+
+    1. An explicitly supplied request value (when ``explicit`` is given).
+    2. Any value already present in ``params``.
+    3. The merged server/YAML configuration.
+    4. ``default``.
+
+    This lets a canonical request key (``iou_threshold``) win over a default
+    internal key (``threshold``) that the config layer injects later.
+    """
+    explicit_set = set(explicit or ())
+    if explicit_set:
+        for name in names:
+            if name in explicit_set and params.get(name) is not None:
+                return params[name]
+    for name in names:
+        if params.get(name) is not None:
+            return params[name]
+    if merged:
+        for name in names:
+            if merged.get(name) is not None:
+                return merged[name]
+    return default
+
+
+# ---------------------------------------------------------------------------
+# CLI argument registration
+# ---------------------------------------------------------------------------
+def add_hyperparameter_args(parser):
+    """Register the shared detector/fusion hyperparameter CLI flags."""
+    parser.add_argument("--confidence", "--conf", "-c", type=float, default=None,
+                        help="Candidate detection confidence threshold (default: 0.25)")
+    parser.add_argument("--iou-threshold", "--iou", "--threshold", dest="iou_threshold",
+                        type=float, default=None,
+                        help="Detector NMS IoU threshold passed to the backend (default: 0.4)")
+    parser.add_argument("--base-pass-iou", type=float, default=None,
+                        help="NMS IoU for the global base pass (default: detector IoU)")
+    parser.add_argument("--global-nms-threshold", "--fusion-iou-threshold",
+                        dest="global_nms_threshold", type=float, default=None,
+                        help="IoU threshold for global fusion (default: 0.4)")
+    parser.add_argument("--fusion", choices=["centrality_nms", "legacy_gnms"], default=None,
+                        help="Fusion algorithm (default: centrality_nms)")
+    parser.add_argument("--fusion-centrality-weight", type=float, default=None,
+                        help="Weight w in rank = score * ((1-w) + w*centrality) (default: 0.5)")
+    parser.add_argument("--centrality-mode", "--gnms-mode", dest="gnms_mode",
+                        choices=["v4", "co_v4", "pe_v2", "pe_v4", "co_v2", "original", "base"],
+                        default=None, help="Centrality kernel formula (default: v4)")
+    parser.add_argument("--sigma-scale", type=float, default=None,
+                        help="Gaussian sigma scale for co_v4 (default: 0.25)")
+    parser.add_argument("--tau-scale", type=float, default=None,
+                        help="Sigmoid temperature scale for pe_v4 (default: 0.3333)")
+    parser.add_argument("--preset", default=None,
+                        help="Named configuration preset (e.g. campaign_v3)")
+
+    parser.add_argument("--grid-size", "--tile-size", dest="grid_size", type=int, default=None,
+                        help="Coverage grid slice size in pixels (default: 640)")
+    parser.add_argument("--zoom-size", "--target-tile-size", dest="target_tile_size",
+                        type=int, default=None, help="Layer-2 zoom crop size (default: 320)")
+    parser.add_argument("--overlap-ratio", "--overlap", dest="overlap", type=float, default=None,
+                        help="Overlap ratio between adjacent coverage tiles (default: 0.2)")
+    parser.add_argument("--enable-zoom", dest="enable_zoom", action="store_true", default=None,
+                        help="Enable Layer 2 zoom refinement")
+    parser.add_argument("--no-zoom", dest="enable_zoom", action="store_false", default=None,
+                        help="Disable Layer 2 zoom refinement")
+    parser.add_argument("--max-targets", type=int, default=None,
+                        help="Maximum dynamic zoom crop budget (default: 6)")
+    parser.add_argument("--max-patch", type=int, default=None,
+                        help="Total patch ceiling budget")
+
+    parser.add_argument("--target-select", choices=["uncertain", "score"], default=None,
+                        help="Zoom allocation policy (default: uncertain)")
+    parser.add_argument("--target-min-count", type=int, default=None,
+                        help="Minimum priors to anchor a zoom window (default: 2)")
+    parser.add_argument("--uncertain-max-score", type=float, default=None,
+                        help="Upper confidence for uncertain priors (default: 0.5)")
+    parser.add_argument("--uncertain-max-size", type=int, default=None,
+                        help="Max box side px for uncertain priors (default: 64)")
+    parser.add_argument("--cluster-eps", type=float, default=None,
+                        help="DBSCAN clustering distance eps (default: 120)")
+    parser.add_argument("--cluster-min-samples", type=int, default=None,
+                        help="DBSCAN min samples (default: 2)")
+
+    parser.add_argument("--routing", dest="routing", action="store_true", default=None,
+                        help="Enable tile-level Effective Radius routing")
+    parser.add_argument("--no-routing", dest="routing", action="store_false", default=None,
+                        help="Disable tile-level Effective Radius routing")
+    parser.add_argument("--route-conf", type=float, default=None,
+                        help="Min confidence evaluated for routing radius (default: 0.05)")
+    parser.add_argument("--r-eff-threshold", type=float, default=None,
+                        help="Effective Radius routing threshold (default: 0.35)")
+    parser.add_argument("--alpha-c", type=float, default=None,
+                        help="Density scaling factor alpha_c (default: 1.0)")
+    parser.add_argument("--alpha", type=float, default=None,
+                        help="Manual override for density alpha")
+    parser.add_argument("--radius", type=float, default=None,
+                        help="Manual override for foveal radius")
+    parser.add_argument("--ocl", choices=["image", "tile"], default=None,
+                        help="Operation calculation level (default: image)")
+
+    parser.add_argument("--zoom-filter", dest="zoom_filter", action="store_true", default=None,
+                        help="Enable zoom scale-aware filter")
+    parser.add_argument("--no-zoom-filter", dest="zoom_filter", action="store_false", default=None,
+                        help="Disable zoom scale-aware filter")
+    parser.add_argument("--zoom-max-box", type=float, default=None,
+                        help="Max box px allowed from zoom crops (default: 160)")
+    parser.add_argument("--edge-px", type=int, default=None,
+                        help="Margin px to reject boundary edge boxes (default: 2)")
+    parser.add_argument("--base-trust-px", type=float, default=None,
+                        help="Size px above which base boxes receive C=1.1 (default: 160)")
+    parser.add_argument("--base-centrality-scale", type=float, default=None,
+                        help="Centrality multiplier for smaller base boxes (default: 0.5)")
+    parser.add_argument("--fragment-contain", type=float, default=None,
+                        help="Containment threshold for dropping interior fragments (default: 0.8)")
+    parser.add_argument("--grid-edge-drop", dest="grid_edge_drop", action="store_true", default=None,
+                        help="Drop boxes cut by inner grid seams")
+    parser.add_argument("--no-grid-edge-drop", dest="grid_edge_drop", action="store_false", default=None,
+                        help="Keep boxes cut by grid seams")
+    parser.add_argument("--frs", dest="frs", action="store_true", default=None,
+                        help="Enable Foveated Redundancy Suppression")
+    parser.add_argument("--no-frs", dest="frs", action="store_false", default=None,
+                        help="Disable Foveated Redundancy Suppression")
+    parser.add_argument("--frs-dynamic", dest="frs_dynamic", action="store_true", default=None,
+                        help="Enable dynamic rho sizing for FRS")
+    parser.add_argument("--no-frs-dynamic", dest="frs_dynamic", action="store_false", default=None,
+                        help="Disable dynamic rho sizing for FRS")
+    return parser
+
+
+def extract_hyperparameters(args) -> Dict[str, Any]:
+    """Extract non-None hyperparameters from an argparse namespace."""
+    hyperparams: Dict[str, Any] = {}
+    for key in PARAM_TYPES:
+        if key in ("variant", "device", "model"):
+            continue
+        value = getattr(args, key, None)
+        if value is not None:
+            hyperparams[key] = value
+    return hyperparams
+
+
+__all__ = [
+    "ALIASES",
+    "PARAM_TYPES",
+    "KNOWN_HYPERPARAM_KEYS",
+    "canonical_name",
+    "parse_param_value",
+    "extract_params_from_dict",
+    "normalize_params",
+    "known_keys",
+    "to_bool",
+    "coalesce",
+    "add_hyperparameter_args",
+    "extract_hyperparameters",
+]

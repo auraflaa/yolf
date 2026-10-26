@@ -62,7 +62,13 @@ tau_scale: 0.3333             # pe_v4 sigmoid temperature scale
 
 # Model Confidence & IoU Thresholds
 confidence: 0.25
-threshold: 0.45
+threshold: 0.45               # Detector NMS IoU (public API: iou_threshold)
+base_pass_iou: 0.25           # NMS IoU for the global discovery/base pass
+overlap: 0.2                  # Coverage-grid overlap fraction [0.0, 0.9]
+
+# Foveated Redundancy Suppression (FRS)
+frs: true                     # Suppress redundant zoom allocations inside placed windows
+frs_dynamic: true             # Derive the foveal radius from object scale rather than density
 
 # YOLF-v3 (EXP-015, owner adopted 2026-10-17; BENCHMARKING §5 V11): grid tiles
 # get the zoom windows' edge-touch test (drop boxes cut by an inner tile
