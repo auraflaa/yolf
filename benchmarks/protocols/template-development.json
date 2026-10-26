@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "name": "template-development",
+  "description": "Copy this file, rename it, and freeze every field before collecting citable results. The template is not a protocol for a published claim.",
+  "dataset": "visdrone",
+  "split": "val",
+  "official_split": false,
+  "sample_size": 100,
+  "seed": 42,
+  "min_images": 100,
+  "variant": "base",
+  "preset": null,
+  "model": null,
+  "device": null,
+  "confidence": 0.25,
+  "iou_threshold": 0.4,
+  "base_pass_iou": 0.25,
+  "global_nms_threshold": 0.4,
+  "gnms_mode": "co_v4",
+  "mode": "map",
+  "eval_iou": 0.5,
+  "size_metrics": true,
+  "bootstrap": 1000,
+  "bootstrap_seed": 42,
+  "confidence_level": 0.95,
+  "warmup": 10,
+  "params": {},
+  "compute": {
+    "max_patches_per_image": null,
+    "max_pixel_amplification": null,
+    "note": "Declare a ceiling when the comparison is about efficiency."
+  },
+  "caveats": [
+    "Template only: set official_split=true only when the exact official split and scoring protocol are used."
+  ]
+}
