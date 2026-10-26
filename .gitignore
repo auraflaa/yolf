@@ -43,6 +43,14 @@ weights/*
 !weights/.gitkeep
 models/*
 
+# Exported inference artifacts (Ultralytics auto-exports; OpenVINO IR is
+# <model>_openvino_model/ with a .xml + .bin pair, plus TorchScript/TF dirs)
+*_openvino_model/
+*_saved_model/
+*_web_model/
+*.torchscript
+runs/
+
 # IDEs & OS Files
 .vscode/
 .idea/
@@ -57,3 +65,8 @@ logs/
 *.log
 tmp/
 temp/
+
+# Benchmark outputs.  The ledger itself (benchmarks/ledger.jsonl) is
+# intentionally tracked when results are cited; run artifacts are not.
+benchmarks/runs/
+*.jsonl.lock

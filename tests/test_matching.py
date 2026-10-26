@@ -3,7 +3,7 @@ import os
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from src.evaluation.matching import match_detections
+from yolf.evaluation.matching import match_detections
 
 
 class TestMatching(unittest.TestCase):

@@ -18,7 +18,7 @@ import numpy as np
 try:
     from yolf.api import DetectionResult, YOLF, YOLFA, YOLFS, _load_image_source
 except ImportError:
-    from src.yolf.api import DetectionResult, YOLF, YOLFA, YOLFS, _load_image_source
+    from yolf.api import DetectionResult, YOLF, YOLFA, YOLFS, _load_image_source
 
 
 class TestPackageAPI(unittest.TestCase):
@@ -63,7 +63,8 @@ class TestPackageAPI(unittest.TestCase):
         det_base = YOLF(confidence=0.3, iou_threshold=0.45)
         self.assertEqual(det_base.confidence, 0.3)
         self.assertEqual(det_base.iou_threshold, 0.45)
-        self.assertEqual(det_base.centrality_mode, "v4")
+        self.assertEqual(det_base.centrality_mode, "co_v4")
+        self.assertEqual(det_base.gnms_mode, "co_v4")
 
         det_a = YOLFA(confidence=0.2)
         self.assertEqual(det_a.confidence, 0.2)
@@ -143,9 +144,9 @@ class TestPackageAPI(unittest.TestCase):
     def test_detector_telemetry_history(self):
         """Test detector history tracking, get_analytics(), and reset_analytics()."""
         try:
-            from common.models import MockDetectionModel
+            from yolf.common.models import MockDetectionModel
         except ImportError:
-            from src.common.models import MockDetectionModel
+            from yolf.common.models import MockDetectionModel
 
         mock_boxes = [{"box": [10, 10, 30, 30], "score": 0.85, "label": "small_target", "class_id": 0}]
         model = MockDetectionModel(mock_boxes=mock_boxes)
@@ -180,6 +181,26 @@ class TestPackageAPI(unittest.TestCase):
         detector.reset_analytics()
         self.assertEqual(len(detector.history), 0)
         self.assertIsNone(detector.last_result)
+
+    def test_predict_variant_override_dispatches_pipeline(self):
+        """A per-call variant override selects the pipeline, not the instance."""
+        from yolf.common.models import MockDetectionModel
+        from yolf.errors import ConfigurationError
+
+        mock_boxes = [
+            {"box": [10, 10, 30, 30], "score": 0.8, "label": "target", "class_id": 0}
+        ]
+        model = MockDetectionModel(mock_boxes=mock_boxes)
+        detector = YOLF(model=model, variant="base", device="cpu", enable_zoom=False)
+        image = np.zeros((320, 320, 3), dtype=np.uint8)
+
+        for variant in ("a", "s", "base"):
+            result = detector.predict(image, variant=variant)
+            self.assertEqual(result.metadata["variant"], variant)
+            self.assertEqual(detector.last_result.metadata["variant"], variant)
+
+        with self.assertRaises(ConfigurationError):
+            detector.predict(image, variant="does-not-exist")
 
 
 if __name__ == "__main__":

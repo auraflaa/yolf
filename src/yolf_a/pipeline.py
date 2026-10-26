@@ -39,10 +39,14 @@ try:
     from yolf_a.logger import Logger
     from yolf_a import utils
     from yolf_a.predictor import Predictor, Dataset
+    from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError
+    from yolf.params import coalesce, to_bool
 except ImportError:
-    from src.yolf_a.logger import Logger
-    from src.yolf_a import utils
-    from src.yolf_a.predictor import Predictor, Dataset
+    from yolf_a.logger import Logger
+    from yolf_a import utils
+    from yolf_a.predictor import Predictor, Dataset
+    from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError
+    from yolf.params import coalesce, to_bool
 
 
 def load_image(json_data):
@@ -64,7 +68,12 @@ def load_image(json_data):
             img = cv2.imread(image_path)
             if img is not None:
                 return img, image_path
-            raise ValueError(f"Failed to read image at path: {image_path}")
+            raise InvalidImageError(
+                f"Failed to decode image at path: {image_path}",
+                code="IMAGE_DECODE_FAILED",
+                details={"path": image_path},
+                remediation="Verify that the file is a readable JPEG/PNG/TIFF image.",
+            )
     
     # 2. Base64 encoded string
     for key in ['image_base64', 'image']:
@@ -94,9 +103,18 @@ def load_image(json_data):
                 if img is not None:
                     return img, url
         except Exception as e:
-            raise ValueError(f"Failed to download image from URL: {url}. Details: {e}")
-            
-    raise ValueError("No valid image input found. Provide 'image_path', 'image_base64' / 'image', or 'image_url'.")
+            raise InvalidImageError(
+                f"Failed to download image from URL: {url}",
+                code="IMAGE_DOWNLOAD_FAILED",
+                details={"url": url, "error": str(e)},
+                remediation="Check the URL, network access, and that the response is an image.",
+            ) from e
+
+    raise InvalidImageError(
+        "No valid image input found. Provide 'image_path', 'image_base64' / 'image', or 'image_url'.",
+        code="NO_IMAGE_INPUT",
+        remediation="Pass a local path, a base64 payload, or an image URL.",
+    )
 
 
 
@@ -106,6 +124,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
     """
     Execute the Yolf-A aggressive pipeline.
     """
+    request_keys = set(json_data.keys())
     try:
         t_decode_start = time.perf_counter()
         image, image_identifier = load_image(json_data)
@@ -117,7 +136,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         masked = image.copy()
 
         # Load hyperparameters with priority: config.yaml -> server_config -> request payload
-        from src.yolf_a.config import Config
+        from yolf_a.config import Config
         cfg_mgr = Config()
         merged_cfg = cfg_mgr.merge_params(server_config=server_config, request_payload=json_data)
         for k, v in merged_cfg.items():
@@ -150,32 +169,45 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             else:
                 dataset_instance = Predictor.datasets.get(dataset)
         # Resolve confidence
-        confidence = None
-        if 'confidence' in json_data:
-            confidence = json_data['confidence']
-        elif 'models' in json_data and dataset in json_data['models'] and 'confidence' in json_data['models'][dataset]:
-            confidence = json_data['models'][dataset]['confidence']
-        if confidence is None:
-            confidence = merged_cfg.get('confidence', 0.25)
-        confidence = float(confidence)
+        confidence = float(coalesce(
+            json_data, merged_cfg, 'confidence', default=0.25, explicit=request_keys
+        ))
+        per_dataset_cfg = {}
+        if isinstance(json_data.get('models'), dict):
+            per_dataset_cfg = json_data['models'].get(dataset) or {}
+        if 'confidence' not in request_keys and 'confidence' in per_dataset_cfg:
+            confidence = float(per_dataset_cfg['confidence'])
 
-        # Resolve threshold
-        threshold = None
-        if 'threshold' in json_data:
-            threshold = json_data['threshold']
-        elif 'models' in json_data and dataset in json_data['models'] and 'threshold' in json_data['models'][dataset]:
-            threshold = json_data['models'][dataset]['threshold']
-        if threshold is None:
-            threshold = merged_cfg.get('threshold', 0.45)
-        threshold = float(threshold)
+        # Resolve detector NMS IoU (public name: iou_threshold).
+        threshold = float(coalesce(
+            json_data, merged_cfg, 'iou_threshold', 'threshold',
+            default=0.45, explicit=request_keys,
+        ))
+        if 'threshold' not in request_keys and 'iou_threshold' not in request_keys and 'threshold' in per_dataset_cfg:
+            threshold = float(per_dataset_cfg['threshold'])
+        base_pass_iou = float(coalesce(
+            json_data, merged_cfg, 'base_pass_iou',
+            default=threshold, explicit=request_keys,
+        ))
 
-        # Resolve global NMS threshold
-        global_nms_threshold = None
-        if 'global_nms_threshold' in json_data:
-            global_nms_threshold = json_data['global_nms_threshold']
-        if global_nms_threshold is None:
-            global_nms_threshold = merged_cfg.get('global_nms_threshold', 0.4)
-        global_nms_threshold = float(global_nms_threshold)
+        # Resolve global fusion NMS threshold.
+        global_nms_threshold = float(coalesce(
+            json_data, merged_cfg, 'global_nms_threshold', 'fusion_iou_threshold',
+            default=0.4, explicit=request_keys,
+        ))
+
+        frs_enabled = to_bool(coalesce(
+            json_data, merged_cfg, 'frs', default=True, explicit=request_keys
+        ), default=True)
+        frs_dynamic = to_bool(coalesce(
+            json_data, merged_cfg, 'frs_dynamic', default=True, explicit=request_keys
+        ), default=True)
+
+        overlap = float(coalesce(
+            json_data, merged_cfg, 'overlap', 'overlap_ratio',
+            default=0.0, explicit=request_keys,
+        ))
+        overlap = min(max(overlap, 0.0), 0.9)
 
         stage_metrics = {
             'image_decode': decode_time,
@@ -189,7 +221,9 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         # --- GLOBAL DISCOVERY (BASE PASS) ---
         t0 = time.perf_counter()
         base_detections = []
-        detections, ratio, dwdh = dataset_instance.predict(masked, conf=confidence)
+        detections, ratio, dwdh = dataset_instance.predict(
+            masked, conf=confidence, iou=base_pass_iou
+        )
         
         for det in detections:
             det = det.detach().cpu().numpy()
@@ -307,10 +341,13 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         elif tile_budget_raw is not None:
             n_total_slides = int(tile_budget_raw)
             if n_total_slides < min_coverage_tiles:
-                raise ValueError(
+                raise ConfigurationError(
                     f"Requested tile budget ({n_total_slides}) is smaller than "
                     f"the minimum coverage grid ({min_coverage_tiles}) for "
-                    f"image {width}x{height}."
+                    f"image {width}x{height}.",
+                    code="TILE_BUDGET_TOO_SMALL",
+                    details={"tile_budget": n_total_slides, "minimum": min_coverage_tiles},
+                    remediation="Increase max_patch or reduce the coverage grid size.",
                 )
             n_budget = n_total_slides - min_coverage_tiles
             residual_budget = min_coverage_tiles
@@ -321,6 +358,10 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
 
         stage_metrics['tile_budget'] = n_total_slides
         stage_metrics['min_coverage_tiles'] = min_coverage_tiles
+        stage_metrics['grid_overlap'] = round(overlap, 4)
+        stage_metrics['base_pass_iou'] = round(base_pass_iou, 4)
+        stage_metrics['frs'] = frs_enabled
+        stage_metrics['frs_dynamic'] = frs_dynamic
         
         if manual_alpha is not None and str(manual_alpha).lower() != 'auto':
             global_alpha = float(manual_alpha)
@@ -405,19 +446,25 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                 half_central = tile_radius / 2.0
             else:
                 half_central = global_radius / 2.0
-            
-            # Foveated Redundancy Suppression (FRS)
-            effective_x1, effective_y1, effective_x2, effective_y2 = utils.foveal_suppression_zone(
-                x1, y1, x2, y2, half_central
-            )
-            
-            new_queue = []
-            for obj in target_queue:
-                ocx = (obj['orig_bbox'][0] + obj['orig_bbox'][2]) / 2
-                ocy = (obj['orig_bbox'][1] + obj['orig_bbox'][3]) / 2
-                if not utils.centroid_in_foveal_zone(ocx, ocy, (effective_x1, effective_y1, effective_x2, effective_y2)):
-                    new_queue.append(obj)
-            target_queue = new_queue
+
+            # Foveated Redundancy Suppression (FRS).
+            if frs_enabled:
+                if frs_dynamic:
+                    obj_w = max(1.0, float(tx2 - tx1))
+                    obj_h = max(1.0, float(ty2 - ty1))
+                    ratio = max(obj_w, obj_h) / max(1.0, float(target_tile))
+                    half_central = max(0.0, min(1.0, 1.0 - ALPHA_C * ratio)) / 2.0
+                effective_x1, effective_y1, effective_x2, effective_y2 = utils.foveal_suppression_zone(
+                    x1, y1, x2, y2, half_central
+                )
+
+                new_queue = []
+                for obj in target_queue:
+                    ocx = (obj['orig_bbox'][0] + obj['orig_bbox'][2]) / 2
+                    ocy = (obj['orig_bbox'][1] + obj['orig_bbox'][3]) / 2
+                    if not utils.centroid_in_foveal_zone(ocx, ocy, (effective_x1, effective_y1, effective_x2, effective_y2)):
+                        new_queue.append(obj)
+                target_queue = new_queue
 
         # Adaptive Coverage Completion (Residual Integral Filling)
         coverage = np.zeros((height, width), dtype=bool)
@@ -426,7 +473,10 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             
         patch_width = width // grid_size[0]
         patch_height = height // grid_size[1]
-        
+
+        span_x = win_size_x * (1.0 + overlap)
+        span_y = win_size_y * (1.0 + overlap)
+
         uncovered_mask = (~coverage).astype(np.uint8)
         integral = cv2.integral(uncovered_mask)
 
@@ -436,16 +486,20 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                     break
                 gcx = int((i + 0.5) * patch_width)
                 gcy = int((j + 0.5) * patch_height)
-                
-                gx1 = int(gcx - win_size_x / 2)
-                gy1 = int(gcy - win_size_y / 2)
-                gx2 = gx1 + win_size_x
-                gy2 = gy1 + win_size_y
-                
-                if gx1 < 0: gx1, gx2 = 0, min(width, win_size_x)
-                if gy1 < 0: gy1, gy2 = 0, min(height, win_size_y)
-                if gx2 > width: gx2, gx1 = width, max(0, width - win_size_x)
-                if gy2 > height: gy2, gy1 = height, max(0, height - win_size_y)
+
+                gx1 = int(gcx - span_x / 2)
+                gy1 = int(gcy - span_y / 2)
+                gx2 = int(gcx + span_x / 2)
+                gy2 = int(gcy + span_y / 2)
+
+                if gx1 < 0:
+                    gx1, gx2 = 0, min(width, int(span_x))
+                if gy1 < 0:
+                    gy1, gy2 = 0, min(height, int(span_y))
+                if gx2 > width:
+                    gx2, gx1 = width, max(0, width - int(span_x))
+                if gy2 > height:
+                    gy2, gy1 = height, max(0, height - int(span_y))
 
                 # Integral sum over gy1:gy2, gx1:gx2
                 new_covered = integral[gy2, gx2] - integral[gy1, gx2] - integral[gy2, gx1] + integral[gy1, gx1]
@@ -581,7 +635,12 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                     bounding_boxes_yolt, label, global_nms_threshold, fusion_w
                 )
             else:
-                raise ValueError(f"unknown fusion mode {fusion_mode!r} (expected 'centrality_nms' or 'legacy_gnms')")
+                raise ConfigurationError(
+                    f"Unknown fusion mode {fusion_mode!r}.",
+                    code="INVALID_FUSION_MODE",
+                    details={"fusion": fusion_mode},
+                    remediation="Choose 'centrality_nms' or 'legacy_gnms'.",
+                )
             bounding_boxes.extend(merged)
             all_suppressed_centralities.extend(suppressed_c)
             
@@ -615,23 +674,26 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
 
         return json_data_out
 
+    except YOLFError:
+        raise
     except KeyError as ke:
         traceback.print_exc()
         Logger.critical(f'KeyError in predict_yolt_input: {ke}.')
-        return {
-            'status': 'error',
-            'predict_error': 'key_error',
-            'message': f'Configuration or request mismatch: {ke}'
-        }
+        raise ConfigurationError(
+            f'Configuration or request mismatch: missing key {ke}.',
+            code='MISSING_CONFIG_KEY',
+            details={'missing_key': str(ke)},
+            remediation='Check the request payload and config.yaml for required fields.',
+        ) from ke
     except Exception as ex:
         traceback.print_exc()
         Logger.critical('exception in predict_yolt_input : {}'.format(ex))
-        return {
-            'status': 'error',
-            'predict_error': 'exception',
-            'message': str(ex),
-            'recieved': json_data
-        }
+        raise InferenceError(
+            f'YOLF-A inference failed: {ex}',
+            code='PIPELINE_INFERENCE_FAILED',
+            details={'error': str(ex)},
+            remediation='Inspect the traceback, verify the model/device, and retry with --debug.',
+        ) from ex
 
 
 # Alias for backward compatibility

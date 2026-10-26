@@ -19,7 +19,7 @@ Ensures default configs live in YAML config files and not code, and can be clean
 overridden by server args and request parameters.
 """
 
-import os
+import importlib.resources
 import unittest
 import yaml
 
@@ -27,8 +27,7 @@ import yaml
 class TestConfigOverrides(unittest.TestCase):
 
     def test_yaml_files_exist_with_host_and_port(self):
-        """All models and baselines must define host and port in their config.yaml."""
-        base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src'))
+        """Every installed package must ship its config.yaml as package data."""
         modules = [
             ('yolf', 8000),
             ('yolf_a', 8001),
@@ -36,10 +35,12 @@ class TestConfigOverrides(unittest.TestCase):
         ]
 
         for mod_name, expected_port in modules:
-            yaml_path = os.path.join(base_dir, mod_name, 'config.yaml')
-            self.assertTrue(os.path.exists(yaml_path), f"Missing config.yaml for {mod_name}")
-            with open(yaml_path, 'r') as f:
-                cfg = yaml.safe_load(f)
+            config_file = importlib.resources.files(mod_name).joinpath('config.yaml')
+            self.assertTrue(
+                config_file.is_file(),
+                f"Missing packaged config.yaml for {mod_name}",
+            )
+            cfg = yaml.safe_load(config_file.read_text(encoding='utf-8'))
             self.assertIn('host', cfg, f"{mod_name} config.yaml missing 'host'")
             self.assertIn('port', cfg, f"{mod_name} config.yaml missing 'port'")
             self.assertEqual(cfg['port'], expected_port, f"{mod_name} default port mismatch in config.yaml")
@@ -47,7 +48,7 @@ class TestConfigOverrides(unittest.TestCase):
 
     def test_yolf_merge_params_hierarchy(self):
         """Test YOLF config hierarchy: yaml defaults < server args < request params."""
-        from src.yolf.config import Config
+        from yolf.config import Config
 
         # 1. Defaults from config.yaml
         cfg1 = Config().merge_params()
@@ -69,7 +70,7 @@ class TestConfigOverrides(unittest.TestCase):
 
     def test_yolf_a_merge_params_hierarchy(self):
         """Test YOLF-A config hierarchy."""
-        from src.yolf_a.config import Config
+        from yolf_a.config import Config
 
         cfg1 = Config().merge_params()
         self.assertEqual(cfg1['port'], 8001)
@@ -82,7 +83,7 @@ class TestConfigOverrides(unittest.TestCase):
 
     def test_yolf_s_merge_params_hierarchy(self):
         """Test YOLF-S config hierarchy."""
-        from src.yolf_s.config import Config
+        from yolf_s.config import Config
 
         cfg1 = Config().merge_params()
         self.assertEqual(cfg1.get('port'), 8033)

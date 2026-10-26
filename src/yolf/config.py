@@ -12,12 +12,32 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import os
-import yaml
-from copy import deepcopy
-from PIL import ImageFile
+"""Layered configuration management for the YOLF variants.
 
-ImageFile.LOAD_TRUNCATED_IMAGES = True
+Precedence (lowest to highest)::
+
+    config.yaml defaults < named preset < server CLI values < request payload
+
+Public aliases (``zoom_size``, ``overlap_ratio``, ``centrality_mode``,
+``fusion_iou_threshold``, ...) are canonicalised at every layer, so a caller may
+use either spelling.  Explicit values always override a preset.
+
+The module only imports the standard library at import time; PyYAML is imported
+inside :meth:`Config._load_defaults` because ``yolf.config`` is also used by
+lightweight tooling.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from copy import deepcopy
+from typing import Any, Dict, Mapping, Optional
+
+from yolf.errors import MissingDependencyError
+from yolf.params import canonical_name, normalize_params
+from yolf.presets import resolve_preset
+
 DEBUG_OUTPUT = False
 TEST_RUNNER = False
 
@@ -25,82 +45,132 @@ queueHandler = None
 
 
 class Config:
-    """Manages YOLF hyperparameters with layered precedence:
-    config.yaml defaults -> Server CLI arguments -> Request JSON payload.
-    """
+    """Manage hyperparameters for the standard YOLF pipeline."""
 
-    def __init__(self, config_path=None):
+    #: Internal canonical key -> historical uppercase server key.
+    SERVER_MAPPING: Dict[str, str] = {
+        'host': 'HOST',
+        'port': 'PORT',
+        'model': 'MODEL',
+        'target_select': 'TARGET_SELECT',
+        'target_tile_size': 'TARGET_TILE_SIZE',
+        'max_targets': 'MAX_TARGETS',
+        'max_patch': 'MAX_PATCH',
+        'grid_size': 'GRID_SIZE',
+        'grid': 'GRID',
+        'zoom_filter': 'ZOOM_FILTER',
+        'zoom_max_box': 'ZOOM_MAX_BOX',
+        'edge_px': 'EDGE_PX',
+        'zoom_skip_large': 'ZOOM_SKIP_LARGE',
+        'zoom_skip_score': 'ZOOM_SKIP_SCORE',
+        'base_trust_px': 'BASE_TRUST_PX',
+        'base_centrality_scale': 'BASE_CENTRALITY_SCALE',
+        'fusion': 'FUSION',
+        'fusion_centrality_weight': 'FUSION_CENTRALITY_WEIGHT',
+        'global_nms_threshold': 'GLOBAL_NMS_THRESHOLD',
+        'gnms_mode': 'GNMS_MODE',
+        'sigma_scale': 'GNMS_SIGMA_SCALE',
+        'tau_scale': 'GNMS_TAU_SCALE',
+        'beta': 'GNMS_BETA',
+        's_min': 'GNMS_S_MIN',
+        'lambda_pe': 'GNMS_LAMBDA',
+        'confidence': 'CONFIDENCE',
+        'threshold': 'THRESHOLD',
+        'ocl': 'DEFAULT_OCL',
+        'alpha_c': 'ALPHA_C',
+        'alpha': 'ALPHA',
+        'radius': 'RADIUS',
+        'sort_by_centrality': 'SORT_BY_CENTRALITY',
+        'diagnostics': 'DIAGNOSTICS',
+    }
+
+    #: ``"existing"`` only lets extra server keys update keys already present in
+    #: the defaults; ``"all"`` also adds new ones.
+    EXTRA_SERVER_KEYS = 'existing'
+
+    def __init__(self, config_path: Optional[str] = None):
         if config_path is None:
-            base_dir = os.path.dirname(os.path.abspath(__file__))
+            # Resolve relative to the concrete package (yolf, yolf_a, yolf_s)
+            # so subclasses automatically read their own config.yaml.
+            module = sys.modules.get(type(self).__module__)
+            module_file = getattr(module, '__file__', __file__) or __file__
+            base_dir = os.path.dirname(os.path.abspath(module_file))
             config_path = os.path.join(base_dir, 'config.yaml')
         self.config_path = config_path
         self._defaults = self._load_defaults()
 
-    def _load_defaults(self):
-        if os.path.exists(self.config_path):
-            with open(self.config_path, 'r') as f:
-                return yaml.safe_load(f) or {}
-        return {}
+    def _load_defaults(self) -> Dict[str, Any]:
+        if not os.path.exists(self.config_path):
+            return {}
+        try:
+            import yaml
+        except ImportError as exc:  # pragma: no cover - core dependency normally present
+            raise MissingDependencyError(
+                "Reading YOLF configuration requires PyYAML.",
+                details={"path": self.config_path, "error": str(exc)},
+                remediation='Install it with: pip install "yolf" (PyYAML is a core dependency).',
+            ) from exc
+        with open(self.config_path, 'r', encoding='utf-8') as handle:
+            return yaml.safe_load(handle) or {}
 
     @property
-    def defaults(self):
+    def defaults(self) -> Dict[str, Any]:
+        """Return a defensive copy of the YAML defaults."""
         return deepcopy(self._defaults)
 
-    def merge_params(self, server_config=None, request_payload=None):
+    def merge_params(
+        self,
+        server_config: Optional[Mapping[str, Any]] = None,
+        request_payload: Optional[Mapping[str, Any]] = None,
+    ) -> Dict[str, Any]:
         """Merge configuration layers in precedence order."""
         merged = deepcopy(self._defaults)
-
-        if server_config:
-            mapping = {
-                'host': 'HOST',
-                'port': 'PORT',
-                'model': 'MODEL',
-                'target_select': 'TARGET_SELECT',
-                'target_tile_size': 'TARGET_TILE_SIZE',
-                'max_targets': 'MAX_TARGETS',
-                'max_patch': 'MAX_PATCH',
-                'grid_size': 'GRID_SIZE',
-                'grid': 'GRID',
-                'zoom_filter': 'ZOOM_FILTER',
-                'zoom_max_box': 'ZOOM_MAX_BOX',
-                'edge_px': 'EDGE_PX',
-                'zoom_skip_large': 'ZOOM_SKIP_LARGE',
-                'zoom_skip_score': 'ZOOM_SKIP_SCORE',
-                'base_trust_px': 'BASE_TRUST_PX',
-                'base_centrality_scale': 'BASE_CENTRALITY_SCALE',
-                'fusion': 'FUSION',
-                'fusion_centrality_weight': 'FUSION_CENTRALITY_WEIGHT',
-                'global_nms_threshold': 'GLOBAL_NMS_THRESHOLD',
-                'gnms_mode': 'GNMS_MODE',
-                'sigma_scale': 'GNMS_SIGMA_SCALE',
-                'tau_scale': 'GNMS_TAU_SCALE',
-                'beta': 'GNMS_BETA',
-                's_min': 'GNMS_S_MIN',
-                'lambda_pe': 'GNMS_LAMBDA',
-                'confidence': 'CONFIDENCE',
-                'threshold': 'THRESHOLD',
-                'ocl': 'DEFAULT_OCL',
-                'alpha_c': 'ALPHA_C',
-                'alpha': 'ALPHA',
-                'radius': 'RADIUS',
-                'sort_by_centrality': 'SORT_BY_CENTRALITY',
-                'diagnostics': 'DIAGNOSTICS',
-            }
-            for yaml_key, srv_key in mapping.items():
-                val = server_config.get(srv_key)
-                if val is None:
-                    val = server_config.get(yaml_key)
-                if val is not None:
-                    merged[yaml_key] = val
-
-            for k, v in server_config.items():
-                k_lower = k.lower()
-                if v is not None and k_lower in merged and k_lower not in mapping:
-                    merged[k_lower] = v
-
-        if request_payload and isinstance(request_payload, dict):
-            for k, v in request_payload.items():
-                if v is not None:
-                    merged[k] = v
-
+        merged = self._apply_layer(merged, server_config, server_layer=True)
+        merged = self._apply_layer(merged, request_payload, server_layer=False)
         return merged
+
+    def _apply_layer(
+        self,
+        base: Dict[str, Any],
+        layer: Optional[Mapping[str, Any]],
+        *,
+        server_layer: bool,
+    ) -> Dict[str, Any]:
+        if not layer:
+            return base
+
+        normalized = normalize_params(layer)
+
+        preset_name = normalized.get('preset')
+        if preset_name:
+            for key, value in resolve_preset(str(preset_name)).items():
+                base[canonical_name(key)] = value
+
+        if not server_layer:
+            for key, value in normalized.items():
+                if value is not None:
+                    base[canonical_name(key)] = value
+            return base
+
+        consumed = set()
+        for canonical_key, server_key in self.SERVER_MAPPING.items():
+            for candidate in (server_key, canonical_key):
+                normalized_key = candidate.strip().lower()
+                if normalized_key in normalized:
+                    value = normalized[normalized_key]
+                    consumed.add(normalized_key)
+                    if value is not None:
+                        base[canonical_name(canonical_key)] = value
+                    break
+
+        for key, value in normalized.items():
+            if value is None or key in consumed:
+                continue
+            target = canonical_name(key)
+            if self.EXTRA_SERVER_KEYS == 'all' or target in base:
+                base[target] = value
+
+        return base
+
+
+__all__ = ['Config', 'DEBUG_OUTPUT', 'TEST_RUNNER']

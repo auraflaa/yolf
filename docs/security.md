@@ -37,6 +37,27 @@ Please provide:
 
 ---
 
+## Built-in Server Security Controls
+
+`yolf serve` and the Docker images ship defense-in-depth by default. The full
+parameter table lives in [`api.md`](api.md#built-in-server-security-controls).
+
+| Control | Default | Environment variable / flag |
+|---|---|---|
+| Bearer authentication (optional) | disabled | `YOLF_SERVER_API_KEY` / `--api-key` |
+| Per-client rate limiting | 120 req/min (`0` disables) | `YOLF_SERVER_RATE_LIMIT` / `--rate-limit` |
+| Request-body cap | 32 MiB | `YOLF_MAX_UPLOAD_BYTES` / `--max-upload-bytes` |
+| Decoded-pixel cap (decompression-bomb guard) | 100 MP | `YOLF_MAX_IMAGE_PIXELS` / `--max-image-pixels` |
+| Local `image_path` inputs | denied | `YOLF_ALLOW_LOCAL_PATHS` (constrain with `YOLF_SERVER_INPUT_DIR`) |
+| Remote `image_url` inputs | denied | `YOLF_ALLOW_REMOTE_IMAGES` (narrow with `YOLF_ALLOWED_HOSTS`) |
+
+Only `/health` is public. Local paths and remote URLs are refused unless you
+opt in explicitly; when remote fetching is enabled, private, loopback,
+link-local, and internal hosts are blocked. Docker images run as a non-root
+user under gunicorn (one worker, threads) and honor `YOLF_SERVER_PORT`.
+
+---
+
 ## Production Deployment Security Best Practices
 
 When operating the YOLF inference server (`yolf serve`) in production environments:

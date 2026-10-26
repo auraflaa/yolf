@@ -12,24 +12,24 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""
-YOLF Domain Exception Hierarchy
-===============================
-Standardized, actionable exception classes for the YOLF framework.
-Each exception provides machine-readable error codes, contextual details,
-HTTP status mapping, and actionable remediation guidance.
+"""Dependency-free YOLF error hierarchy.
+
+This module is the canonical import location for every public exception.  It
+deliberately imports nothing outside the standard library, which lets callers
+use ``yolf.errors`` (and ``import yolf``) without the optional detection stack.
+
+``yolf.common.exceptions`` remains as a backwards-compatible re-export.
 """
 
 from typing import Any, Dict, Optional
 
 
 class YOLFError(Exception):
-    """
-    Base exception for all YOLF framework errors.
+    """Base exception for all YOLF framework errors.
 
     Attributes:
         message: Human-readable error description.
-        code: Machine-readable error code (e.g. 'IMAGE_NOT_FOUND').
+        code: Machine-readable error code (e.g. ``IMAGE_NOT_FOUND``).
         details: Dictionary of contextual parameters.
         remediation: Guidance on how to resolve the issue.
         status_code: Recommended HTTP status code for REST API responses.
@@ -47,11 +47,13 @@ class YOLFError(Exception):
         self.message = message
         self.code = code
         self.details = details or {}
-        self.remediation = remediation or "Consult documentation at https://auraflaa.github.io/yolf/ for guidance."
+        self.remediation = remediation or (
+            "Consult documentation at https://auraflaa.github.io/yolf/ for guidance."
+        )
         self.status_code = status_code
 
     def to_dict(self) -> Dict[str, Any]:
-        """Convert exception to standard RFC-compliant error dictionary."""
+        """Convert the exception to the RFC-7807-style public error schema."""
         return {
             "error": {
                 "type": self.__class__.__name__,
@@ -72,7 +74,7 @@ class YOLFError(Exception):
 
 
 class InvalidImageError(YOLFError, ValueError):
-    """Raised when an input image cannot be located, decoded, or has invalid dimensions."""
+    """Raised when an input image cannot be located, decoded, or is invalid."""
 
     def __init__(
         self,
@@ -85,13 +87,14 @@ class InvalidImageError(YOLFError, ValueError):
             message=message,
             code=code,
             details=details,
-            remediation=remediation or "Ensure the image file exists, is in a valid format (JPEG/PNG), and has non-zero dimensions.",
+            remediation=remediation
+            or "Ensure the image file exists, is in a valid format (JPEG/PNG), and has non-zero dimensions.",
             status_code=400,
         )
 
 
 class ConfigurationError(YOLFError, ValueError):
-    """Raised when algorithmic parameters, thresholds, or variant choices are invalid."""
+    """Raised when algorithmic parameters, thresholds, or variants are invalid."""
 
     def __init__(
         self,
@@ -104,13 +107,14 @@ class ConfigurationError(YOLFError, ValueError):
             message=message,
             code=code,
             details=details,
-            remediation=remediation or "Check pipeline hyperparameters: confidence and iou_threshold must be in (0, 1], grid_size > 0.",
+            remediation=remediation
+            or "Check pipeline hyperparameters: confidence and IoU values must be in [0, 1], grid_size > 0.",
             status_code=400,
         )
 
 
 class ModelNotFoundError(YOLFError, FileNotFoundError):
-    """Raised when model weights cannot be found locally and auto-download is disabled or fails."""
+    """Raised when model weights cannot be found locally."""
 
     def __init__(
         self,
@@ -123,13 +127,14 @@ class ModelNotFoundError(YOLFError, FileNotFoundError):
             message=message,
             code=code,
             details=details,
-            remediation=remediation or "Place model weights into ./weights/ or verify model name against supported YOLO checkpoints.",
+            remediation=remediation
+            or "Place model weights into ./weights/ or verify the model name against supported YOLO checkpoints.",
             status_code=404,
         )
 
 
 class ModelLoadError(YOLFError, RuntimeError):
-    """Raised when a checkpoint file exists but cannot be loaded or initialized."""
+    """Raised when a checkpoint exists but cannot be loaded."""
 
     def __init__(
         self,
@@ -142,13 +147,14 @@ class ModelLoadError(YOLFError, RuntimeError):
             message=message,
             code=code,
             details=details,
-            remediation=remediation or "Verify model weights file integrity, architecture compatibility, and torch/ultralytics versions.",
+            remediation=remediation
+            or "Verify model integrity, architecture compatibility, and torch/ultralytics versions.",
             status_code=500,
         )
 
 
 class InferenceError(YOLFError, RuntimeError):
-    """Raised when model execution fails during tiling, forward pass, or fusion."""
+    """Raised when model execution fails during tiling, forwarding, or fusion."""
 
     def __init__(
         self,
@@ -161,13 +167,14 @@ class InferenceError(YOLFError, RuntimeError):
             message=message,
             code=code,
             details=details,
-            remediation=remediation or "If running out of GPU memory (CUDA OOM), reduce grid_size or run on CPU with --device cpu.",
+            remediation=remediation
+            or "If running out of GPU memory (CUDA OOM), reduce grid_size or run on CPU with device='cpu'.",
             status_code=500,
         )
 
 
 class HardwareDeviceError(YOLFError, RuntimeError):
-    """Raised when requested compute device (e.g. CUDA, MPS, XPU) cannot be initialized."""
+    """Raised when a requested compute device cannot be initialized."""
 
     def __init__(
         self,
@@ -180,7 +187,8 @@ class HardwareDeviceError(YOLFError, RuntimeError):
             message=message,
             code=code,
             details=details,
-            remediation=remediation or "Run 'yolf env' to inspect available hardware acceleration devices on this system.",
+            remediation=remediation
+            or "Run 'yolf env' to inspect available hardware acceleration devices on this system.",
             status_code=500,
         )
 
@@ -203,3 +211,36 @@ class ServerRuntimeError(YOLFError, RuntimeError):
             remediation=remediation or "Verify REST payload format and server configuration.",
             status_code=status_code,
         )
+
+
+class MissingDependencyError(YOLFError, ImportError):
+    """Raised when an optional extra is required for the requested feature."""
+
+    def __init__(
+        self,
+        message: str,
+        code: str = "MISSING_OPTIONAL_DEPENDENCY",
+        details: Optional[Dict[str, Any]] = None,
+        remediation: Optional[str] = None,
+    ):
+        super().__init__(
+            message=message,
+            code=code,
+            details=details,
+            remediation=remediation
+            or "Install the optional dependency set, for example: pip install \"yolf[detect]\".",
+            status_code=500,
+        )
+
+
+__all__ = [
+    "YOLFError",
+    "InvalidImageError",
+    "ConfigurationError",
+    "ModelNotFoundError",
+    "ModelLoadError",
+    "InferenceError",
+    "HardwareDeviceError",
+    "ServerRuntimeError",
+    "MissingDependencyError",
+]

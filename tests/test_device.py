@@ -14,39 +14,24 @@
 
 import unittest
 from unittest.mock import patch
-import torch
+
+import yolf.common.device as dev_mod
+from yolf.common.device import (
+    select_device,
+    get_default_device,
+    get_device_info,
+    is_mps_available,
+    is_xpu_available,
+    is_openvino_gpu_available,
+)
 
 try:
-    from common import device as dev_mod
-    from common.device import (
-        select_device,
-        get_default_device,
-        get_device_info,
-        is_mps_available,
-        is_xpu_available,
-        is_openvino_gpu_available,
-    )
-except ImportError:
-    from src.common import device as dev_mod
-    from src.common.device import (
-        select_device,
-        get_default_device,
-        get_device_info,
-        is_mps_available,
-        is_xpu_available,
-        is_openvino_gpu_available,
-    )
-except ImportError:
-    from src.common.device import (
-        select_device,
-        get_default_device,
-        get_device_info,
-        is_mps_available,
-        is_xpu_available,
-        is_openvino_gpu_available,
-    )
+    import torch
+except ImportError:  # core-only test environments
+    torch = None
 
 
+@unittest.skipIf(torch is None, "PyTorch is not installed")
 class TestDeviceManagement(unittest.TestCase):
 
     def test_explicit_cpu(self):

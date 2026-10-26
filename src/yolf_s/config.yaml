@@ -42,7 +42,12 @@ lambda_pe: 1.0      # pe_v2: penalty scaling
 # Model & Detection Thresholds
 model: yolov8x.pt
 confidence: 0.25
-threshold: 0.45
+threshold: 0.45             # Detector NMS IoU (public API: iou_threshold)
+base_pass_iou: 0.25         # Retained for API symmetry; YOLF-S skips the base pass
+
+# Foveated Redundancy Suppression (FRS)
+frs: true
+frs_dynamic: true
 
 # Diagnostics (oracle/debug tracing disabled by default)
 diagnostics: false
