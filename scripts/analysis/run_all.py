@@ -13,73 +13,103 @@
 # limitations under the License.
 
 """
-run_all_analysis.py
-===================
-Master runner: auto-discovers every processing_metrics.jsonl file in both
-pipeline roots (Yolf_Semi-Dynamic and Yolf_Dynamic) and their sub-directories,
-then runs all four analysis scripts against each file.
+run_all.py
+==========
+Master runner for the YOLF processing-metric utilities. It discovers every
+``processing_metrics.jsonl`` file in a directory tree and runs the statistics,
+dynamic-radius, latency-scaling, and centrality analyses against each file.
 
-Output PNGs are saved NEXT TO the metrics file that was analysed, so each
-sub-folder gets its own set of charts.
+Charts and tables are written NEXT TO the metrics file that was analysed, so
+each experiment folder keeps its own reports.
 
 Usage:
-    # Run on all discovered files (default):
-    python3 run_all_analysis.py
+    # Run on the current directory (non-recursive):
+    python scripts/analysis/run_all.py
 
-    # Run on a specific file only:
-    python3 run_all_analysis.py /path/to/processing_metrics.jsonl
+    # Run on a specific metrics file:
+    python scripts/analysis/run_all.py /path/to/processing_metrics.jsonl
 
-    # Run on a specific pipeline root:
-    python3 run_all_analysis.py /path/to/Yolf_Semi-Dynamic
+    # Recursively scan the current directory or a specific root:
+    python scripts/analysis/run_all.py --recursive
+    python scripts/analysis/run_all.py /path/to/results --recursive
+
+    # Recursively scan the whole repository (skips ref/, weights/, and caches):
+    python scripts/analysis/run_all.py --all
 """
 
+import importlib.util
 import os
 import sys
-import importlib.util
 
-# ── locate script directory and load sibling scripts ─────────────────────────
+# ── locate the repository root and load sibling scripts ──────────────────────
 SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
-CURRENT_PIPELINE_ROOT = os.path.dirname(SCRIPTS_DIR)
-SRC_DIR = os.path.dirname(CURRENT_PIPELINE_ROOT)
-REPO_ROOT = os.path.dirname(SRC_DIR)
+REPO_ROOT = os.path.dirname(os.path.dirname(SCRIPTS_DIR))
+
+# Directories that never contain experiment results worth scanning.
+EXCLUDED_DIRS = {
+    ".git",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    "__pycache__",
+    "ci-artifacts",
+    "dist",
+    "node_modules",
+    "ref",
+    "site",
+    "tmp",
+    "weights",
+}
+
+
+def require_analysis_dependencies():
+    """Exit with an actionable message when plotting libraries are missing."""
+    missing = [
+        name
+        for name in ("matplotlib", "pandas", "seaborn")
+        if importlib.util.find_spec(name) is None
+    ]
+    if missing:
+        print(f"Missing analysis dependencies: {', '.join(missing)}")
+        print("Install them with: python -m pip install matplotlib pandas seaborn")
+        sys.exit(1)
 
 
 def load_module(script_name):
     path = os.path.join(SCRIPTS_DIR, script_name)
     spec = importlib.util.spec_from_file_location(script_name[:-3], path)
-    mod  = importlib.util.module_from_spec(spec)
+    mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
 
 
 # ── discovery ─────────────────────────────────────────────────────────────────
 
-# Roots to search if no path is provided
-DEFAULT_SEARCH_ROOTS = [CURRENT_PIPELINE_ROOT]
+# Root to search if no path is provided.
+DEFAULT_SEARCH_ROOTS = [os.getcwd()]
 
-# Repo-wide roots for --all mode
-ALL_PIPELINE_ROOTS = [
-    os.path.join(SRC_DIR, "yolf"),
-    os.path.join(SRC_DIR, "yolf_a"),
-    os.path.join(SRC_DIR, "yolf_s"),
-]
 
 def discover_metric_files(roots, recursive=False):
-    """Walk pipeline roots and collect processing_metrics.jsonl paths."""
+    """Walk roots and collect ``processing_metrics.jsonl`` paths."""
     found = []
     for root in roots:
         if not os.path.isdir(root):
             continue
-        
+
         if recursive:
-            for dirpath, _, filenames in os.walk(root):
+            for dirpath, dirnames, filenames in os.walk(root):
+                dirnames[:] = sorted(
+                    name
+                    for name in dirnames
+                    if name not in EXCLUDED_DIRS and not name.startswith(".")
+                )
                 if "processing_metrics.jsonl" in filenames:
                     found.append(os.path.join(dirpath, "processing_metrics.jsonl"))
         else:
             root_file = os.path.join(root, "processing_metrics.jsonl")
             if os.path.isfile(root_file):
                 found.append(root_file)
-    return sorted(list(set(found)))
+    return sorted(set(found))
 
 
 # ── runners ───────────────────────────────────────────────────────────────────
@@ -100,7 +130,7 @@ def run_all_on_file(metrics_path, modules):
         try:
             modules['stats'].calculate_stats(metrics_path)
         except Exception as e:
-            print(f"  [calculate_processing_stats] ERROR: {e}")
+            print(f"  [compute_processing_stats] ERROR: {e}")
 
     # 2. Dynamic radius / alpha viz
     print(f"\n{'-'*30} Radius + Alpha Viz {'-'*30}")
@@ -111,7 +141,7 @@ def run_all_on_file(metrics_path, modules):
         modules['radius'].visualize_radius_data(metrics_path)
         plt.close('all')
     except Exception as e:
-        print(f"  [visualize_dynamic_radius] ERROR: {e}")
+        print(f"  [plot_dynamic_radius] ERROR: {e}")
 
     # 3. Latency scaling
     print(f"\n{'-'*30} Latency Scaling {'-'*30}")
@@ -138,53 +168,60 @@ def run_all_on_file(metrics_path, modules):
 
 if __name__ == "__main__":
     if "--help" in sys.argv or "-h" in sys.argv:
-        print("Usage: python run_all_analysis.py [path/to/metrics.jsonl] [--all] [--recursive] [--no-table]")
+        print(
+            "Usage: python scripts/analysis/run_all.py "
+            "[path/to/metrics.jsonl] [--all] [--recursive] [--no-table]"
+        )
         sys.exit(0)
 
-    import matplotlib
-    matplotlib.use('Agg')   # must be set before any plt import
-
-    # Load all analysis modules once
-    modules = {
-        'stats':      load_module('calculate_processing_stats.py'),
-        'radius':     load_module('visualize_dynamic_radius.py'),
-        'latency':    load_module('analyze_latency_scaling.py'),
-        'centrality': load_module('analyze_centrality.py'),
-        'no_table':   "--no-table" in sys.argv
-    }
-
-    # Determine target files
+    # Determine target files.
     search_all = "--all" in sys.argv
-    recursive  = "--recursive" in sys.argv
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    
+    recursive = "--recursive" in sys.argv
+    args = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
+    roots = [REPO_ROOT] if search_all else DEFAULT_SEARCH_ROOTS
+
     if args:
         arg = os.path.abspath(args[0])
         if os.path.isfile(arg):
             targets = [arg]
         elif os.path.isdir(arg):
-            targets = discover_metric_files([arg], recursive=True) # Explicit dir is always recursive
+            roots = [arg]
+            targets = discover_metric_files(roots, recursive=True)
         else:
             print(f"Path not found: {arg}")
             sys.exit(1)
     else:
-        roots = ALL_PIPELINE_ROOTS if search_all else DEFAULT_SEARCH_ROOTS
-        targets = discover_metric_files(roots, recursive=recursive)
+        targets = discover_metric_files(roots, recursive=search_all or recursive)
 
     if not targets:
         print("No processing_metrics.jsonl files found.")
-        print(f"Search roots: {roots}")
+        print(f"Search roots: {', '.join(roots)}")
         print("Tip: Use --recursive to search sub-directories.")
         sys.exit(0)
 
+    require_analysis_dependencies()
+
+    import matplotlib
+    matplotlib.use("Agg")  # must be set before any plt import
+
+    # Load all analysis modules once.
+    modules = {
+        "stats": load_module("compute_processing_stats.py"),
+        "radius": load_module("plot_dynamic_radius.py"),
+        "latency": load_module("analyze_latency_scaling.py"),
+        "centrality": load_module("analyze_centrality.py"),
+        "no_table": "--no-table" in sys.argv,
+    }
+
     print(f"\nFound {len(targets)} metric file(s) to analyze.")
     if search_all:
-        print("Mode: --all (searching all pipelines)")
-    
-    if recursive:
+        print("Mode: --all (searching the repository)")
+    elif args and os.path.isfile(os.path.abspath(args[0])):
+        print("Mode: Single file")
+    elif recursive or (args and os.path.isdir(os.path.abspath(args[0]))):
         print("Mode: Recursive (searching sub-directories)")
     else:
-        print(f"Mode: Local Root (searching {os.path.basename(CURRENT_PIPELINE_ROOT)} root only)")
+        print(f"Mode: Local Root (searching {os.path.basename(roots[0])} root only)")
         print("Tip: Use --recursive for deep search.")
 
     for t in targets:
