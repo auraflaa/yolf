@@ -15,8 +15,11 @@
 import unittest
 from unittest.mock import patch
 from io import StringIO
+import json
 import sys
 import os
+import tempfile
+import types
 
 # Ensure repo root and src/ are in sys.path for direct or discovered execution
 _repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -142,6 +145,86 @@ class TestCLI(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertIn("https://auraflaa.github.io/yolf/cli/", out.getvalue())
             mock_open.assert_called_once_with("https://auraflaa.github.io/yolf/cli/")
+        finally:
+            sys.stdout = saved_stdout
+
+    def test_cli_predict_json_is_single_envelope(self):
+        """--json emits exactly one JSON envelope, even with --output."""
+        detections = [
+            {
+                "box": [1.0, 2.0, 30.0, 40.0],
+                "bbox": [1.0, 2.0, 29.0, 38.0],
+                "score": 0.9,
+                "label": "person",
+                "class_id": 0,
+                "area": 1102.0,
+            }
+        ]
+        saved = []
+        result = types.SimpleNamespace(
+            metadata={"variant": "base", "device": "cpu", "model": "yolov8n.pt"},
+            orig_shape=(100, 200),
+            image_pixels=20000,
+            count=1,
+            class_counts={"person": 1},
+            to_dict=lambda: detections,
+            save=lambda path: saved.append(path),
+            latency_ms=12.5,
+            fps=80.0,
+            small_objects=1,
+            medium_objects=0,
+            large_objects=0,
+            small_object_ratio=1.0,
+            mean_confidence=0.9,
+            density_per_mp=50.0,
+            coverage_ratio=0.05,
+            tiles_evaluated=1,
+            zoom_crops=0,
+            total_patches=1,
+        )
+
+        with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as handle:
+            source = handle.name
+        try:
+            saved_stdout = sys.stdout
+            try:
+                sys.stdout = out = StringIO()
+                with patch("yolf.cli._load_detect", return_value=(lambda **kwargs: result, lambda *a, **k: None)):
+                    code = main(
+                        [
+                            "predict",
+                            source,
+                            "--json",
+                            "--output",
+                            "annotated.jpg",
+                        ]
+                    )
+            finally:
+                sys.stdout = saved_stdout
+        finally:
+            os.unlink(source)
+
+        self.assertEqual(code, 0)
+        text = out.getvalue()
+        self.assertTrue(text.lstrip().startswith("{"), msg=text)
+        payload = json.loads(text)
+        self.assertEqual(payload["total_detections"], 1)
+        self.assertEqual(payload["labels"], ["person"])
+        self.assertEqual(payload["detections"], detections)
+        self.assertEqual(payload["artifacts"]["annotated_image"], "annotated.jpg")
+        self.assertEqual(saved, ["annotated.jpg"])
+
+    def test_cli_predict_has_device_choices(self):
+        """predict --help documents every supported OpenVINO device spelling."""
+        saved_stdout = sys.stdout
+        try:
+            sys.stdout = out = StringIO()
+            with self.assertRaises(SystemExit):
+                main(["predict", "--help"])
+            help_text = out.getvalue()
+            self.assertIn("openvino", help_text)
+            self.assertIn("intel:gpu", help_text)
+            self.assertIn("intel:cpu", help_text)
         finally:
             sys.stdout = saved_stdout
 
