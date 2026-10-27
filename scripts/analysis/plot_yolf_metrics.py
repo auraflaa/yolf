@@ -12,13 +12,17 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Plot objects detected against tile budget from saved result JSON files."""
+
 import json
 import os
 import sys
+from pathlib import Path
+
+import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
-import matplotlib.pyplot as plt
-from pathlib import Path
+
 
 def visualize_tile_efficiency(output_dir):
     if not os.path.exists(output_dir):
@@ -27,30 +31,30 @@ def visualize_tile_efficiency(output_dir):
 
     # Data collection for DataFrame
     records = []
-    
+
     json_files = list(Path(output_dir).glob("*.json"))
     print(f"Found {len(json_files)} result files. Generating Violin Plot...")
 
     for file_path in json_files:
         try:
-            with open(file_path, 'r') as f:
+            with open(file_path) as f:
                 data = json.load(f)
-            
+
             total_objs = len(data.get('bounding_boxes', []))
             stage_metrics = data.get('stage_metrics', {})
-            
+
             tile_count = None
-            for key, val in stage_metrics.items():
+            for val in stage_metrics.values():
                 if isinstance(val, dict) and 'tiles_count' in val:
                     tile_count = val['tiles_count']
                     break
-            
+
             if tile_count is not None:
                 records.append({
                     'Tiles Triggered': int(tile_count),
                     'Objects Detected': int(total_objs)
                 })
-        except:
+        except (OSError, TypeError, ValueError, KeyError):
             continue
 
     if not records:
@@ -61,10 +65,10 @@ def visualize_tile_efficiency(output_dir):
 
     # --- Plotting with Seaborn ---
     plt.figure(figsize=(10, 6))
-    
+
     sns.set_theme(style="whitegrid")
     # Using palette="viridis" but without grouping by hue manually to avoid deprecation warnings if not needed
-    sns.violinplot(x='Tiles Triggered', y='Objects Detected', data=df, 
+    sns.violinplot(x='Tiles Triggered', y='Objects Detected', data=df,
                    hue='Tiles Triggered', palette="viridis", inner="quartile", legend=False)
 
     plt.title("YOLF Efficiency: Objects vs Patch Budget", fontsize=14)
@@ -79,12 +83,6 @@ def visualize_tile_efficiency(output_dir):
     print(f"Success! Violin analysis saved to: {os.path.abspath(output_path)}")
 
 if __name__ == "__main__":
-    # Update: Adjusted default path to point to the pipeline directory
-    default_dir = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-    
-    if len(sys.argv) > 1:
-        target_dir = sys.argv[1]
-    else:
-        target_dir = default_dir
-        
+    # Default to the current directory so the script never scans the repo root.
+    target_dir = sys.argv[1] if len(sys.argv) > 1 else os.getcwd()
     visualize_tile_efficiency(target_dir)

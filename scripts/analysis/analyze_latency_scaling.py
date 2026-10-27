@@ -15,10 +15,12 @@
 import json
 import os
 import sys
-import pandas as pd
-import seaborn as sns
+
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
+import seaborn as sns
+
 
 def analyze_latency_scaling(file_path):
     if not os.path.exists(file_path):
@@ -27,8 +29,8 @@ def analyze_latency_scaling(file_path):
 
     records = []
     print(f"Analyzing latency scaling in {file_path}...")
-    
-    with open(file_path, 'r') as f:
+
+    with open(file_path) as f:
         for line in f:
             try:
                 data = json.loads(line)
@@ -40,7 +42,7 @@ def analyze_latency_scaling(file_path):
                         'Inference Time (s)': sum(s.get('patch_inference', 0) for s in data.get('stage_metrics', {}).values()),
                         'Base Pass (s)': sum(s.get('base_pass', 0) for s in data.get('stage_metrics', {}).values())
                     })
-            except:
+            except (OSError, TypeError, ValueError, KeyError):
                 continue
 
     if not records:
@@ -57,15 +59,14 @@ def analyze_latency_scaling(file_path):
 
     # Boxplot to show distribution per tile count
     sns.boxplot(data=df, x='Tiles Count', y='Pipeline Core (s)', hue='Tiles Count', palette="rocket", legend=False)
-    
+
     # Line plot to show the trend
     plt.plot(range(len(avg_per_count)), avg_per_count['Pipeline Core (s)'], marker='o', color='black', linewidth=2, label='Mean Latency')
 
     # Calculate linear regression to find "Cost per extra tile"
     if len(avg_per_count) > 1:
         z = np.polyfit(df['Tiles Count'], df['Pipeline Core (s)'], 1)
-        p = np.poly1d(z)
-        cost_per_tile = z[0] * 1000 # ms
+        cost_per_tile = z[0] * 1000  # ms
         plt.title(f"Latency Scaling: Pipeline Core vs Tile Count\n(Estimated Cost: {cost_per_tile:.2f}ms per extra tile)", fontsize=14)
     else:
         plt.title("Latency Scaling: Pipeline Core vs Tile Count", fontsize=14)
@@ -84,6 +85,6 @@ if __name__ == "__main__":
     base_dir = os.path.dirname(os.path.abspath(__file__))
     parent_dir = os.path.dirname(base_dir)
     default_path = os.path.join(parent_dir, 'processing_metrics.jsonl')
-    
+
     target_path = sys.argv[1] if len(sys.argv) > 1 else default_path
     analyze_latency_scaling(target_path)
