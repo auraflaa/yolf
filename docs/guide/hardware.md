@@ -8,7 +8,7 @@ YOLF provides out-of-the-box hardware acceleration across all major platforms:
 | **AMD Radeon / Instinct** | ROCm / HIP | `cuda:0` |
 | **Apple Silicon (M1/M2/M3/M4)** | Metal Performance Shaders | `mps` |
 | **Intel Arc / Data Center GPU** | Intel XPU | `xpu:0` |
-| **Intel Core / Xeon** | OpenVINO GPU / CPU | `intel:gpu` / `cpu` |
+| **Intel GPU / CPU** | OpenVINO | `openvino` (GPU when present, else CPU), `intel:gpu`, `intel:cpu` |
 | **Universal Fallback** | Multi-threaded CPU | `cpu` |
 
 ## Environment Inspection

@@ -56,6 +56,10 @@ evaluation library:
 pip install yolf
 ```
 
+Pin an exact release in production (`pip install "yolf==0.0.1"`); the package
+version is derived from the Git release tag, so the PyPI version and the Docker
+image tag always match. See [Releasing & Versioning](https://auraflaa.github.io/yolf/releasing/).
+
 The detector stack (PyTorch, Torchvision, Ultralytics, OpenCV, Pillow) is an
 optional extra because it is large and platform-specific:
 
@@ -74,6 +78,12 @@ CUDA, ROCm, Apple MPS, and CPU execution are selected by the installed PyTorch
 build; there is no separate GPU extra. Install the PyTorch build that matches
 your hardware first if you need a specific accelerator, then install
 `"yolf[detect]"`.
+
+For Intel hardware, `pip install "yolf[openvino]"` enables OpenVINO execution:
+`--device openvino` selects the Intel GPU when one is present and otherwise
+OpenVINO CPU, while `--device intel:gpu` fails fast with an actionable error if
+no GPU plugin exists. Auto-detection never selects OpenVINO CPU, since PyTorch
+CPU is the better default there.
 
 ### Optional Extras
 
@@ -135,15 +145,25 @@ results = detect("high_resolution_image.jpg", model="yolov8n.pt")
 
 ### Command Line Interface (CLI)
 
-Perform batch or single-image inference directly from your terminal:
+Run inference on one image, pipe structured JSON into scripts, or start the REST
+server:
 
 ```bash
-# Run prediction and save visualization
+# Run prediction and save an annotated visualization
 yolf predict image.jpg --model yolov8x.pt --output output.jpg
 
-# Run on a directory of images
-yolf predict ./images/ --model yolov8x.pt --save-dir ./runs/detect/
+# Machine-readable JSON envelope (logs stay on stderr)
+yolf predict image.jpg --json | jq '.detections'
+
+# Small-object aerial preset on Intel OpenVINO (GPU when available)
+yolf predict aerial.tif --variant s --device openvino
+
+# Launch the HTTP inference server
+yolf serve --port 8000 --variant base --device cuda
 ```
+
+`yolf predict --quiet` suppresses the summary table for scripts; `yolf --help`,
+`yolf predict --help`, and `yolf serve --help` list every flag.
 
 ---
 
@@ -178,10 +198,14 @@ YOLF is designed for flexibility across research and production environments:
    ```bash
    yolf serve --model yolov8x.pt --port 5000
    ```
-4. **Docker Deployment**: Run isolated, GPU-accelerated containers with mounted weights:
+4. **Docker Deployment**: Pull the released CPU server image from Docker Hub and mount a weights volume. Pin the same version you use on PyPI:
    ```bash
-   docker run --gpus all -p 5000:5000 -v ./weights:/app/weights yolf:latest-gpu
+   docker pull auraflaa/yolf:0.0.1
+   docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:0.0.1
    ```
+   The container auto-downloads `YOLF_MODEL` into the weights volume on first
+   start. See [Docker deployment](https://auraflaa.github.io/yolf/quickstart/#3-modality-2-containerized-docker-server-volume-weights) and [Docker Hub tags](https://auraflaa.github.io/yolf/releasing/#docker-hub-tags).
+   Build the GPU image from source with `docker/Dockerfile.gpu` when needed.
 
 ---
 

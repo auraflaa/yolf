@@ -1,12 +1,15 @@
 # Command-Line Interface (CLI) Reference
 
 The `yolf` command-line executable provides direct access to all execution modalities, diagnostics, and online documentation:
-- **`yolf predict`**: Single-image and batch inference on local workstations.
+- **`yolf predict`**: Single-image inference on local workstations or remote URLs.
 - **`yolf serve`**: Isolated HTTP REST endpoint server (Modality 3 and Docker entrypoint).
 - **`yolf env`**: Hardware acceleration, platform, and GPU diagnostics.
 - **`yolf docs`** / **`yolf --docs`**: Direct topic redirection to official online documentation.
-- **`yolf --help`**: Rich interactive terminal help with supported backends, accelerator matrix, and guides.
-- **`yolf --version`**: Installed version reporting.
+- **`yolf --help`**: Concise terminal help with commands, backends, accelerator targets, and guides.
+- **`yolf version`** / **`yolf --version`**: Installed version reporting.
+
+Global runtime flags `--debug` and `--quiet`/`-q` work before or after a
+subcommand. `--quiet` suppresses non-error output; logs always go to `stderr`.
 
 ---
 
@@ -34,7 +37,7 @@ python -m yolf.server [OPTIONS]
 | `--port`, `-p` | `int` | `5000` | Port to listen on. |
 | `--variant`, `-V` | `str` | `base` | YOLF pipeline variant (`base`, `a`, or `s`). |
 | `--model`, `-m` | `str` | `yolov8x.pt` | Model checkpoint path, name, or Hugging Face ID. Resolved against `YOLF_WEIGHTS_DIR` if mounted. |
-| `--device`, `-d` | `str` | Auto-detect | Execution device (`cuda`, `mps`, `xpu`, `openvino`/`intel:gpu`, `cpu`). |
+| `--device`, `-d` | `str` | `$YOLF_DEVICE` or auto | Execution device (`cuda`, `mps`, `xpu`, `openvino`/`intel:gpu`/`intel:cpu`, `cpu`). `openvino` picks the Intel GPU when available and OpenVINO CPU otherwise; `intel:gpu` fails fast without a GPU plugin. |
 | `--api-key` | `str` | unset | Require a bearer token on all non-health endpoints. |
 
 ### Algorithmic & Hyperparameter Arguments
@@ -97,18 +100,32 @@ yolf serve --variant a --port 5001 --cluster-eps 150 --cluster-min-samples 3
 
 ## 2. `yolf predict` (Inference on Images)
 
-Execute inference on an image from the terminal and output results:
+Execute inference on one image and print a compact telemetry summary plus a
+detection preview table:
 
 ```bash
 # Basic inference with annotated visualization output
 yolf predict aerial.jpg --model yolov8x.pt --output annotated.jpg
 
-# Output formatted JSON detections to stdout
+# Machine-readable JSON envelope (detections, telemetry, artifacts)
 yolf predict aerial.jpg --json
+
+# Extract only the detections with jq
+yolf predict aerial.jpg --json | jq '.detections'
 
 # Run YOLF-S with custom confidence and slice size
 yolf predict aerial.jpg --variant s --model yolov8n.pt --confidence 0.2 --grid-size 800
+
+# Script-friendly: no summary or preview, errors still go to stderr
+yolf predict aerial.jpg --quiet --output annotated.jpg
 ```
+
+`--json` writes exactly one JSON object to `stdout`; logs go to `stderr`, so the
+output can be parsed directly by scripts and CI. It contains `schema_version`,
+`status`, `variant`, `model`, `device`, `image`, `total_detections`, `labels`,
+`class_counts`, `detections`, `telemetry`, and `artifacts`. The detection
+fields mirror the `DetectionResult` attributes documented in
+[api.md](api.md#class-detectionresult).
 
 ---
 
@@ -178,9 +195,11 @@ yolf --docs cheatsheet
 
 ---
 
-## 5. Rich Terminal Help (`--help`)
+## 5. Terminal Help (`--help`)
 
-All subcommands (`yolf`, `predict`, `serve`, `env`, `docs`) provide formatted, human-readable terminal help with ASCII visual headers, practical copy-paste command examples, supported model backends, accelerator target tables, and online documentation links:
+All commands (`yolf`, `predict`, `serve`, `env`, `docs`, `version`) provide
+concise, copy-pasteable terminal help with supported model backends, accelerator
+targets, practical examples, and online documentation links:
 
 ```bash
 # Main top-level help
