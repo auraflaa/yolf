@@ -970,8 +970,9 @@ class YOLF:
         overlap: Coverage-grid overlap fraction (alias ``overlap_ratio``).
         gnms_mode: Centrality kernel (alias ``centrality_mode``). Default:
             ``co_v4``; ``"v4"`` is accepted as a shorthand.
-        device: ``'cuda'``, ``'mps'``, ``'xpu'``, ``'intel:gpu'``, ``'cpu'``, or
-            ``None`` for auto-detection.
+        device: ``'cuda'``, ``'mps'``, ``'xpu'``, ``'openvino'``,
+            ``'intel:gpu'``, ``'intel:cpu'``, ``'cpu'``, or ``None`` for
+            auto-detection.
 
     Additional keyword arguments (``max_targets``, ``fusion``,
     ``cluster_eps``, ``frs``, ``routing``, ...) are validated where known and

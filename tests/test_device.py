@@ -24,6 +24,7 @@ from yolf.common.device import (
     is_xpu_available,
     is_openvino_gpu_available,
 )
+from yolf.errors import HardwareDeviceError
 
 try:
     import torch
@@ -73,6 +74,45 @@ class TestDeviceManagement(unittest.TestCase):
         with patch.object(dev_mod, "is_xpu_available", return_value=False):
             self.assertEqual(select_device("xpu"), "cpu")
 
+    def test_openvino_auto_prefers_gpu(self):
+        """device='openvino' selects the OpenVINO GPU when one is present."""
+        with patch.object(dev_mod, "is_openvino_available", return_value=True):
+            with patch.object(dev_mod, "get_openvino_devices", return_value=["CPU", "GPU"]):
+                self.assertEqual(select_device("openvino"), "intel:gpu")
+
+    def test_openvino_auto_falls_back_to_openvino_cpu(self):
+        """device='openvino' uses OpenVINO CPU, never PyTorch CPU, without a GPU."""
+        with patch.object(dev_mod, "is_openvino_available", return_value=True):
+            with patch.object(dev_mod, "get_openvino_devices", return_value=["CPU"]):
+                self.assertEqual(select_device("openvino"), "intel:cpu")
+
+    def test_openvino_explicit_cpu_aliases(self):
+        """OpenVINO CPU aliases normalize to intel:cpu."""
+        with patch.object(dev_mod, "is_openvino_available", return_value=True):
+            with patch.object(dev_mod, "get_openvino_devices", return_value=["CPU", "GPU"]):
+                self.assertEqual(select_device("intel:cpu"), "intel:cpu")
+                self.assertEqual(select_device("openvino:cpu"), "intel:cpu")
+
+    def test_openvino_gpu_fails_fast_when_unavailable(self):
+        """intel:gpu must raise instead of silently running on PyTorch CPU."""
+        with patch.object(dev_mod, "is_openvino_available", return_value=True):
+            with patch.object(dev_mod, "get_openvino_devices", return_value=["CPU"]):
+                with self.assertRaises(HardwareDeviceError) as ctx:
+                    select_device("intel:gpu")
+        self.assertEqual(ctx.exception.code, "OPENVINO_GPU_UNAVAILABLE")
+        self.assertEqual(ctx.exception.details["openvino_devices"], ["CPU"])
+        self.assertIn("yolf env", ctx.exception.remediation)
+        self.assertIn("docs/api.md", ctx.exception.remediation)
+
+    def test_openvino_not_installed_fails_fast(self):
+        """Explicit OpenVINO requests raise when the runtime is missing."""
+        with patch.object(dev_mod, "is_openvino_available", return_value=False):
+            with patch.object(dev_mod, "get_openvino_devices", return_value=[]):
+                with self.assertRaises(HardwareDeviceError) as ctx:
+                    select_device("openvino")
+        self.assertEqual(ctx.exception.code, "OPENVINO_NOT_INSTALLED")
+        self.assertIn("yolf[openvino]", ctx.exception.remediation)
+
     def test_get_device_info_keys(self):
         """Verify device info dictionary contains expected diagnostic keys."""
         info = get_device_info()
@@ -81,6 +121,9 @@ class TestDeviceManagement(unittest.TestCase):
         self.assertIn("cuda_available", info)
         self.assertIn("mps_available", info)
         self.assertIn("xpu_available", info)
+        self.assertIn("openvino_available", info)
+        self.assertIn("openvino_gpu_available", info)
+        self.assertIn("openvino_devices", info)
         self.assertIn("torch_version", info)
         self.assertIn("os", info)
         self.assertIn("python_version", info)
