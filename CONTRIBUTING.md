@@ -188,11 +188,12 @@ The build must pass with **0 errors and 0 warnings**.
 
 Releases are published to PyPI automatically through GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)) using [PyPA Trusted Publishing (OIDC)](https://docs.pypi.org/trusted-publishers/):
 
-1. **Verify Version**: Ensure the version string is updated in `pyproject.toml` and `src/yolf/__init__.py`.
-2. **Tag Release**:
+1. **Tag Release**: The Git tag is the single source of truth for the package
+   and Docker image version. Do not edit version files by hand; see
+   [`docs/releasing.md`](docs/releasing.md).
    ```bash
-   git tag -a v0.1.0 -m "Release v0.1.0"
-   git push origin v0.1.0
+   git tag -a v0.0.1 -m "YOLF 0.0.1"
+   git push origin v0.0.1
    ```
 3. **Automated Release Pipeline**:
    - Executes the complete unit test suite.

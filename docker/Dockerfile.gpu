@@ -3,8 +3,16 @@
 # ==============================================================================
 FROM pytorch/pytorch:2.2.0-cuda12.1-cudnn8-runtime
 
+# Keep the installed package and OCI labels aligned with the release tag when
+# the image is built by the release workflow.  See docs/releasing.md.
+ARG YOLF_BUILD_VERSION=0.0.1
+
 LABEL maintainer="YOLF Authors"
 LABEL description="YOLF Adaptive High-Resolution Object Detection - GPU Inference Server"
+LABEL org.opencontainers.image.title="YOLF GPU server"
+LABEL org.opencontainers.image.version="${YOLF_BUILD_VERSION}"
+LABEL org.opencontainers.image.source="https://github.com/auraflaa/yolf"
+LABEL org.opencontainers.image.licenses="Apache-2.0"
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
@@ -33,7 +41,8 @@ WORKDIR /app
 COPY pyproject.toml README.md LICENSE /app/
 COPY src/ /app/src/
 RUN python -m pip install --upgrade pip \
-    && python -m pip install ".[detect,server]"
+    && SETUPTOOLS_SCM_PRETEND_VERSION="${YOLF_BUILD_VERSION}" \
+       python -m pip install ".[detect,server]"
 
 COPY docker/wsgi.py /app/wsgi.py
 
