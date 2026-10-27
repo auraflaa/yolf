@@ -1,4 +1,4 @@
-name: Release to PyPI
+name: Release
 
 on:
   push:
@@ -17,7 +17,7 @@ on:
           - pypi
           - testpypi
       dry_run:
-        description: "Dry run (build, validate, and test without publishing to PyPI)"
+        description: "Dry run (build, validate, and test without publishing)"
         required: false
         default: false
         type: boolean
@@ -43,6 +43,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          # setuptools-scm derives the release version from Git tags.
+          fetch-depth: 0
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -71,30 +74,34 @@ jobs:
       - name: Benchmark CLI smoke test
         run: python -m benchmarks --help
 
-      - name: Core-only import contract
+      - name: Detector import smoke test
         run: |
           python - <<'PY'
           import yolf
-          from yolf.errors import MissingDependencyError
 
-          try:
-              yolf.YOLF
-          except MissingDependencyError:
-              pass
-          else:
-              raise SystemExit("expected MissingDependencyError")
+          # This job has the detect extra installed, so the lazy export must
+          # resolve instead of raising MissingDependencyError.  The core-only
+          # contract is covered by the build job's clean wheel install.
+          assert yolf.YOLF is not None
+          print("detector import OK")
           PY
 
   build:
     name: "Build, verify, and test distributions"
     needs: test
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     defaults:
       run:
         shell: bash
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          # Required to read the annotated release tag; a shallow clone would
+          # fall back to 0.0.1 and could publish the wrong version.
+          fetch-depth: 0
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -106,13 +113,56 @@ jobs:
       - name: Install build tools
         run: |
           python -m pip install --upgrade pip
-          pip install build twine
+          pip install build twine setuptools-scm
+
+      - name: Require a tag for production releases
+        if: ${{ !inputs.dry_run && inputs.pypi_target != 'testpypi' && github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/v') }}
+        run: |
+          echo "::error::Production PyPI releases must run from a v* tag. Push a tag (for example v0.0.1) or choose testpypi. See docs/releasing.md."
+          exit 1
+
+      - name: Resolve and verify version from Git
+        id: version
+        run: |
+          VERSION=$(python -m setuptools_scm)
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Resolved version: ${VERSION}"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG_VERSION="${GITHUB_REF_NAME#v}"
+            if [[ "${VERSION}" != "${TAG_VERSION}" ]]; then
+              echo "::error::Tag ${GITHUB_REF_NAME} resolved to ${VERSION}; the tag and package version must match exactly. See docs/releasing.md."
+              exit 1
+            fi
+          fi
 
       - name: Build sdist and wheel
         run: python -m build
 
       - name: Strict twine metadata check
         run: twine check --strict dist/*
+
+      - name: Verify distributions carry the tag-derived version
+        run: |
+          python - <<'PY'
+          import glob
+          import sys
+          import zipfile
+          from email.parser import Parser
+          from pathlib import Path
+
+          expected = "${{ steps.version.outputs.version }}"
+          wheel = glob.glob("dist/*.whl")[0]
+          with zipfile.ZipFile(wheel) as zf:
+              metadata_name = next(n for n in zf.namelist() if n.endswith(".dist-info/METADATA"))
+              metadata = Parser().parsestr(zf.read(metadata_name).decode("utf-8"))
+          actual = metadata["Version"]
+          sdist = next(Path("dist").glob("*.tar.gz"))
+          if actual != expected:
+              sys.exit(f"wheel version {actual!r} != resolved version {expected!r}")
+          if expected not in sdist.name:
+              sys.exit(f"sdist name {sdist.name!r} does not contain {expected!r}")
+          print(f"version OK: {actual} (wheel and {sdist.name})")
+          PY
 
       - name: Verify wheel contents
         run: |
@@ -125,6 +175,7 @@ jobs:
           names = zipfile.ZipFile(wheel).namelist()
           required = [
               "yolf/__init__.py",
+              "yolf/_version_scm.py",
               "yolf/config.yaml",
               "yolf/common/exceptions.py",
               "yolf/py.typed",
@@ -162,19 +213,22 @@ jobs:
           ./core-env/bin/pip install dist/*.whl
           ./core-env/bin/python - <<'PY'
           import sys
+          from importlib.metadata import version
+
           import yolf
           from yolf.errors import MissingDependencyError
 
           assert "torch" not in sys.modules
           assert "cv2" not in sys.modules
           assert "flask" not in sys.modules
+          assert yolf.__version__ == version("yolf")
           try:
               yolf.YOLF
           except MissingDependencyError as exc:
               assert "yolf[detect]" in (exc.remediation or "")
           else:
               raise SystemExit("expected MissingDependencyError")
-          print("core-only wheel OK:", yolf.__version__)
+          print(f"core-only wheel OK: yolf {yolf.__version__}")
           PY
           ./core-env/bin/yolf --version
           ./core-env/bin/yolf docs --url
@@ -184,8 +238,15 @@ jobs:
           python -m venv sdist-env
           ./sdist-env/bin/pip install --upgrade pip
           ./sdist-env/bin/pip install dist/*.tar.gz
+          ./sdist-env/bin/python - <<'PY'
+          from importlib.metadata import version
+
+          import yolf
+
+          assert yolf.__version__ == version("yolf")
+          print("sdist OK: yolf", yolf.__version__)
+          PY
           ./sdist-env/bin/yolf --version
-          ./sdist-env/bin/python -c "import yolf; print('sdist OK:', yolf.__version__)"
 
       - name: Run full suite against installed wheel
         run: |
@@ -238,10 +299,103 @@ jobs:
           verify-metadata: true
           verbose: true
 
+  publish-docker:
+    name: "Publish Docker image to Docker Hub"
+    needs: [build, publish-pypi]
+    if: ${{ !(inputs.dry_run) && needs.publish-pypi.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'release') }}
+    runs-on: ubuntu-latest
+    env:
+      # Override with the DOCKERHUB_IMAGE repository variable when the image
+      # lives under a different Docker Hub namespace.  The account must match
+      # the DOCKERHUB_USERNAME secret used to log in.
+      DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE || 'auraflaa/yolf' }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check Docker Hub credentials
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [[ -z "${DOCKERHUB_USERNAME}" || -z "${DOCKERHUB_TOKEN}" ]]; then
+            echo "::error::Docker Hub credentials are missing. Add DOCKERHUB_USERNAME and DOCKERHUB_TOKEN repository secrets as described in docs/releasing.md#docker-hub-secrets."
+            exit 1
+          fi
+          if [[ "${DOCKERHUB_IMAGE}" != */* ]]; then
+            echo "::error::DOCKERHUB_IMAGE=${DOCKERHUB_IMAGE} is not a namespaced Docker Hub repository. See docs/releasing.md#docker-hub-secrets."
+            exit 1
+          fi
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push CPU server image
+        id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile.cpu
+          push: true
+          build-args: |
+            YOLF_BUILD_VERSION=${{ needs.build.outputs.version }}
+          tags: |
+            ${{ env.DOCKERHUB_IMAGE }}:${{ needs.build.outputs.version }}
+            ${{ env.DOCKERHUB_IMAGE }}:latest
+            ${{ env.DOCKERHUB_IMAGE }}:cpu
+            ${{ env.DOCKERHUB_IMAGE }}:cpu-${{ needs.build.outputs.version }}
+          labels: |
+            org.opencontainers.image.version=${{ needs.build.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=docker-cpu-release
+          cache-to: type=gha,mode=max,scope=docker-cpu-release
+
+      - name: Verify the published image version
+        run: |
+          VERSION="${{ needs.build.outputs.version }}"
+          docker pull "${DOCKERHUB_IMAGE}:${VERSION}"
+          docker run --rm --entrypoint python "${DOCKERHUB_IMAGE}:${VERSION}" -c "
+          from importlib.metadata import version
+          import yolf
+
+          assert yolf.__version__ == version('yolf') == '${VERSION}', (
+              yolf.__version__, version('yolf'), '${VERSION}'
+          )
+          print('published image version OK:', yolf.__version__)
+          "
+          LABEL_VERSION=$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.version" }}' "${DOCKERHUB_IMAGE}:${VERSION}")
+          if [[ "${LABEL_VERSION}" != "${VERSION}" ]]; then
+            echo "::error::Published image label ${LABEL_VERSION} != release version ${VERSION}. See docs/releasing.md."
+            exit 1
+          fi
+          echo "published OCI label OK: ${LABEL_VERSION}"
+
+      - name: Write job summary
+        if: always()
+        run: |
+          VERSION="${{ needs.build.outputs.version }}"
+          {
+            echo "### Docker Hub"
+            echo ""
+            echo "- Image: \`${DOCKERHUB_IMAGE}:${VERSION}\`"
+            echo "- Moving tags: \`:latest\`, \`:cpu\`"
+            echo "- Versioned tag: \`:cpu-${VERSION}\`"
+            echo "- Digest: \`${{ steps.push.outputs.digest }}\`"
+            echo ""
+            echo "Pull with: \`docker pull ${DOCKERHUB_IMAGE}:${VERSION}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   github-release:
     name: "Attach assets to GitHub Release"
-    needs: [build, publish-pypi]
-    if: ${{ always() && (needs.build.result == 'success') && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'release') }}
+    needs: [build, publish-pypi, publish-docker]
+    if: ${{ always() && !(inputs.dry_run) && (needs.build.result == 'success') && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'release') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

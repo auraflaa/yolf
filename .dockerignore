@@ -16,12 +16,15 @@ site/
 dist/
 build/
 *.egg-info/
+# Regenerated inside the image by setuptools-scm from YOLF_BUILD_VERSION.
+src/yolf/_version_scm.py
 dump/
 ref/
 experiments/
 DatasetPipline/
 Statistics/
 logs/
+ci-artifacts/
 tests/
 benchmarks/
 docs/
