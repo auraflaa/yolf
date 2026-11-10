@@ -23,6 +23,7 @@ needs it actually runs.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import sys
@@ -449,20 +450,30 @@ def main(argv=None):
                     details={"path": source},
                     remediation="Check the path or pass an http(s) URL / base64-encoded image.",
                 )
-            res = detect(
-                source=source,
-                model=args.model,
-                variant=args.variant,
-                device=args.device,
-                **hyperparams,
+            # In JSON mode keep stdout reserved for the envelope.  Detector
+            # backends (notably Ultralytics asset downloaders) write progress
+            # bars to stdout, which would otherwise corrupt machine output.
+            json_stdout = sys.stdout if args.json else None
+            redirect = (
+                contextlib.redirect_stdout(sys.stderr)
+                if args.json
+                else contextlib.nullcontext()
             )
-            if args.output:
-                res.save(args.output)
-                if not args.quiet and not args.json:
-                    print(f"Saved annotated image: {args.output}")
+            with redirect:
+                res = detect(
+                    source=source,
+                    model=args.model,
+                    variant=args.variant,
+                    device=args.device,
+                    **hyperparams,
+                )
+                if args.output:
+                    res.save(args.output)
+            if args.output and not args.quiet and not args.json:
+                print(f"Saved annotated image: {args.output}")
 
             if args.json:
-                print(json.dumps(_build_json_payload(res, args), indent=2))
+                print(json.dumps(_build_json_payload(res, args), indent=2), file=json_stdout)
             elif not args.quiet:
                 print(res.summary())
                 _print_detection_preview(res)

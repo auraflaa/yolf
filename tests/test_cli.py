@@ -183,13 +183,17 @@ class TestCLI(unittest.TestCase):
             total_patches=1,
         )
 
+        def noisy_detect(**kwargs):
+            print("Downloading weights [noise]")
+            return result
+
         with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as handle:
             source = handle.name
         try:
             saved_stdout = sys.stdout
             try:
                 sys.stdout = out = StringIO()
-                with patch("yolf.cli._load_detect", return_value=(lambda **kwargs: result, lambda *a, **k: None)):
+                with patch("yolf.cli._load_detect", return_value=(noisy_detect, lambda *a, **k: None)):
                     code = main(
                         [
                             "predict",
