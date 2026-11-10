@@ -23,6 +23,10 @@
 
 </div>
 
+<p align="center">
+  <img src="docs/assets/yolf-banner.jpg" alt="YOLF boat detections overlaid on an aerial marina image" width="100%">
+</p>
+
 ---
 
 ## Overview
@@ -33,6 +37,14 @@ Standard object detectors are trained on fixed input resolutions (e.g., $640 \ti
 - **Focus where it matters**: Discovers candidate regions dynamically and allocates fine-grained inspection only where small objects are likely present.
 - **Zero retraining**: Works out-of-the-box with existing, frozen model weights (Ultralytics YOLOv8/v10/v11, RT-DETR, and Hugging Face Transformers).
 - **Intelligent multi-scale fusion**: Harmonizes global scene context with localized high-resolution detections while filtering boundary artifacts.
+
+<p align="center">
+  <img src="docs/assets/yolf-demo.gif" alt="Animated YOLF focus window sweeping across a motorway and revealing vehicle detections" width="100%">
+</p>
+
+<p align="center">
+  <sub>An adaptive focus window reveals YOLF detections as it sweeps a 1068 &times; 580 frame. Aerial and motorway demo imagery from <a href="https://github.com/obss/sahi">SAHI</a> (MIT); detections from YOLF with YOLOv8x. <a href="docs/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
+</p>
 
 ---
 
