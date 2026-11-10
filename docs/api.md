@@ -35,9 +35,10 @@ detector = YOLF(
 
 `iou_threshold` is detector NMS. It is not the fusion threshold and not the
 evaluation IoU. Use `global_nms_threshold` (or its alias
-`fusion_iou_threshold`) for centrality fusion, and `base_pass_iou` for the
-global discovery pass. `threshold` is accepted as a legacy alias for
-`iou_threshold` at the API boundary.
+`fusion_iou_threshold`) for centrality fusion, `base_pass_iou` for the global
+discovery pass, and `base_pass_conf` for the low-confidence discovery seed.
+`threshold` is accepted as a legacy alias for `iou_threshold` at the API
+boundary.
 
 ### Detector Methods
 
