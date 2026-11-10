@@ -38,24 +38,36 @@ import torch
 import torch.nn as nn
 
 try:
-    from yolf.common.device import select_device, DEFAULT_DEVICE
+    from yolf.common.device import select_device, to_torch_device, DEFAULT_DEVICE
     from yolf.common.weights import (
         resolve_model_weights,
         get_weights_dir,
         download_model_weights,
         get_openvino_export_path,
     )
-    from yolf.common.exceptions import ModelNotFoundError, ModelLoadError, InferenceError, ConfigurationError
+    from yolf.common.exceptions import (
+        ConfigurationError,
+        HardwareDeviceError,
+        InferenceError,
+        ModelLoadError,
+        ModelNotFoundError,
+    )
     from yolf.common.logger import get_logger
 except ImportError:
-    from yolf.common.device import select_device, DEFAULT_DEVICE
+    from yolf.common.device import select_device, to_torch_device, DEFAULT_DEVICE
     from yolf.common.weights import (
         resolve_model_weights,
         get_weights_dir,
         download_model_weights,
         get_openvino_export_path,
     )
-    from yolf.common.exceptions import ModelNotFoundError, ModelLoadError, InferenceError, ConfigurationError
+    from yolf.common.exceptions import (
+        ConfigurationError,
+        HardwareDeviceError,
+        InferenceError,
+        ModelLoadError,
+        ModelNotFoundError,
+    )
     from yolf.common.logger import get_logger
 
 logger = get_logger("yolf.models")
@@ -352,13 +364,30 @@ class UltralyticsModelAdapter(BaseDetectionModel):
                 remediation="Ensure the weights file is uncorrupted and compatible with ultralytics>=8.0.0.",
             ) from err
 
-        # Move to target device for PyTorch checkpoints
+        # Move to target device for PyTorch checkpoints.  A failed transfer is
+        # fatal: silently keeping the model on CPU while tensors target an
+        # accelerator would produce confusing runtime failures later.
         if path.endswith(".pt") and hasattr(self.model, "to"):
-            try:
-                if not self.device.startswith("intel:"):
+            if not self.device.startswith("intel:"):
+                try:
                     self.model.to(self.device)
-            except Exception as e:
-                logger.warning(f"Could not move Ultralytics model to {self.device}: {e}")
+                except Exception as e:
+                    raise HardwareDeviceError(
+                        f"Could not move the Ultralytics model to device "
+                        f"{self.device!r}: {e}",
+                        code="DEVICE_TRANSFER_FAILED",
+                        details={
+                            "device": self.device,
+                            "model": path,
+                            "error": str(e),
+                        },
+                        remediation=(
+                            "Verify the accelerator runtime and driver (CUDA/"
+                            "ROCm, MPS, XPU, or DirectML) with `yolf env`, or "
+                            "run with device='cpu'. See "
+                            "docs/guide/hardware.md."
+                        ),
+                    ) from e
 
         # ``intel:*`` devices execute through the Ultralytics OpenVINO backend,
         # which maps ``device="intel:gpu"`` onto the OpenVINO device "GPU".
@@ -469,12 +498,20 @@ class UltralyticsModelAdapter(BaseDetectionModel):
         if self.model is None or len(images) == 0:
             return [[] for _ in images]
 
+        # Ultralytics' own device parser only knows CUDA/MPS/CPU strings.
+        # Passing a ``torch.device`` object bypasses that parser and keeps XPU,
+        # DirectML (``privateuseone``), and other PyTorch backends intact.
+        predict_device = (
+            self.device
+            if self.device.startswith("intel:")
+            else to_torch_device(self.device) or self.device
+        )
         try:
             results = self.model.predict(
                 source=images,
                 conf=conf,
                 verbose=False,
-                device=self.device,
+                device=predict_device,
                 **kwargs,
             )
         except Exception as err:
@@ -534,15 +571,46 @@ class TorchvisionDetectionAdapter(BaseDetectionModel):
             self.model.to(self.torch_device)
             self.model.eval()
         except Exception as err:
-            logger.warning(f"Could not move Torchvision model to {self.torch_device}: {err}")
+            raise HardwareDeviceError(
+                f"Could not move the Torchvision model to {self.torch_device}: {err}",
+                code="DEVICE_TRANSFER_FAILED",
+                details={
+                    "device": str(self.torch_device),
+                    "model": self.model_name,
+                    "error": str(err),
+                },
+                remediation=(
+                    "Verify the accelerator runtime and driver with `yolf env`, "
+                    "or choose a supported model/device combination. See "
+                    "docs/guide/hardware.md."
+                ),
+            ) from err
 
     def _resolve_torch_device(self, dev: str) -> torch.device:
-        if dev == "cpu" or dev.startswith("intel:"):
+        if dev == "cpu":
             return torch.device("cpu")
+        if dev.startswith("intel:"):
+            raise HardwareDeviceError(
+                "Torchvision models cannot execute through the OpenVINO backend. "
+                "The Intel OpenVINO path is only available for Ultralytics "
+                "checkpoints.",
+                code="DEVICE_UNSUPPORTED",
+                details={"device": dev, "adapter": "torchvision"},
+                remediation=(
+                    "Use a YOLO/RT-DETR checkpoint with device='intel:gpu' or "
+                    "'intel:cpu', or run this Torchvision model with device='cpu', "
+                    "'cuda', 'mps', 'xpu', or 'dml'."
+                ),
+            )
         try:
             return torch.device(dev)
-        except Exception:
-            return torch.device("cpu")
+        except Exception as err:
+            raise HardwareDeviceError(
+                f"Unsupported Torchvision device {dev!r}.",
+                code="DEVICE_UNAVAILABLE",
+                details={"device": dev},
+                remediation="Run `yolf env` to inspect available accelerators.",
+            ) from err
 
     def _init_from_name(self, name: str):
         clean_name = name.replace("torchvision:", "").strip()
@@ -649,10 +717,39 @@ class HuggingFaceModelAdapter(BaseDetectionModel):
             from transformers import AutoImageProcessor, AutoModelForObjectDetection
             self.processor = AutoImageProcessor.from_pretrained(self.model_id)
             self.model = AutoModelForObjectDetection.from_pretrained(self.model_id)
-            if self.device != "cpu" and not self.device.startswith("intel:"):
-                self.model.to(self.device)
+            if self.device.startswith("intel:"):
+                raise HardwareDeviceError(
+                    "Hugging Face models cannot execute through the OpenVINO "
+                    "backend. The Intel OpenVINO path is only available for "
+                    "Ultralytics checkpoints.",
+                    code="DEVICE_UNSUPPORTED",
+                    details={"device": self.device, "adapter": "huggingface"},
+                    remediation=(
+                        "Use a YOLO/RT-DETR checkpoint with device='intel:gpu' "
+                        "or 'intel:cpu', or run the Hugging Face model on "
+                        "device='cpu', 'cuda', 'mps', 'xpu', or 'dml'."
+                    ),
+                )
+            if self.device != "cpu":
+                try:
+                    self.model.to(self.device)
+                except Exception as err:
+                    raise HardwareDeviceError(
+                        f"Could not move the Hugging Face model to "
+                        f"{self.device!r}: {err}",
+                        code="DEVICE_TRANSFER_FAILED",
+                        details={
+                            "device": self.device,
+                            "model_id": self.model_id,
+                            "error": str(err),
+                        },
+                        remediation=(
+                            "Verify the accelerator runtime with `yolf env`, or "
+                            "run with device='cpu'. See docs/guide/hardware.md."
+                        ),
+                    ) from err
             self.model.eval()
-        except ConfigurationError:
+        except (ConfigurationError, HardwareDeviceError):
             raise
         except Exception as e:
             logger.warning(f"Failed to load Hugging Face model {self.model_id}: {e}")
@@ -692,8 +789,9 @@ class HuggingFaceModelAdapter(BaseDetectionModel):
 
         pil_images = [Image.fromarray(img[:, :, ::-1]) for img in images]
         inputs = self.processor(images=pil_images, return_tensors="pt")
-        if self.device != "cpu" and not self.device.startswith("intel:"):
-            inputs = {k: v.to(self.device) for k, v in inputs.items()}
+        target_device = to_torch_device(self.device)
+        if target_device is not None:
+            inputs = {k: v.to(target_device) for k, v in inputs.items()}
 
         try:
             with torch.no_grad():
@@ -722,13 +820,37 @@ class GenericPyTorchDetectionAdapter(BaseDetectionModel):
         super().__init__(model_path=model.__class__.__name__, device=device, **kwargs)
         self.model = model
         self.class_names = class_names or {}
-        self.torch_device = torch.device(self.device if self.device != "cpu" and not self.device.startswith("intel:") else "cpu")
+        if self.device.startswith("intel:"):
+            raise HardwareDeviceError(
+                "Custom PyTorch models cannot execute through the OpenVINO "
+                "backend. The Intel OpenVINO path is only available for "
+                "Ultralytics checkpoints.",
+                code="DEVICE_UNSUPPORTED",
+                details={"device": self.device, "adapter": "custom-pytorch"},
+                remediation=(
+                    "Use a YOLO/RT-DETR checkpoint with device='intel:gpu' or "
+                    "'intel:cpu', or run this model with device='cpu', 'cuda', "
+                    "'mps', 'xpu', or 'dml'."
+                ),
+            )
+        self.torch_device = to_torch_device(self.device) or torch.device("cpu")
 
         try:
             self.model.to(self.torch_device)
             self.model.eval()
         except Exception as err:
-            logger.warning(f"Could not move custom model to {self.torch_device}: {err}")
+            raise HardwareDeviceError(
+                f"Could not move the custom model to {self.torch_device}: {err}",
+                code="DEVICE_TRANSFER_FAILED",
+                details={
+                    "device": str(self.torch_device),
+                    "error": str(err),
+                },
+                remediation=(
+                    "Verify the accelerator runtime with `yolf env`, or run "
+                    "with device='cpu'. See docs/guide/hardware.md."
+                ),
+            ) from err
 
     def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
         if self.model is None or len(images) == 0:

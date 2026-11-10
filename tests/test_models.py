@@ -105,6 +105,18 @@ class TestModelAdapters(unittest.TestCase):
             UltralyticsModelAdapter(mock_ultralytics)
         self.assertEqual(ctx.exception.code, "INVALID_MODEL_TASK")
 
+    def test_ultralytics_predict_passes_torch_device(self):
+        """XPU/DirectML devices are passed as torch.device objects, not CUDA strings."""
+        mock_ultralytics = MagicMock()
+        mock_ultralytics.task = "detect"
+        mock_ultralytics.names = {}
+        mock_ultralytics.predict.return_value = []
+        adapter = UltralyticsModelAdapter(mock_ultralytics, device="cpu")
+        adapter.predict_batch([np.zeros((100, 100, 3), dtype=np.uint8)], conf=0.5)
+        _, kwargs = mock_ultralytics.predict.call_args
+        self.assertIsInstance(kwargs["device"], torch.device)
+        self.assertEqual(kwargs["device"].type, "cpu")
+
     def test_torchvision_adapter_with_custom_detection_module(self):
         """TorchvisionDetectionAdapter runs inference with custom torch.nn.Module detector."""
         class MockDetectorModule(nn.Module):

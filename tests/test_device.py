@@ -17,12 +17,13 @@ from unittest.mock import patch
 
 import yolf.common.device as dev_mod
 from yolf.common.device import (
-    select_device,
     get_default_device,
     get_device_info,
     is_mps_available,
-    is_xpu_available,
     is_openvino_gpu_available,
+    is_xpu_available,
+    select_device,
+    to_torch_device,
 )
 from yolf.errors import HardwareDeviceError
 
@@ -74,6 +75,53 @@ class TestDeviceManagement(unittest.TestCase):
         with patch.object(dev_mod, "is_xpu_available", return_value=False):
             self.assertEqual(select_device("xpu"), "cpu")
 
+    def test_rocm_selection_and_failure(self):
+        """ROCm aliases normalize to the CUDA namespace and fail loudly if absent."""
+        with patch.object(dev_mod, "is_rocm_available", return_value=True):
+            self.assertEqual(select_device("rocm"), "cuda:0")
+            self.assertEqual(select_device("hip"), "cuda:0")
+        with patch.object(dev_mod, "is_rocm_available", return_value=False):
+            with self.assertRaises(HardwareDeviceError) as ctx:
+                select_device("rocm")
+        self.assertEqual(ctx.exception.code, "ROCM_UNAVAILABLE")
+        self.assertIn("rocm", ctx.exception.remediation.lower())
+
+    def test_directml_qualcomm_selection(self):
+        """Qualcomm aliases resolve to the matching DirectML adapter."""
+        fake_module = object()
+        with patch.object(dev_mod, "_load_directml", return_value=fake_module):
+            with patch.object(
+                dev_mod,
+                "get_directml_devices",
+                return_value=["AMD Radeon", "Qualcomm Adreno 780"],
+            ):
+                self.assertEqual(select_device("dml"), "privateuseone:0")
+                self.assertEqual(select_device("qualcomm"), "privateuseone:1")
+                self.assertEqual(select_device("adreno"), "privateuseone:1")
+
+    def test_qualcomm_unavailable(self):
+        """A Qualcomm request fails with a targeted error when no Adreno adapter exists."""
+        with patch.object(dev_mod, "_load_directml", return_value=object()):
+            with patch.object(
+                dev_mod, "get_directml_devices", return_value=["AMD Radeon"]
+            ):
+                with self.assertRaises(HardwareDeviceError) as ctx:
+                    select_device("qualcomm")
+        self.assertEqual(ctx.exception.code, "QUALCOMM_GPU_UNAVAILABLE")
+
+    def test_directml_not_installed(self):
+        """DirectML requests fail with installation guidance instead of CPU fallback."""
+        with patch.object(dev_mod, "_load_directml", return_value=None):
+            with self.assertRaises(HardwareDeviceError) as ctx:
+                select_device("dml")
+        self.assertEqual(ctx.exception.code, "DIRECTML_NOT_INSTALLED")
+        self.assertIn("yolf[directml]", ctx.exception.remediation)
+
+    def test_to_torch_device(self):
+        """Non-OpenVINO devices become torch.device objects; Intel stays a string backend."""
+        self.assertEqual(str(to_torch_device("cpu")), "cpu")
+        self.assertIsNone(to_torch_device("intel:gpu"))
+
     def test_openvino_auto_prefers_gpu(self):
         """device='openvino' selects the OpenVINO GPU when one is present."""
         with patch.object(dev_mod, "is_openvino_available", return_value=True):
@@ -116,11 +164,17 @@ class TestDeviceManagement(unittest.TestCase):
     def test_get_device_info_keys(self):
         """Verify device info dictionary contains expected diagnostic keys."""
         info = get_device_info()
+        self.assertIn("accelerator", info)
         self.assertIn("active_device", info)
         self.assertIn("device_name", info)
         self.assertIn("cuda_available", info)
+        self.assertIn("rocm_available", info)
+        self.assertIn("rocm_version", info)
         self.assertIn("mps_available", info)
         self.assertIn("xpu_available", info)
+        self.assertIn("directml_available", info)
+        self.assertIn("directml_devices", info)
+        self.assertIn("qualcomm_gpu_available", info)
         self.assertIn("openvino_available", info)
         self.assertIn("openvino_gpu_available", info)
         self.assertIn("openvino_devices", info)
