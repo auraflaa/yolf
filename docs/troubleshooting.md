@@ -1,3 +1,8 @@
+---
+title: "Troubleshooting"
+description: "Fix common YOLF installation, dependency, device, OpenVINO, DirectML, server, and inference problems."
+---
+
 # Troubleshooting Guide
 
 ### Missing Optional Dependencies

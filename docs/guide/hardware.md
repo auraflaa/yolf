@@ -1,3 +1,8 @@
+---
+title: "Hardware acceleration"
+description: "Run YOLF on NVIDIA CUDA, AMD ROCm, Apple MPS, Intel XPU, Intel OpenVINO, Qualcomm DirectML, or CPU, with the full device matrix."
+---
+
 # Hardware Acceleration & GPU Compatibility
 
 YOLF selects an execution backend from the installed runtimes and the requested

@@ -1,3 +1,8 @@
+---
+title: "Contributing"
+description: "Contribute to YOLF: development setup, test suite, code style, pull requests, and release process."
+---
+
 # Contributing to YOLF
 
 Thank you for your interest in contributing to **YOLF (You Look Only Focused)**! YOLF is an open-source, training-free adaptive inference framework for small-object detection on high-resolution imagery.

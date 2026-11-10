@@ -1,3 +1,8 @@
+---
+title: "Install YOLF"
+description: "Install YOLF from PyPI or source, choose CPU, CUDA, ROCm, MPS, XPU, OpenVINO, or DirectML, and verify the runtime with yolf env."
+---
+
 # Installation Guide
 
 YOLF is distributed as an open-source Python package on PyPI.
