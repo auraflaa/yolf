@@ -4,8 +4,8 @@ description: YOLF (You Look Only Focused) wraps a frozen detector and changes wh
 ---
 
 <p align="center">
-  <img src="assets/logo-wordmark.svg#only-light" alt="YOLF" width="380">
-  <img src="assets/logo-wordmark-dark.svg#only-dark" alt="YOLF" width="380">
+  <img src="assets/logo-wordmark.svg#only-light" alt="YOLF" width="100%" style="max-width:380px">
+  <img src="assets/logo-wordmark-dark.svg#only-dark" alt="YOLF" width="100%" style="max-width:380px">
 </p>
 
 <h1 align="center">Small objects, without retraining.</h1>
@@ -13,7 +13,7 @@ description: YOLF (You Look Only Focused) wraps a frozen detector and changes wh
 <p align="center"><b>YOLF changes where a detector looks, not what it learned.</b></p>
 
 <p align="center">
-  <img src="assets/yolf-demo.gif" alt="YOLF pipeline: full frame, dynamic focus, static coverage, and fusion" width="720">
+  <img src="assets/yolf-demo.gif" alt="YOLF pipeline: full frame, dynamic focus, static coverage, and fusion" width="100%" style="max-width:720px">
 </p>
 
 High-resolution images break fixed-resolution detectors. A car, boat, or person can be only a handful of pixels wide after a 4K or 12K frame is squeezed into a 640 × 640 network input. Uniform sliding windows recover some of that detail, but they waste compute on empty background and cut objects across tile boundaries.
