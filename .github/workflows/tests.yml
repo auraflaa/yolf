@@ -573,14 +573,17 @@ jobs:
           # The container starts with an empty /app/weights; prove the
           # checkpoint was auto-downloaded and synced into the weights dir.
           docker exec yolf-ci python -c "import pathlib; files = list(pathlib.Path('/app/weights').rglob('*.pt')); assert files, 'weights were not auto-downloaded'; print('in-container download OK:', files)"
-          B64=$(docker exec yolf-ci python -c "import base64, pathlib, ultralytics; print(base64.b64encode((pathlib.Path(ultralytics.__file__).parent / 'assets' / 'bus.jpg').read_bytes()).decode())")
-          export B64
+          # Write the base64 payload to a file rather than an environment
+          # variable: bus.jpg is ~140 KB and its base64 encoding exceeds the
+          # per-argument limit on Linux ("Argument list too long").
+          docker exec yolf-ci python -c "import base64, pathlib, ultralytics; print(base64.b64encode((pathlib.Path(ultralytics.__file__).parent / 'assets' / 'bus.jpg').read_bytes()).decode())" > bus.b64
           python3 - <<'PY'
           import json
-          import os
 
+          with open("bus.b64", encoding="ascii") as src:
+              payload = src.read().strip()
           with open("payload.json", "w") as fh:
-              json.dump({"image_base64": os.environ["B64"], "confidence": 0.25}, fh)
+              json.dump({"image_base64": payload, "confidence": 0.25}, fh)
           PY
           curl -fsS -H "Content-Type: application/json" -d @payload.json \
             http://127.0.0.1:5098/predict -o predict.json
