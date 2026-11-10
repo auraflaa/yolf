@@ -21,6 +21,13 @@ python -m benchmarks run \
   --sample-size 500 --seed 42 \
   --status development
 
+# YOLF edge runtime (TensorRT engine or ONNX Runtime)
+python -m benchmarks run \
+  --dataset visdrone --data-dir /datasets/VisDrone2019-DET-val \
+  --variant s --model weights/yolov8s.engine \
+  --backend tensorrt --device cuda --warmup 10 \
+  --status development
+
 # YOLF REST server run
 python -m benchmarks run \
   --dataset visdrone --data-dir /datasets/VisDrone2019-DET-val \

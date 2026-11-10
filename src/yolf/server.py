@@ -600,6 +600,8 @@ def create_app(
     model: Optional[str] = None,
     device: Optional[str] = None,
     *,
+    backend: Optional[str] = None,
+    provider: Optional[str] = None,
     api_key: Optional[str] = None,
     rate_limit: Optional[int] = None,
     rate_window_seconds: float = 60.0,
@@ -617,6 +619,9 @@ def create_app(
         variant: ``base``, ``a``, or ``s``.  Falls back to ``YOLF_VARIANT``.
         model: Model identifier, path, or detection-model instance.
         device: Requested compute device; ``None`` auto-selects.
+        backend: Inference backend (``auto``, ``ultralytics``,
+            ``onnxruntime``, ``tensorrt``, ``openvino``, or ``rknn``).
+        provider: ONNX Runtime execution provider.
         api_key: Optional bearer token.  Falls back to
             ``YOLF_SERVER_API_KEY`` (legacy: ``YOLF_API_KEY``).  When set, every
             endpoint except ``/health`` requires ``Authorization: Bearer ...``
@@ -643,6 +648,8 @@ def create_app(
     raw_model = model or os.environ.get("YOLF_MODEL", "yolov8x.pt")
     eff_model = resolve_model_path(raw_model)
     eff_device = device or os.environ.get("YOLF_DEVICE", None)
+    eff_backend = backend or os.environ.get("YOLF_BACKEND", None)
+    eff_provider = provider or os.environ.get("YOLF_PROVIDER", None)
 
     if api_key is None:
         api_key = os.environ.get("YOLF_SERVER_API_KEY") or os.environ.get(
@@ -695,6 +702,8 @@ def create_app(
         model=eff_model,
         variant=eff_variant,
         device=eff_device,
+        backend=eff_backend,
+        provider=eff_provider,
         **init_kwargs,
     )
 
@@ -707,6 +716,8 @@ def create_app(
     app.config["YOLF_VARIANT"] = eff_variant
     app.config["YOLF_MODEL"] = _safe_log_value(raw_model)
     app.config["YOLF_DEVICE"] = str(detector.device)
+    app.config["YOLF_BACKEND"] = detector.backend
+    app.config["YOLF_PROVIDER"] = detector.provider
     app.config["SERVER_DEFAULTS"] = parsed_server_defaults
     app.config["YOLF_METRICS"] = metrics
     app.config["YOLF_LIMITER"] = limiter
@@ -878,6 +889,8 @@ def create_app(
                 "variant": app.config["YOLF_VARIANT"],
                 "model": app.config["YOLF_MODEL"],
                 "device": app.config["YOLF_DEVICE"],
+                "backend": app.config["YOLF_BACKEND"],
+                "provider": app.config["YOLF_PROVIDER"],
                 "schema_version": SCHEMA_VERSION,
                 "server_defaults": app.config["SERVER_DEFAULTS"],
                 "security": {
@@ -904,6 +917,8 @@ def create_app(
                 "version": __version__,
                 "variant": app.config["YOLF_VARIANT"],
                 "device": app.config["YOLF_DEVICE"],
+                "backend": app.config["YOLF_BACKEND"],
+                "provider": app.config["YOLF_PROVIDER"],
                 "model": app.config["YOLF_MODEL"],
             }
         ), 200
@@ -917,6 +932,9 @@ def create_app(
                 "schema_version": SCHEMA_VERSION,
                 "variant": app.config["YOLF_VARIANT"],
                 "model": app.config["YOLF_MODEL"],
+                "device": app.config["YOLF_DEVICE"],
+                "backend": app.config["YOLF_BACKEND"],
+                "provider": app.config["YOLF_PROVIDER"],
                 "config": active_detector.get_config(),
                 "server_defaults": app.config["SERVER_DEFAULTS"],
                 "device_info": get_device_info(),
@@ -1115,6 +1133,8 @@ def run_server(
     model: str = "yolov8x.pt",
     device: Optional[str] = None,
     *,
+    backend: Optional[str] = None,
+    provider: Optional[str] = None,
     api_key: Optional[str] = None,
     rate_limit: Optional[int] = None,
     max_upload_bytes: Optional[int] = None,
@@ -1130,6 +1150,8 @@ def run_server(
         variant=variant,
         model=model,
         device=device,
+        backend=backend,
+        provider=provider,
         api_key=api_key,
         rate_limit=rate_limit,
         max_upload_bytes=max_upload_bytes,
@@ -1147,6 +1169,8 @@ def run_server(
         f"  Model:          {model}",
         f"  Variant:        {variant.upper()}",
         f"  Active Device:  {app.config['YOLF_DEVICE']}",
+        f"  Backend:        {app.config['YOLF_BACKEND']} "
+        f"({app.config['YOLF_PROVIDER'] or 'default provider'})",
         f"  Auth:           {'enabled' if app.config['YOLF_API_KEY'] else 'disabled'}",
         f"  Rate limit:     {app.config['YOLF_RATE_LIMIT'] or 'unlimited'} req/min",
         f"  Active Defaults:{app.config.get('SERVER_DEFAULTS', {})}",
@@ -1195,7 +1219,17 @@ if __name__ == "__main__":
         "--device",
         "-d",
         default=os.environ.get("YOLF_DEVICE", None),
-        help="Hardware device (cuda, mps, xpu, cpu)",
+        help="Hardware device (cuda, mps, xpu, cpu, openvino, intel:gpu, intel:cpu)",
+    )
+    parser.add_argument(
+        "--backend",
+        default=os.environ.get("YOLF_BACKEND"),
+        help="Inference backend (auto, ultralytics, onnxruntime, tensorrt, openvino, rknn)",
+    )
+    parser.add_argument(
+        "--provider",
+        default=os.environ.get("YOLF_PROVIDER"),
+        help="ONNX Runtime provider (cpu, cuda, tensorrt, openvino, dml, coreml, qnn, rocm)",
     )
     parser.add_argument(
         "--api-key",
@@ -1241,6 +1275,8 @@ if __name__ == "__main__":
         variant=args.variant,
         model=args.model,
         device=args.device,
+        backend=args.backend,
+        provider=args.provider,
         api_key=args.api_key,
         rate_limit=args.rate_limit,
         max_upload_bytes=args.max_upload_bytes,

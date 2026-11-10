@@ -429,6 +429,8 @@ Hardware target resolution is automated in `src/yolf/common/device.py`:
 
 Explicit `rocm`, `intel:gpu`, `dml`, and `qualcomm` requests fail fast with `HardwareDeviceError`; explicit `cuda`, `mps`, and `xpu` requests warn and fall back. OpenVINO, Hugging Face, and Torchvision adapters reject `intel:*` except Ultralytics checkpoints.
 
+Runtime selection is independent of the PyTorch device layer: `backend="auto"` picks ONNX Runtime for `.onnx` when installed, TensorRT for `.engine`/`.plan`, OpenVINO for IR directories, RKNN for `.rknn`, and Ultralytics for `.pt`. ONNX Runtime `provider=` covers CUDA, TensorRT, OpenVINO, DirectML, CoreML, QNN, ROCm, and CPU. See `docs/guide/edge-deployment.md`.
+
 ### 5.4. Model Weights Management & Download Pre-Checks
 YOLF implements a deterministic, multi-tier resolution hierarchy for detector checkpoints:
 1. **In-Memory Objects**: An instantiated model (e.g. `ultralytics.YOLO` or PyTorch `nn.Module`) is utilized immediately with zero filesystem lookups.
@@ -478,6 +480,7 @@ The package is managed via `pyproject.toml` using `setuptools>=61.0`:
 - **Optional dependency bundles**:
   - `pip install "yolf[detect]"`: Detector stack — PyTorch, Torchvision, Ultralytics, OpenCV. CUDA/ROCm/MPS speed comes from the installed PyTorch build; there is no separate GPU extra.
   - `pip install "yolf[server]"`: REST inference server (Flask).
+  - `pip install "yolf[onnx]"`: portable ONNX Runtime edge inference.
   - `pip install "yolf[openvino]"`: Intel OpenVINO runtime.
   - `pip install "yolf[directml]"`: Windows DirectML / Qualcomm Adreno support.
   - `pip install "yolf[docs]"`: MkDocs Material documentation toolchain.
