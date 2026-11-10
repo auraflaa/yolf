@@ -31,7 +31,6 @@ cd yolf
 pip install -e ".[dev]"
 ```
 
-- **Precomputed evaluation** needs only the core dependencies (`numpy`).
 - **In-process inference** needs the detection stack:
   `pip install -e ".[detect]"`.
 - **Server mode** needs a reachable YOLF server; the client itself only uses
@@ -71,37 +70,10 @@ frozen protocol in place.
 
 ## Run modes
 
-### 1. Precomputed predictions
+YOLF has two benchmark modes: in-process inference and a running YOLF server.
+The harness only benchmarks YOLF; there is no non-YOLF import path.
 
-Use this to evaluate archived YOLF output or an external baseline without
-loading a detector:
-
-```bash
-python -m benchmarks run \
-  --dataset visdrone \
-  --gt-json groundtruth/visdrone_val.json \
-  --predictions runs/sahi_visdrone_val.json \
-  --method-name sahi \
-  --bbox-format xywh \
-  --status development
-```
-
-Prediction JSON is either the pipeline shape or a flat mapping:
-
-```json
-{
-  "0000006_00159_d_0000014.jpg": [
-    {"label": "car", "bbox": [x, y, w, h], "score": 0.93}
-  ]
-}
-```
-
-`--bbox-format xyxy` interprets `bbox` as `[x1, y1, x2, y2]`. A `box` field is
-always treated as `xyxy` and converted automatically. Labels are canonicalised
-into the COCO namespace before matching; the rename counts are recorded in
-`metrics.json`.
-
-### 2. In-process inference
+### 1. In-process inference
 
 ```bash
 python -m benchmarks run \
@@ -119,9 +91,9 @@ python -m benchmarks run \
 
 The runner does not download weights. Pass an existing checkpoint or an
 identifier the installed detector can resolve, and make sure the same
-checkpoint is used for every method in a comparison.
+checkpoint is used for every YOLF run in a comparison.
 
-### 3. Running server
+### 2. Running server
 
 ```bash
 yolf serve --model weights/yolov8x.pt --variant s --port 8000
@@ -186,9 +158,9 @@ caveat explicitly:
   over IoU 0.50:0.05:0.95.
 
 These choices are reproducible, but they mean the numbers are **not directly
-comparable** to COCO leaderboard mAP. When comparing against a paper that used
-pycocotools, re-evaluate both methods with the same evaluator or state the
-difference.
+comparable** to COCO leaderboard mAP. When comparing with a paper that used
+pycocotools, re-evaluate the YOLF run with the same evaluator or state the
+difference explicitly.
 
 ## Confidence intervals
 
@@ -209,15 +181,15 @@ Intervals are written to `metrics.uncertainty` for the headline metrics
 (`mAP`, `mAP50`, `mAP75`, or `AP`, `precision`, `recall`, `f1`) and to
 `metrics.latency_ms.uncertainty` for mean, median, and p95 latency. Each
 interval records its estimate, bounds, confidence level, resample count, seed,
-and method, so it can be reproduced.
+and YOLF variant, so it can be reproduced.
 
 !!! warning "Intervals are not a significance test"
     A confidence interval describes sampling variability for the recorded
     manifest. It does not correct a biased protocol, a non-official split, an
     unmatched compute budget, or checkpoint drift. Overlapping intervals are
     not evidence of no difference, and separated intervals are not a paired
-    test. For a comparative claim, evaluate both methods on the same manifest
-    and use an image-level paired bootstrap.
+    test. For a comparative YOLF claim, evaluate both variants on the same
+    manifest and use an image-level paired bootstrap.
 
 ## Compute accounting
 
@@ -232,9 +204,9 @@ When YOLF runs in-process, or through a server that returns pipeline telemetry,
 
 Detector patches and processed pixels are the compute units. Latency is
 recorded too, but it depends on the host, device, batch size, and load, so it is
-not a compute budget. Precomputed prediction files must include per-image
-`stats` to support an efficiency claim; otherwise `compute.available` is
-`false` and no efficiency comparison is valid.
+not a compute budget. The YOLF server must return per-image `stats` to support
+an efficiency claim; otherwise `compute.available` is `false` and no efficiency
+comparison is valid.
 
 If a protocol declares `compute.max_patches_per_image`, a `current` run that
 exceeds it is rejected. A `development` run records the overrun as a warning.
@@ -254,9 +226,8 @@ exceeds it is rejected. A `development` run records the overrun as a warning.
 - the requested parameters and the resolved configuration when the detector
   reports one.
 
-Precomputed runs do not import `torch` and do not claim a default checkpoint
-produced the file. Server runs record the model reported by the server rather
-than the client's local default.
+Server runs record the model reported by the server rather than the client's
+local default.
 
 ## The result ledger
 
@@ -266,7 +237,7 @@ The ledger is append-only JSONL at `benchmarks/ledger.jsonl` (override with
 - a monotonically increasing `sequence`;
 - `previous_sha256`, the digest of the preceding entry;
 - `entry_sha256`, the digest of the entry body;
-- the dataset/manifest digest, method, protocol digest, metrics, git and
+- the dataset/manifest digest, YOLF variant, protocol digest, metrics, git and
   dependency identity, artifact hashes, run directory, and notes.
 
 Verify it with:
@@ -301,8 +272,8 @@ non-`current` runs are flagged.
 !!! warning "Interval overlap is not a significance test"
     `compare` reports overlap as a descriptive check only. It is not a
     hypothesis test and not a paired bootstrap. A paired claim requires both
-    methods to be evaluated on the same manifest, followed by an image-level
-    paired bootstrap.
+    YOLF variants to be evaluated on the same manifest, followed by an
+    image-level paired bootstrap.
 
 ### Status values
 
@@ -323,11 +294,11 @@ state-of-the-art result:
 
 1. **Freeze the protocol.** Same backbone, same confidence/NMS thresholds,
    same label namespace, same evaluation IoU, and same image sample for every
-   method. Mark the run `current` and use `compare`; recorded differences are
-   not corrected for you.
+   YOLF variant. Mark the run `current` and use `compare`; recorded differences
+   are not corrected for you.
 2. **Match compute.** YOLF's adaptive passes can cost more inference work than
-   a single baseline pass. Report detector patches and processed pixels for
-   every method, and compare at matched budgets where the claim is efficiency.
+   a single full-image pass. Report detector patches and processed pixels for
+   every YOLF run, and compare at matched budgets where the claim is efficiency.
    Latency alone is not enough.
 3. **Report uncertainty.** Use `--bootstrap` or a protocol's bootstrap setting,
    and report the image-level interval alongside every point estimate. A small
@@ -337,7 +308,7 @@ state-of-the-art result:
    leaderboard submission. State which split, annotation version, and scoring
    server were used.
 5. **Keep latency honest.** Latency is hardware-, batch-, and load-dependent.
-   Never compare a GPU YOLF run against a CPU baseline without saying so.
+   Never compare a GPU YOLF run against a CPU YOLF run without saying so.
 6. **Publish the evidence.** Cite the ledger entry's `run_id` and digest, and
    include the run directory or an archive with the same hashes.
 

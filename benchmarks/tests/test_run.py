@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for manifests, prediction normalisation, evaluation, and CLI runs."""
+"""Tests for manifests, YOLF-only evaluation, and CLI runs."""
 
 import contextlib
 import io
@@ -20,6 +20,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from benchmarks import __main__ as benchmark_cli
 from benchmarks import run as benchmark_run
@@ -154,32 +155,6 @@ class TestImageManifest(unittest.TestCase):
             )
 
 
-class TestGroundtruthManifest(unittest.TestCase):
-
-    def test_manifest_from_groundtruth_keys(self):
-        groundtruth = {f"img{index}.jpg": [] for index in range(6)}
-        manifest = benchmark_run.manifest_from_groundtruth(
-            groundtruth, sample_size=3, seed=5
-        )
-        self.assertEqual(manifest["selected_count"], 3)
-        self.assertEqual(manifest["population_size"], 6)
-        self.assertFalse(manifest["hash_images"])
-        self.assertIsNone(manifest["images_dir"])
-        self.assertEqual(
-            [entry["path"] for entry in manifest["files"]],
-            sorted(entry["path"] for entry in manifest["files"]),
-        )
-        self.assertEqual(
-            manifest["sha256"],
-            sha256_json(
-                {
-                    "algorithm": "groundtruth-keys",
-                    "files": manifest["files"],
-                }
-            ),
-        )
-
-
 class TestAlignment(unittest.TestCase):
 
     def test_exact_and_basename_mapping(self):
@@ -247,48 +222,6 @@ class TestNormalisation(unittest.TestCase):
             benchmark_run.normalize_groundtruth(
                 {"img.jpg": [{"bbox": [1, 2, 3, 4]}]}
             )
-
-    def test_xywh_predictions_are_normalised(self):
-        normalized, renames = benchmark_run.normalize_predictions(
-            {
-                "img.jpg": [
-                    {"label": "motorbike", "bbox": [10, 20, 30, 40], "score": "0.5"}
-                ]
-            }
-        )
-        box = normalized["img.jpg"]["bounding_boxes"][0]
-        self.assertEqual(box["label"], "motorcycle")
-        self.assertEqual(box["bbox"], [10.0, 20.0, 30.0, 40.0])
-        self.assertEqual(box["score"], 0.5)
-        self.assertEqual(renames, {"motorbike": 1})
-
-    def test_xyxy_box_field_is_converted_to_xywh(self):
-        normalized, _ = benchmark_run.normalize_predictions(
-            {
-                "img.jpg": {
-                    "bounding_boxes": [
-                        {"label": "car", "box": [10, 20, 40, 60], "score": 0.7}
-                    ],
-                    "source": "external",
-                }
-            }
-        )
-        payload = normalized["img.jpg"]
-        self.assertEqual(payload["source"], "external")
-        self.assertEqual(
-            payload["bounding_boxes"][0]["bbox"], [10.0, 20.0, 30.0, 40.0]
-        )
-
-    def test_prediction_bbox_format_is_validated(self):
-        with self.assertRaises(ValueError):
-            benchmark_run.normalize_predictions({}, bbox_format="yolo")
-
-    def test_missing_prediction_fields_are_rejected(self):
-        with self.assertRaises(ValueError):
-            benchmark_run.normalize_predictions(
-                {"img.jpg": [{"label": "car", "bbox": [1, 2, 3, 4]}]}
-            )
-
 
 class TestLatencyAndEvaluation(unittest.TestCase):
 
@@ -527,14 +460,15 @@ class TestRunIdSafety(unittest.TestCase):
 
 
 class TestBenchmarkCli(unittest.TestCase):
-    """End-to-end precomputed runs and ledger command smoke tests."""
+    """End-to-end in-process YOLF runs and ledger command smoke tests."""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
+        self.images_dir = self.root / "images"
+        self.images_dir.mkdir()
         self.gt_path = self.root / "gt.json"
-        self.predictions_path = self.root / "predictions.json"
         self.output_dir = self.root / "runs"
         self.ledger = self.root / "ledger.jsonl"
 
@@ -542,22 +476,42 @@ class TestBenchmarkCli(unittest.TestCase):
         self,
         *extra,
         groundtruth=None,
-        predictions=None,
         run_id="run-1",
         status="development",
     ):
         groundtruth = groundtruth or _perfect_groundtruth(2)
-        predictions = predictions or _perfect_predictions(groundtruth)
+        for image, boxes in groundtruth.items():
+            (self.images_dir / image).write_bytes(image.encode("utf-8"))
         _write_json(self.gt_path, groundtruth, bom=True)
-        _write_json(self.predictions_path, predictions, bom=True)
+        predictions = _perfect_predictions(groundtruth)
+
+        def fake_in_process(*, manifest, images_dir, variant, model, device, params, warmup):
+            keys = [item["path"] for item in manifest["files"]]
+            payload = {
+                key: {"bounding_boxes": predictions[key]}
+                for key in keys
+                if key in predictions
+            }
+            records = [{"ok": True, "latency_ms": 10.0} for _ in keys]
+            method = {
+                "name": f"yolf-{variant}",
+                "mode": "in-process",
+                "variant": variant,
+                "model": model,
+                "device": device or "cpu",
+                "preset": params.get("preset"),
+                "resolved_config": {},
+            }
+            return payload, [], records, method
+
         args = [
             "run",
             "--dataset",
             "visdrone",
             "--gt-json",
             str(self.gt_path),
-            "--predictions",
-            str(self.predictions_path),
+            "--images-dir",
+            str(self.images_dir),
             "--output-dir",
             str(self.output_dir),
             "--ledger",
@@ -569,8 +523,9 @@ class TestBenchmarkCli(unittest.TestCase):
             *extra,
         ]
         output = io.StringIO()
-        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
-            code = benchmark_cli.main(args)
+        with patch("benchmarks.run.run_in_process", side_effect=fake_in_process):
+            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                code = benchmark_cli.main(args)
         return code, output.getvalue()
 
     def _write_protocol(self, **overrides):
@@ -592,7 +547,7 @@ class TestBenchmarkCli(unittest.TestCase):
             "iou_threshold": 0.65,
             "base_pass_iou": 0.25,
             "global_nms_threshold": 0.4,
-            "gnms_mode": "pe_v2",
+            "gnms_mode": "projection",
             "mode": "map",
             "eval_iou": 0.5,
             "size_metrics": True,
@@ -612,7 +567,7 @@ class TestBenchmarkCli(unittest.TestCase):
         _write_json(path, protocol)
         return path
 
-    def test_precomputed_run_writes_auditable_artifacts(self):
+    def test_in_process_run_writes_auditable_artifacts(self):
         code, output = self._run()
         self.assertEqual(code, 0, output)
 
@@ -631,23 +586,21 @@ class TestBenchmarkCli(unittest.TestCase):
         self.assertAlmostEqual(metrics["mAP"], 1.0)
         self.assertEqual(metrics["num_images"], 2)
         self.assertEqual(metrics["num_groundtruth"], 2)
-        self.assertIsNone(metrics["latency_ms"]["mean"])
+        self.assertAlmostEqual(metrics["latency_ms"]["mean"], 10.0)
 
         manifest = json.loads((run_dir / "manifest.json").read_text("utf-8"))
-        self.assertEqual(manifest["sampling"]["method"], "groundtruth_keys")
         self.assertEqual(manifest["selected_count"], 2)
 
         provenance = json.loads(
             (run_dir / "provenance.json").read_text("utf-8")
         )
         self.assertEqual(provenance["run"]["run_id"], "run-1")
-        self.assertNotIn("torch", provenance["environment"])
-        self.assertNotIn("model", provenance)
+        self.assertIn("model", provenance)
 
         document = json.loads((run_dir / "run.json").read_text("utf-8"))
         self.assertEqual(document["run_id"], "run-1")
         self.assertEqual(document["ledger"]["sequence"], 1)
-        self.assertIsNone(document["method"]["model"])
+        self.assertIsNotNone(document["method"]["model"])
 
         report = verify_ledger(self.ledger)
         self.assertTrue(report["ok"], report["errors"])
@@ -666,7 +619,6 @@ class TestBenchmarkCli(unittest.TestCase):
             "--seed",
             "5",
             groundtruth=groundtruth,
-            predictions=_perfect_predictions(groundtruth),
         )
         self.assertEqual(code, 0, output)
 
@@ -703,28 +655,6 @@ class TestBenchmarkCli(unittest.TestCase):
         )
         self.assertIsNone(document["ledger"])
 
-    def test_predictions_and_api_url_are_mutually_exclusive(self):
-        _write_json(self.gt_path, _perfect_groundtruth(1))
-        _write_json(self.predictions_path, _perfect_predictions(_perfect_groundtruth(1)))
-        args = [
-            "run",
-            "--gt-json",
-            str(self.gt_path),
-            "--predictions",
-            str(self.predictions_path),
-            "--api-url",
-            "http://127.0.0.1:8000",
-            "--output-dir",
-            str(self.output_dir),
-            "--ledger",
-            str(self.ledger),
-        ]
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
-            code = benchmark_cli.main(args)
-        self.assertEqual(code, 2)
-        self.assertIn("mutually exclusive", output.getvalue())
-
     def test_current_protocol_run_is_citable(self):
         protocol_path = self._write_protocol()
         code, output = self._run(
@@ -737,7 +667,7 @@ class TestBenchmarkCli(unittest.TestCase):
         self.assertEqual(document["status"], "current")
         self.assertEqual(document["protocol"]["name"], "unit-protocol")
         self.assertEqual(document["protocol"]["overrides"], {})
-        self.assertIsNone(document["method"]["model"])
+        self.assertIsNotNone(document["method"]["model"])
         self.assertEqual(document["method"]["preset"], "campaign_v3")
 
         metrics = document["metrics"]
@@ -746,7 +676,7 @@ class TestBenchmarkCli(unittest.TestCase):
         self.assertEqual(uncertainty["unit"], "image")
         self.assertEqual(uncertainty["n_resamples"], 25)
         self.assertEqual(uncertainty["metrics"]["mAP"]["n_resamples"], 25)
-        self.assertEqual(metrics["latency_ms"]["count"], 0)
+        self.assertEqual(metrics["latency_ms"]["count"], 2)
         self.assertFalse(metrics["compute"]["available"])
 
         summary = (run_dir / "summary.txt").read_text("utf-8")
