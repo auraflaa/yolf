@@ -21,6 +21,8 @@ import math
 from collections import defaultdict
 from itertools import combinations as comb
 from functools import reduce
+
+from yolf.common.centrality import canonical_centrality_mode
 from yolf_a.logger import Logger
 
 def _debug_enabled() -> bool:
@@ -541,7 +543,7 @@ def _gaussian_box_mass(xmin, xmax, ymin, ymax, cx, cy, sigma_x, sigma_y):
     Probability mass of the 2D Gaussian N([cx, cy], diag(sigma_x^2, sigma_y^2))
     contained in the axis-aligned box [xmin, xmax] x [ymin, ymax].
 
-    Used by GNMS co_v4: the analytic, smooth, 2D analog of the inscribed-ellipse
+    Used by the ``gaussian`` centrality kernel: the analytic, smooth, 2D analog of the inscribed-ellipse
     "safe zone" of a tile.  Bounded in (0, 1) with strictly positive gradient,
     so no clamp and no plateau.
     """
@@ -560,19 +562,23 @@ def _normal_cdf(z):
 
 def calculate_centrality(bbox, batch_win_pos, score, gnms_mode, json_data):
     """
-    Calculates the centrality score based on the chosen GNMS mode:
-    - 'original' or 'base': Ordinary centrality normalized by R_dir
-    - 'co_v1' or 'co': Corridor Occupancy v1 (raw projected extent, S = 1.0)
-    - 'co_v2': Corridor Occupancy v2 (scale-weighted projected extent)
-    - 'co_v4': Corridor Occupancy v4 (2D Gaussian coverage integral)
-    - 'pe_v1' or 'pe': Projection-Effective v1 (raw projected extent, S = 1.0)
-    - 'pe_v2': Projection-Effective v2 (scale-weighted projected extent)
-    - 'pe_v4': Projection-Effective v4 (2D soft inner-edge sigmoid)
-    
+    Calculates the centrality score based on the chosen kernel:
+
+    - ``gaussian``: 2D Gaussian coverage integral (default)
+    - ``corridor``: scale-weighted corridor occupancy
+    - ``projection``: scale-weighted projection-effective score
+    - ``corridor_raw``: corridor occupancy without scale weighting
+    - ``projection_raw``: projection-effective score without scale weighting
+    - ``projection_soft``: soft inner-edge sigmoid projection
+    - ``distance``: plain normalized distance from the tile center
+
+    Legacy versioned spellings are accepted as aliases.
+
     bbox: [x1, y1, x2, y2] (local coordinates relative to the tile)
     batch_win_pos: [tx1, ty1, tx2, ty2] (tile coordinates relative to the image)
     score: float, model confidence score (used as fallback for PE if lambda < 0)
     """
+    gnms_mode = canonical_centrality_mode(gnms_mode)
     tile_w = float(batch_win_pos[2] - batch_win_pos[0])
     tile_h = float(batch_win_pos[3] - batch_win_pos[1])
     t_cx, t_cy = tile_w / 2.0, tile_h / 2.0
@@ -584,7 +590,7 @@ def calculate_centrality(bbox, batch_win_pos, score, gnms_mode, json_data):
     # --- GNMS v4: principled smooth centrality kernels ---------------------
     # No trig, no division by dist, no clamp.  Bounded in (0, 1) inherently,
     # and strictly monotonic in box size (no saturation plateau).
-    if gnms_mode == 'co_v4':
+    if gnms_mode == 'gaussian':
         # 2D Gaussian coverage integral: probability mass of the soft tile
         # kernel that falls inside the object box (true 2D spatial overlap).
         sigma_scale = float(os.getenv("GNMS_SIGMA_SCALE", json_data.get("sigma_scale", 0.25)))
@@ -592,7 +598,7 @@ def calculate_centrality(bbox, batch_win_pos, score, gnms_mode, json_data):
         sigma_y = sigma_scale * tile_h
         return float(_gaussian_box_mass(
             bbox[0], bbox[2], bbox[1], bbox[3], t_cx, t_cy, sigma_x, sigma_y))
-    if gnms_mode == 'pe_v4':
+    if gnms_mode == 'projection_soft':
         # 2D soft inner-edge sigmoid: normal CDF of the isotropic half-diagonal
         # reach (r_box) toward the tile center, scaled by tau = tau_scale * R_tile.
         tau_scale = float(os.getenv("GNMS_TAU_SCALE", json_data.get("tau_scale", 0.3333)))
@@ -624,19 +630,19 @@ def calculate_centrality(bbox, batch_win_pos, score, gnms_mode, json_data):
         h = bbox[3] - bbox[1]
         E = (w / 2.0) * abs(cos_theta) + (h / 2.0) * abs(sin_theta)
 
-        if gnms_mode in ("co_v2", "pe_v2"):
+        if gnms_mode in ("corridor", "projection"):
             beta = float(os.getenv("GNMS_BETA", json_data.get("beta", 0.5)))
             s_min = float(os.getenv("GNMS_S_MIN", json_data.get("s_min", 0.05)))
             S = max(s_min, ((w * h) / (tile_w * tile_h)) ** beta)
         else:
             S = 1.0
 
-    if gnms_mode in ('original', 'base'):
+    if gnms_mode == 'distance':
         return float(C)
-    elif gnms_mode in ("co", "co_v1", "co_v2"):
+    elif gnms_mode in ("corridor", "corridor_raw"):
         Q = 1.0 - ((dist + S * E) / R_dir)
         return float(Q)
-    elif gnms_mode in ("pe", "pe_v1", "pe_v2"):
+    elif gnms_mode in ("projection", "projection_raw"):
         lambda_pe = float(os.getenv("GNMS_LAMBDA", json_data.get("lambda_pe", 1.0)))
         if lambda_pe < 0:
             return float(score)

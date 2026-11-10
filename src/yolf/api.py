@@ -65,34 +65,16 @@ from yolf.errors import (
     ModelNotFoundError,
     YOLFError,
 )
+from yolf.common.centrality import (
+    CENTRALITY_ALIASES as GNMS_MODE_ALIASES,
+    CENTRALITY_MODES as VALID_GNMS_MODES,
+    canonical_centrality_mode,
+)
 from yolf.params import normalize_params
 from yolf.presets import resolve_preset
 
 #: Version of the public detection dictionary schema.
 SCHEMA_VERSION = "1.0"
-
-#: Centrality kernels understood by :func:`yolf.utils.calculate_centrality`.
-VALID_GNMS_MODES = (
-    "original",
-    "base",
-    "co",
-    "co_v1",
-    "co_v2",
-    "co_v4",
-    "pe",
-    "pe_v1",
-    "pe_v2",
-    "pe_v4",
-)
-
-#: Public shorthand -> canonical kernel name.
-GNMS_MODE_ALIASES = {
-    "v4": "co_v4",
-    "v2": "co_v2",
-    "v1": "co_v1",
-    "corridor": "co_v4",
-    "projection": "pe_v2",
-}
 
 
 # Default configurations use canonical public names.  The pipelines receive a
@@ -111,7 +93,7 @@ DEFAULT_BASE_CONFIG: Dict[str, Any] = {
     "base_pass_conf": 0.05,
     "global_nms_threshold": 0.4,
     "alpha_c": 1.0,
-    "gnms_mode": "co_v4",
+    "gnms_mode": "gaussian",
     "grid_edge_drop": True,
     "zoom_filter": True,
     "base_trust_px": 160,
@@ -137,7 +119,7 @@ DEFAULT_A_CONFIG: Dict[str, Any] = {
     "refinement_first": True,
     "residual_coverage": True,
     "alpha_c": 1.0,
-    "gnms_mode": "co_v4",
+    "gnms_mode": "gaussian",
     "frs": True,
     "frs_dynamic": True,
 }
@@ -160,7 +142,7 @@ DEFAULT_S_CONFIG: Dict[str, Any] = {
     "base_pass_conf": 0.05,
     "global_nms_threshold": 0.4,
     "alpha_c": 1.0,
-    "gnms_mode": "co_v4",
+    "gnms_mode": "gaussian",
     "frs": True,
     "frs_dynamic": True,
 }
@@ -230,22 +212,10 @@ _FLOAT_KEYS = (
 def canonical_gnms_mode(value: Any) -> str:
     """Return the canonical centrality-kernel spelling.
 
-    ``"v4"`` is accepted as a historical shorthand for ``"co_v4"``; the
-    returned value is always one of :data:`VALID_GNMS_MODES`.
+    The short family aliases ``centrality``, ``co``, and ``pe`` are accepted;
+    the returned value is always one of :data:`VALID_GNMS_MODES`.
     """
-    mode = str(value).strip().lower().replace("-", "_")
-    mode = GNMS_MODE_ALIASES.get(mode, mode)
-    if mode not in VALID_GNMS_MODES:
-        raise ConfigurationError(
-            f"Unknown centrality/gnms mode {value!r}.",
-            code="INVALID_GNMS_MODE",
-            details={"gnms_mode": value, "valid": list(VALID_GNMS_MODES)},
-            remediation=(
-                "Choose one of: co_v4 (default), pe_v2, pe_v4, co_v2, "
-                "original, or base."
-            ),
-        )
-    return mode
+    return canonical_centrality_mode(str(value))
 
 
 def _as_bool(value: Any, key: str) -> bool:
@@ -1035,7 +1005,7 @@ class YOLF:
         target_tile_size: Layer-2 zoom crop size (alias ``zoom_size``).
         overlap: Coverage-grid overlap fraction (alias ``overlap_ratio``).
         gnms_mode: Centrality kernel (alias ``centrality_mode``). Default:
-            ``co_v4``; ``"v4"`` is accepted as a shorthand.
+            ``gaussian``; ``centrality`` is a friendly alias.
         device: ``'cuda'``, ``'mps'``, ``'xpu'``, ``'openvino'``,
             ``'intel:gpu'``, ``'intel:cpu'``, ``'cpu'``, or ``None`` for
             auto-detection.
@@ -1151,7 +1121,7 @@ class YOLF:
         self.overlap = float(config.get("overlap", 0.0))
         self.overlap_ratio = self.overlap  # historical alias
         self.alpha_c = float(config.get("alpha_c", 1.0))
-        self.gnms_mode = canonical_gnms_mode(config.get("gnms_mode", "co_v4"))
+        self.gnms_mode = canonical_gnms_mode(config.get("gnms_mode", "gaussian"))
         self.centrality_mode = self.gnms_mode  # historical alias
         self.base_trust_px = float(config.get("base_trust_px", 160))
         self.fragment_contain = float(config.get("fragment_contain", 0.8))
@@ -1251,8 +1221,8 @@ class YOLF:
             "overlap": config.get("overlap", 0.0),
             "overlap_ratio": config.get("overlap", 0.0),
             "alpha_c": config.get("alpha_c", 1.0),
-            "gnms_mode": config.get("gnms_mode", "co_v4"),
-            "centrality_mode": config.get("gnms_mode", "co_v4"),
+            "gnms_mode": config.get("gnms_mode", "gaussian"),
+            "centrality_mode": config.get("gnms_mode", "gaussian"),
             "device": self.device,
         }
         # Forward every extra parameter (max_targets, fusion, frs, ...).

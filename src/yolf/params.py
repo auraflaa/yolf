@@ -254,18 +254,23 @@ def add_hyperparameter_args(parser):
     parser.add_argument("--fusion-centrality-weight", type=float, default=None,
                         help="Weight w in rank = score * ((1-w) + w*centrality) (default: 0.5)")
     parser.add_argument("--centrality-mode", "--gnms-mode", dest="gnms_mode",
-                        choices=["v4", "co_v4", "pe_v2", "pe_v4", "co_v2", "original", "base"],
-                        default=None, help="Centrality kernel formula (default: v4)")
+                        choices=[
+                            "gaussian", "centrality", "corridor", "co",
+                            "projection", "pe", "corridor_raw", "projection_raw",
+                            "projection_soft", "distance",
+                        ],
+                        default=None,
+                        help="Centrality kernel (default: gaussian; aliases: centrality, co, pe)")
     parser.add_argument("--sigma-scale", type=float, default=None,
-                        help="Gaussian sigma scale for co_v4 (default: 0.25)")
+                        help="Gaussian sigma scale for the gaussian kernel (default: 0.25)")
     parser.add_argument("--tau-scale", type=float, default=None,
-                        help="Sigmoid temperature scale for pe_v4 (default: 0.3333)")
+                        help="Sigmoid temperature for projection_soft (default: 0.3333)")
     parser.add_argument("--beta", type=float, default=None,
-                        help="Scale exponent for co_v2/pe_v2 (default: 0.5)")
+                        help="Scale exponent for corridor/projection (default: 0.5)")
     parser.add_argument("--s-min", type=float, default=None,
-                        help="Scale floor for co_v2/pe_v2 (default: 0.05)")
+                        help="Scale floor for corridor/projection (default: 0.05)")
     parser.add_argument("--lambda-pe", type=float, default=None,
-                        help="PE penalty scaling for pe_v1/pe_v2 (default: 1.0)")
+                        help="Projection penalty scaling for projection kernels (default: 1.0)")
     parser.add_argument("--preset", default=None,
                         help="Named configuration preset (e.g. campaign_v3)")
 

@@ -37,6 +37,6 @@ res = model.predict("satellite.tif")
 | `zoom_size` | `320` | High-resolution uncertainty zoom window size. |
 | `overlap` | `0.2` | Overlap between adjacent grid tiles (alias `overlap_ratio`). |
 | `alpha_c` | `1.0` | Weighting coefficient for tile-local centrality scoring. |
-| `centrality_mode` | `"co_v4"` | Centrality calculation formula (`co_v4` default, shorthand `v4`; also `pe_v2`, `pe_v4`, `co_v2`, `original`, `base`). |
+| `centrality_mode` | `"gaussian"` | Centrality kernel (`gaussian` default; also `corridor`, `projection`, `corridor_raw`, `projection_raw`, `projection_soft`, `distance`). Friendly aliases: `co`, `pe`, `centrality`. |
 | `fragment_contain` | `0.8` | Suppresses fused boxes contained >= 80% inside trusted base boxes. |
 | `base_trust_px` | `160` | Minimum bounding box dimension (px) to qualify as a trusted base box. |
