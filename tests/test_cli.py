@@ -60,13 +60,81 @@ class TestCLI(unittest.TestCase):
             sys.stdout = saved_stdout
 
     def test_cli_help(self):
-        """yolf without arguments prints help."""
+        """yolf without arguments prints the navigation overview."""
         saved_stdout = sys.stdout
         try:
             sys.stdout = out = StringIO()
-            code = main([])
+            with patch("yolf.cli_ui._interactive", return_value=False):
+                code = main([])
             self.assertEqual(code, 0)
-            self.assertIn("usage:", out.getvalue().lower())
+            text = out.getvalue()
+            self.assertIn("YOLF", text)
+            self.assertIn("yolf predict", text)
+            self.assertIn("yolf update", text)
+            self.assertNotIn("usage: yolf", text.lower())
+        finally:
+            sys.stdout = saved_stdout
+
+    def test_cli_help_flag_is_concise(self):
+        """--help returns zero and renders the navigation without argparse noise."""
+        saved_stdout = sys.stdout
+        try:
+            sys.stdout = out = StringIO()
+            code = main(["--help"])
+            self.assertEqual(code, 0)
+            text = out.getvalue()
+            self.assertIn("Quick start", text)
+            self.assertIn("yolf help <topic>", text)
+            self.assertNotIn("usage: yolf", text.lower())
+        finally:
+            sys.stdout = saved_stdout
+
+    def test_cli_interactive_navigation(self):
+        """The primary menu navigates to a topic and exits cleanly."""
+        saved_stdout = sys.stdout
+        try:
+            sys.stdout = out = StringIO()
+            with patch("yolf.cli_ui._interactive", return_value=True), patch(
+                "yolf.cli_ui._show_update_notice"
+            ), patch(
+                "yolf.cli_ui.Prompt.ask", side_effect=["2", "q"]
+            ), patch("builtins.input", return_value=""):
+                code = main([])
+            self.assertEqual(code, 0)
+            self.assertIn("Detect", out.getvalue())
+        finally:
+            sys.stdout = saved_stdout
+
+    def test_cli_help_topic_runtime(self):
+        """yolf help runtime documents edge backends without the full flag dump."""
+        saved_stdout = sys.stdout
+        try:
+            sys.stdout = out = StringIO()
+            code = main(["help", "runtime"])
+            self.assertEqual(code, 0)
+            text = out.getvalue()
+            self.assertIn("ONNX Runtime", text)
+            self.assertIn("TensorRT", text)
+            self.assertIn("Rockchip RKNN", text)
+        finally:
+            sys.stdout = saved_stdout
+
+    def test_cli_update_check_json(self):
+        """yolf update --check --json emits a clean status object."""
+        from yolf.updater import UpdateInfo
+
+        info = UpdateInfo("0.0.1", "0.1.0", True)
+        saved_stdout = sys.stdout
+        try:
+            sys.stdout = out = StringIO()
+            with patch("yolf.updater.check_for_updates", return_value=info), patch(
+                "yolf.updater.get_current_version", return_value="0.0.1"
+            ):
+                code = main(["update", "--check", "--json"])
+            self.assertEqual(code, 0)
+            payload = json.loads(out.getvalue())
+            self.assertTrue(payload["update_available"])
+            self.assertEqual(payload["latest_version"], "0.1.0")
         finally:
             sys.stdout = saved_stdout
 
@@ -239,20 +307,20 @@ class TestCLI(unittest.TestCase):
             sys.stdout = saved_stdout
 
     def test_cli_help_contains_doc_links_and_supported_models(self):
-        """yolf --help contains documentation links, supported models, and accelerators."""
+        """The detailed help page contains docs links, models, and edge runtimes."""
         saved_stdout = sys.stdout
         try:
             sys.stdout = out = StringIO()
-            with self.assertRaises(SystemExit):
-                main(["--help"])
+            code = main(["help", "all"])
+            self.assertEqual(code, 0)
             help_text = out.getvalue()
-            self.assertIn("https://auraflaa.github.io/yolf/", help_text)
+            self.assertIn("https://auraflaa.github.io/yolf", help_text)
             self.assertIn("Torchvision", help_text)
             self.assertIn("Ultralytics", help_text)
             self.assertIn("Hugging Face", help_text)
-            self.assertIn("NVIDIA GPU", help_text)
-            self.assertIn("Apple Silicon Metal", help_text)
-            self.assertIn("Intel Arc", help_text)
+            self.assertIn("TensorRT", help_text)
+            self.assertIn("OpenVINO", help_text)
+            self.assertIn("RKNN", help_text)
         finally:
             sys.stdout = saved_stdout
 

@@ -7,6 +7,7 @@
 - Package: https://pypi.org/project/yolf/
 - Install: `pip install "yolf[detect]"`
 - Quickstart: https://auraflaa.github.io/yolf/quickstart/
+- Updating: https://auraflaa.github.io/yolf/updating/
 - API: https://auraflaa.github.io/yolf/api/
 - CLI: https://auraflaa.github.io/yolf/cli/
 - Hardware: https://auraflaa.github.io/yolf/guide/hardware/

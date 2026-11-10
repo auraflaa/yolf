@@ -100,3 +100,14 @@ Run the diagnostic command to check detected hardware:
 ```bash
 yolf --env
 ```
+
+## 5. Keep the Installation Current
+
+```bash
+yolf update --check
+yolf update --yes
+```
+
+The updater upgrades the current virtual environment with pip. See
+[Updating YOLF](updating.md) for cache paths, editable installs, and production
+pinning.
