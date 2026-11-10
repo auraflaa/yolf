@@ -21,7 +21,7 @@ YOLO-World, and RT-DETR) into the designated weights directory.
 
 Weight Lookup Priority:
   1. Instantiated model objects (BaseDetectionModel, PyTorch nn.Module, YOLO instance).
-  2. Absolute or relative file paths pointing directly to existing checkpoints.
+  2. Absolute or relative paths to existing checkpoints or exported model directories.
   3. Designated weights directory (`YOLF_WEIGHTS_DIR` or project `./weights`).
   4. User persistent cache (`~/.cache/yolf/weights`).
   5. Current working directory.
@@ -212,7 +212,8 @@ def resolve_model_weights(
     Resolution Steps:
       1. Check if an instantiated object was passed (BaseDetectionModel, PyTorch module, YOLO instance).
       2. Check if model is a Hugging Face hub identifier ('hf:...' or 'org/repo').
-      3. Check if model is already an existing absolute or relative file path on disk.
+      3. Check if model is already an existing absolute or relative path on disk
+         (a checkpoint file or an exported model directory).
       4. Check if model filename exists in designated weights directory (`YOLF_WEIGHTS_DIR` or `./weights`).
       5. Check if model filename exists in user cache (`~/.cache/yolf/weights`).
       6. Check if model filename exists in current working directory.
@@ -246,6 +247,13 @@ def resolve_model_weights(
 
     if os.path.isfile(str_model):
         logger.debug(f"Model path exists locally: {str_model}")
+        return os.path.abspath(str_model)
+
+    # OpenVINO, TensorRT, and some other exported formats are directories.
+    # Treat them as resolved paths instead of appending ``.pt`` and trying
+    # to download a checkpoint with the directory name.
+    if os.path.isdir(str_model):
+        logger.debug(f"Model directory exists locally: {str_model}")
         return os.path.abspath(str_model)
 
     # 4. Check in proper weights directory

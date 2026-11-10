@@ -31,6 +31,7 @@ import os
 import sys
 import inspect
 import logging
+from contextlib import contextmanager, nullcontext
 from typing import List, Dict, Any, Union, Optional, Tuple, Callable
 from pathlib import Path
 import numpy as np
@@ -281,6 +282,46 @@ class BaseDetectionModel:
         return self.predict_batch(images, conf=conf, **kwargs)
 
 
+@contextmanager
+def _cpu_nms_on_xpu():
+    """Run Ultralytics NMS on CPU while an XPU model runs on the accelerator.
+
+    Level Zero currently raises ``UR_RESULT_ERROR_OUT_OF_RESOURCES`` when
+    Ultralytics divides a non-contiguous box slice during ``xywh2xyxy``.
+    NMS is a small post-processing step, so moving its input to CPU is cheap
+    and avoids the backend bug.  The patch is scoped to the ``predict`` call.
+    """
+    try:
+        from ultralytics.utils import nms as nms_module
+    except Exception:  # pragma: no cover - ultralytics is optional
+        yield
+        return
+
+    original = nms_module.non_max_suppression
+    if getattr(original, "_yolf_cpu_xpu_nms", False):
+        yield
+        return
+
+    def _cpu_nms(prediction, *args, **kwargs):
+        if isinstance(prediction, (list, tuple)):
+            prediction = type(prediction)(
+                item.cpu()
+                if torch.is_tensor(item) and item.device.type == "xpu"
+                else item
+                for item in prediction
+            )
+        elif torch.is_tensor(prediction) and prediction.device.type == "xpu":
+            prediction = prediction.cpu()
+        return original(prediction, *args, **kwargs)
+
+    _cpu_nms._yolf_cpu_xpu_nms = True
+    nms_module.non_max_suppression = _cpu_nms
+    try:
+        yield
+    finally:
+        nms_module.non_max_suppression = original
+
+
 class UltralyticsModelAdapter(BaseDetectionModel):
     """
     Wraps Ultralytics models for YOLO (v5, v8, v9, v10, 11, World) and RT-DETR Transformers.
@@ -507,13 +548,19 @@ class UltralyticsModelAdapter(BaseDetectionModel):
             else to_torch_device(self.device) or self.device
         )
         try:
-            results = self.model.predict(
-                source=images,
-                conf=conf,
-                verbose=False,
-                device=predict_device,
-                **kwargs,
+            nms_scope = (
+                _cpu_nms_on_xpu()
+                if str(self.device).startswith("xpu")
+                else nullcontext()
             )
+            with nms_scope:
+                results = self.model.predict(
+                    source=images,
+                    conf=conf,
+                    verbose=False,
+                    device=predict_device,
+                    **kwargs,
+                )
         except Exception as err:
             raise InferenceError(
                 f"Model forward pass failed during batch inference: {err}",
