@@ -108,6 +108,17 @@ class TestWeightsManagement(unittest.TestCase):
         resolved = resolve_model_weights(str(dummy_file), weights_dir=self.weights_path)
         self.assertEqual(Path(resolved).resolve(), dummy_file.resolve())
 
+    def test_resolve_existing_model_directory(self):
+        """Step 3: OpenVINO/TensorRT export directories are not treated as missing files."""
+        model_dir = self.weights_path / "yolov8n_openvino_model"
+        model_dir.mkdir()
+        (model_dir / "yolov8n.xml").write_text("<xml/>", encoding="utf-8")
+
+        resolved = resolve_model_weights(
+            str(model_dir), weights_dir=self.weights_path, auto_download=True
+        )
+        self.assertEqual(Path(resolved).resolve(), model_dir.resolve())
+
     def test_resolve_file_in_weights_dir(self):
         """Step 4: Checkpoint located inside weights_dir is found and resolved."""
         model_file = self.weights_path / "yolov8m.pt"
