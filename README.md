@@ -82,7 +82,7 @@ The image is divided into native-resolution tiles (`grid_size`, default `640` px
 
 ### 3. Targeted refinement
 
-YOLF builds a target queue from the discovery priors. By default (`target_select: uncertain`) it clusters uncertain, small, or low-score priors and places up to `max_targets` (default `6`) zoom windows of `target_tile_size` (default `320` px). `target_select: score` uses the historical score-ordered queue and enables the FRS radius logic.
+YOLF builds a target queue from the discovery priors. By default (`target_select: uncertain`) it groups uncertain, small, or low-score priors into coverage windows and places up to `max_targets` (default `6`) zoom windows of `target_tile_size` (default `320` px). `target_select: score` uses the historical score-ordered queue and enables the FRS radius logic.
 
 ### 4. Scale-aware filtering and fusion
 
@@ -250,7 +250,7 @@ yolf predict aerial.jpg --variant s
 | Preset | Values | Purpose |
 |---|---|---|
 | `default` | `{}` | Variant defaults |
-| `campaign_v3`, `campaign`, `paper`, `reproduce_v3` | `confidence=0.01`, `threshold=0.65`, `base_pass_iou=0.25`, `gnms_mode=pe_v2` | v3 benchmark operating point |
+| `campaign_v3`, `campaign`, `paper`, `reproduce_v3` | `confidence=0.01`, `threshold=0.65` (mapped to `iou_threshold`), `base_pass_iou=0.25`, `gnms_mode=pe_v2` | v3 benchmark operating point |
 | `fast` | `max_targets=2`, `target_select=score` | Smaller/faster interactive run |
 
 ```python
@@ -347,7 +347,7 @@ Valid modes: `co_v4` (default), `pe_v2`, `pe_v4`, `co_v2`, `original`, `base`, p
 | `dynamic_select` | `--dynamic-select` | — | — | `uncertain` | `uncertain`/`cover` or `score`/`frs`; `density` falls back to uncertain |
 | `class_aware` | `--class-aware`, `--class-agnostic` | per-class | per-class | `true` | YOLF-S NMS grouping |
 | `sort_by_centrality` | `--sort-by-centrality` | `false` | `false` | — | Legacy GNMS candidate sorting |
-| `diagnostics` | `--diagnostics` | ignored | ignored | `false` | Add YOLF-S routing provenance to the raw response |
+| `diagnostics` | `--diagnostics` | ignored | ignored | `false` | Add YOLF-S routing provenance to results/JSON/API metadata |
 
 ### Reserved parameters
 
@@ -581,7 +581,7 @@ result = detect("image.jpg", model="yolov8n.pt", variant="base", device="cpu")
 | Ultralytics `.pt`/`.onnx`/`.engine`, YOLO, RT-DETR | `UltralyticsModelAdapter` | Also supports `intel:*` OpenVINO execution |
 | `torchvision:<name>` or bare Torchvision detection name | `TorchvisionDetectionAdapter` | `intel:*` is rejected; use CPU/CUDA/MPS/XPU/DirectML |
 | `hf:<id>` or `org/repo` | `HuggingFaceModelAdapter` | `intel:*` is rejected |
-| `nn.Module` | `TorchvisionDetectionAdapter` / generic adapter | Task compatibility depends on the module |
+| `nn.Module` | `TorchvisionDetectionAdapter` | Task compatibility depends on the module |
 | Callable | `CallableDetectionAdapter` | Must return YOLF-compatible detections |
 | `BaseDetectionModel` | used directly | For tests and custom backends |
 
@@ -711,7 +711,7 @@ docker run --device=/dev/kfd --device=/dev/dri \
 | `YOLF_ALLOW_REMOTE_IMAGES` | false | Permit `image_url` |
 | `YOLF_ALLOWED_HOSTS` | unset | Remote host allowlist |
 
-The CPU and CUDA images run one Gunicorn worker with multiple threads. Scale horizontally with multiple containers rather than increasing workers, because the model and metrics state are in-process.
+The CPU, CUDA, and ROCm images run one Gunicorn worker with multiple threads. Scale horizontally with multiple containers rather than increasing workers, because the model and metrics state are in-process.
 
 ---
 
