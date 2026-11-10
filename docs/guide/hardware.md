@@ -65,3 +65,12 @@ pip install "yolf[directml]"
 
 Exact wheel URLs depend on your driver and PyTorch release. Use the selector at
 <https://pytorch.org/get-started/locally/>.
+
+## Execution notes
+
+- **Intel XPU:** the detector forward pass runs on the GPU. NMS runs on the CPU
+  because some Level Zero drivers raise a spurious out-of-resources error on
+  the non-contiguous box slice Ultralytics uses there.
+- **OpenVINO:** `intel:gpu` and `intel:cpu` execute Ultralytics IR exports. The
+  first inference after loading can include kernel compilation, so benchmark
+  steady-state latency only after a warmup run.
