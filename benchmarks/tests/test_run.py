@@ -485,7 +485,18 @@ class TestBenchmarkCli(unittest.TestCase):
         _write_json(self.gt_path, groundtruth, bom=True)
         predictions = _perfect_predictions(groundtruth)
 
-        def fake_in_process(*, manifest, images_dir, variant, model, device, params, warmup):
+        def fake_in_process(
+            *,
+            manifest,
+            images_dir,
+            variant,
+            model,
+            device,
+            params,
+            warmup,
+            backend=None,
+            provider=None,
+        ):
             keys = [item["path"] for item in manifest["files"]]
             payload = {
                 key: {"bounding_boxes": predictions[key]}
@@ -499,6 +510,8 @@ class TestBenchmarkCli(unittest.TestCase):
                 "variant": variant,
                 "model": model,
                 "device": device or "cpu",
+                "backend": backend,
+                "provider": provider,
                 "preset": params.get("preset"),
                 "resolved_config": {},
             }

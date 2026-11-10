@@ -121,6 +121,23 @@ class TestModelAdapters(unittest.TestCase):
         self.assertIsInstance(kwargs["device"], torch.device)
         self.assertEqual(kwargs["device"].type, "cpu")
 
+    def test_exported_models_are_split_into_single_image_calls(self):
+        """Static batch-1 ONNX/TensorRT exports must not receive a multi-image list."""
+        mock_ultralytics = MagicMock()
+        mock_ultralytics.task = "detect"
+        mock_ultralytics.names = {}
+        mock_ultralytics.predict.return_value = []
+        adapter = UltralyticsModelAdapter(mock_ultralytics, device="cpu")
+        adapter.model_path = "model.onnx"
+        adapter.predict_batch(
+            [
+                np.zeros((32, 32, 3), dtype=np.uint8),
+                np.zeros((32, 32, 3), dtype=np.uint8),
+            ],
+            conf=0.5,
+        )
+        self.assertEqual(mock_ultralytics.predict.call_count, 2)
+
     def test_cpu_nms_patch_is_scoped_and_preserves_cpu_tensors(self):
         """The XPU NMS workaround patches only during the context and leaves CPU input alone."""
         received = []

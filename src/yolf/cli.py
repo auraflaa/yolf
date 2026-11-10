@@ -131,6 +131,29 @@ def _add_device_argument(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _add_backend_arguments(parser: argparse.ArgumentParser) -> None:
+    """Add backend and ONNX Runtime provider options."""
+    parser.add_argument(
+        "--backend",
+        default=os.environ.get("YOLF_BACKEND"),
+        metavar="NAME",
+        help=(
+            "Inference backend: 'auto', 'ultralytics', 'onnxruntime', "
+            "'tensorrt', 'openvino', or 'rknn'. Default: $YOLF_BACKEND or auto."
+        ),
+    )
+    parser.add_argument(
+        "--provider",
+        default=os.environ.get("YOLF_PROVIDER"),
+        metavar="NAME",
+        help=(
+            "ONNX Runtime execution provider: 'cpu', 'cuda', 'tensorrt', "
+            "'openvino', 'dml', 'coreml', 'qnn', or 'rocm'. "
+            "Default: $YOLF_PROVIDER or auto."
+        ),
+    )
+
+
 def _build_json_payload(result, args) -> dict:
     """Build a stable, machine-readable envelope for ``predict --json``."""
     variant = result.metadata.get("variant", args.variant)
@@ -141,6 +164,8 @@ def _build_json_payload(result, args) -> dict:
         "variant": variant,
         "model": result.metadata.get("model", args.model),
         "device": result.metadata.get("device"),
+        "backend": result.metadata.get("backend"),
+        "provider": result.metadata.get("provider"),
         "image": {
             "source": args.source,
             "shape": shape,
@@ -296,6 +321,7 @@ Examples:
         ),
     )
     _add_device_argument(pred_parser)
+    _add_backend_arguments(pred_parser)
     pred_parser.add_argument("--output", "-o", default=None, metavar="PATH", help="Save the annotated image to PATH.")
     pred_parser.add_argument(
         "--json",
@@ -355,6 +381,7 @@ Examples:
     serve_parser.add_argument("--variant", "-V", choices=["base", "a", "s"], default=os.environ.get("YOLF_VARIANT", "base"), help="Default server pipeline preset: 'base', 'a', or 's'. Default: $YOLF_VARIANT or base")
     serve_parser.add_argument("--model", "-m", default=os.environ.get("YOLF_MODEL", "yolov8x.pt"), help="Model checkpoint path, name, or HF ID. Resolved against YOLF_WEIGHTS_DIR if mounted. Default: $YOLF_MODEL or yolov8x.pt")
     _add_device_argument(serve_parser)
+    _add_backend_arguments(serve_parser)
     serve_parser.add_argument("--api-key", default=os.environ.get("YOLF_SERVER_API_KEY") or os.environ.get("YOLF_API_KEY"), help="Require this bearer token on all non-health endpoints. Default: $YOLF_SERVER_API_KEY")
     serve_parser.add_argument("--rate-limit", type=int, default=None, help="Requests per minute per client; 0 disables. Default: $YOLF_SERVER_RATE_LIMIT or 120")
     serve_parser.add_argument("--max-upload-bytes", type=int, default=None, help="Maximum HTTP request-body size. Default: $YOLF_MAX_UPLOAD_BYTES or 32 MiB")
@@ -467,6 +494,8 @@ def main(argv=None):
                     model=args.model,
                     variant=args.variant,
                     device=args.device,
+                    backend=args.backend,
+                    provider=args.provider,
                     **hyperparams,
                 )
                 if args.output:
@@ -497,6 +526,8 @@ def main(argv=None):
                 variant=args.variant,
                 model=args.model,
                 device=args.device,
+                backend=args.backend,
+                provider=args.provider,
                 api_key=getattr(args, "api_key", None),
                 rate_limit=getattr(args, "rate_limit", None),
                 max_upload_bytes=getattr(args, "max_upload_bytes", None),

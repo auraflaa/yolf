@@ -35,6 +35,21 @@ description: "Fix common YOLF installation, dependency, device, OpenVINO, Direct
 - **Cause**: The cached IR is incomplete or corrupted.
 - **Fix**: Delete `weights/openvino/<model>_openvino_model`, rerun so YOLF re-exports it, or run `yolo export model=<weights> format=openvino` manually. See [errors.md](errors.md).
 
+### ONNX Runtime Provider Unavailable
+- **Symptom**: `HardwareDeviceError [ONNX_PROVIDER_UNAVAILABLE]` for `provider="cuda"`, `"tensorrt"`, `"openvino"`, `"dml"`, `"coreml"`, `"qnn"`, or `"rocm"`.
+- **Cause**: ONNX Runtime execution providers are compiled into the installed wheel/build. The CPU wheel does not include GPU or NPU providers.
+- **Fix**: Install the matching build (`onnxruntime-gpu`, `onnxruntime-directml`, `onnxruntime-qnn`, or a Jetson build), or run `provider="cpu"` to isolate the failure. Check `yolf env` for the active provider list. See [Edge deployment](guide/edge-deployment.md).
+
+### TensorRT Engine Fails to Load
+- **Symptom**: `ModelLoadError` when loading a `.engine`/`.plan` file.
+- **Cause**: TensorRT engines are tied to the TensorRT version, GPU architecture, and usually the JetPack release.
+- **Fix**: Re-export the engine on the target device with the installed JetPack/TensorRT version. Do not copy an engine between incompatible Jetson models.
+
+### RKNN Model Returns Split Outputs
+- **Symptom**: `InferenceError [RKNN_UNSUPPORTED_OUTPUT]`.
+- **Cause**: The YOLF RKNN adapter expects the standard single-output Ultralytics YOLO export.
+- **Fix**: Re-export with `format=rknn` from the matching Ultralytics version, or use an ONNX Runtime/TensorRT backend.
+
 ### Server Returns 403 `LOCAL_PATHS_DISABLED` / `REMOTE_IMAGES_DISABLED`
 - **Symptom**: `image_path` / `image_url` requests are refused by default.
 - **Fix**: Upload image bytes, or opt in explicitly: `YOLF_ALLOW_LOCAL_PATHS=1` (constrain with `YOLF_SERVER_INPUT_DIR`) and `YOLF_ALLOW_REMOTE_IMAGES=1` (narrow with `YOLF_ALLOWED_HOSTS`). See [security.md](security.md).

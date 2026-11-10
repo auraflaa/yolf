@@ -426,6 +426,9 @@ def get_device_info() -> Dict[str, Any]:
 
     Always returns a JSON-serializable mapping, including when torch is absent.
     """
+    from yolf.common.backends import backend_diagnostics
+
+    inference_backends = backend_diagnostics()
     if torch is None:
         openvino_devices = get_openvino_devices()
         openvino_gpu_avail = any(
@@ -456,6 +459,7 @@ def get_device_info() -> Dict[str, Any]:
             "python_version": platform.python_version(),
             "cpu_threads": os.cpu_count() or 1,
             "bf16_supported": False,
+            "inference_backends": inference_backends,
         }
 
     cuda_avail = torch.cuda.is_available()
@@ -535,6 +539,7 @@ def get_device_info() -> Dict[str, Any]:
             and hasattr(torch.cuda, "is_bf16_supported")
             and torch.cuda.is_bf16_supported()
         ),
+        "inference_backends": inference_backends,
     }
 
     if cuda_avail:
@@ -575,6 +580,23 @@ def print_env_info(as_json: bool = False):
     dml_devices = ", ".join(info.get("directml_devices") or []) or "no devices"
     print(f"  DirectML:           {info['directml_available']} ({dml_devices})")
     print(f"  Qualcomm GPU:       {info['qualcomm_gpu_available']}")
+    backends = info.get("inference_backends", {})
+    ort = backends.get("onnxruntime", {})
+    ort_providers = ", ".join(ort.get("providers") or []) or "none"
+    print(
+        f"  ONNX Runtime:       {ort.get('available')} "
+        f"(version: {ort.get('version')}; providers: {ort_providers})"
+    )
+    tensorrt = backends.get("tensorrt", {})
+    print(
+        f"  TensorRT Runtime:   {tensorrt.get('available')} "
+        f"(version: {tensorrt.get('version')})"
+    )
+    rknn = backends.get("rknn", {})
+    print(
+        f"  RKNN Lite:          {rknn.get('available')} "
+        f"(version: {rknn.get('version')})"
+    )
     print(f"  BF16 Supported:     {info['bf16_supported']}")
     if "cuda_memory_total_gb" in info:
         print(

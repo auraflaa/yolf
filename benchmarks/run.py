@@ -394,10 +394,13 @@ def _build_detector(
     model: str,
     device: str | None,
     params: Dict[str, Any],
+    backend: str | None = None,
+    provider: str | None = None,
 ):
     detector_class = _detector_class(variant)
     kwargs = dict(params)
     kwargs.pop("variant", None)
+    kwargs.update({"backend": backend, "provider": provider})
     if variant == "base":
         return detector_class(model=model, variant="base", device=device, **kwargs)
     return detector_class(model=model, device=device, **kwargs)
@@ -412,6 +415,8 @@ def run_in_process(
     device: str | None,
     params: Dict[str, Any],
     warmup: int = 0,
+    backend: str | None = None,
+    provider: str | None = None,
 ) -> Tuple[
     Dict[str, Dict[str, Any]],
     List[Dict[str, Any]],
@@ -420,7 +425,12 @@ def run_in_process(
 ]:
     """Run a YOLF detector in-process and return predictions/errors/config."""
     detector = _build_detector(
-        variant=variant, model=model, device=device, params=params
+        variant=variant,
+        model=model,
+        device=device,
+        params=params,
+        backend=backend,
+        provider=provider,
     )
     root = Path(images_dir)
     files = [entry["path"] for entry in manifest.get("files", [])]
@@ -491,6 +501,8 @@ def run_in_process(
         "variant": config.get("variant", variant),
         "model": str(model),
         "device": detector.device,
+        "backend": getattr(detector, "backend", None),
+        "provider": getattr(detector, "provider", None),
         "preset": config.get("preset"),
         "resolved_config": config,
         "batch_size": getattr(detector, "batch_size", None),
@@ -660,6 +672,8 @@ def run_server(
         "variant": variant or server_variant,
         "model": info.get("model"),
         "device": info.get("device_info") or info.get("device"),
+        "backend": info.get("backend"),
+        "provider": info.get("provider"),
         "preset": (info.get("config") or {}).get("preset"),
         "resolved_config": info.get("config"),
         "server_defaults": info.get("server_defaults"),
@@ -1217,6 +1231,8 @@ PROTOCOL_COMPARE_FIELDS = {
     "preset": "preset",
     "model": "model",
     "device": "device",
+    "backend": "backend",
+    "provider": "provider",
     "confidence": "confidence",
     "iou_threshold": "iou_threshold",
     "base_pass_iou": "base_pass_iou",
@@ -1566,6 +1582,8 @@ def run_benchmark(args: argparse.Namespace) -> Dict[str, Any]:
             device=args.device,
             params=params,
             warmup=args.warmup,
+            backend=args.backend,
+            provider=args.provider,
         )
 
     predictions, dropped = _filter_to_groundtruth(
@@ -1772,6 +1790,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="YOLF checkpoint path or identifier (default: $YOLF_MODEL or yolov8x.pt)",
     )
     method.add_argument("--device", default=None, help="Device override, e.g. cuda:0")
+    method.add_argument(
+        "--backend",
+        default=None,
+        help="Inference backend: auto, ultralytics, onnxruntime, tensorrt, openvino, rknn",
+    )
+    method.add_argument(
+        "--provider",
+        default=None,
+        help="ONNX Runtime provider: cpu, cuda, tensorrt, openvino, dml, coreml, qnn, rocm",
+    )
     method.add_argument("--preset", default=None, help="Named preset, e.g. campaign_v3")
     method.add_argument(
         "--protocol",

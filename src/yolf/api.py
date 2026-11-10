@@ -43,8 +43,10 @@ import cv2
 import numpy as np
 import torch
 
+from yolf.common.backends import resolve_backend_plan
 from yolf.common.device import DEFAULT_DEVICE, select_device
 from yolf.common.image_loader import load_image
+from yolf.common.logger import get_logger
 from yolf.common.models import (
     BaseDetectionModel,
     MockDetectionModel,
@@ -72,6 +74,8 @@ from yolf.common.centrality import (
 )
 from yolf.params import normalize_params
 from yolf.presets import resolve_preset
+
+logger = get_logger("yolf.api")
 
 #: Version of the public detection dictionary schema.
 SCHEMA_VERSION = "1.0"
@@ -1002,7 +1006,18 @@ class YOLF:
             ``gaussian``; ``centrality`` is a friendly alias.
         device: ``'cuda'``, ``'mps'``, ``'xpu'``, ``'openvino'``,
             ``'intel:gpu'``, ``'intel:cpu'``, ``'cpu'``, or ``None`` for
-            auto-detection.
+            auto-detection. For ONNX Runtime this is a provider hint.
+        backend: ``'auto'`` (default), ``'ultralytics'``, ``'onnxruntime'``,
+            ``'tensorrt'``, ``'openvino'``, or ``'rknn'``. ``auto`` selects
+            ONNX Runtime for ``.onnx`` when installed, TensorRT for
+            ``.engine``/``.plan``, OpenVINO for IR directories, and RKNN for
+            ``.rknn``.
+        provider: ONNX Runtime execution provider (``cpu``, ``cuda``,
+            ``tensorrt``, ``openvino``, ``dml``, ``coreml``, ``qnn``, or
+            ``rocm``).
+        backend_options: Runtime-specific keyword arguments such as
+            ``provider_options``, ``session_options``, ``class_names``, or
+            ``max_det``.
 
     Additional keyword arguments (``max_targets``, ``fusion``, ``frs``,
     ``routing``, ...) are validated where known and forwarded to the selected
@@ -1027,7 +1042,10 @@ class YOLF:
         frs_dynamic: Optional[bool] = None,
         routing: Optional[bool] = None,
         device: Optional[str] = None,
+        backend: Optional[str] = None,
         *,
+        provider: Optional[str] = None,
+        backend_options: Optional[Dict[str, Any]] = None,
         preset: Optional[str] = None,
         base_pass_iou: Optional[float] = None,
         base_pass_conf: Optional[float] = None,
@@ -1090,7 +1108,47 @@ class YOLF:
         self._instance_overrides.update(explicit)
 
         self.raw_model = model
-        self.device = select_device(device)
+        plan = resolve_backend_plan(
+            model, backend=backend, provider=provider, device=device
+        )
+        self.backend = plan.backend
+        self.provider = plan.provider
+        self.backend_options = dict(backend_options or {})
+        if self.backend in ("onnxruntime", "rknn"):
+            # ONNX Runtime providers and RKNN's NPU runtime are not PyTorch
+            # devices; selecting a torch device here would be misleading.
+            self.device = plan.device or "cpu"
+        else:
+            self.device = select_device(plan.device)
+
+        model_hint = (
+            str(model).lower()
+            if isinstance(model, (str, os.PathLike))
+            else ""
+        )
+        if (
+            self.backend == "ultralytics"
+            and model_hint.endswith((".onnx", ".ort"))
+            and str(self.device).startswith("intel:")
+        ):
+            if device not in (None, "auto", "default"):
+                raise ConfigurationError(
+                    "Ultralytics ONNX execution does not accept an Intel "
+                    "OpenVINO device string.",
+                    code="BACKEND_DEVICE_MISMATCH",
+                    details={"device": str(device), "model": model_hint},
+                    remediation=(
+                        "Use backend='onnxruntime' with provider='openvino' "
+                        "for an ONNX model, or use backend='openvino' with a "
+                        "PyTorch checkpoint or OpenVINO IR."
+                    ),
+                )
+            logger.warning(
+                "Ultralytics cannot run an ONNX model on %s; using CPU. "
+                "Install onnxruntime for ONNX acceleration.",
+                self.device,
+            )
+            self.device = "cpu"
 
         # Commonly accessed attributes (canonical plus compatibility aliases).
         self.confidence = float(config["confidence"])
@@ -1116,19 +1174,34 @@ class YOLF:
         self.routing = bool(config.get("routing", True))
 
         try:
-            self.model_adapter = create_model_adapter(model, device=self.device)
+            self.model_adapter = create_model_adapter(
+                model,
+                device=self.device,
+                backend=self.backend,
+                provider=self.provider,
+                backend_options=self.backend_options,
+            )
         except YOLFError:
             raise
         except Exception as exc:
             raise ModelLoadError(
                 f"Failed to initialize the detection model {model!r}: {exc}",
-                details={"model": str(model), "device": self.device},
+                details={
+                    "model": str(model),
+                    "device": self.device,
+                    "backend": self.backend,
+                    "provider": self.provider,
+                },
                 remediation=(
                     "Verify the checkpoint path or model identifier, then run "
                     "'yolf env'. Install detection dependencies with: "
-                    'pip install "yolf[detect]"'
+                    'pip install "yolf[detect]" or the matching edge runtime.'
                 ),
             ) from exc
+
+        self.backend = getattr(self.model_adapter, "backend_name", self.backend)
+        self.provider = getattr(self.model_adapter, "provider", self.provider)
+        self.device = getattr(self.model_adapter, "device", self.device)
         self._dataset_bridge = ModelDatasetBridge(
             self.model_adapter, device=self.device
         )
@@ -1144,6 +1217,8 @@ class YOLF:
             {
                 "variant": self.variant,
                 "device": self.device,
+                "backend": self.backend,
+                "provider": self.provider,
                 "gnms_mode": self.gnms_mode,
             }
         )
@@ -1372,6 +1447,8 @@ class YOLF:
             metadata={
                 "variant": variant,
                 "device": self.device,
+                "backend": self.backend,
+                "provider": self.provider,
                 "model": str(self.raw_model),
                 "image_id": image_id,
                 "preset": self.preset,
@@ -1478,6 +1555,9 @@ def detect(
     variant: str = "base",
     device: Optional[str] = None,
     preset: Optional[str] = None,
+    backend: Optional[str] = None,
+    provider: Optional[str] = None,
+    backend_options: Optional[Dict[str, Any]] = None,
     **kwargs,
 ) -> DetectionResult:
     """Run YOLF detection with a one-line functional interface.
@@ -1485,12 +1565,22 @@ def detect(
     Example::
 
         >>> result = yolf.detect("aerial.jpg", model="yolov8x.pt", variant="s")
+
+        >>> result = yolf.detect(
+        ...     "aerial.jpg",
+        ...     model="yolov8s.onnx",
+        ...     backend="onnxruntime",
+        ...     provider="cuda",
+        ... )
     """
     detector = YOLF(
         model=model,
         variant=variant,
         device=device,
         preset=preset,
+        backend=backend,
+        provider=provider,
+        backend_options=backend_options,
         **kwargs,
     )
     return detector.predict(source)

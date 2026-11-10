@@ -43,6 +43,8 @@ python -m yolf.server [OPTIONS]
 | `--variant`, `-V` | `str` | `base` | YOLF pipeline variant (`base`, `a`, or `s`). |
 | `--model`, `-m` | `str` | `yolov8x.pt` | Model checkpoint path, name, or Hugging Face ID. Resolved against `YOLF_WEIGHTS_DIR` if mounted. |
 | `--device`, `-d` | `str` | `$YOLF_DEVICE` or auto | Execution device (`cuda`, `rocm`/`hip`, `mps`, `xpu`, `openvino`/`intel:gpu`/`intel:cpu`, `qualcomm`/`dml`, `cpu`). `openvino` picks the Intel GPU when available and OpenVINO CPU otherwise; `intel:gpu`, `rocm`, `dml`, and `qualcomm` fail fast when unavailable. |
+| `--backend` | `str` | `$YOLF_BACKEND` or auto | `auto`, `ultralytics`, `onnxruntime`, `tensorrt`, `openvino`, `rknn`, or an accelerator alias (`coreml`, `directml`, `qnn`). |
+| `--provider` | `str` | `$YOLF_PROVIDER` or auto | ONNX Runtime provider: `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, or `rocm`. |
 | `--api-key` | `str` | unset | Require a bearer token on all non-health endpoints. |
 
 ### Algorithmic & Hyperparameter Arguments
@@ -134,12 +136,18 @@ yolf predict aerial.jpg --variant s --model yolov8n.pt --confidence 0.2 --grid-s
 
 # Script-friendly: no summary or preview, errors still go to stderr
 yolf predict aerial.jpg --quiet --output annotated.jpg
+
+# Edge runtimes
+yolf predict aerial.jpg --model weights/yolov8s.engine --backend tensorrt --device cuda
+yolf predict aerial.jpg --model weights/yolov8s.onnx --backend onnxruntime --provider cuda
+yolf predict aerial.jpg --model weights/yolov8s-rk3588.rknn --backend rknn
 ```
 
 `--json` writes exactly one JSON object to `stdout`; logs go to `stderr`, so the
 output can be parsed directly by scripts and CI. It contains `schema_version`,
-`status`, `variant`, `model`, `device`, `image`, `total_detections`, `labels`,
-`class_counts`, `detections`, `telemetry`, and `artifacts`. The detection
+`status`, `variant`, `model`, `device`, `backend`, `provider`, `image`,
+`total_detections`, `labels`, `class_counts`, `detections`, `telemetry`, and
+`artifacts`. The detection
 fields mirror the `DetectionResult` attributes documented in
 [api.md](api.md#class-detectionresult).
 
@@ -156,6 +164,9 @@ yolf env
 # Machine-readable JSON output
 yolf env --json
 ```
+
+The report includes hardware diagnostics plus `inference_backends` with the
+available ONNX Runtime providers, TensorRT, OpenVINO devices, and RKNN runtime.
 
 ---
 

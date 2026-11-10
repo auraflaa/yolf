@@ -64,7 +64,7 @@ YOLF does **not** retrain or modify the detector weights. It changes *where* and
 - **Boundary-aware fusion:** Centrality NMS, grid-edge dropping, and fragment suppression resolve partial and duplicate detections.
 - **Three paradigms:** balanced base YOLF, refinement-first YOLF-A, and static-first YOLF-S.
 - **Three execution modes:** Python API, CLI, and a container-friendly REST server.
-- **Hardware aware:** CUDA, ROCm, Apple MPS, Intel XPU, Intel OpenVINO, Windows DirectML (including Qualcomm Adreno), and CPU.
+- **Hardware aware:** CUDA, ROCm, Apple MPS, Intel XPU, Intel OpenVINO, Windows DirectML, ONNX Runtime execution providers, TensorRT engines, Rockchip RKNN NPUs, and CPU.
 - **Structured output:** `DetectionResult` objects, JSON envelopes, pandas DataFrames, COCO-style records, and annotated images.
 - **Reproducible presets:** `campaign_v3`, `paper`, `reproduce_v3`, and `fast` capture named operating points.
 
@@ -125,6 +125,7 @@ pip install "yolf[detect,server]"
 | `server` | Flask, gunicorn (non-Windows) | REST server |
 | `bench` | pandas, matplotlib | DataFrame export, benchmark plots |
 | `hf` | transformers | Hugging Face detectors |
+| `onnx` | ONNX Runtime, PyTorch, OpenCV, Pillow | Portable edge inference through ONNX Runtime execution providers |
 | `openvino` | OpenVINO runtime | Intel GPU/CPU execution through OpenVINO |
 | `directml` | torch-directml (Windows) | Qualcomm Adreno and other DirectML GPUs |
 | `docs` | MkDocs Material, mkdocstrings | Documentation builds |
@@ -134,6 +135,7 @@ pip install "yolf[detect,server]"
 ```bash
 pip install "yolf[bench]"
 pip install "yolf[hf]"
+pip install "yolf[onnx]"
 pip install "yolf[openvino]"
 pip install "yolf[directml]"      # Windows only
 pip install "yolf[all]"
@@ -562,6 +564,9 @@ result = detect("image.jpg", model="yolov8n.pt", variant="base", device="cpu")
 | Model input | Adapter | Notes |
 |---|---|---|
 | Ultralytics `.pt`/`.onnx`/`.engine`, YOLO, RT-DETR | `UltralyticsModelAdapter` | Also supports `intel:*` OpenVINO execution |
+| ONNX Runtime `.onnx`/`.ort` | `ONNXRuntimeAdapter` | `backend="onnxruntime"`; choose `provider=` |
+| TensorRT `.engine`/`.plan` | `TensorRTModelAdapter` | `backend="tensorrt"`; NVIDIA CUDA devices |
+| Rockchip `.rknn` | `RKNNLiteAdapter` | `backend="rknn"`; RK3588/RK3588S NPU |
 | `torchvision:<name>` or bare Torchvision detection name | `TorchvisionDetectionAdapter` | `intel:*` is rejected; use CPU/CUDA/MPS/XPU/DirectML |
 | `hf:<id>` or `org/repo` | `HuggingFaceModelAdapter` | `intel:*` is rejected |
 | `nn.Module` | `TorchvisionDetectionAdapter` | Task compatibility depends on the module |
@@ -709,6 +714,34 @@ The CPU, CUDA, and ROCm images run one Gunicorn worker with multiple threads. Sc
 | Qualcomm Adreno / other DX12 GPU | DirectML | `qualcomm`, `dml`, `directml`, `adreno`, `privateuseone:0` | Windows + `torch-directml`; Qualcomm aliases select the matching adapter |
 | Any platform | CPU | `cpu` | Always available with PyTorch |
 
+Runtime selection is separate from device selection:
+
+| Runtime | Model | `backend` | `provider` |
+|---|---|---|---|
+| PyTorch / Ultralytics | `.pt`, Ultralytics `.onnx` | `auto` or `ultralytics` | - |
+| ONNX Runtime | `.onnx`, `.ort` | `onnxruntime` | `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, `rocm` |
+| TensorRT engine | `.engine`, `.plan` | `tensorrt` | - |
+| Intel OpenVINO | IR directory | `openvino` | - |
+| Rockchip RKNN | `.rknn` | `rknn` | - |
+
+```python
+from yolf import YOLF
+
+# Jetson TensorRT engine
+YOLF(model="weights/yolov8s.engine", backend="tensorrt", device="cuda")
+
+# Portable ONNX Runtime
+YOLF(model="weights/yolov8s.onnx", backend="onnxruntime", provider="cuda")
+
+# Intel OpenVINO
+YOLF(model="weights/yolov8s_openvino_model", backend="openvino", device="intel:gpu")
+```
+
+`backend="auto"` picks ONNX Runtime for `.onnx` when installed, TensorRT for
+`.engine`/`.plan`, OpenVINO for IR directories, RKNN for `.rknn`, and
+Ultralytics for `.pt`. See [Edge deployment](https://auraflaa.github.io/yolf/guide/edge-deployment/)
+for Jetson, RK3588, CoreML, QNN, DirectML, export commands, and benchmarking.
+
 Auto-selection order: CUDA/ROCm → Apple MPS → Intel XPU → OpenVINO GPU → DirectML → CPU.
 
 ### Fallback vs fail-fast
@@ -726,7 +759,7 @@ yolf env
 yolf env --json
 ```
 
-Key diagnostics include `accelerator`, `active_device`, `device_name`, `cuda_available`, `rocm_available`, `rocm_version`, `mps_available`, `xpu_available`, `openvino_available`, `openvino_devices`, `directml_available`, `directml_devices`, and `qualcomm_gpu_available`.
+Key diagnostics include `accelerator`, `active_device`, `device_name`, `cuda_available`, `rocm_available`, `rocm_version`, `mps_available`, `xpu_available`, `openvino_available`, `openvino_devices`, `directml_available`, `directml_devices`, `qualcomm_gpu_available`, and `inference_backends` (ONNX Runtime providers, TensorRT, OpenVINO, and RKNN).
 
 ### Install notes
 
@@ -801,6 +834,10 @@ The public package intentionally excludes the research-only oracle/debug trace h
 | `MissingDependencyError: yolf[detect]` | `pip install "yolf[detect]"` |
 | CUDA requested but not available | Install a CUDA PyTorch build or use `--device cpu`; auto-selection also works |
 | `OPENVINO_GPU_UNAVAILABLE` | Install `yolf[openvino]`, update the Intel GPU driver, or use `--device intel:cpu` |
+| `ONNXRUNTIME_NOT_INSTALLED` | `pip install "yolf[onnx]"`; use an NVIDIA ONNX Runtime build on Jetson |
+| `ONNX_PROVIDER_UNAVAILABLE` | Install an ONNX Runtime wheel/build with the requested provider, or use `provider="cpu"` to diagnose |
+| `TENSORRT_NOT_INSTALLED` | Use the TensorRT runtime from JetPack, or install a matching TensorRT wheel |
+| `RKNN_NOT_INSTALLED` | Install `rknn-toolkit-lite2` on the RK3588/RK3588S board |
 | `ROCM_UNAVAILABLE` | Install a ROCm PyTorch build; verify with `rocminfo` and `yolf env` |
 | `DIRECTML_NOT_INSTALLED` / `QUALCOMM_GPU_UNAVAILABLE` | Windows + `pip install "yolf[directml]"`; update the Adreno driver |
 | `DEVICE_UNSUPPORTED` for Torchvision/HF | OpenVINO is Ultralytics-only; use CPU/CUDA/MPS/XPU/DirectML |
