@@ -162,7 +162,12 @@ class TestCLI(unittest.TestCase):
         ]
         saved = []
         result = types.SimpleNamespace(
-            metadata={"variant": "base", "device": "cpu", "model": "yolov8n.pt"},
+            metadata={
+                "variant": "base",
+                "device": "cpu",
+                "model": "yolov8n.pt",
+                "diagnostics": {"routing": []},
+            },
             orig_shape=(100, 200),
             image_pixels=20000,
             count=1,
@@ -215,6 +220,7 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(payload["total_detections"], 1)
         self.assertEqual(payload["labels"], ["person"])
         self.assertEqual(payload["detections"], detections)
+        self.assertEqual(payload["diagnostics"], {"routing": []})
         self.assertEqual(payload["artifacts"]["annotated_image"], "annotated.jpg")
         self.assertEqual(saved, ["annotated.jpg"])
 

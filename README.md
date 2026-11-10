@@ -808,6 +808,8 @@ yolf predict image.jpg --preset campaign_v3 --device cuda
 
 Benchmark protocols, result ledgers, and caveats live under [`benchmarks/`](benchmarks/) and the [Benchmarking guide](https://auraflaa.github.io/yolf/benchmarking/). Named presets are defaults, not magic: explicit values always override them.
 
+The public package intentionally excludes the research-only oracle/debug trace harness and ground-truth seeding helpers from the internal research branches. Those tools require dataset ground truth and are not part of production inference. The public `--diagnostics` switch only adds YOLF-S routing provenance (static tiles/radii, dynamic crops, and per-detection routes).
+
 ---
 
 ## Troubleshooting
