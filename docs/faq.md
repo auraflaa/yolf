@@ -1,3 +1,8 @@
+---
+title: "FAQ"
+description: "Frequently asked questions about YOLF variants, training-free inference, supported detectors, hardware, performance, and outputs."
+---
+
 # Frequently Asked Questions (FAQ)
 
 ### How is YOLF different from SAHI?

@@ -1,3 +1,8 @@
+---
+title: "CLI reference"
+description: "Every YOLF command and flag: predict, serve, env, docs, JSON output, hardware devices, shared hyperparameters, and exit codes."
+---
+
 # Command-Line Interface (CLI) Reference
 
 The `yolf` command-line executable provides direct access to all execution modalities, diagnostics, and online documentation:

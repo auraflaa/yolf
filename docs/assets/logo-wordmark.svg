@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 120" fill="none">
+  <g transform="translate(10,10)">
+    <path d="M24 4H4v20M76 4h20v20M24 96H4V76M76 96h20V76" stroke="#0B0F14" stroke-width="6" stroke-linecap="round"/>
+    <rect x="28" y="28" width="44" height="44" rx="6" stroke="#0B0F14" stroke-width="6"/>
+    <rect x="39" y="39" width="22" height="22" rx="3" fill="#0B0F14"/>
+  </g>
+  <text x="130" y="66" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="50" font-weight="700" letter-spacing="-1.2" fill="#0B0F14">YOLF</text>
+  <text x="132" y="95" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" letter-spacing="2.4" fill="#0B0F14">ADAPTIVE SMALL-OBJECT DETECTION</text>
+</svg>

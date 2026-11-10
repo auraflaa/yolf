@@ -1,34 +1,14 @@
 Media attribution
 =================
 
-`yolf-banner.jpg` and `yolf-demo.gif` are derived from demo photographs in the
-SAHI project (https://github.com/obss/sahi):
+`yolf-banner.jpg`, `yolf-demo.gif`, and `social-card.png` derive from:
 
-- tests/data/boats.jpg
-- demo/demo_data/small-vehicles1.jpeg
+  "Parking lot Talstation Tulfes 2023-09-24 01.jpg"
+  by Leonhard Lenz
+  Source: https://commons.wikimedia.org/wiki/File:Parking_lot_Talstation_Tulfes_2023-09-24_01.jpg
+  License: CC0 1.0 Universal (public domain dedication)
+  https://creativecommons.org/publicdomain/zero/1.0/
 
-The source images were cropped, resized, and annotated with YOLF detections for
-documentation purposes. They remain available under the SAHI project's MIT
-license:
-
-MIT License
-
-Copyright (c) 2020 obss
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+The source photograph was cropped, resized, and annotated with YOLF
+detections for documentation purposes. The YOLF detection overlays and the
+demo animation are original to this repository.

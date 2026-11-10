@@ -1,3 +1,8 @@
+---
+title: "Security policy"
+description: "Report security vulnerabilities in YOLF and understand the server input, authentication, and dependency security model."
+---
+
 # Security Policy & Vulnerability Reporting
 
 ## Supported Versions

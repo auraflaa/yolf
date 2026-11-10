@@ -1,3 +1,8 @@
+---
+title: "Cheat sheet"
+description: "Copy-paste YOLF snippets and the most-used hyperparameters, presets, variants, and hardware device strings."
+---
+
 # YOLF Cheatsheet & Parameter Reference
 
 ## Quick API Usage

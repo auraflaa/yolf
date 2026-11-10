@@ -1,3 +1,8 @@
+---
+title: "Error handling"
+description: "YOLF exception hierarchy, error codes, HTTP status mapping, CLI exit codes, remediation strings, and debugging guidance."
+---
+
 # Error Handling & Troubleshooting Guide
 
 YOLF provides a domain-specific exception hierarchy, structured RFC-compliant JSON Problem error envelopes for HTTP REST endpoints, and diagnostic exit codes for CLI operations.
