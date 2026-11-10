@@ -1,7 +1,19 @@
 Media attribution
 =================
 
-`yolf-banner.jpg`, `yolf-demo.gif`, and `social-card.png` derive from:
+`yolf-banner.jpg` and `social-card.png` derive from:
+
+  "Marathon Runners.jpg"
+  by Chris Brown
+  Source: https://commons.wikimedia.org/wiki/File:Marathon_Runners.jpg
+  License: Creative Commons Attribution 2.0 Generic (CC BY 2.0)
+  https://creativecommons.org/licenses/by/2.0/
+
+  Changes: cropped, resized, annotated with YOLF person detections, and
+  composed into the documentation banner and social card. The YOLF detection
+  overlays and social-card layout are original to this repository.
+
+`yolf-demo.gif` derives from:
 
   "Parking lot Talstation Tulfes 2023-09-24 01.jpg"
   by Leonhard Lenz
@@ -9,6 +21,5 @@ Media attribution
   License: CC0 1.0 Universal (public domain dedication)
   https://creativecommons.org/publicdomain/zero/1.0/
 
-The source photograph was cropped, resized, and annotated with YOLF
-detections for documentation purposes. The YOLF detection overlays and the
-demo animation are original to this repository.
+  Changes: cropped, resized, and annotated with YOLF detections for the
+  documentation animation. The animation is original to this repository.
