@@ -475,6 +475,8 @@ The package is managed via `pyproject.toml` using `setuptools>=61.0`:
 - **Optional dependency bundles**:
   - `pip install "yolf[detect]"`: Detector stack — PyTorch, Torchvision, Ultralytics, OpenCV. CUDA/ROCm/MPS speed comes from the installed PyTorch build; there is no separate GPU extra.
   - `pip install "yolf[server]"`: REST inference server (Flask).
+  - `pip install "yolf[openvino]"`: Intel OpenVINO runtime.
+  - `pip install "yolf[directml]"`: Windows DirectML / Qualcomm Adreno support.
   - `pip install "yolf[docs]"`: MkDocs Material documentation toolchain.
   - `pip install "yolf[dev]"`: pytest, ruff, build, and twine for developers.
   - `pip install "yolf[all]"`: Complete installation bundle.
