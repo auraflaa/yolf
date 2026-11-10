@@ -1,5 +1,5 @@
 ﻿site_name: YOLF
-site_description: YOLF (You Look Only Focused) is a training-free adaptive small-object detection package for high-resolution imagery. pip install yolf
+site_description: YOLF (You Look Only Focused) is a training-free adaptive small-object detection framework for high-resolution aerial, satellite, maritime, and surveillance imagery. pip install yolf
 site_url: https://auraflaa.github.io/yolf/
 repo_url: https://github.com/auraflaa/yolf
 repo_name: auraflaa/yolf
@@ -9,6 +9,8 @@ copyright: YOLF is released under the Apache-2.0 License
 theme:
   name: material
   custom_dir: overrides
+  logo: assets/logo-dark-bg.svg
+  favicon: assets/logo.png
   font:
     text: Inter
     code: JetBrains Mono
@@ -16,12 +18,12 @@ theme:
     - media: "(prefers-color-scheme: light)"
       scheme: default
       primary: black
-      accent: blue
+      accent: black
       toggle: {icon: material/weather-night, name: Switch to dark mode}
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
       primary: black
-      accent: light blue
+      accent: white
       toggle: {icon: material/weather-sunny, name: Switch to light mode}
   features:
     - navigation.instant
@@ -36,27 +38,28 @@ theme:
     - toc.follow
 
 nav:
-  - Overview: index.md
-  - Getting Started:
+  - Home: index.md
+  - Getting started:
       - Installation: installation.md
       - Quickstart: quickstart.md
-      - CLI Reference: cli.md
-      - Cheatsheet: cheatsheet.md
-  - User Guide:
-      - System Architecture: architecture.md
-      - Small-Object Preset (YOLF-S): yolf_s_spec.md
-      - Reproducible Benchmarks: benchmarking.md
-      - Hardware Acceleration: guide/hardware.md
-      - Error Handling: errors.md
-  - API Reference: api.md
+      - CLI reference: cli.md
+      - Cheat sheet: cheatsheet.md
+      - Hardware acceleration: guide/hardware.md
+  - User guide:
+      - How YOLF works: architecture.md
+      - YOLF-S small-object preset: yolf_s_spec.md
+      - Reproducible benchmarks: benchmarking.md
+      - Error handling: errors.md
+  - Examples: examples.md
+  - API reference: api.md
   - FAQ: faq.md
   - Troubleshooting: troubleshooting.md
-  - Terminology & Glossary: glossary.md
-  - Community & Contributing:
-      - Contributing Guide: contributing.md
-      - Releasing & Versioning: releasing.md
-      - Code of Conduct: code_of_conduct.md
-      - Security Policy: security.md
+  - Glossary: glossary.md
+  - Project:
+      - Contributing: contributing.md
+      - Releasing and versioning: releasing.md
+      - Code of conduct: code_of_conduct.md
+      - Security policy: security.md
 
 plugins:
   - search
@@ -92,4 +95,6 @@ extra:
       link: https://github.com/auraflaa/yolf
     - icon: fontawesome/brands/python
       link: https://pypi.org/project/yolf/
+    - icon: fontawesome/brands/docker
+      link: https://hub.docker.com/r/auraflaa/yolf
 

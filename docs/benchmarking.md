@@ -1,3 +1,8 @@
+---
+title: "Reproducible benchmarks"
+description: "YOLF benchmark protocol, deterministic sampling, provenance, result ledger, presets, and reproducibility caveats."
+---
+
 # Reproducible Benchmarks
 
 YOLF ships an evaluation library in `yolf.evaluation`, but the campaign harness

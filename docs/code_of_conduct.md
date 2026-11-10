@@ -1,3 +1,8 @@
+---
+title: "Code of conduct"
+description: "YOLF community standards and expectations for contributors and maintainers."
+---
+
 # Contributor Covenant Code of Conduct
 
 ## Our Pledge

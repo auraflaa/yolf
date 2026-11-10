@@ -1,3 +1,8 @@
+---
+title: "Glossary"
+description: "Definitions for YOLF terminology: discovery pass, coverage grid, zoom crop, Centrality NMS, FRS, fragment containment, and telemetry."
+---
+
 ﻿# Terminology & Glossary
 
 This glossary defines the common terms used across the YOLF documentation, API, and CLI.

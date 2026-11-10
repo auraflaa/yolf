@@ -1,3 +1,8 @@
+---
+title: "Python API reference"
+description: "YOLF, YOLFA, YOLFS, DetectionResult, model adapters, configuration helpers, and the complete Python API surface."
+---
+
 # Python API Reference
 
 ## Framework Classes: `YOLF`, `YOLFA`, `YOLFS`
