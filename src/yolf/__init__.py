@@ -26,9 +26,12 @@ detection stack raises an actionable :class:`~yolf.errors.MissingDependencyError
 from __future__ import annotations
 
 import importlib
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 
-from yolf._version import __version__
+try:  # pragma: no cover - generated into built distributions by setuptools-scm
+    from yolf._version_scm import __version__
+except ImportError:  # source checkout that has not been built or installed
+    from yolf._version import __version__
 from yolf.errors import (
     ConfigurationError,
     HardwareDeviceError,
@@ -145,7 +148,7 @@ def run_yolf_s(*args, **kwargs):
     return run_pipeline(*args, **kwargs)
 
 
-def open_docs(topic: Optional[str] = None) -> str:
+def open_docs(topic: str | None = None) -> str:
     """Open (or resolve) the official YOLF documentation website.
 
     Args:

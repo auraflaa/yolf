@@ -123,7 +123,8 @@ documentation page; the table below maps codes to the same guidance.
 | `PAYLOAD_TOO_LARGE`, `IMAGE_TOO_LARGE` | 413 | [security.md](security.md) |
 | `RATE_LIMIT_EXCEEDED` | 429 | [security.md](security.md) |
 | `INVALID_JSON`, `ENDPOINT_NOT_FOUND` | 400/404 | [api.md](api.md) |
-| `OPENVINO_EXPORT_FAILED` | — | [api.md](api.md#hardware-acceleration-device-matrix), [troubleshooting.md](troubleshooting.md) |
+| `OPENVINO_NOT_INSTALLED`, `OPENVINO_GPU_UNAVAILABLE` | — | [installation.md](installation.md), [troubleshooting.md](troubleshooting.md), [guide/hardware.md](guide/hardware.md) |
+| `OPENVINO_EXPORT_FAILED`, `OPENVINO_LOAD_FAILED` | — | [api.md](api.md#hardware-acceleration-device-matrix), [troubleshooting.md](troubleshooting.md) |
 | `MISSING_OPTIONAL_DEPENDENCY` | — | [installation.md](installation.md) |
 
 ---
@@ -178,3 +179,18 @@ yolf predict aerial.jpg --debug
 - **Remediation**:
   1. Ensure the file is not 0 bytes: `ls -lh image.jpg`.
   2. Verify format is standard 8-bit RGB/BGR JPEG, PNG, BMP, or TIFF. For 16-bit multi-band satellite GeoTIFFs, convert to 8-bit 3-channel BGR before passing to YOLF.
+
+---
+
+## 6. Release and Packaging Errors
+
+These failures occur in maintainer or deployment workflows, not at inference
+time. The full release procedure is in [Releasing & Versioning](releasing.md).
+
+| Symptom | Cause and fix |
+|---|---|
+| `Tag vX.Y.Z resolved to A.B.C` | The tag and the setuptools-scm version disagree. Fetch tags and re-tag the intended commit. |
+| Docker image reports the fallback `0.0.1` | The image was built without `--build-arg YOLF_BUILD_VERSION=<version>` and without Git metadata. Rebuild or pull the published versioned tag. |
+| `Docker Hub credentials are missing` | Add the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets. |
+| `is not a namespaced Docker Hub repository` | Set `DOCKERHUB_IMAGE` to `<account>/<repository>`. |
+| PyPI rejects the version | Use a PEP 440 tag such as `v0.0.1`; local `+` segments are disabled by design. |

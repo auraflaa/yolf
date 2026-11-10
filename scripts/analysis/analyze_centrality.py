@@ -40,11 +40,11 @@ Usage:
 import json
 import os
 import sys
+
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -54,7 +54,7 @@ def load_metrics(file_path):
     flat_centralities = []     # all suppressed centralities across frames
     flat_jumbo = []            # 1.1-tagged (jumbo) suppressions
 
-    with open(file_path, 'r') as f:
+    with open(file_path) as f:
         for line in f:
             try:
                 data = json.loads(line.strip())
@@ -100,7 +100,7 @@ def print_summary(df, flat_c, flat_j):
     print(f"    Jumbo base-pass wins  : {len(flat_j)}")
     if flat_c:
         arr = np.array(flat_c)
-        print(f"  Normal suppressed centrality:")
+        print("  Normal suppressed centrality:")
         print(f"    Mean  : {arr.mean():.4f}")
         print(f"    Median: {np.median(arr):.4f}")
         print(f"    Std   : {arr.std():.4f}")
@@ -185,9 +185,9 @@ def analyse(file_path):
         labels   = ['All Suppressions']
         normals  = [normal_count]
         jumbos   = [jumbo_count]
-        bars_n = ax4.bar(labels, normals, color='steelblue',   label=f'Edge patches ({normal_count})')
-        bars_j = ax4.bar(labels, jumbos,  bottom=normals,
-                         color='darkorange', label=f'Jumbo base-pass overrides ({jumbo_count})')
+        ax4.bar(labels, normals, color='steelblue', label=f'Edge patches ({normal_count})')
+        ax4.bar(labels, jumbos, bottom=normals,
+                color='darkorange', label=f'Jumbo base-pass overrides ({jumbo_count})')
 
         # Percentage annotations
         ax4.text(0, normal_count / 2,  f"{normal_count/total*100:.1f}%",

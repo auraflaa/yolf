@@ -51,7 +51,22 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 pip install "yolf[detect]"
 ```
 
-## 3. Verify Your Environment
+## 3. Docker Image (CPU Server)
+
+The CPU server image is published on Docker Hub with the same version as the
+PyPI release. Pin an exact version in production:
+
+```bash
+docker pull auraflaa/yolf:0.0.1
+docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:0.0.1
+```
+
+The container auto-downloads `YOLF_MODEL` into `/app/weights` on first start.
+See [Docker deployment](quickstart.md#3-modality-2-containerized-docker-server-volume-weights)
+for GPU and Compose variants, and [Releasing & Versioning](releasing.md#docker-hub-tags)
+for the full tag list.
+
+## 4. Verify Your Environment
 
 Run the diagnostic command to check detected hardware:
 ```bash

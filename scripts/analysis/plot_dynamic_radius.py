@@ -15,10 +15,11 @@
 import json
 import os
 import sys
+
+import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
-import matplotlib.pyplot as plt
-from pathlib import Path
+
 
 def visualize_radius_data(file_path):
     if not os.path.exists(file_path):
@@ -27,8 +28,8 @@ def visualize_radius_data(file_path):
 
     records = []
     print(f"Reading {file_path}...")
-    
-    with open(file_path, 'r') as f:
+
+    with open(file_path) as f:
         for line in f:
             try:
                 data = json.loads(line)
@@ -45,9 +46,9 @@ def visualize_radius_data(file_path):
                         entry['Min Alpha'] = data['tile_alpha']['min']
                         entry['Max Alpha'] = data['tile_alpha']['max']
                         entry['Mean Alpha'] = data['tile_alpha']['mean']
-                    
+
                     records.append(entry)
-            except:
+            except (OSError, TypeError, ValueError, KeyError):
                 continue
 
     if not records:
@@ -61,7 +62,7 @@ def visualize_radius_data(file_path):
     sns.set_theme(style="whitegrid")
 
     # 1. Distribution of Tile Radii
-    df_rad_melted = df.melt(value_vars=['Min Radius', 'Max Radius', 'Mean Radius'], 
+    df_rad_melted = df.melt(value_vars=['Min Radius', 'Max Radius', 'Mean Radius'],
                             var_name='Metric', value_name='Radius Value')
     sns.kdeplot(data=df_rad_melted, x='Radius Value', hue='Metric', fill=True, common_norm=False, palette="viridis", alpha=0.5, ax=ax1)
     ax1.set_title("Distribution of Adaptive Suppression Radii", fontsize=14)
@@ -70,7 +71,7 @@ def visualize_radius_data(file_path):
 
     # 2. Distribution of Alpha (Crowd Density Multiplier)
     if 'Mean Alpha' in df.columns:
-        df_alpha_melted = df.melt(value_vars=['Min Alpha', 'Max Alpha', 'Mean Alpha'], 
+        df_alpha_melted = df.melt(value_vars=['Min Alpha', 'Max Alpha', 'Mean Alpha'],
                                 var_name='Metric', value_name='Alpha Value')
         sns.kdeplot(data=df_alpha_melted, x='Alpha Value', hue='Metric', fill=True, common_norm=False, palette="magma", alpha=0.5, ax=ax2)
         ax2.set_title("Distribution of Crowd-Aware Alpha (\u03B1)", fontsize=14)
@@ -96,6 +97,6 @@ if __name__ == "__main__":
     base_dir = os.path.dirname(os.path.abspath(__file__))
     parent_dir = os.path.dirname(base_dir)
     default_path = os.path.join(parent_dir, 'processing_metrics.jsonl')
-    
+
     target_path = sys.argv[1] if len(sys.argv) > 1 else default_path
     visualize_radius_data(target_path)

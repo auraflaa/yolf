@@ -60,8 +60,9 @@ def get_logger(name: str = "yolf") -> logging.Logger:
 
     # Avoid duplicate handlers if already configured
     if not log.handlers:
-        # Console stdout handler
-        console_handler = logging.StreamHandler(sys.stdout)
+        # Console handler writes to stderr so stdout stays machine-readable
+        # (for example ``yolf predict --json``).
+        console_handler = logging.StreamHandler(sys.stderr)
         console_handler.setFormatter(_FORMATTER)
         console_handler.setLevel(LOG_LEVEL)
         log.addHandler(console_handler)

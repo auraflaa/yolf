@@ -13,12 +13,27 @@
 # limitations under the License.
 
 import unittest
+
 import numpy as np
 
 try:
-    from yolf.api import DetectionResult, YOLF, YOLFA, YOLFS, _load_image_source
+    from yolf.api import (
+        YOLF,
+        YOLFA,
+        YOLFS,
+        DetectionResult,
+        _load_image_source,
+        _raw_detection_box_xyxy,
+    )
 except ImportError:
-    from yolf.api import DetectionResult, YOLF, YOLFA, YOLFS, _load_image_source
+    from yolf.api import (
+        YOLF,
+        YOLFA,
+        YOLFS,
+        DetectionResult,
+        _load_image_source,
+        _raw_detection_box_xyxy,
+    )
 
 
 class TestPackageAPI(unittest.TestCase):
@@ -46,6 +61,21 @@ class TestPackageAPI(unittest.TestCase):
         d = res.to_dict()
         self.assertEqual(len(d), 2)
         self.assertEqual(d[0]["box"], [10.0, 20.0, 50.0, 60.0])
+
+    def test_raw_detection_box_conversion(self):
+        """COCO bbox records become xyxy boxes without shifting legacy box records."""
+        coco = _raw_detection_box_xyxy(
+            {"bbox": [725.0, 1.0, 194.0, 449.0], "score": 0.9}
+        )
+        self.assertEqual(coco, [725.0, 1.0, 919.0, 450.0])
+
+        legacy = _raw_detection_box_xyxy(
+            {"box": [10.0, 20.0, 50.0, 60.0], "score": 0.9}
+        )
+        self.assertEqual(legacy, [10.0, 20.0, 50.0, 60.0])
+
+        self.assertIsNone(_raw_detection_box_xyxy({"score": 0.9}))
+        self.assertIsNone(_raw_detection_box_xyxy({"bbox": [1.0, 2.0]}))
 
     def test_load_image_source_numpy(self):
         """Test loading numpy arrays (BGR and RGB/gray)."""
