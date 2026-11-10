@@ -25,7 +25,7 @@ detector = YOLF(
     enable_zoom=True,             # Master toggle for Layer 2 zoom refinement
     overlap=0.2,                  # Overlap between adjacent grid slices (alias: overlap_ratio)
     alpha_c=1.0,                  # Density scaling factor for centrality scoring
-    centrality_mode="co_v4",      # Centrality kernel (shorthand 'v4' = 'co_v4'; also 'pe_v2', 'pe_v4', 'co_v2')
+    centrality_mode="gaussian",      # Centrality kernel: gaussian, corridor, projection, projection_soft, distance
     base_trust_px=160,            # Side length (px) above which base detections are trusted (C=1.1)
     fragment_contain=0.8,         # Drops boxes >= 80% contained in trusted base boxes
     frs=True,                     # Foveated Redundancy Suppression

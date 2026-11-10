@@ -53,7 +53,7 @@ global_nms_threshold: 0.4     # IoU threshold for global NMS suppression
 sort_by_centrality: false
 
 # Centrality Kernel Hyperparameters
-gnms_mode: co_v4              # 'co_v4', 'pe_v2', 'co_v2', 'pe_v4', 'original'
+gnms_mode: gaussian            # 'gaussian', 'corridor', 'projection', 'projection_soft', 'distance'
 beta: 0.5
 s_min: 0.05
 lambda_pe: 1.0

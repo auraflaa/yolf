@@ -96,14 +96,20 @@ class TestPackageAPI(unittest.TestCase):
         self.assertEqual(det_base.confidence, 0.3)
         self.assertEqual(det_base.iou_threshold, 0.45)
         self.assertEqual(det_base.base_pass_conf, 0.05)
-        self.assertEqual(det_base.centrality_mode, "co_v4")
-        self.assertEqual(det_base.gnms_mode, "co_v4")
+        self.assertEqual(det_base.centrality_mode, "gaussian")
+        self.assertEqual(det_base.gnms_mode, "gaussian")
 
         det_a = YOLFA(confidence=0.2)
         self.assertEqual(det_a.confidence, 0.2)
 
         det_s = YOLFS(confidence=0.15)
         self.assertEqual(det_s.confidence, 0.15)
+
+        self.assertEqual(YOLF(gnms_mode="co").gnms_mode, "corridor")
+        self.assertEqual(YOLF(gnms_mode="pe").gnms_mode, "projection")
+        self.assertEqual(YOLF(gnms_mode="centrality").gnms_mode, "gaussian")
+        with self.assertRaises(ConfigurationError):
+            YOLF(gnms_mode="co_v4")
 
     def test_experimental_parameter_coercion(self):
         """New extraction knobs survive API coercion with their special values."""

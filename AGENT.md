@@ -130,12 +130,12 @@ $$\text{config.yaml defaults} \longrightarrow \text{Server CLI arguments} \longr
 | `fusion` | `--fusion` | `'centrality_nms'` | Yes | Yes | — | Global fusion algorithm: `'centrality_nms'` or `'legacy_gnms'`. |
 | `fusion_centrality_weight`| `--fusion_centrality_weight`| `0.5` | Yes | Yes | Yes | Weight $w_{\text{cent}}$ in ranking score: $\text{Rank} = \text{score} \cdot ((1 - w) + w \cdot C)$. |
 | `global_nms_threshold` | `--global_nms_threshold`| `0.4` | Yes | Yes | Yes | Global IoU suppression threshold for multi-view consensus fusion. |
-| `gnms_mode` | `--gnms_mode` | `'co_v4'` | Yes | Yes | Yes | Centrality kernel formulation: `'co_v4'` (Gaussian ellipse), `'pe_v2'`, `'pe_v4'`, `'co_v2'`, or `'original'`. |
-| `sigma_scale` | `--sigma_scale` | `0.25` | Yes | Yes | Yes | Gaussian kernel standard deviation scale for `co_v4`: $\sigma = \sigma_{\text{scale}} \cdot \text{dim}$. |
-| `tau_scale` | `--tau_scale` | `0.3333` | Yes | Yes | Yes | Sigmoid temperature scale for `pe_v4`: $\tau = \tau_{\text{scale}} \cdot R_{\text{max}}$. |
-| `beta` | `--beta` | `0.5` | Yes | Yes | Yes | Scale exponent parameter for `co_v2` / `pe_v2`. |
-| `s_min` | `--s_min` | `0.05` | Yes | Yes | Yes | Scale floor parameter for `co_v2` / `pe_v2`. |
-| `lambda_pe` | `--lambda_pe` | `1.0` | Yes | Yes | Yes | Penalty scale for `pe_v2`. |
+| `gnms_mode` | `--gnms_mode` | `'gaussian'` | Yes | Yes | Yes | Centrality kernel: `'gaussian'` (default), `'corridor'`, `'projection'`, `'corridor_raw'`, `'projection_raw'`, `'projection_soft'`, or `'distance'`. Friendly aliases: `'centrality'`, `'co'`, and `'pe'`. |
+| `sigma_scale` | `--sigma_scale` | `0.25` | Yes | Yes | Yes | Gaussian kernel standard deviation scale for `gaussian`: $\sigma = \sigma_{\text{scale}} \cdot \text{dim}$. |
+| `tau_scale` | `--tau_scale` | `0.3333` | Yes | Yes | Yes | Sigmoid temperature scale for `projection_soft`: $\tau = \tau_{\text{scale}} \cdot R_{\text{max}}$. |
+| `beta` | `--beta` | `0.5` | Yes | Yes | Yes | Scale exponent parameter for `corridor` / `projection`. |
+| `s_min` | `--s_min` | `0.05` | Yes | Yes | Yes | Scale floor parameter for `corridor` / `projection`. |
+| `lambda_pe` | `--lambda_pe` | `1.0` | Yes | Yes | Yes | Penalty scale for `projection`. |
 | `class_aware` | `--class_aware` | `true` | — | — | Yes | Whether Centrality NMS suppresses across identical classes only (`true`) or class-agnostic (`false`). |
 | `sort_by_centrality` | `--sort_by_centrality` | `false` | Yes | Yes | — | Sort initial discovery queue by centrality rather than raw score. |
 | `diagnostics` | `--diagnostics` | `false` | — | — | Yes | Enables detailed stage-by-stage timing and count diagnostics in response dictionary. |
@@ -156,7 +156,7 @@ YOLF is engineered to support three distinct, non-conflicting execution modaliti
                             |  YOLF / YOLFA / YOLFS / detect()      |
                             |  Models: Ultralytics (YOLO+RT-DETR)   |
                             |  Models: HF Transformers (DETR, etc.) |
-                            |  Global Centrality NMS v4             |
+                            |  Global Centrality NMS               |
                             +---------------------------------------+
                                                |
              +---------------------------------+---------------------------------+
@@ -296,7 +296,7 @@ yolf serve --variant base --port 5000 --model yolov8x.pt --device cuda \
   --zoom-size 320 \
   --enable-zoom \
   --alpha-c 1.0 \
-  --centrality-mode v4 \
+  --centrality-mode gaussian \
   --fusion centrality_nms
 
 # Launch YOLF-S server with custom Effective Radius routing
@@ -397,10 +397,13 @@ Base-pass detections with $\max(w, h) \ge \text{base\_trust\_px}$ (default: 160 
 ### 4.5. Centrality NMS Fusion
 Centrality NMS calculates a fused ranking score:
 $$S = \text{confidence} \cdot \left( (1 - w_{\text{cent}}) + w_{\text{cent}} \cdot C \right)$$
-where $C \in [0, 1]$ represents the normalized geometric centrality relative to the processing tile's center. Modes supported:
-- `co_v4` (Gaussian decay — Default): $C = \exp\left(-\frac{d^2}{2 \sigma^2}\right)$ with $\sigma = \sigma_{\text{scale}} \cdot \text{dim}$
-- `pe_v2` (Normalized Euclidean decay): $C = 1 - \frac{d}{R_{\text{max}}}$
-- `pe_v4` (Sigmoid decay): $C = \frac{1}{1 + \exp\left(\frac{d - R_0}{\tau}\right)}$
+where $C \in [0, 1]$ represents the normalized geometric centrality relative to the processing tile's center. Kernels supported:
+- `gaussian` (default): 2D Gaussian probability mass of the tile kernel that falls inside the object box, with $\sigma = \sigma_{\text{scale}} \cdot \text{dim}$.
+- `corridor`: $1 - \frac{d + S E}{R_{\text{dir}}}$, where $S$ is the object's area fraction.
+- `projection`: $C \left(1 - \lambda_{\text{pe}} S \frac{E}{R_{\text{dir}}}\right)$.
+- `projection_soft`: $\Phi\left(\frac{r_{\text{box}} - d}{\tau}\right)$ with $\tau = \tau_{\text{scale}} R_{\text{tile}}$.
+- `distance`: $1 - \frac{d}{R_{\text{dir}}}$.
+- `corridor_raw` / `projection_raw`: the same kernels with $S = 1$.
 
 ---
 
@@ -503,7 +506,7 @@ yolf serve \
   --zoom-size 320 \
   --max-targets 6 \
   --fusion centrality_nms \
-  --gnms-mode co_v4 \
+  --gnms-mode gaussian \
   --global-nms-threshold 0.4
 ```
 
@@ -522,7 +525,7 @@ yolf serve \
 | `--max-targets` | int | 6 | Maximum zoom crop budget |
 | `--no-zoom` | flag | off | Disable the zoom refinement pass |
 | `--fusion` | str | `centrality_nms` | Fusion method (`centrality_nms` or `legacy_gnms`) |
-| `--gnms-mode` | str | `co_v4` | Centrality formula (`co_v4`, `pe_v2`, `pe_v4`, `original`) |
+| `--gnms-mode` | str | `gaussian` | Centrality kernel (`gaussian`, `corridor`, `projection`, `projection_soft`, `distance`) |
 | `--api-key` | str | `$YOLF_SERVER_API_KEY` | Require a bearer token on non-health endpoints |
 | `--rate-limit` | int | `$YOLF_SERVER_RATE_LIMIT` or 120 | Requests per minute per client (`0` disables) |
 
@@ -563,7 +566,7 @@ authoritative list; `docs/cli.md` is the user-facing reference.
   "base_trust_px": 160,
   "fusion": "centrality_nms",
   "fusion_centrality_weight": 0.5,
-  "gnms_mode": "co_v4",
+  "gnms_mode": "gaussian",
   "global_nms_threshold": 0.4
 }
 ```
@@ -652,7 +655,7 @@ The following table documents the empirical verification and resolution of all f
 | **4** | **High** | `eval(os.getenv('DEBUG', 'False'))` code injection / robustness hazard | **RIGHT $\to$ FIXED** | **Verified Right.** Replaced unsafe `eval()` in `src/yolf/utils.py` with the robust boolean helper `_debug_enabled()`. |
 | **5** | **High** | NMS conflict threshold divergence (`thresh - 2e-2`) | **RIGHT $\to$ FIXED** | **Verified Right.** An arbitrary subtraction of `0.02` widened suppression non-deterministically. Fixed by aligning to `conflict_inds = np.where(ovr > thresh)[0]` across `src/yolf/utils.py` and `src/yolf_a/utils.py`. |
 | **6** | **Medium** | Server-config layer ignored in `run_pipeline()` | **RIGHT $\to$ FIXED** | **Verified Right.** CLI server flags were not forwarded to `merge_params()` in `yolf` and `yolf_a`. Fixed by accepting `server_config` in `run_pipeline()`, passing it from runners, and populating missing or `null` request parameters. |
-| **7** | **Medium** | `gnms_mode` default changed from `pe_v2` to `co_v4` | **RIGHT** | **Verified Right (Intentional).** Empirical testing proved that `co_v4` (Gaussian decay centered on the tile centroid) generates superior bounding box consensus compared to linear Euclidean decay. Default aligned to `co_v4` across all config YAML files. |
+| **7** | **Medium** | `gnms_mode` default changed from `projection` to `gaussian` | **RIGHT** | **Verified Right (Intentional).** Empirical testing proved that `gaussian` (Gaussian coverage centered on the tile centroid) generates superior bounding box consensus compared to linear Euclidean decay. Default aligned to `gaussian` across all config YAML files. |
 | **8** | **Medium** | Redundant duplicate `import openvino as ov` in `device.py` | **RIGHT $\to$ FIXED** | **Verified Right.** Removed duplicate local import inside `get_default_device()`. |
 | **9** | **Medium** | `src/yolf/common/weights.py` path resolution and YOLO compatibility | **RIGHT $\to$ FIXED** | **Verified Right.** Unified weights resolution to repo-root `PROJECT_ROOT / "weights"` ensuring deterministic checkpoint discovery while retaining necessary YOLOv7 hub compatibility. |
 | **10**| **Medium** | `src/yolf_s` default model and fail-fast arity | **RIGHT $\to$ FIXED** | **Verified Right.** Corrected `raise_load_failure` arity in `src/yolf_s/predictor.py` and validated strict fail-fast semantics without fallback to unverified checkpoints. |
