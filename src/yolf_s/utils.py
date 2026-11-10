@@ -24,17 +24,16 @@ import math
 import numpy as np
 from typing import List, Tuple, Dict, Any, Optional
 
+from yolf.common.centrality import canonical_centrality_mode
+
 SCORING_LABELS = {
-    'original': 'Centrality',
-    'base': 'Centrality',
-    'co': 'CO',
-    'co_v1': 'CO',
-    'co_v2': 'CO-v2',
-    'co_v4': 'COv4',
-    'pe': 'PE',
-    'pe_v1': 'PE',
-    'pe_v2': 'PE-v2',
-    'pe_v4': 'PE-v4',
+    'gaussian': 'Gaussian',
+    'corridor': 'Corridor',
+    'projection': 'Projection',
+    'corridor_raw': 'Corridor (raw)',
+    'projection_raw': 'Projection (raw)',
+    'projection_soft': 'Projection (soft)',
+    'distance': 'Distance',
 }
 
 
@@ -42,7 +41,8 @@ def scoring_method(gnms_mode: str, centrality_weight: float) -> str:
     """Returns human-readable scoring label; 'confidence' when weight is 0."""
     if float(centrality_weight) == 0.0:
         return 'confidence'
-    return SCORING_LABELS.get(gnms_mode, gnms_mode)
+    mode = canonical_centrality_mode(gnms_mode)
+    return SCORING_LABELS.get(mode, mode)
 
 
 def map_patch_pred_frame_pred(bbox: List[float], px: float, py: float) -> Tuple[float, float, float, float]:
@@ -390,10 +390,11 @@ def calculate_centrality(
     bbox: List[float],
     frame_pos: Tuple[int, int, int, int],
     score: float,
-    gnms_mode: str = 'co_v4',
+    gnms_mode: str = 'gaussian',
     cfg_data: Optional[Dict[str, Any]] = None
 ) -> float:
     """Computes geometric centrality of a detection relative to its frame/window."""
+    gnms_mode = canonical_centrality_mode(gnms_mode)
     cfg = cfg_data or {}
     px1, py1, px2, py2 = frame_pos
     tile_w = float(px2 - px1)
@@ -406,7 +407,7 @@ def calculate_centrality(
     t_cy = tile_h / 2.0
     dist = math.sqrt((obj_cx - t_cx) ** 2 + (obj_cy - t_cy) ** 2)
 
-    if gnms_mode == 'co_v4':
+    if gnms_mode == 'gaussian':
         sigma_scale = float(cfg.get('sigma_scale', 0.25))
         sigma_x = sigma_scale * tile_w
         sigma_y = sigma_scale * tile_h
@@ -414,7 +415,7 @@ def calculate_centrality(
             bbox[0], bbox[2], bbox[1], bbox[3], t_cx, t_cy, sigma_x, sigma_y
         ))
 
-    if gnms_mode == 'pe_v4':
+    if gnms_mode == 'projection_soft':
         tau_scale = float(cfg.get('tau_scale', 0.3333))
         a = 0.5 * (bbox[2] - bbox[0])
         b = 0.5 * (bbox[3] - bbox[1])
@@ -443,18 +444,18 @@ def calculate_centrality(
         h = bbox[3] - bbox[1]
         E = (w / 2.0) * abs(cos_theta) + (h / 2.0) * abs(sin_theta)
 
-        if gnms_mode in ("co_v2", "pe_v2"):
+        if gnms_mode in ("corridor", "projection"):
             beta = float(cfg.get('beta', 0.5))
             s_min = float(cfg.get('s_min', 0.05))
             S = max(s_min, ((w * h) / (tile_w * tile_h)) ** beta)
         else:
             S = 1.0
 
-    if gnms_mode in ('original', 'base'):
+    if gnms_mode == 'distance':
         return float(C)
-    elif gnms_mode in ("co", "co_v1", "co_v2"):
+    elif gnms_mode in ("corridor", "corridor_raw"):
         return float(1.0 - ((dist + S * E) / R_dir))
-    elif gnms_mode in ("pe", "pe_v1", "pe_v2"):
+    elif gnms_mode in ("projection", "projection_raw"):
         lambda_pe = float(cfg.get('lambda_pe', 1.0))
         if lambda_pe < 0:
             return float(score)

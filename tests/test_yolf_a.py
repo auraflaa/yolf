@@ -41,7 +41,7 @@ class TestYOLFAFramework(unittest.TestCase):
         self.assertTrue(DEFAULT_A_CONFIG["refinement_first"])
         self.assertEqual(DEFAULT_A_CONFIG["cluster_eps"], 120)
         self.assertEqual(DEFAULT_A_CONFIG["cluster_min_samples"], 2)
-        self.assertEqual(DEFAULT_A_CONFIG["gnms_mode"], "co_v4")
+        self.assertEqual(DEFAULT_A_CONFIG["gnms_mode"], "gaussian")
 
     def test_yolf_a_initialization_modes(self):
         """YOLFA can be created via YOLFA() or YOLF(variant='a')."""

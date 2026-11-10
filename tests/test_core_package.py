@@ -195,7 +195,7 @@ class TestPresets(unittest.TestCase):
         self.assertEqual(preset["confidence"], 0.01)
         self.assertEqual(preset["threshold"], 0.65)
         self.assertEqual(preset["base_pass_iou"], 0.25)
-        self.assertEqual(preset["gnms_mode"], "pe_v2")
+        self.assertEqual(preset["gnms_mode"], "projection")
 
     def test_campaign_aliases_resolve_to_same_operating_point(self):
         for name in ("campaign_v3", "campaign", "paper", "reproduce_v3"):

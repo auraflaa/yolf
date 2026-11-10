@@ -144,7 +144,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             if k not in json_data or json_data[k] is None:
                 json_data[k] = v
 
-        gnms_mode = str(json_data.get('gnms_mode', os.getenv('GNMS_MODE', 'co_v4'))).lower()
+        gnms_mode = str(json_data.get('gnms_mode', os.getenv('GNMS_MODE', 'gaussian'))).lower()
 
         if dataset_instance is None:
             model_override = json_data.get('model_name')
