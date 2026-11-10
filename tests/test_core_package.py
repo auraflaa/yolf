@@ -126,6 +126,10 @@ class TestCanonicalParameters(unittest.TestCase):
         self.assertEqual(canonical_name("conf"), "confidence")
         self.assertEqual(canonical_name("iou"), "threshold")
         self.assertEqual(canonical_name("--zoom-size"), "target_tile_size")
+        self.assertEqual(canonical_name("base_pass_confidence"), "base_pass_conf")
+        self.assertEqual(canonical_name("static_tile_size"), "tile_size")
+        self.assertEqual(canonical_name("static_overlap"), "overlap")
+        self.assertEqual(canonical_name("route_ocl"), "ocl")
 
     def test_canonical_spelling_wins_over_alias(self):
         normalized = normalize_params(
