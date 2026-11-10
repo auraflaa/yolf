@@ -109,7 +109,7 @@ class TestPackageAPI(unittest.TestCase):
         self.assertEqual(YOLF(gnms_mode="pe").gnms_mode, "projection")
         self.assertEqual(YOLF(gnms_mode="centrality").gnms_mode, "gaussian")
         with self.assertRaises(ConfigurationError):
-            YOLF(gnms_mode="co_v4")
+            YOLF(gnms_mode="bogus")
 
     def test_experimental_parameter_coercion(self):
         """New extraction knobs survive API coercion with their special values."""

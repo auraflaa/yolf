@@ -97,7 +97,7 @@ The full per-variant matrix is in the [README hyperparameter reference](https://
 | `--sort-by-centrality` | flag | off | Legacy GNMS candidate sorting. |
 | `--frs` / `--no-frs` | flag | `true` | Foveated Redundancy Suppression. |
 | `--frs-dynamic` / `--no-frs-dynamic` | flag | `true` | Dynamic FRS radius from object scale. |
-| `--cluster-eps`, `--cluster-min-samples`, `--r-eff-threshold` | — | reserved | Accepted for compatibility; not read by current pipelines. |
+
 
 ### Example Server Commands
 

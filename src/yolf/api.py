@@ -114,8 +114,6 @@ DEFAULT_A_CONFIG: Dict[str, Any] = {
     "base_pass_iou": 0.25,
     "base_pass_conf": 0.05,
     "global_nms_threshold": 0.4,
-    "cluster_eps": 120,
-    "cluster_min_samples": 2,
     "refinement_first": True,
     "residual_coverage": True,
     "alpha_c": 1.0,
@@ -134,7 +132,6 @@ DEFAULT_S_CONFIG: Dict[str, Any] = {
     "overlap": 0.0,
     "routing": True,
     "route_conf": 0.05,
-    "r_eff_threshold": 0.35,
     "enable_zoom": True,
     "confidence": 0.25,
     "iou_threshold": 0.4,
@@ -177,7 +174,6 @@ _INT_KEYS = (
     "max_targets",
     "target_min_count",
     "uncertain_max_size",
-    "cluster_min_samples",
     "edge_px",
 )
 
@@ -199,9 +195,7 @@ _FLOAT_KEYS = (
     "lambda_pe",
     "zoom_skip_large",
     "zoom_skip_score",
-    "cluster_eps",
     "route_conf",
-    "r_eff_threshold",
     "zoom_max_box",
     "base_trust_px",
     "base_centrality_scale",
@@ -1010,9 +1004,9 @@ class YOLF:
             ``'intel:gpu'``, ``'intel:cpu'``, ``'cpu'``, or ``None`` for
             auto-detection.
 
-    Additional keyword arguments (``max_targets``, ``fusion``,
-    ``cluster_eps``, ``frs``, ``routing``, ...) are validated where known and
-    forwarded to the selected pipeline.
+    Additional keyword arguments (``max_targets``, ``fusion``, ``frs``,
+    ``routing``, ...) are validated where known and forwarded to the selected
+    pipeline.
     """
 
     def __init__(
@@ -1032,10 +1026,6 @@ class YOLF:
         frs: Optional[bool] = None,
         frs_dynamic: Optional[bool] = None,
         routing: Optional[bool] = None,
-        r_eff_threshold: Optional[float] = None,
-        cluster_eps: Optional[float] = None,
-        cluster_min_samples: Optional[int] = None,
-        batch_size: Optional[int] = None,
         device: Optional[str] = None,
         *,
         preset: Optional[str] = None,
@@ -1071,9 +1061,6 @@ class YOLF:
                 "frs": frs,
                 "frs_dynamic": frs_dynamic,
                 "routing": routing,
-                "r_eff_threshold": r_eff_threshold,
-                "cluster_eps": cluster_eps,
-                "cluster_min_samples": cluster_min_samples,
                 "base_pass_iou": base_pass_iou,
                 "base_pass_conf": base_pass_conf,
                 "global_nms_threshold": global_nms_threshold,
@@ -1104,7 +1091,6 @@ class YOLF:
 
         self.raw_model = model
         self.device = select_device(device)
-        self.batch_size = batch_size
 
         # Commonly accessed attributes (canonical plus compatibility aliases).
         self.confidence = float(config["confidence"])
@@ -1128,9 +1114,6 @@ class YOLF:
         self.frs = bool(config.get("frs", True))
         self.frs_dynamic = bool(config.get("frs_dynamic", True))
         self.routing = bool(config.get("routing", True))
-        self.r_eff_threshold = float(config.get("r_eff_threshold", 0.35))
-        self.cluster_eps = float(config.get("cluster_eps", 120))
-        self.cluster_min_samples = int(config.get("cluster_min_samples", 2))
 
         try:
             self.model_adapter = create_model_adapter(model, device=self.device)

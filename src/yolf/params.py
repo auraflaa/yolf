@@ -74,11 +74,8 @@ PARAM_TYPES: Dict[str, type] = {
     "uncertain_max_size": int,
     "zoom_skip_large": float,
     "zoom_skip_score": float,
-    "cluster_eps": float,
-    "cluster_min_samples": int,
     "routing": bool,
     "route_conf": float,
-    "r_eff_threshold": float,
     "zoom_filter": bool,
     "zoom_max_box": float,
     "edge_px": int,
@@ -308,10 +305,6 @@ def add_hyperparameter_args(parser):
                         help="Skip zoom windows over confident objects above this size px (0 = off)")
     parser.add_argument("--zoom-skip-score", type=float, default=None,
                         help="Confidence threshold for --zoom-skip-large (default: 0.25)")
-    parser.add_argument("--cluster-eps", type=float, default=None,
-                        help="Reserved density-clustering distance (not read by current pipelines)")
-    parser.add_argument("--cluster-min-samples", type=int, default=None,
-                        help="Reserved density-clustering sample count (not read by current pipelines)")
 
     parser.add_argument("--routing", dest="routing", action="store_true", default=None,
                         help="Enable tile-level Effective Radius routing")
@@ -319,8 +312,6 @@ def add_hyperparameter_args(parser):
                         help="Disable tile-level Effective Radius routing")
     parser.add_argument("--route-conf", type=float, default=None,
                         help="Min confidence evaluated for routing radius (default: 0.05)")
-    parser.add_argument("--r-eff-threshold", type=float, default=None,
-                        help="Reserved routing threshold (not read by current pipelines)")
     parser.add_argument("--alpha-c", type=float, default=None,
                         help="Density scaling factor alpha_c (default: 1.0)")
     parser.add_argument("--alpha", type=float, default=None,
@@ -333,7 +324,7 @@ def add_hyperparameter_args(parser):
                         help="Enable YOLF-S dynamic refinement (default: enabled)")
     parser.add_argument("--no-dynamic", dest="dynamic", action="store_false", default=None,
                         help="Disable YOLF-S dynamic refinement")
-    parser.add_argument("--dynamic-select", choices=["uncertain", "cover", "score", "frs", "density"],
+    parser.add_argument("--dynamic-select", choices=["uncertain", "cover", "score", "frs"],
                         default=None,
                         help="YOLF-S dynamic window policy (default: uncertain)")
     parser.add_argument("--class-aware", dest="class_aware", action="store_true", default=None,
