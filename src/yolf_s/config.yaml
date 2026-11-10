@@ -29,15 +29,15 @@ edge_px: 2                 # Edge boundary clipping margin (px) to reject trunca
 # Geometry-Aware NMS & Fusion
 fusion_centrality_weight: 0.5  # Centrality rank weight w_cent in: rank = score * ((1 - w) + w * clip(centrality, 0, 1))
 global_nms_threshold: 0.4      # IoU threshold for global NMS suppression
-gnms_mode: co_v4               # Centrality formulation: 'co_v4', 'pe_v2', 'co_v2', 'pe_v4', 'original'
+gnms_mode: gaussian            # 'gaussian', 'corridor', 'projection', 'projection_soft', 'distance'
 class_aware: true              # Whether NMS runs per-class (true) or class-agnostic (false)
 
 # Kernel Hyperparameters
-sigma_scale: 0.25   # co_v4: sigma = sigma_scale * tile_dim (2-sigma ellipse inscribed in tile)
-tau_scale: 0.3333   # pe_v4: tau = tau_scale * tile circumradius
-beta: 0.5           # co_v2 / pe_v2: scale exponent
-s_min: 0.05         # co_v2 / pe_v2: scale floor
-lambda_pe: 1.0      # pe_v2: penalty scaling
+sigma_scale: 0.25   # gaussian: sigma = sigma_scale * tile_dim (2-sigma ellipse inscribed in tile)
+tau_scale: 0.3333   # projection_soft: tau = tau_scale * tile circumradius
+beta: 0.5           # corridor / projection: scale exponent
+s_min: 0.05         # corridor / projection: scale floor
+lambda_pe: 1.0      # projection: penalty scaling
 
 # Model & Detection Thresholds
 model: yolov8x.pt

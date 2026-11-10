@@ -90,10 +90,10 @@ The full per-variant matrix is in the [README hyperparameter reference](https://
 | `--grid-edge-drop` / `--no-grid-edge-drop` | flag | `true` base / `false` A | Drop boxes cut by inner grid seams. |
 | `--fusion` | `str` | `centrality_nms` | `centrality_nms` or `legacy_gnms` (base/A). |
 | `--fusion-centrality-weight` | `float` | `0.5` | Centrality weight in the fusion rank. |
-| `--centrality-mode`, `--gnms-mode` | `str` | `co_v4` | `co_v4`, `pe_v2`, `pe_v4`, `co_v2`, `original`, `base`. |
-| `--sigma-scale` | `float` | `0.25` | `co_v4` Gaussian sigma scale. |
-| `--tau-scale` | `float` | `0.3333` | `pe_v4` sigmoid temperature. |
-| `--beta`, `--s-min`, `--lambda-pe` | `float` | `0.5`, `0.05`, `1.0` | `co_v2`/`pe_v2` kernel controls. |
+| `--centrality-mode`, `--gnms-mode` | `str` | `gaussian` | `gaussian`, `corridor`, `projection`, `corridor_raw`, `projection_raw`, `projection_soft`, `distance`. Friendly aliases: `co`, `pe`, `centrality`. |
+| `--sigma-scale` | `float` | `0.25` | `gaussian` Gaussian sigma scale. |
+| `--tau-scale` | `float` | `0.3333` | `projection_soft` sigmoid temperature. |
+| `--beta`, `--s-min`, `--lambda-pe` | `float` | `0.5`, `0.05`, `1.0` | `corridor`/`projection` kernel controls. |
 | `--sort-by-centrality` | flag | off | Legacy GNMS candidate sorting. |
 | `--frs` / `--no-frs` | flag | `true` | Foveated Redundancy Suppression. |
 | `--frs-dynamic` / `--no-frs-dynamic` | flag | `true` | Dynamic FRS radius from object scale. |

@@ -210,7 +210,7 @@ def run_pipeline(
             json_data, cfg, 'global_nms_threshold', 'fusion_iou_threshold',
             default=0.4, explicit=request_keys,
         ))
-        gnms_mode = str(cfg.get('gnms_mode', 'co_v4')).lower()
+        gnms_mode = str(cfg.get('gnms_mode', 'gaussian')).lower()
         class_aware = bool(str(cfg.get('class_aware', True)).lower() in ('1', 'true', 'yes'))
         confidence = float(coalesce(
             json_data, cfg, 'confidence', default=0.25, explicit=request_keys

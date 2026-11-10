@@ -250,7 +250,7 @@ yolf predict aerial.jpg --variant s
 | Preset | Values | Purpose |
 |---|---|---|
 | `default` | `{}` | Variant defaults |
-| `campaign_v3`, `campaign`, `paper`, `reproduce_v3` | `confidence=0.01`, `threshold=0.65` (mapped to `iou_threshold`), `base_pass_iou=0.25`, `gnms_mode=pe_v2` | v3 benchmark operating point |
+| `campaign_v3`, `campaign`, `paper`, `reproduce_v3` | `confidence=0.01`, `threshold=0.65` (mapped to `iou_threshold`), `base_pass_iou=0.25`, `gnms_mode=projection` | v3 benchmark operating point |
 | `fast` | `max_targets=2`, `target_select=score` | Smaller/faster interactive run |
 
 ```python
@@ -311,7 +311,7 @@ Canonical names win when an alias and a canonical name are both supplied. The CL
 |---|---|---|---|---|---|
 | `fusion` | `--fusion` | `centrality_nms` | `centrality_nms` | always centrality | `centrality_nms` or `legacy_gnms` |
 | `fusion_centrality_weight` | `--fusion-centrality-weight` | `0.5` | `0.5` | `0.5` | Rank weight: `score * ((1-w) + w*clip(centrality, 0, 1))` |
-| `gnms_mode` | `--centrality-mode`, `--gnms-mode` | `co_v4` | `co_v4` | `co_v4` | Centrality kernel |
+| `gnms_mode` | `--centrality-mode`, `--gnms-mode` | `gaussian` | `gaussian` | `gaussian` | Centrality kernel |
 | `base_trust_px` | `--base-trust-px` | `160` | `160` | — | Base detections above this side get centrality `1.1` |
 | `base_centrality_scale` | `--base-centrality-scale` | `0.5` | `0.5` | — | Centrality multiplier for smaller base boxes |
 | `grid_edge_drop` | `--grid-edge-drop`, `--no-grid-edge-drop` | `true` | `false` | ignored | Drop grid boxes cut by inner seams |
@@ -325,13 +325,13 @@ Canonical names win when an alias and a canonical name are both supplied. The CL
 
 | Parameter | CLI | Default | Used by |
 |---|---|---|---|
-| `sigma_scale` | `--sigma-scale` | `0.25` | `co_v4` Gaussian kernel |
-| `tau_scale` | `--tau-scale` | `0.3333` | `pe_v4` sigmoid temperature |
-| `beta` | `--beta` | `0.5` | `co_v2` / `pe_v2` scale exponent |
-| `s_min` | `--s-min` | `0.05` | `co_v2` / `pe_v2` scale floor |
-| `lambda_pe` | `--lambda-pe` | `1.0` | `pe_v1` / `pe_v2`; negative returns score |
+| `sigma_scale` | `--sigma-scale` | `0.25` | Gaussian kernel scale |
+| `tau_scale` | `--tau-scale` | `0.3333` | `projection_soft` sigmoid temperature |
+| `beta` | `--beta` | `0.5` | `corridor` / `projection` scale exponent |
+| `s_min` | `--s-min` | `0.05` | `corridor` / `projection` scale floor |
+| `lambda_pe` | `--lambda-pe` | `1.0` | `projection_raw` / `projection`; negative returns score |
 
-Valid modes: `co_v4` (default), `pe_v2`, `pe_v4`, `co_v2`, `original`, `base`, plus aliases `v4`, `v2`, `v1`, `corridor`, `projection`.
+Valid kernels: `gaussian` (default), `corridor`, `projection`, `corridor_raw`, `projection_raw`, `projection_soft`, and `distance`. Friendly aliases: `centrality` → `gaussian`, `co` → `corridor`, `pe` → `projection`.
 
 ### Radius, routing, and YOLF-S controls
 

@@ -28,19 +28,19 @@ from yolf.errors import ConfigurationError
 PRESETS: Dict[str, Dict[str, Any]] = {
     "default": {},
     # Operating point used by the 2026-10 v3 campaign: low candidate
-    # confidence, fusion IoU 0.65, base-pass IoU 0.25, pe_v2 centrality.
+    # confidence, fusion IoU 0.65, base-pass IoU 0.25, projection kernel.
     "campaign_v3": {
         "confidence": 0.01,
         "threshold": 0.65,
         "base_pass_iou": 0.25,
-        "gnms_mode": "pe_v2",
+        "gnms_mode": "projection",
     },
     # Explicit aliases make the intent discoverable.
     "campaign": {
         "confidence": 0.01,
         "threshold": 0.65,
         "base_pass_iou": 0.25,
-        "gnms_mode": "pe_v2",
+        "gnms_mode": "projection",
     },
     # A deliberately smaller/faster configuration for interactive use.  It is
     # not a benchmark preset and must not be used for paper numbers.

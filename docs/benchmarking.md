@@ -43,7 +43,7 @@ A protocol freezes the rules of a run before results are collected. Protocol
 files live in `benchmarks/protocols/` and contain no results:
 
 - `visdrone-val-v3.json` — the v3 VisDrone validation campaign
-  (`campaign_v3`, 500 images, seed 42, `pe_v2` fusion, 1000 bootstrap
+  (`campaign_v3`, 500 images, seed 42, `projection` fusion, 1000 bootstrap
   resamples).
 - `template-development.json` — a copy-and-freeze starting point. It is not
   citable because it does not declare an official split or a model.
