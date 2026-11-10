@@ -1091,6 +1091,7 @@ def create_app(
                 "effective_parameters": effective_params,
                 "timings": res.timings,
                 "stats": res.stats,
+                "diagnostics": res.metadata.get("diagnostics"),
             }
         ), 200
 
@@ -1103,7 +1104,7 @@ def _variant_for_path(path: str) -> Optional[str]:
         return "a"
     if path.endswith("_yolf_s"):
         return "s"
-    if path.endswith("_yolf"):
+    if path.endswith(("_yolf", "_yolt")):
         return "base"
     return None
 

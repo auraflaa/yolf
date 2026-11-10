@@ -103,10 +103,12 @@ DEFAULT_BASE_CONFIG: Dict[str, Any] = {
     "grid_size": 640,
     "target_tile_size": 320,
     "enable_zoom": True,
+    "grid": True,
     "overlap": 0.2,
     "confidence": 0.25,
     "iou_threshold": 0.4,
     "base_pass_iou": 0.25,
+    "base_pass_conf": 0.05,
     "global_nms_threshold": 0.4,
     "alpha_c": 1.0,
     "gnms_mode": "co_v4",
@@ -123,10 +125,12 @@ DEFAULT_A_CONFIG: Dict[str, Any] = {
     "grid_size": 640,
     "target_tile_size": 320,
     "enable_zoom": True,
+    "grid": True,
     "overlap": 0.0,
     "confidence": 0.25,
     "iou_threshold": 0.4,
     "base_pass_iou": 0.25,
+    "base_pass_conf": 0.05,
     "global_nms_threshold": 0.4,
     "cluster_eps": 120,
     "cluster_min_samples": 2,
@@ -153,6 +157,7 @@ DEFAULT_S_CONFIG: Dict[str, Any] = {
     "confidence": 0.25,
     "iou_threshold": 0.4,
     "base_pass_iou": 0.25,
+    "base_pass_conf": 0.05,
     "global_nms_threshold": 0.4,
     "alpha_c": 1.0,
     "gnms_mode": "co_v4",
@@ -186,10 +191,8 @@ _BOOL_KEYS = (
 
 _INT_KEYS = (
     "grid_size",
-    "tile_size",
     "target_tile_size",
     "max_targets",
-    "max_patch",
     "target_min_count",
     "uncertain_max_size",
     "cluster_min_samples",
@@ -201,6 +204,7 @@ _FLOAT_KEYS = (
     "iou_threshold",
     "global_nms_threshold",
     "base_pass_iou",
+    "base_pass_conf",
     "overlap",
     "alpha_c",
     "alpha",
@@ -293,6 +297,34 @@ def _coerce_config(config: Dict[str, Any]) -> Dict[str, Any]:
                 details={key: value},
                 remediation=f"Pass an integer value for {key!r} (for example 640).",
             ) from exc
+    tile_size = config.get("tile_size")
+    if tile_size is not None and str(tile_size).strip().lower() != "cell":
+        try:
+            config["tile_size"] = int(float(tile_size))
+        except (TypeError, ValueError) as exc:
+            raise ConfigurationError(
+                f"Parameter 'tile_size' expects an integer or 'cell', got {tile_size!r}.",
+                code="INVALID_INTEGER_PARAMETER",
+                details={"tile_size": tile_size},
+                remediation="Pass a pixel size such as 640, or 'cell' for grid-cell tiles.",
+            ) from exc
+    elif tile_size is not None:
+        config["tile_size"] = "cell"
+
+    max_patch = config.get("max_patch")
+    if max_patch is not None and str(max_patch).strip().lower() != "grid":
+        try:
+            config["max_patch"] = int(float(max_patch))
+        except (TypeError, ValueError) as exc:
+            raise ConfigurationError(
+                f"Parameter 'max_patch' expects an integer or 'grid', got {max_patch!r}.",
+                code="INVALID_INTEGER_PARAMETER",
+                details={"max_patch": max_patch},
+                remediation="Pass a total patch budget, or 'grid' for coverage-grid only.",
+            ) from exc
+    elif max_patch is not None:
+        config["max_patch"] = "grid"
+
     for key in _BOOL_KEYS:
         if key in config and config[key] is not None:
             config[key] = _as_bool(config[key], key)
@@ -331,6 +363,17 @@ def _validate_config(config: Dict[str, Any]) -> None:
             details={"confidence": confidence},
             remediation="Set confidence to a value between 0.0 and 1.0 (e.g. 0.25).",
         )
+    base_pass_conf = config.get("base_pass_conf")
+    if base_pass_conf is not None and not (0.0 < base_pass_conf <= 1.0):
+        raise ConfigurationError(
+            f"base_pass_conf must be in the range (0.0, 1.0], got {base_pass_conf}.",
+            code="INVALID_BASE_PASS_CONF",
+            details={"base_pass_conf": base_pass_conf},
+            remediation=(
+                "Set base_pass_conf between 0.0 and 1.0, or omit it to use the "
+                "0.05 discovery default."
+            ),
+        )
     for key in ("iou_threshold", "global_nms_threshold", "base_pass_iou"):
         value = config.get(key)
         if value is None:
@@ -352,6 +395,8 @@ def _validate_config(config: Dict[str, Any]) -> None:
         )
     for key in ("grid_size", "target_tile_size", "tile_size"):
         value = config.get(key)
+        if isinstance(value, str) and value.strip().lower() == "cell":
+            continue
         if value is not None and value <= 0:
             raise ConfigurationError(
                 f"{key} must be a positive integer, got {value}.",
@@ -1025,6 +1070,7 @@ class YOLF:
         *,
         preset: Optional[str] = None,
         base_pass_iou: Optional[float] = None,
+        base_pass_conf: Optional[float] = None,
         global_nms_threshold: Optional[float] = None,
         **kwargs,
     ):
@@ -1059,6 +1105,7 @@ class YOLF:
                 "cluster_eps": cluster_eps,
                 "cluster_min_samples": cluster_min_samples,
                 "base_pass_iou": base_pass_iou,
+                "base_pass_conf": base_pass_conf,
                 "global_nms_threshold": global_nms_threshold,
             }
         )
@@ -1076,6 +1123,14 @@ class YOLF:
         _validate_config(config)
         self._config = config
         self.preset = str(preset) if preset else None
+        # Track only user-supplied values (plus preset values), so a per-call
+        # variant switch can start from that variant's own defaults instead of
+        # inheriting unrelated defaults from the instance variant.
+        self._instance_overrides: Dict[str, Any] = {}
+        if preset:
+            self._instance_overrides.update(_preset_config(preset))
+        self._instance_overrides.update(extra)
+        self._instance_overrides.update(explicit)
 
         self.raw_model = model
         self.device = select_device(device)
@@ -1085,6 +1140,7 @@ class YOLF:
         self.confidence = float(config["confidence"])
         self.iou_threshold = float(config["iou_threshold"])
         self.base_pass_iou = float(config.get("base_pass_iou", 0.25))
+        self.base_pass_conf = float(config.get("base_pass_conf", 0.05))
         self.global_nms_threshold = float(
             config.get("global_nms_threshold", 0.4)
         )
@@ -1143,31 +1199,30 @@ class YOLF:
         return cfg
 
     def _resolve_run_config(self, overrides: Dict[str, Any]) -> Dict[str, Any]:
-        """Merge per-call overrides over the instance configuration.
+        """Merge per-call overrides over the correct variant defaults.
 
-        ``variant`` is kept in the resolved mapping (rather than discarded)
-        because it selects the pipeline per request.  The instance
-        configuration remains the baseline so server-level settings still
-        apply when an endpoint alias dispatches to another variant.
+        ``variant`` is kept in the resolved mapping because it selects the
+        pipeline per request.  When a call switches variants, the target
+        variant's defaults are the baseline and only user-supplied instance
+        values (plus any preset) are carried across.
         """
-        config = dict(self._config)
         normalized = _normalize_api_params(overrides)
         preset_name = normalized.pop("preset", None)
+        variant = str(normalized.get("variant", self.variant)).lower().strip()
+        if variant not in _VARIANT_DEFAULTS:
+            raise ConfigurationError(
+                f"Unknown YOLF variant {variant!r}.",
+                code="INVALID_VARIANT",
+                details={"variant": variant},
+                remediation="Choose one of: base, a, s.",
+            )
+
+        config = dict(_VARIANT_DEFAULTS[variant])
+        config.update(self._instance_overrides)
         if preset_name:
             config.update(_preset_config(str(preset_name)))
         config.update(normalized)
-
-        variant = config.get("variant")
-        if variant is not None:
-            variant = str(variant).lower().strip()
-            if variant not in _VARIANT_DEFAULTS:
-                raise ConfigurationError(
-                    f"Unknown YOLF variant {variant!r}.",
-                    code="INVALID_VARIANT",
-                    details={"variant": variant},
-                    remediation="Choose one of: base, a, s.",
-                )
-            config["variant"] = variant
+        config["variant"] = variant
 
         _coerce_config(config)
         _validate_config(config)
@@ -1329,8 +1384,14 @@ class YOLF:
                 stage_metrics.get("patch_inference", 0.0)
             )
             fusion_seconds = float(stage_metrics.get("patch_merging", 0.0))
-            num_tiles = int(stage_metrics.get("tiles_count", 0))
-            num_zoom = int(stage_metrics.get("targeted_tiles", 0))
+            targeted = int(stage_metrics.get("targeted_tiles", 0))
+            num_tiles = int(
+                stage_metrics.get(
+                    "grid_tiles",
+                    max(0, int(stage_metrics.get("tiles_count", 0)) - targeted),
+                )
+            )
+            num_zoom = targeted
 
         timings = {
             "total_latency_ms": total_time_ms,
@@ -1365,10 +1426,14 @@ class YOLF:
                 "iou_threshold": payload["iou_threshold"],
                 "global_nms_threshold": payload["global_nms_threshold"],
                 "base_pass_iou": payload["base_pass_iou"],
+                "base_pass_conf": payload.get("base_pass_conf"),
                 "schema_version": SCHEMA_VERSION,
             },
             source_image=img,
         )
+        diagnostics = raw_output.get("diagnostics")
+        if diagnostics is not None:
+            result.metadata["diagnostics"] = diagnostics
         result.validate()
 
         self.last_result = result

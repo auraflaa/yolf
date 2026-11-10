@@ -187,15 +187,18 @@ def run_pipeline(
 
         # Hyperparameters
         input_size = int(Predictor.input_size)
-        tile_size = cfg.get('tile_size', 640)
+        # ``static_tile_size``/``static_overlap`` are the canonical YOLF-S
+        # spellings used by the research harness; ``tile_size``/``overlap`` are
+        # the productized aliases.
+        tile_size = cfg.get('static_tile_size', cfg.get('tile_size', 640))
         target_tile = int(cfg.get('target_tile_size', 320))
-        overlap = float(cfg.get('overlap', 0.0))
+        overlap = float(cfg.get('static_overlap', cfg.get('overlap', 0.0)))
         budget = max(0, int(cfg.get('max_targets', 6)))
         route_conf = float(cfg.get('route_conf', 0.05))
         alpha_c = float(cfg.get('alpha_c', 1.0))
         manual_alpha = cfg.get('alpha')
         manual_radius = cfg.get('radius')
-        ocl = str(cfg.get('ocl', 'tile')).lower()
+        ocl = str(cfg.get('route_ocl', cfg.get('ocl', 'tile'))).lower()
         use_routing = bool(str(cfg.get('routing', True)).lower() in ('1', 'true', 'yes'))
         use_dynamic = bool(str(cfg.get('dynamic', True)).lower() in ('1', 'true', 'yes'))
         dynamic_select = str(cfg.get('dynamic_select', 'uncertain')).lower()

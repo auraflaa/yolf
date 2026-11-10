@@ -122,7 +122,22 @@ def load_image(json_data):
 def run_pipeline(json_data, dataset="default", dataset_instance=None, server_config=None):
     """
     Execute the standard Yolf balanced pipeline.
+
+    For convenience, a raw payload with ``variant: "a"`` or ``variant: "s"``
+    is routed to the corresponding sibling pipeline.  The public API already
+    dispatches before calling this function; this keeps direct ``run_yolf``
+    callers consistent with ``YOLF.predict``.
     """
+    variant = str(json_data.get("variant") or "base").lower().strip()
+    if variant == "a":
+        from yolf_a.pipeline import run_pipeline as run_pipeline_a
+
+        return run_pipeline_a(json_data, dataset, dataset_instance, server_config)
+    if variant in ("s", "yolf_s", "small"):
+        from yolf_s.pipeline import run_pipeline as run_pipeline_s
+
+        return run_pipeline_s(json_data, dataset, dataset_instance, server_config)
+
     request_keys = set(json_data.keys())
     try:
         t_decode_start = time.perf_counter()
@@ -132,7 +147,9 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         
         # --- PIPELINE START ---
         pipeline_start = time.perf_counter()
-        masked = image.copy()
+        # Read-only alias: every consumer only slices ``masked``.  Avoid a full
+        # image copy on 100+ MP inputs (P5789 OOM regression).
+        masked = image
 
         # Load hyperparameters with priority: config.yaml -> server_config -> request payload
         from yolf.config import Config
@@ -190,6 +207,13 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             json_data, merged_cfg, 'base_pass_iou',
             default=threshold, explicit=request_keys,
         ))
+        # Discovery runs below the final confidence so wide, weak detections
+        # can still seed refinement tiles.  Only candidates that clear
+        # ``confidence`` survive into the fused output.
+        base_pass_conf = min(confidence, float(coalesce(
+            json_data, merged_cfg, 'base_pass_conf',
+            default=0.05, explicit=request_keys,
+        )))
 
         # Resolve global fusion NMS threshold.
         global_nms_threshold = float(coalesce(
@@ -225,7 +249,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         t0 = time.perf_counter()
         base_detections = []
         detections, ratio, dwdh = dataset_instance.predict(
-            masked, conf=confidence, iou=base_pass_iou
+            masked, conf=base_pass_conf, iou=base_pass_iou
         )
         
         # Parse discovery results
@@ -292,7 +316,8 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         batch_im_name_list = []
         batch_img_bytes_list = []    
 
-        image_copy = masked.copy()
+        # Only the legacy debug plotter mutates its image argument.
+        image_copy = masked.copy() if utils._debug_enabled() else masked
 
         # Dynamic Grid Coverage (Layer 1) - Override from config/request if provided
         req_grid = json_data.get('grid_size')
@@ -337,6 +362,16 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         patch_height = height // grid_size[1]
         x_range, y_range = grid_size
 
+        # ``grid: false`` is an ablation knob: skip the native-resolution
+        # coverage grid and let targeted refinement windows be the only tiles.
+        # The full-image discovery pass still covers large objects.
+        use_grid = to_bool(
+            json_data.get('grid', merged_cfg.get('grid', True)), default=True
+        )
+        stage_metrics['grid'] = use_grid
+        if not use_grid:
+            x_range = y_range = 0
+
         # Expand each coverage window by the requested overlap so objects that
         # straddle a tile boundary are seen whole by at least one tile.
         span_x = win_size_x * (1.0 + overlap)
@@ -357,14 +392,17 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         enable_zoom = json_data.get('enable_zoom', True)
         tile_budget_raw = json_data.get('max_patch') or json_data.get('patches')
         n1 = len(slide_window)
-        min_coverage_tiles = grid_size[0] * grid_size[1]
-        
+        min_coverage_tiles = grid_size[0] * grid_size[1] if use_grid else 0
+
         if not enable_zoom:
             n2_budget = 0
             n_total_slides = n1
             target_queue = []
         elif tile_budget_raw is not None:
-            n_total_slides = int(tile_budget_raw)
+            if str(tile_budget_raw).strip().lower() == 'grid':
+                n_total_slides = min_coverage_tiles
+            else:
+                n_total_slides = int(tile_budget_raw)
             if n_total_slides < min_coverage_tiles:
                 raise ConfigurationError(
                     f"Requested tile budget ({n_total_slides}) is smaller than "
@@ -383,6 +421,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         stage_metrics['min_coverage_tiles'] = min_coverage_tiles
         stage_metrics['grid_overlap'] = round(overlap, 4)
         stage_metrics['base_pass_iou'] = round(base_pass_iou, 4)
+        stage_metrics['base_pass_conf'] = round(base_pass_conf, 4)
         stage_metrics['frs'] = frs_enabled
         stage_metrics['frs_dynamic'] = frs_dynamic
         
@@ -603,8 +642,13 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         
         stage_metrics['layer1_grid'] = 0.0
         stage_metrics['layer2_grid'] = 0.0
+        stage_metrics['grid_tiles'] = n1
         stage_metrics['tiles_count'] = len(slide_window)
         stage_metrics['targeted_tiles'] = len(slide_window) - n1
+        stage_metrics['crop_pixels'] = int(sum(
+            max(0, x2 - x1) * max(0, y2 - y1)
+            for (x1, y1, x2, y2) in slide_window
+        ))
         stage_metrics['zoom_dropped'] = zoom_dropped
         stage_metrics['base_pass_inference'] = 1
         
