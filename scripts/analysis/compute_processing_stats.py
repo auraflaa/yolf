@@ -12,10 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import os
-import sys
 import json
+import os
 import statistics
+import sys
+
 
 def calculate_stats(file_path):
     if not os.path.exists(file_path):
@@ -41,28 +42,28 @@ def calculate_stats(file_path):
     }
 
     total_records = 0
-    with open(file_path, 'r') as f:
+    with open(file_path) as f:
         for line in f:
             line = line.strip()
             if not line:
                 continue
-                
+
             try:
                 data = json.loads(line)
-                
+
                 # Extract Global total
                 if 'total_endpoint_time' in data:
                     metrics['total_endpoint_time'].append(float(data['total_endpoint_time']))
                 if 'pipeline_core' in data:
                     metrics['pipeline_core'].append(float(data['pipeline_core']))
-                
+
                 # Walk through child dataset stages
                 stage_metrics = data.get('stage_metrics', {})
-                for dataset_info, stages in stage_metrics.items():
+                for stages in stage_metrics.values():
                     for stage_key in ['image_decode', 'image_masking', 'base_pass', 'patch_inference', 'patch_merging', 'tiles_count']:
                         if stage_key in stages:
                             metrics[stage_key].append(float(stages[stage_key]))
-                            
+
                     if 'tiles_count' in stages and float(stages['tiles_count']) > 0:
                         count = float(stages['tiles_count'])
                         if 'patch_inference' in stages:
@@ -85,7 +86,7 @@ def calculate_stats(file_path):
                     if sc_list:
                         metrics['suppressed_centrality_mean'].append(sum(sc_list) / len(sc_list))
                         metrics['suppressed_centrality_count'].append(float(len(sc_list)))
-                            
+
                 total_records += 1
             except (json.JSONDecodeError, ValueError):
                 continue
@@ -95,10 +96,10 @@ def calculate_stats(file_path):
         sys.exit(0)
 
     # Output formatted blocks
-    print(f"==================================================")
+    print("==================================================")
     print(f"   YOLF-A Processing Time Stats ({total_records} Total API Calls)   ")
-    print(f"==================================================")
-    
+    print("==================================================")
+
     stages_order = [
          ('Total Global API', 'total_endpoint_time'),
          ('Internal Pipe', 'pipeline_core'),
@@ -118,7 +119,7 @@ def calculate_stats(file_path):
 
     # Pre-calculate all stats
     calculated_stats = {}
-    for title, key in stages_order:
+    for _, key in stages_order:
         times = metrics[key]
         if not times:
             calculated_stats[key] = None
@@ -156,7 +157,7 @@ def calculate_stats(file_path):
     ]
 
     headers = ["Metric"] + [title for title, _ in stages_order_compact]
-    
+
     rows = []
     def get_row(metric_name, dict_key):
         row = [metric_name]
@@ -203,16 +204,16 @@ def calculate_stats(file_path):
 
     # Print graphical bar chart securely
     if calculated_stats.get('pipeline_core') and calculated_stats['pipeline_core'].get('mean'):
-        print(f"\n>>> Pipeline End-to-End Latency Breakdown Visual <<<")
+        print("\n>>> Pipeline End-to-End Latency Breakdown Visual <<<")
         total = calculated_stats['pipeline_core']['mean']
-        
+
         blocks = {
             'Mask': ('image_masking', GREEN),
             'Base': ('base_pass', YELLOW),
             'Patch': ('patch_inference', RED),
             'Merge': ('patch_merging', BLUE)
         }
-        
+
         bar_len = 65
         bar = ""
         legend = ""
@@ -225,11 +226,11 @@ def calculate_stats(file_path):
                 used_p += chars
                 bar += color + ("█" * chars) + RESET
                 legend += f"{color}■ {name} ({int(percentage*100)}%){RESET}   "
-        
+
         rem = max(0, bar_len - used_p)
         bar += GREY + ("█" * rem) + RESET
         legend += f"{GREY}■ Minor ({int((rem/bar_len)*100)}%){RESET}"
-        
+
         print(f"\n[{bar}]\n{legend}\n")
 
     # Suppressed Centrality NMS Quality Summary
@@ -269,7 +270,7 @@ def calculate_stats(file_path):
                 zone_color = col
                 break
 
-        print(f"  Suppression Quality Scale (0=Center -> 1=Edge)")
+        print("  Suppression Quality Scale (0=Center -> 1=Edge)")
         print(f"  [{scale_bar}]")
         print(f"  {RED}\u25a0 Critical{RESET}  {YELLOW}\u25a0 Caution{RESET}  {GREEN}\u25a0 Acceptable{RESET}  {BLUE}\u25a0 Ideal{RESET}")
         print(f"  Mean : {mean_c:.4f}  ->  {zone_color}{zone_label}{RESET}")
@@ -285,7 +286,7 @@ if __name__ == "__main__":
     # Update: Look in current dir, then parent dir for the log file
     base_dir = os.path.dirname(os.path.abspath(__file__))
     parent_dir = os.path.dirname(base_dir)
-    
+
     if len(sys.argv) > 1:
         file_path = os.path.abspath(sys.argv[1])
     else:
@@ -299,5 +300,5 @@ if __name__ == "__main__":
             if os.path.exists(c):
                 file_path = c
                 break
-        
+
     calculate_stats(file_path)

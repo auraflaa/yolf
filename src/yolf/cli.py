@@ -23,11 +23,12 @@ needs it actually runs.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import sys
 
-from yolf._version import __version__
+from yolf import __version__
 from yolf.errors import ConfigurationError, MissingDependencyError, YOLFError
 from yolf.params import add_hyperparameter_args, extract_hyperparameters
 
@@ -113,54 +114,133 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
+def _add_device_argument(parser: argparse.ArgumentParser) -> None:
+    """Add the shared ``--device`` option with consistent help text."""
+    parser.add_argument(
+        "--device",
+        "-d",
+        default=os.environ.get("YOLF_DEVICE"),
+        metavar="DEVICE",
+        help=(
+            "Execution device. 'cuda' (NVIDIA), 'mps' (Apple Silicon), 'xpu' "
+            "(Intel Arc/XPU), 'openvino' (Intel GPU when available, else "
+            "OpenVINO CPU), 'intel:gpu', 'intel:cpu', or 'cpu'. "
+            "Default: $YOLF_DEVICE or auto-detect."
+        ),
+    )
+
+
+def _build_json_payload(result, args) -> dict:
+    """Build a stable, machine-readable envelope for ``predict --json``."""
+    variant = result.metadata.get("variant", args.variant)
+    shape = list(result.orig_shape) if result.orig_shape else None
+    payload = {
+        "schema_version": "1.0",
+        "status": "success",
+        "variant": variant,
+        "model": result.metadata.get("model", args.model),
+        "device": result.metadata.get("device"),
+        "image": {
+            "source": args.source,
+            "shape": shape,
+            "pixels": result.image_pixels,
+        },
+        "total_detections": result.count,
+        "labels": sorted(result.class_counts),
+        "class_counts": result.class_counts,
+        "detections": result.to_dict(),
+        "telemetry": {
+            "latency_ms": result.latency_ms,
+            "fps": result.fps,
+            "small_objects": result.small_objects,
+            "medium_objects": result.medium_objects,
+            "large_objects": result.large_objects,
+            "small_object_ratio": result.small_object_ratio,
+            "mean_confidence": result.mean_confidence,
+            "density_per_mp": result.density_per_mp,
+            "coverage_ratio": result.coverage_ratio,
+            "tiles_evaluated": result.tiles_evaluated,
+            "zoom_crops": result.zoom_crops,
+            "total_patches": result.total_patches,
+        },
+        "artifacts": {},
+    }
+    if args.output:
+        payload["artifacts"]["annotated_image"] = args.output
+    return payload
+
+
+def _print_detection_preview(result, limit: int = 10) -> None:
+    """Print a compact, aligned detection table instead of raw long lines."""
+    total = result.count
+    if total == 0:
+        print("No detections above the confidence threshold.")
+        return
+    shown = min(total, limit)
+    print(f"Detections (showing {shown} of {total}):")
+    print(f"  {'#':>3}  {'Label':<20} {'Conf':>6}  {'Area(px)':>10}  Box (x1, y1, x2, y2)")
+    print(f"  {'-' * 3}  {'-' * 20} {'-' * 6}  {'-' * 10}  {'-' * 24}")
+    for index, det in enumerate(result.to_dict()[:shown], start=1):
+        label = str(det["label"])
+        if len(label) > 20:
+            label = label[:19] + "..."
+        box = det["box"]
+        box_text = f"{box[0]:.0f}, {box[1]:.0f}, {box[2]:.0f}, {box[3]:.0f}"
+        print(
+            f"  {index:>3}  {label:<20} {det['score']:>6.2f}  "
+            f"{det['area']:>10.0f}  {box_text}"
+        )
+    if total > shown:
+        print(f"  ... {total - shown} more; use --json for the complete result.")
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the full argparse parser (import-light)."""
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument(
+        "--debug",
+        action="store_true",
+        help="Show full tracebacks when a command fails.",
+    )
+    common.add_argument(
+        "--quiet",
+        "-q",
+        action="store_true",
+        help="Suppress non-error output (logs still go to stderr).",
+    )
+
+    # Subcommands accept the same runtime flags, but with SUPPRESS defaults so
+    # ``yolf --quiet predict ...`` is not overwritten by the subparser default.
+    sub_common = argparse.ArgumentParser(add_help=False)
+    sub_common.add_argument("--debug", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+    sub_common.add_argument("--quiet", "-q", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+
     parser = argparse.ArgumentParser(
         prog="yolf",
-        description=f"""
-================================================================================
-  YOLF: You Look Only Focused (v{__version__})
-  Training-free adaptive small-object detection for high-resolution imagery.
-================================================================================
+        parents=[common],
+        description=f"""YOLF | You Look Only Focused (v{__version__})
+Training-free adaptive small-object detection for high-resolution imagery.
 
-Supported Model Backends:
-  * Ultralytics YOLO (v5, v8, v9, v10, 11, World) & RT-DETR Transformers
-  * Torchvision Detection (Faster R-CNN, RetinaNet, SSD, FCOS)
-  * Hugging Face Transformers (DETR, Deformable DETR, YOLOS)
-  * Generic PyTorch nn.Module object detectors & user callables
-
-Supported Hardware Accelerators:
-  * NVIDIA GPU (cuda, cuda:0) via PyTorch CUDA
-  * Apple Silicon Metal (mps) via Metal Performance Shaders
-  * Intel Arc & Data Center GPU (xpu, intel:gpu) via IPEX
-  * Intel OpenVINO GPU/CPU (intel:cpu)
-  * Universal CPU Fallback (cpu)
-
-Operational Variants:
-  * 'base' - Standard multi-scale balanced pipeline (default)
-  * 'a'    - Aggressive refinement for dense clusters & crowded scenes
-  * 's'    - Small-object aerial & satellite domain preset (static-first)
+Models     Ultralytics YOLO/RT-DETR, Torchvision, Hugging Face, custom PyTorch
+Devices    NVIDIA GPU (CUDA), Apple Silicon Metal (MPS), Intel Arc (XPU),
+           Intel OpenVINO (GPU/CPU), CPU
+Variants   base (balanced) | a (aggressive) | s (small-object aerial)
 """,
         epilog=f"""
-Online Documentation & Resources:
-  Official Documentation: {DOCS_BASE_URL}
-  CLI Command Guide:      {DOCS_BASE_URL}cli/
-  Python API Reference:   {DOCS_BASE_URL}api/
-  Hardware Acceleration:  {DOCS_BASE_URL}guide/hardware/
-  GitHub Repository:      https://github.com/auraflaa/yolf
-  Bug Reports & Issues:   https://github.com/auraflaa/yolf/issues
-
-Quick Examples:
+Quick start:
   yolf predict aerial.jpg --output annotated.jpg
-  yolf predict aerial.jpg --variant s --model torchvision:fasterrcnn_resnet50_fpn --device cuda
-  yolf serve --port 5000 --variant base --confidence 0.35 --device cuda
+  yolf predict aerial.jpg --json
+  yolf serve --port 5000 --variant base
   yolf env
   yolf docs api
+
+Documentation: {DOCS_BASE_URL}
+Issues:        https://github.com/auraflaa/yolf/issues
 """,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--version", "-v", action="store_true", help="Show YOLF version and exit.")
-    parser.add_argument("--env", action="store_true", help="Print execution hardware and GPU accelerator diagnostics.")
+    parser.add_argument("--env", action="store_true", help="Print execution hardware and accelerator diagnostics.")
     parser.add_argument(
         "--docs",
         nargs="?",
@@ -169,18 +249,18 @@ Quick Examples:
         metavar="TOPIC",
         help=f"Open or display official documentation ({DOCS_BASE_URL}). Optional topics: api, cli, quickstart, hardware, errors, architecture, contributing.",
     )
-    parser.add_argument("--debug", action="store_true", help="Enable verbose tracebacks on errors.")
 
-    subparsers = parser.add_subparsers(dest="command", help="Available subcommands")
+    subparsers = parser.add_subparsers(dest="command", title="Commands", metavar="COMMAND")
 
     # Command: predict (Modality 1 CLI)
     pred_parser = subparsers.add_parser(
         "predict",
+        parents=[sub_common],
         help="Run adaptive object detection on an image.",
         description="""
-Execute training-free adaptive small-object detection on high-resolution images.
-Automatically partitions image into optimal coverage tiles, zooms into high-uncertainty
-regions, and merges detections using Centrality NMS fusion.
+Run training-free adaptive small-object detection on a high-resolution image.
+The image is partitioned into coverage tiles, ambiguous regions are zoomed, and
+overlapping detections are fused with Centrality NMS.
 """,
         epilog="""
 Examples:
@@ -191,17 +271,49 @@ Examples:
 """,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    pred_parser.add_argument("source", help="Path to input image file (JPEG, PNG, BMP, TIFF, WebP).")
-    pred_parser.add_argument("--model", "-m", default="yolov8x.pt", help="Model weights checkpoint path, name, or identifier. Supports Ultralytics (e.g. yolov8x.pt), Torchvision (e.g. torchvision:fasterrcnn_resnet50_fpn), or Hugging Face ID (e.g. facebook/detr-resnet-50). Default: yolov8x.pt")
-    pred_parser.add_argument("--variant", "-V", choices=["base", "a", "s"], default="base", help="YOLF pipeline preset: 'base' (standard balanced), 'a' (aggressive refinement for dense clusters), or 's' (small-object aerial preset). Default: base")
-    pred_parser.add_argument("--device", "-d", default=None, help="Execution device target: 'cuda' (NVIDIA GPU), 'mps' (Apple Silicon), 'xpu' (Intel Arc/GPU), 'intel:gpu' (OpenVINO), or 'cpu'. Default: auto-detect")
-    pred_parser.add_argument("--output", "-o", default=None, help="Filepath to save annotated detection image.")
-    pred_parser.add_argument("--json", action="store_true", help="Print detection results and telemetry as formatted JSON.")
+    pred_parser.add_argument("source", help="Input image path, http(s) URL, or data URI (JPEG, PNG, BMP, TIFF, WebP).")
+    pred_parser.add_argument(
+        "--model",
+        "-m",
+        default=os.environ.get("YOLF_MODEL", "yolov8x.pt"),
+        help=(
+            "Model checkpoint path, name, or identifier: Ultralytics "
+            "(yolov8x.pt), Torchvision (torchvision:fasterrcnn_resnet50_fpn), "
+            "or Hugging Face (facebook/detr-resnet-50). "
+            "Default: $YOLF_MODEL or yolov8x.pt."
+        ),
+    )
+    pred_parser.add_argument(
+        "--variant",
+        "-V",
+        choices=["base", "a", "s"],
+        default=os.environ.get("YOLF_VARIANT", "base"),
+        help=(
+            "Pipeline preset: 'base' (balanced), 'a' (aggressive dense-scene "
+            "refinement), or 's' (small-object aerial). Default: $YOLF_VARIANT or base."
+        ),
+    )
+    _add_device_argument(pred_parser)
+    pred_parser.add_argument("--output", "-o", default=None, metavar="PATH", help="Save the annotated image to PATH.")
+    pred_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Print one machine-readable JSON envelope (detections, telemetry, artifacts) to stdout.",
+    )
     add_hyperparameter_args(pred_parser)
+
+    # Command: version
+    subparsers.add_parser(
+        "version",
+        parents=[sub_common],
+        help="Show YOLF version and exit.",
+        description="Show the installed YOLF version and exit.",
+    )
 
     # Command: env
     env_parser = subparsers.add_parser(
         "env",
+        parents=[sub_common],
         help="Print GPU and execution environment diagnostics.",
         description="Inspect host system, PyTorch runtime, and hardware accelerator device compatibility (CUDA, MPS, XPU, OpenVINO, CPU).",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -211,15 +323,15 @@ Examples:
     # Command: serve (Modality 3 & Docker Container Entrypoint)
     serve_parser = subparsers.add_parser(
         "serve",
+        parents=[sub_common],
         help="Launch local HTTP REST inference endpoint.",
         description="""
-Launch standalone HTTP REST inference server (Modalities 2 & 3).
-Server startup arguments establish baseline default settings. Incoming per-request
-API arguments (query parameters, form fields, JSON body) dynamically override
-server defaults with strict precedence (priority on what comes last).
+Launch the HTTP REST inference server (Modalities 2 & 3).
+Server startup arguments establish baseline defaults; per-request API arguments
+override them with strict precedence.
 
 Endpoints:
-  POST /predict        - Run inference on uploaded image
+  POST /predict        - Run inference on an uploaded image
   POST /predict_yolf   - Force Base YOLF preset
   POST /predict_yolf_s - Force Small-Object preset
   POST /predict_yolf_a - Force Aggressive Refinement preset
@@ -240,7 +352,7 @@ Examples:
     serve_parser.add_argument("--host", default=os.environ.get("YOLF_SERVER_HOST") or os.environ.get("YOLF_HOST") or "0.0.0.0", help="Bind IP address for incoming requests. Default: $YOLF_SERVER_HOST or 0.0.0.0")
     serve_parser.add_argument("--variant", "-V", choices=["base", "a", "s"], default=os.environ.get("YOLF_VARIANT", "base"), help="Default server pipeline preset: 'base', 'a', or 's'. Default: $YOLF_VARIANT or base")
     serve_parser.add_argument("--model", "-m", default=os.environ.get("YOLF_MODEL", "yolov8x.pt"), help="Model checkpoint path, name, or HF ID. Resolved against YOLF_WEIGHTS_DIR if mounted. Default: $YOLF_MODEL or yolov8x.pt")
-    serve_parser.add_argument("--device", "-d", default=None, help="Execution device: 'cuda', 'mps', 'xpu', 'cpu'. Default: auto-detect")
+    _add_device_argument(serve_parser)
     serve_parser.add_argument("--api-key", default=os.environ.get("YOLF_SERVER_API_KEY") or os.environ.get("YOLF_API_KEY"), help="Require this bearer token on all non-health endpoints. Default: $YOLF_SERVER_API_KEY")
     serve_parser.add_argument("--rate-limit", type=int, default=None, help="Requests per minute per client; 0 disables. Default: $YOLF_SERVER_RATE_LIMIT or 120")
     serve_parser.add_argument("--max-upload-bytes", type=int, default=None, help="Maximum HTTP request-body size. Default: $YOLF_MAX_UPLOAD_BYTES or 32 MiB")
@@ -293,7 +405,14 @@ def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    if args.version:
+    if getattr(args, "quiet", False):
+        import logging
+
+        from yolf.common.logger import set_log_level
+
+        set_log_level(logging.ERROR)
+
+    if args.version or args.command == "version":
         print(f"yolf {__version__}")
         return 0
 
@@ -331,29 +450,33 @@ def main(argv=None):
                     details={"path": source},
                     remediation="Check the path or pass an http(s) URL / base64-encoded image.",
                 )
-            res = detect(
-                source=source,
-                model=args.model,
-                variant=args.variant,
-                device=args.device,
-                **hyperparams,
+            # In JSON mode keep stdout reserved for the envelope.  Detector
+            # backends (notably Ultralytics asset downloaders) write progress
+            # bars to stdout, which would otherwise corrupt machine output.
+            json_stdout = sys.stdout if args.json else None
+            redirect = (
+                contextlib.redirect_stdout(sys.stderr)
+                if args.json
+                else contextlib.nullcontext()
             )
-            if args.output:
-                res.save(args.output)
-                print(f"Saved annotated detection image to: {args.output}")
+            with redirect:
+                res = detect(
+                    source=source,
+                    model=args.model,
+                    variant=args.variant,
+                    device=args.device,
+                    **hyperparams,
+                )
+                if args.output:
+                    res.save(args.output)
+            if args.output and not args.quiet and not args.json:
+                print(f"Saved annotated image: {args.output}")
 
             if args.json:
-                print(json.dumps(res.to_dict(), indent=2))
-            else:
+                print(json.dumps(_build_json_payload(res, args), indent=2), file=json_stdout)
+            elif not args.quiet:
                 print(res.summary())
-                preview_count = min(len(res), 10)
-                if preview_count > 0:
-                    print(f"Detections preview (showing {preview_count} of {len(res)}):")
-                    for i in range(preview_count):
-                        det = res[i]
-                        print(f"  [{i + 1}] {det['label']} (conf: {det['score']:.2f}, area: {det.get('area', 0):.0f}px²) at {det['box']}")
-                    if len(res) > preview_count:
-                        print(f"  ... and {len(res) - preview_count} more detections.")
+                _print_detection_preview(res)
             return 0
 
         if args.command == "serve":

@@ -10,10 +10,25 @@
 - **Cause**: YOLF exports the `.pt` checkpoint to OpenVINO IR on first use and reloads it.
 - **Fix**: None needed — the IR is cached under `weights/openvino/<model>_openvino_model` and reused on every later run. Pre-export manually with `yolo export model=<weights> format=openvino` to avoid the first-run cost. See [api.md](api.md#hardware-acceleration-device-matrix).
 
+### OpenVINO GPU Not Available
+- **Symptom**: `HardwareDeviceError [OPENVINO_GPU_UNAVAILABLE]` when selecting `--device intel:gpu` or `openvino:gpu`.
+- **Cause**: The OpenVINO runtime is installed, but it reports no `GPU` plugin (missing Intel GPU driver, unsupported adapter, or a CPU-only OpenVINO build).
+- **Fix**: Use `--device openvino` to select the Intel GPU when present and openvino CPU otherwise, use `--device intel:cpu` for OpenVINO CPU, or `--device cpu` for PyTorch CPU. Run `yolf env` to list detected OpenVINO devices and see [api.md](api.md#hardware-acceleration-device-matrix).
+
+### OpenVINO Runtime Not Installed
+- **Symptom**: `HardwareDeviceError [OPENVINO_NOT_INSTALLED]` when selecting any `openvino` / `intel:*` device.
+- **Cause**: The optional OpenVINO runtime is not installed; YOLF refuses to silently run the request on PyTorch CPU.
+- **Fix**: `pip install "yolf[openvino]"`, verify with `yolf env`, or select `--device cpu`. See [installation.md](installation.md).
+
 ### OpenVINO Export Failed
 - **Symptom**: `ModelLoadError [OPENVINO_EXPORT_FAILED]` when selecting an `intel:*` device.
-- **Cause**: The checkpoint could not be exported to OpenVINO IR (missing `openvino` runtime, unsupported architecture, or corrupted weights). YOLF never silently falls back to CPU for Intel devices.
-- **Fix**: Run `yolo export model=<weights> format=openvino` to see the underlying error, reinstall with `pip install "yolf[detect]" openvino`, or run with `--device cpu`. See [errors.md](errors.md) and [api.md](api.md#hardware-acceleration-device-matrix).
+- **Cause**: The checkpoint could not be exported to OpenVINO IR (unsupported architecture, insufficient disk space, or a broken OpenVINO runtime). YOLF never silently falls back to CPU for Intel devices.
+- **Fix**: Run `yolo export model=<weights> format=openvino` to see the underlying error, reinstall with `pip install "yolf[openvino]"`, or run with `--device cpu`. See [errors.md](errors.md) and [api.md](api.md#hardware-acceleration-device-matrix).
+
+### OpenVINO IR Failed to Reload
+- **Symptom**: `ModelLoadError [OPENVINO_LOAD_FAILED]` when the cached OpenVINO IR directory exists.
+- **Cause**: The cached IR is incomplete or corrupted.
+- **Fix**: Delete `weights/openvino/<model>_openvino_model`, rerun so YOLF re-exports it, or run `yolo export model=<weights> format=openvino` manually. See [errors.md](errors.md).
 
 ### Server Returns 403 `LOCAL_PATHS_DISABLED` / `REMOTE_IMAGES_DISABLED`
 - **Symptom**: `image_path` / `image_url` requests are refused by default.
@@ -36,3 +51,12 @@
 ### Apple Silicon MPS Warnings
 - Ensure PyTorch >= 2.0.0 is installed (`pip install torch torchvision`).
 - If an unsupported MPS kernel is encountered, YOLF falls back safely to CPU.
+
+### Docker Image Reports Version `0.0.1` Instead of the Release Tag
+- **Symptom**: A locally built image reports `0.0.1` even though the checkout is newer.
+- **Cause**: The build had no Git metadata (`.dockerignore` excludes `.git`) and no version argument, so setuptools-scm used its `0.0.1` fallback.
+- **Fix**: Build with `--build-arg YOLF_BUILD_VERSION=<version>`, or pull the published versioned tag. See [Releasing & Versioning](releasing.md#docker-hub-tags).
+
+### Release Workflow Fails on Version or Docker Hub Checks
+- **Symptom**: `Tag vX.Y.Z resolved to A.B.C`, `Docker Hub credentials are missing`, or `is not a namespaced Docker Hub repository`.
+- **Fix**: Re-tag the correct commit after `git fetch --tags`, add the `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` secrets, or set `DOCKERHUB_IMAGE` to `<account>/<repository>`. See [Releasing & Versioning](releasing.md#troubleshooting).

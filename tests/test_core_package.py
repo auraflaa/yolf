@@ -43,7 +43,6 @@ from yolf.params import (
 )
 from yolf.presets import PRESETS, list_presets, resolve_preset
 
-
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_ROOT = os.path.join(PROJECT_ROOT, "src")
 
@@ -52,6 +51,21 @@ class TestLazyPackageRoot(unittest.TestCase):
     def test_version_is_exposed_without_detection_stack(self):
         self.assertIsInstance(yolf.__version__, str)
         self.assertEqual(yolf.get_version(), yolf.__version__)
+
+    def test_installed_metadata_matches_imported_version(self):
+        """A built distribution must report the same version it was built with.
+
+        Source checkouts that were never installed have no distribution
+        metadata and are allowed to use the tracked fallback in
+        ``yolf._version`` (``0.0.1``).
+        """
+        from importlib.metadata import PackageNotFoundError, version
+
+        try:
+            installed = version("yolf")
+        except PackageNotFoundError:
+            self.skipTest("yolf is not installed; source fallback version is in use")
+        self.assertEqual(yolf.__version__, installed)
 
     def test_core_import_does_not_load_heavy_dependencies(self):
         """A fresh interpreter must import yolf without torch/cv2/flask."""

@@ -206,10 +206,10 @@ YOLF natively supports execution across all major hardware compute devices:
 | **NVIDIA GPU** | `device="cuda"` or `"cuda:0"` | NVIDIA GeForce, RTX, Quadro, Tesla, A100, H100 via PyTorch CUDA. |
 | **Apple Silicon** | `device="mps"` | Apple M1/M2/M3/M4 Metal Performance Shaders. |
 | **Intel GPU (IPEX)** | `device="xpu"` | Intel Arc GPUs via a PyTorch build with Intel Extension for PyTorch (XPU) support. |
-| **OpenVINO** | `device="openvino"`, `"intel:cpu"`, or `"intel:gpu"` | Intel CPUs and Intel Arc/integrated GPUs through the Ultralytics OpenVINO backend. `.pt` checkpoints are exported to OpenVINO IR on first use (stored under `weights/openvino/<model>_openvino_model`) and reloaded; export failures raise instead of silently falling back to CPU. |
-| **CPU Fallback** | `device="cpu"` | Universal multi-threaded CPU fallback for all architectures. |
+| **OpenVINO** | `device="openvino"`, `"openvino:cpu"`, `"openvino:gpu"`, `"intel:cpu"`, or `"intel:gpu"` | Intel CPUs and Intel Arc/integrated GPUs through the Ultralytics OpenVINO backend. `"openvino"` selects the OpenVINO GPU when the GPU plugin is present and otherwise OpenVINO CPU; explicit `"intel:gpu"` requests raise `HardwareDeviceError` when no GPU plugin is available. Requires `pip install "yolf[openvino]"`. `.pt` checkpoints are exported to OpenVINO IR on first use (stored under `weights/openvino/<model>_openvino_model`) and reloaded; export and reload failures raise instead of silently falling back to CPU. |
+| **CPU Fallback** | `device="cpu"` | Universal multi-threaded PyTorch CPU fallback for all architectures. |
 
-Device selection is automatic by default (`device=None`), discovering available hardware in optimal priority (`cuda` -> `mps` -> `xpu` -> `openvino`/`intel:gpu` -> `cpu`).
+Device selection is automatic by default (`device=None`), discovering available hardware in optimal priority (`cuda` -> `mps` -> `xpu` -> OpenVINO `intel:gpu` -> `cpu`). Auto-detection never selects OpenVINO CPU, because it offers no speedup over PyTorch CPU; request `device="openvino"` or `"intel:cpu"` explicitly to use it.
 
 ---
 

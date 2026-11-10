@@ -948,6 +948,27 @@ def _load_image_source(source: Any) -> Tuple[np.ndarray, Optional[str]]:
     return bgr_img, path_str
 
 
+def _raw_detection_box_xyxy(det: Dict[str, Any]) -> Optional[List[float]]:
+    """Return a raw pipeline detection box as ``[x1, y1, x2, y2]``.
+
+    The variant pipelines emit COCO-style ``bbox`` records
+    (``[x, y, width, height]``), while adapters and historical callers may
+    provide a ``box`` that is already in ``[x1, y1, x2, y2]`` coordinates.
+    Normalizing here keeps :class:`DetectionResult` consistent for every
+    backend.
+    """
+    box = det.get("box")
+    if box is None:
+        bbox = det.get("bbox")
+        if bbox is None or len(bbox) != 4:
+            return None
+        x, y, width, height = [float(v) for v in bbox]
+        return [x, y, x + width, y + height]
+    if len(box) != 4:
+        return None
+    return [float(v) for v in box]
+
+
 class YOLF:
     """YOLF: You Look Only Focused.
 
@@ -970,8 +991,9 @@ class YOLF:
         overlap: Coverage-grid overlap fraction (alias ``overlap_ratio``).
         gnms_mode: Centrality kernel (alias ``centrality_mode``). Default:
             ``co_v4``; ``"v4"`` is accepted as a shorthand.
-        device: ``'cuda'``, ``'mps'``, ``'xpu'``, ``'intel:gpu'``, ``'cpu'``, or
-            ``None`` for auto-detection.
+        device: ``'cuda'``, ``'mps'``, ``'xpu'``, ``'openvino'``,
+            ``'intel:gpu'``, ``'intel:cpu'``, ``'cpu'``, or ``None`` for
+            auto-detection.
 
     Additional keyword arguments (``max_targets``, ``fusion``,
     ``cluster_eps``, ``frs``, ``routing``, ...) are validated where known and
@@ -1287,10 +1309,10 @@ class YOLF:
         for det in raw_dets:
             if not isinstance(det, dict):
                 continue
-            box = det.get("box", det.get("bbox"))
-            if box is None or len(box) != 4:
+            box = _raw_detection_box_xyxy(det)
+            if box is None:
                 continue
-            boxes.append([float(v) for v in box])
+            boxes.append(box)
             scores.append(float(det.get("score", det.get("confidence", 0.0))))
             labels.append(str(det.get("label", det.get("class_name", "object"))))
             class_ids.append(int(det.get("class_id", det.get("class", 0))))

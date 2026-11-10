@@ -3,8 +3,17 @@
 # ==============================================================================
 FROM python:3.11-slim-bookworm
 
+# The release workflow passes the tag-derived version so the installed package
+# and OCI labels match the published PyPI release.  Outside the release
+# workflow the setuptools-scm fallback (0.0.1) applies.  See docs/releasing.md.
+ARG YOLF_BUILD_VERSION=0.0.1
+
 LABEL maintainer="YOLF Authors"
 LABEL description="YOLF Adaptive High-Resolution Object Detection - CPU Inference Server"
+LABEL org.opencontainers.image.title="YOLF CPU server"
+LABEL org.opencontainers.image.version="${YOLF_BUILD_VERSION}"
+LABEL org.opencontainers.image.source="https://github.com/auraflaa/yolf"
+LABEL org.opencontainers.image.licenses="Apache-2.0"
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
@@ -35,7 +44,8 @@ COPY pyproject.toml README.md LICENSE /app/
 COPY src/ /app/src/
 RUN python -m pip install --upgrade pip \
     && python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu \
-    && python -m pip install ".[detect,server]"
+    && SETUPTOOLS_SCM_PRETEND_VERSION="${YOLF_BUILD_VERSION}" \
+       python -m pip install ".[detect,server]"
 
 COPY docker/wsgi.py /app/wsgi.py
 

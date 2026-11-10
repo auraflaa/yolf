@@ -27,7 +27,9 @@ import logging
 import os
 import platform
 import sys
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, List, Optional, Union
+
+from yolf.errors import HardwareDeviceError
 
 try:  # Optional: keep the package importable without the detection stack.
     import torch
@@ -35,6 +37,11 @@ except ImportError:  # pragma: no cover - exercised in core-only installs
     torch = None  # type: ignore[assignment]
 
 logger = logging.getLogger("yolf.device")
+
+#: Explicit requests that route through the Ultralytics OpenVINO backend.
+OPENVINO_DEVICE_ALIASES = frozenset(
+    {"openvino", "openvino:auto", "openvino:cpu", "openvino:gpu", "intel:cpu", "intel:gpu"}
+)
 
 # Monkeypatch OpenVINO structure for backward compatibility if present.
 try:
@@ -51,15 +58,95 @@ def torch_available() -> bool:
     return torch is not None
 
 
-def is_openvino_gpu_available() -> bool:
-    """Check if the Intel OpenVINO GPU plugin is available."""
+def get_openvino_devices() -> List[str]:
+    """Return the OpenVINO device plugins available on this host (empty if absent)."""
     try:
         import openvino as ov
 
-        core = ov.Core()
-        return "GPU" in core.available_devices
+        return sorted(str(device) for device in ov.Core().available_devices)
+    except Exception:
+        return []
+
+
+def is_openvino_available() -> bool:
+    """Return whether the OpenVINO runtime is importable."""
+    try:
+        import openvino  # noqa: F401
     except Exception:
         return False
+    return True
+
+
+def is_openvino_gpu_available() -> bool:
+    """Check if the Intel OpenVINO GPU plugin is available."""
+    return any(
+        device == "GPU" or device.startswith("GPU.") for device in get_openvino_devices()
+    )
+
+
+def is_openvino_cpu_available() -> bool:
+    """Check if the OpenVINO CPU plugin is available."""
+    return "CPU" in get_openvino_devices()
+
+
+def _openvino_error(
+    message: str, code: str, requested: str, devices: Optional[List[str]] = None
+) -> HardwareDeviceError:
+    """Build a consistent, actionable OpenVINO device error."""
+    available = get_openvino_devices() if devices is None else devices
+    return HardwareDeviceError(
+        message,
+        code=code,
+        details={"requested_device": requested, "openvino_devices": available},
+        remediation=(
+            "Install the OpenVINO extra with `pip install \"yolf[openvino]\"` and "
+            "verify the runtime with `yolf env`. Use device='openvino' for "
+            "automatic Intel GPU/CPU selection, 'intel:cpu' for OpenVINO CPU, or "
+            "'cpu' for plain PyTorch CPU. See docs/api.md "
+            "(Hardware Acceleration & Device Matrix) and "
+            "docs/troubleshooting.md (OpenVINO export failed)."
+        ),
+    )
+
+
+def _resolve_openvino_device(device_str: str) -> str:
+    """Resolve an OpenVINO alias to the canonical ``intel:*`` device string.
+
+    Explicit OpenVINO requests never fall back to PyTorch CPU. ``openvino``
+    selects the Intel GPU when one is present and OpenVINO CPU otherwise;
+    ``intel:gpu`` fails fast when no OpenVINO GPU plugin is available.
+    """
+    if not is_openvino_available():
+        raise _openvino_error(
+            f"OpenVINO execution was requested (device={device_str!r}), but the "
+            "OpenVINO runtime is not installed.",
+            "OPENVINO_NOT_INSTALLED",
+            device_str,
+            devices=[],
+        )
+
+    devices = get_openvino_devices()
+    if device_str in ("openvino", "openvino:auto"):
+        has_gpu = any(
+            device == "GPU" or device.startswith("GPU.") for device in devices
+        )
+        return "intel:gpu" if has_gpu else "intel:cpu"
+
+    if device_str in ("openvino:gpu", "intel:gpu"):
+        has_gpu = any(
+            device == "GPU" or device.startswith("GPU.") for device in devices
+        )
+        if not has_gpu:
+            raise _openvino_error(
+                "OpenVINO GPU execution was requested (device='intel:gpu'), but "
+                "no OpenVINO GPU device is available.",
+                "OPENVINO_GPU_UNAVAILABLE",
+                device_str,
+                devices=devices,
+            )
+        return "intel:gpu"
+
+    return "intel:cpu"
 
 
 def is_mps_available() -> bool:
@@ -79,25 +166,27 @@ def is_xpu_available() -> bool:
 
 
 def select_device(device: Optional[Union[str, Any]] = None) -> str:
-    """Select an execution device with graceful, explicit fallbacks.
+    """Select an execution device with explicit fallbacks.
 
     Priority when ``device`` is None: CUDA/ROCm -> MPS -> XPU -> OpenVINO GPU
-    -> CPU.  If torch is not installed every request resolves to ``"cpu"``.
+    -> CPU.  Explicit OpenVINO requests resolve to ``intel:gpu`` or
+    ``intel:cpu``; they never silently fall back to PyTorch CPU.  If torch is
+    not installed every non-OpenVINO request resolves to ``"cpu"``.
     """
-    if torch is None:
-        if device is not None and str(device).lower().strip() not in ("cpu", ""):
-            logger.warning(
-                "PyTorch is not installed; ignoring device=%r and using CPU. "
-                'Install detection dependencies with: pip install "yolf[detect]"',
-                device,
-            )
-        return "cpu"
-
     if device is not None:
-        if isinstance(device, torch.device):
-            device_str = str(device)
-        else:
-            device_str = str(device).lower().strip()
+        device_str = str(device).lower().strip()
+
+        if device_str in OPENVINO_DEVICE_ALIASES:
+            return _resolve_openvino_device(device_str)
+
+        if torch is None:
+            if device_str not in ("cpu", ""):
+                logger.warning(
+                    "PyTorch is not installed; ignoring device=%r and using CPU. "
+                    'Install detection dependencies with: pip install "yolf[detect]"',
+                    device,
+                )
+            return "cpu"
 
         if device_str == "cpu":
             return "cpu"
@@ -122,18 +211,15 @@ def select_device(device: Optional[Union[str, Any]] = None) -> str:
             logger.warning("Intel XPU requested but not available. Falling back to CPU.")
             return "cpu"
 
-        if device_str in ("intel:gpu", "openvino"):
-            if is_openvino_gpu_available():
-                return "intel:gpu"
-            logger.warning("OpenVINO GPU requested but not available. Falling back to CPU.")
-            return "cpu"
-
         try:
             _ = torch.device(device_str)
             return device_str
         except Exception:
             logger.warning("Unrecognized device %r. Falling back to CPU.", device)
             return "cpu"
+
+    if torch is None:
+        return "cpu"
 
     if torch.cuda.is_available():
         return "cuda:0"
@@ -160,6 +246,11 @@ def get_device_info() -> Dict[str, Any]:
     Always returns a JSON-serializable mapping, including when torch is absent.
     """
     if torch is None:
+        openvino_devices = get_openvino_devices()
+        openvino_gpu_avail = any(
+            device == "GPU" or device.startswith("GPU.")
+            for device in openvino_devices
+        )
         return {
             "torch_installed": False,
             "active_device": "cpu",
@@ -169,7 +260,9 @@ def get_device_info() -> Dict[str, Any]:
             "cuda_device_count": 0,
             "mps_available": False,
             "xpu_available": False,
-            "openvino_available": is_openvino_gpu_available(),
+            "openvino_available": is_openvino_available(),
+            "openvino_gpu_available": openvino_gpu_avail,
+            "openvino_devices": openvino_devices,
             "torch_version": None,
             "os": f"{platform.system()} {platform.release()} ({platform.machine()})",
             "python_version": platform.python_version(),
@@ -180,7 +273,11 @@ def get_device_info() -> Dict[str, Any]:
     cuda_avail = torch.cuda.is_available()
     mps_avail = is_mps_available()
     xpu_avail = is_xpu_available()
-    openvino_avail = is_openvino_gpu_available()
+    openvino_devices = get_openvino_devices()
+    openvino_avail = bool(openvino_devices) or is_openvino_available()
+    openvino_gpu_avail = any(
+        device == "GPU" or device.startswith("GPU.") for device in openvino_devices
+    )
 
     active_dev = select_device(None)
     dev_name = "CPU"
@@ -196,7 +293,7 @@ def get_device_info() -> Dict[str, Any]:
             dev_name = torch.xpu.get_device_name(0)
         except Exception:
             dev_name = "Intel XPU"
-    elif openvino_avail:
+    elif openvino_gpu_avail:
         dev_name = "Intel OpenVINO GPU"
 
     info: Dict[str, Any] = {
@@ -209,6 +306,8 @@ def get_device_info() -> Dict[str, Any]:
         "mps_available": mps_avail,
         "xpu_available": xpu_avail,
         "openvino_available": openvino_avail,
+        "openvino_gpu_available": openvino_gpu_avail,
+        "openvino_devices": openvino_devices,
         "torch_version": torch.__version__,
         "os": f"{platform.system()} {platform.release()} ({platform.machine()})",
         "python_version": platform.python_version(),
@@ -249,8 +348,10 @@ def print_env_info(as_json: bool = False):
     print(f"  CPU Threads:        {info['cpu_threads']}")
     print(f"  CUDA Available:     {info['cuda_available']} (version: {info['cuda_version']})")
     print(f"  Apple MPS:          {info['mps_available']}")
+    ov_devices = ", ".join(info.get("openvino_devices") or []) or "no devices"
     print(f"  Intel XPU:          {info['xpu_available']}")
-    print(f"  OpenVINO GPU:       {info['openvino_available']}")
+    print(f"  OpenVINO Runtime:   {info['openvino_available']} ({ov_devices})")
+    print(f"  OpenVINO GPU:       {info['openvino_gpu_available']}")
     print(f"  BF16 Supported:     {info['bf16_supported']}")
     if "cuda_memory_total_gb" in info:
         print(

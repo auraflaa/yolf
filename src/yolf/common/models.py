@@ -391,20 +391,43 @@ class UltralyticsModelAdapter(BaseDetectionModel):
                 ov_path,
                 self.device,
             )
-            exported = self.model.export(format="openvino", dynamic=True)
+            try:
+                exported = self.model.export(format="openvino", dynamic=True)
+            except Exception as err:
+                raise ModelLoadError(
+                    f"OpenVINO export of {path!r} failed: {err}",
+                    code="OPENVINO_EXPORT_FAILED",
+                    details={"path": path, "device": self.device, "error": str(err)},
+                    remediation=(
+                        "Install or repair the OpenVINO runtime with "
+                        '`pip install "yolf[openvino]"` and verify it with '
+                        "`yolf env`. Export manually with `yolo export "
+                        "model=<weights> format=openvino`, or run with "
+                        "device='cpu' to use PyTorch instead. See docs/api.md "
+                        "(Hardware Acceleration & Device Matrix), "
+                        "docs/troubleshooting.md (OpenVINO export failed), and "
+                        "docs/errors.md (OPENVINO_EXPORT_FAILED)."
+                    ),
+                ) from err
             if not exported or not os.path.exists(exported):
+                partial = os.path.dirname(str(exported)) if exported else ov_path
                 raise ModelLoadError(
                     f"OpenVINO export of {path!r} did not produce an export "
                     f"directory (got {exported!r}).",
                     code="OPENVINO_EXPORT_FAILED",
-                    details={"path": path, "export_result": str(exported)},
+                    details={
+                        "path": path,
+                        "export_result": str(exported),
+                        "partial_output": partial,
+                    },
                     remediation=(
                         "Export manually with `yolo export model=<weights> "
                         "format=openvino` or run with device='cpu'. Intel "
                         "device execution requires OpenVINO IR; YOLF never "
                         "falls back to CPU silently. See docs/api.md (Hardware "
-                        "Acceleration & Device Matrix) and "
-                        "docs/troubleshooting.md (OpenVINO export failed)."
+                        "Acceleration & Device Matrix), "
+                        "docs/troubleshooting.md (OpenVINO export failed), and "
+                        "docs/errors.md (OPENVINO_EXPORT_FAILED)."
                     ),
                 )
             if os.path.abspath(exported) != os.path.abspath(ov_path):
@@ -418,10 +441,25 @@ class UltralyticsModelAdapter(BaseDetectionModel):
             init_params = inspect.signature(reload_cls.__init__).parameters
         except (TypeError, ValueError):  # pragma: no cover - defensive
             init_params = {}
-        if "task" in init_params:
-            self.model = reload_cls(str(reload_path), task=self.task)
-        else:
-            self.model = reload_cls(str(reload_path))
+        try:
+            if "task" in init_params:
+                self.model = reload_cls(str(reload_path), task=self.task)
+            else:
+                self.model = reload_cls(str(reload_path))
+        except Exception as err:
+            raise ModelLoadError(
+                f"Failed to load OpenVINO IR from {reload_path!r}: {err}",
+                code="OPENVINO_LOAD_FAILED",
+                details={"path": path, "ir_path": str(reload_path), "error": str(err)},
+                remediation=(
+                    f"Delete the cached IR directory {ov_path!r} and rerun so "
+                    "YOLF can re-export it, or export manually with `yolo export "
+                    "model=<weights> format=openvino`. Verify the OpenVINO "
+                    "runtime with `yolf env`. See docs/troubleshooting.md "
+                    "(OpenVINO export failed) and docs/errors.md "
+                    "(OPENVINO_LOAD_FAILED)."
+                ),
+            ) from err
         self.model_path = reload_path
         logger.info(
             "Loaded OpenVINO model %s for device %s.", reload_path, self.device

@@ -96,7 +96,7 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 1. **Clean Python & PEP 8**: Adhere to PEP 8 standards with descriptive naming.
 2. **Type Hints**: Annotate public interfaces with standard `typing` annotations.
 3. **Structured Logging**: Use `from yolf.common.logger import get_logger` rather than raw `print()` calls.
-4. **Actionable Errors**: Domain exceptions must inherit from `YOLFError` (see [`src/yolf/errors.py`](../src/yolf/errors.py); the legacy `src/yolf/common/exceptions.py` is a compatibility re-export) and include error codes, contextual dictionaries, and actionable remediation advice.
+4. **Actionable Errors**: Domain exceptions must inherit from `YOLFError` (see `src/yolf/errors.py`; the legacy `src/yolf/common/exceptions.py` is a compatibility re-export) and include error codes, contextual dictionaries, and actionable remediation advice. Document every new failure mode in [Error Handling](errors.md) and [Troubleshooting](troubleshooting.md).
 5. **Model Task Validation**: When developing model adapters, ensure non-detection models (image classifiers, segmenters, pose models) are validated upfront and rejected with clear logging.
 6. **Documentation & Privacy Integrity**:
    - The public repository and docs site serve as developer guides (modeled like Synapse and SAHI).
@@ -155,10 +155,11 @@ mkdocs build --strict
 
 Releases to PyPI are handled automatically by GitHub Actions:
 
-1. **Tag Version**:
+1. **Tag Version**: The Git tag is the single source of truth for the package
+   and Docker image version. See [Releasing & Versioning](releasing.md).
    ```bash
-   git tag -a v0.1.0 -m "Release v0.1.0"
-   git push origin v0.1.0
+   git tag -a v0.0.1 -m "YOLF 0.0.1"
+   git push origin v0.0.1
    ```
 2. **Release Workflow (`release.yml`)**:
    - Runs complete test suite on clean Python 3.11 environment.

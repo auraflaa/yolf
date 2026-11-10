@@ -18,87 +18,30 @@ Traditional tiling methods (such as uniform grid slicing or brute-force sliding 
 
 ## 2. Repository Layout
 
-```text
-YOLF-You-Look-Only-Focused/
-├── AGENT.md                          # This operational manual
-├── README.md                         # Public overview and quickstart
-├── LICENSE                           # Apache 2.0 license
-├── requirements.txt                  # Python dependencies
-├── .gitignore                        # Git exclusion rules (Statistics, DatasetPipline, logs, weights)
-│
-├── configs/                          # Dataset & benchmark configurations
-│   ├── cctv_1k_sliced_dataset.yaml   # 1K CCTV person detection config
-│   ├── cleaned_multiclass_dataset.yaml
-│   └── curated_master_dataset.yaml   # 80-class curated master dataset config
-│
-├── src/                              # Framework source code
-│   ├── common/                       # Shared foundational utilities
-│   │   ├── __init__.py               # Package exports (Logger, DEFAULT_DEVICE, load_image, etc.)
-│   │   ├── device.py                 # Automated hardware discovery (CUDA -> OpenVINO -> XPU -> CPU)
-│   │   ├── image_loader.py           # Format-agnostic image loading (file paths, URLs, Base64, bytes)
-│   │   ├── logger.py                 # Structured logging with Windows file-lock protection (delay=True)
-│   │   ├── model_guards.py           # Hard fail-fast model loading guards (raise_load_failure)
-│   │   ├── runtime.py                # Layered runtime resolution and parameter overrides
-│   │   └── weights.py                # Automated weights resolution and caching
-│   │
-│   ├── yolf/                         # Standard Balanced YOLF Pipeline
-│   │   ├── config.yaml               # Default hyperparameters
-│   │   ├── config.py                 # Layered config merging (Defaults -> CLI -> Request)
-│   │   ├── predictor.py              # Native BGR Ultralytics YOLO handler
-│   │   ├── pipeline.py               # 6-stage adaptive pipeline with zoom clustering
-│   │   ├── runner.py                 # Flask server (port 8000) with CLI hyperparameter flags
-│   │   └── utils.py                  # Geometry, foveal zones, zoom filtering, Centrality NMS
-│   │
-│   ├── yolf_a/                       # Aggressive / Utility-Driven YOLF Pipeline
-│   │   ├── config.yaml               # High-density prioritization config
-│   │   ├── config.py                 # Layered configuration manager
-│   │   ├── predictor.py              # Native BGR Ultralytics YOLO handler
-│   │   ├── pipeline.py               # Utility-prioritized zoom allocation & residual fill
-│   │   ├── runner.py                 # Flask server (port 8000) with CLI flags
-│   │   └── utils.py                  # Geometric utilities and Centrality NMS
-│   │
-│   ├── yolf_s/                       # Static-First YOLF Pipeline
-│   │   ├── config.yaml               # 640px static grid -> tile-level routing -> 320px zoom
-│   │   ├── config.py                 # Layered configuration manager
-│   │   ├── predictor.py              # Native BGR Ultralytics YOLO handler
-│   │   ├── pipeline.py               # 6-stage static-first pipeline
-│   │   ├── runner.py                 # Flask server (port 8033) with full CLI flags
-│   │   └── utils.py                  # Effective radius, static grid, zoom filter, Centrality NMS
-│   │
-│   ├── yolo/                         # Standard Full-Image YOLO Baseline
-│   │   ├── config.yaml, config.py    # Baseline defaults
-│   │   ├── predictor.py              # Single full-image pass wrapper
-│   │   └── runner.py                 # Flask server (port 5001)
-│   │
-│   ├── yolt/                         # Uniform Sliding Window Baseline (You Only Look Twice)
-│   │   ├── predictor.py, pipeline.py # Static tile slicing and global NMS
-│   │   └── runner.py                 # Flask server (port 8000)
-│   │
-│   ├── dahi/                         # Dynamic Density-Aware Hierarchical Inference
-│   │   ├── dacs.py, rde.py, cma_nms.py
-│   │   ├── predictor.py, pipeline.py
-│   │   └── runner.py                 # Flask server (port 8000)
-│   │
-│   ├── gois/                         # Guided Object-Informed Slicing
-│   │   ├── predictor.py, pipeline.py, utils.py
-│   │   └── runner.py                 # Flask server (port 8000)
-│   │
-│   ├── uc/                           # Uniform Cropping Baseline (Fixed grid, no overlap)
-│   ├── yolov10/                      # YOLOv10 End-to-End NMS-Free Baseline
-│   ├── sahi/                         # Slicing Aided Hyper Inference Baseline
-│   ├── mmdet/                        # MMDetection Baseline (Faster R-CNN, RetinaNet, FSAF, GFL)
-│   ├── crenet/                       # Clustered Region Extraction Network Baseline (DBSCAN)
-│   ├── glsan/                        # Global-Local Saliency Attention Network Baseline (k-means)
-│   ├── dmnet/                        # Density Map Guided Network Baseline
-│   ├── cz/                           # Cascaded Zoom Baseline (Cluster top detections)
-│   └── _shared/                      # Shared predictor and image loading helpers
-├── DatasetPipline/                   # Multi-source dataset downloader and standardizer (Git-ignored)
-├── Statistics/                       # Benchmark data profiling and metadata catalogs (Git-ignored)
-├── scripts/                          # Dataset curation and experiment scripts
-│   └── data_prep/                    # Master dataset assembly, class balancing, negative filtering
-├── tests/                            # Comprehensive unittest suite (140+ unit tests)
-└── weights/                          # Model checkpoints (e.g. yolov8n.pt, yolov8x.pt)
-```
+`	ext
+yolf/
+├── src/yolf/                 # Core package: API, CLI, server, config, evaluation
+│   ├── common/               # Device selection, model adapters, weights, logging
+│   └── evaluation/           # AP, matching, size metrics, benchmark helpers
+├── src/yolf_a/               # Aggressive dense-scene variant pipeline
+├── src/yolf_s/               # Static-first small-object variant pipeline
+├── benchmarks/               # Reproducible benchmark harness and tests
+├── docker/                   # CPU and GPU Docker images plus compose file
+├── docs/                     # MkDocs documentation site
+├── overrides/                # MkDocs SEO/social metadata override (required)
+├── scripts/
+│   ├── analysis/             # Standalone processing-metrics analysis utilities
+│   └── ci_cpu_integration.py # End-to-end CPU/OpenVINO CI harness
+├── tests/                    # Unit, server, CLI, and packaging tests
+├── weights/                  # Downloaded checkpoints and OpenVINO IR (git-ignored)
+├── pyproject.toml            # Packaging, extras, ruff/mypy/coverage config
+├── mkdocs.yml                # Documentation site configuration
+└── README.md                 # Public overview and quickstart
+`
+
+Generated directories such as dist/, site/, logs/, tmp/,
+ci-artifacts/, runs/, and Python caches are git-ignored and must not be
+committed.
 
 ---
 
@@ -294,8 +237,9 @@ Deploy YOLF as a containerized microservice with isolated system dependencies. M
 
 #### Run with GPU Acceleration (NVIDIA CUDA / ROCm):
 ```bash
-# Build GPU image
-docker build -t yolf:latest-gpu -f docker/Dockerfile.gpu .
+# Build GPU image (the release workflow publishes the CPU image)
+docker build --build-arg YOLF_BUILD_VERSION=0.0.1 \
+  -t yolf:0.0.1-gpu -f docker/Dockerfile.gpu .
 
 # Run container with volume-mounted model checkpoints
 docker run -d --gpus all \
@@ -309,9 +253,10 @@ docker run -d --gpus all \
 ```
 
 #### Run with CPU / OpenVINO:
+The CPU image is published to Docker Hub by the release workflow. Pin the same
+version as the PyPI release:
 ```bash
-# Build CPU image
-docker build -t yolf:latest-cpu -f docker/Dockerfile.cpu .
+docker pull auraflaa/yolf:0.0.1
 
 docker run -d \
   -p 5000:5000 \
@@ -320,7 +265,14 @@ docker run -d \
   -e YOLF_MODEL=yolov8n.pt \
   -e YOLF_DEVICE=cpu \
   --name yolf-cpu-server \
-  yolf:latest-cpu
+  auraflaa/yolf:0.0.1
+```
+
+Build locally with the version argument so the installed package and OCI
+labels match the release:
+```bash
+docker build --build-arg YOLF_BUILD_VERSION=0.0.1 \
+  -t yolf:0.0.1-cpu -f docker/Dockerfile.cpu .
 ```
 
 #### Multi-Variant Orchestration via Docker Compose:
@@ -362,7 +314,7 @@ python -m yolf.server --variant s --port 5000 --model yolov8x.pt --confidence 0.
 - `GET /health` — Liveness & readiness check probe:
   ```bash
   curl http://localhost:5000/health
-  # {"device":"cuda:0","model":"yolov8x.pt","status":"healthy","variant":"base","version":"0.1.0"}
+  # {"device":"cuda:0","model":"yolov8x.pt","status":"healthy","variant":"base","version":"0.0.1"}
   ```
 
 - `GET /info` — Hardware acceleration, active configuration, and aggregate server analytics:
@@ -468,7 +420,7 @@ Hardware target resolution is automated in `src/yolf/common/device.py`:
 1. CUDA/ROCm GPU (`torch.cuda.is_available()`)
 2. Apple MPS (`torch.backends.mps.is_available()`)
 3. Intel XPU (`torch.xpu.is_available()`)
-4. Intel OpenVINO GPU (`openvino.Core().available_devices` contains `"GPU"`; select with `device="openvino"` / `"intel:gpu"`)
+4. Intel OpenVINO GPU (`openvino.Core().available_devices` contains `"GPU"`; select with `device="openvino"` / `"intel:gpu"`; `"openvino"` falls back to `intel:cpu` when no GPU is present, while `"intel:gpu"` raises `HardwareDeviceError`)
 5. CPU Fallback
 
 ### 5.4. Model Weights Management & Download Pre-Checks
@@ -529,60 +481,63 @@ The package is managed via `pyproject.toml` using `setuptools>=61.0`:
 
 ## 6. CLI Arguments & REST API Specifications
 
-### 6.1. CLI Flags Reference (Runners)
+### 6.1. CLI Flags Reference
 
-Each runner (`src/yolf/runner.py`, `src/yolf_a/runner.py`, `src/yolf_s/runner.py`, `src/yolo/runner.py`, etc.) supports command-line configuration:
+There is one REST server: `yolf serve` (`src/yolf/server.py`). It replaces the
+legacy per-variant `runner.py` scripts; use `--variant` (or the
+variant-specific route) to select a pipeline at request time.
 
 ```bash
-python src/yolf_s/runner.py \
-  --port 8033 \
+yolf serve \
   --host 0.0.0.0 \
+  --port 8000 \
+  --variant s \
   --model weights/yolov8x.pt \
-  --tile_size 640 \
-  --target_tile_size 320 \
-  --max_targets 6 \
-  --route_conf 0.05 \
-  --zoom_filter true \
-  --zoom_max_box 160 \
-  --edge_px 2 \
+  --device openvino \
+  --grid-size 640 \
+  --zoom-size 320 \
+  --max-targets 6 \
   --fusion centrality_nms \
-  --fusion_centrality_weight 0.5 \
-  --gnms_mode co_v4 \
-  --global_nms_threshold 0.4
+  --gnms-mode co_v4 \
+  --global-nms-threshold 0.4
 ```
 
 | Flag | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `--port` | int | 8000 / 8033 | Service port to bind |
-| `--host` | str | `0.0.0.0` | Host interface |
-| `--model` | str | `yolov8x.pt` | Model checkpoint path |
+| `--port`, `-p` | int | `$YOLF_SERVER_PORT` or 5000 | Service port to bind |
+| `--host` | str | `$YOLF_SERVER_HOST` or `0.0.0.0` | Host interface |
+| `--variant`, `-V` | str | `$YOLF_VARIANT` or `base` | Default pipeline: `base`, `a`, or `s` |
+| `--model`, `-m` | str | `$YOLF_MODEL` or `yolov8x.pt` | Model checkpoint path, name, or HF ID |
+| `--device`, `-d` | str | `$YOLF_DEVICE` or auto | `cuda`, `mps`, `xpu`, `openvino`, `intel:gpu`, `intel:cpu`, `cpu` |
 | `--confidence` | float | 0.25 | Minimum detection confidence |
-| `--threshold` | float | 0.45 | Match IoU threshold |
-| `--global_nms_threshold` | float | 0.40 | Final global NMS IoU threshold |
-| `--tile_size` | int | 640 | Static tile size (YOLF-S) |
-| `--target_tile_size` | int | 320 | Zoom crop dimension |
-| `--max_targets` | int | 6 | Maximum zoom crop budget |
-| `--zoom_filter` | bool | `true` | Enable border rejection & size gating |
-| `--zoom_max_box` | float | 160.0 | Maximum allowed dimension for zoom-pass detections |
-| `--edge_px` | int | 2 | Margin in px to reject border-truncated detections |
-| `--base_trust_px` | float | 160.0 | Dimension threshold above which base pass gets $C=1.1$ (Base & A) |
-| `--base_centrality_scale` | float | 0.5 | Centrality scale for standard base-pass detections (Base & A) |
+| `--iou-threshold` | float | 0.40 | Detector NMS IoU threshold |
+| `--global-nms-threshold` | float | 0.40 | Fusion (global NMS) IoU threshold |
+| `--grid-size` | int | 640 | Coverage-grid tile size |
+| `--zoom-size` | int | 320 | Zoom crop dimension |
+| `--max-targets` | int | 6 | Maximum zoom crop budget |
+| `--no-zoom` | flag | off | Disable the zoom refinement pass |
 | `--fusion` | str | `centrality_nms` | Fusion method (`centrality_nms` or `legacy_gnms`) |
-| `--fusion_centrality_weight`| float | 0.5 | Centrality weight in ranking score ($w_{\text{cent}}$) |
-| `--gnms_mode` | str | `co_v4` | Centrality formula (`co_v4`, `pe_v2`, `pe_v4`, `original`) |
+| `--gnms-mode` | str | `co_v4` | Centrality formula (`co_v4`, `pe_v2`, `pe_v4`, `original`) |
+| `--api-key` | str | `$YOLF_SERVER_API_KEY` | Require a bearer token on non-health endpoints |
+| `--rate-limit` | int | `$YOLF_SERVER_RATE_LIMIT` or 120 | Requests per minute per client (`0` disables) |
+
+`yolf predict` accepts the same model/variant/device and hyperparameter flags
+for one image. Run `yolf serve --help` or `yolf predict --help` for the
+authoritative list; `docs/cli.md` is the user-facing reference.
 
 ### 6.2. REST Endpoints
 
-| Endpoint | Method | Supported Frameworks | Description |
-| :--- | :--- | :--- | :--- |
-| `/predict` | `POST` | All runners | Universal inference endpoint |
-| `/predict_yolf` | `POST` | `src/yolf/` | Standard YOLF pipeline |
-| `/predict_yolf_a` | `POST` | `src/yolf_a/` | Aggressive YOLF-A pipeline |
-| `/predict_yolf_s` | `POST` | `src/yolf_s/` | Static-First YOLF-S pipeline |
-| `/predict_yolo` | `POST` | `src/yolo/` | Full-image baseline |
-| `/predict_yolt` | `POST` | All runners | Backward-compatible test/bench endpoint |
-| `/health` | `GET` | All runners | Health check & hardware diagnostics |
-| `/sample` | `GET` | All runners | Lightweight liveness probe |
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/` | `GET` | Service banner and endpoint index |
+| `/health` | `GET` | Liveness/readiness probe with hardware and model state |
+| `/info` | `GET` | Server defaults, device diagnostics, and telemetry |
+| `/metrics` | `GET` | Prometheus-compatible request counters |
+| `/predict` | `POST` | Inference using the server's default variant |
+| `/predict_yolf` | `POST` | Inference forced to the Base YOLF pipeline |
+| `/predict_yolf_a` | `POST` | Inference forced to the Aggressive YOLF-A pipeline |
+| `/predict_yolf_s` | `POST` | Inference forced to the Static-First YOLF-S pipeline |
+| `/predict_yolt` | `POST` | Backward-compatible alias of `/predict` for benchmarks |
 
 ### 6.3. JSON Request Payload Schema
 
@@ -595,11 +550,10 @@ python src/yolf_s/runner.py \
       "threshold": "0.45"
     }
   },
-  "tile_size": 640,
-  "target_tile_size": 320,
+  "grid_size": 640,
+  "zoom_size": 320,
   "max_targets": 6,
-  "zoom_filter": true,
-  "zoom_max_box": 160,
+  "enable_zoom": true,
   "edge_px": 8,
   "base_trust_px": 160,
   "fusion": "centrality_nms",
@@ -609,7 +563,7 @@ python src/yolf_s/runner.py \
 }
 ```
 
-*Note: Per-request payload parameters take highest priority, followed by runner CLI flags, followed by `config.yaml` defaults.*
+*Note: Per-request payload parameters take highest priority, followed by `yolf serve` CLI flags, followed by `config.yaml` defaults. Both canonical names (`zoom_size`) and historical aliases (`target_tile_size`) are accepted; canonical names are preferred.*
 
 ### 6.4. JSON Response Schema
 
@@ -654,9 +608,15 @@ Before committing or creating pull requests, execute the full test suite using t
 .\venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
 ```
 
-All 140+ unit tests across geometry, centrality modes, DAHI, GOIS, external baselines, YOLF-S, and YOLO servers must pass without errors or regressions.
+All unit tests across geometry, centrality modes, DAHI, GOIS, external baselines, YOLF-S, and YOLO servers must pass without errors or regressions.
 
-### 7.2. Code Style & Preserving Confidentiality
+### 7.2. Release & Versioning
+- The Git tag is the only version source. `v0.0.1` produces package version `0.0.1`; commits after a tag produce `X.Y.Z.devN`. Never edit the version by hand.
+- `src/yolf/_version.py` is a source-checkout fallback only. Built distributions contain the generated, git-ignored `src/yolf/_version_scm.py`.
+- The release workflow publishes the same resolved version to PyPI and Docker Hub. Follow `docs/releasing.md`; the first release is `v0.0.1`.
+- Do not create or push release tags from an agent session unless the user explicitly asks.
+
+### 7.3. Code Style & Preserving Confidentiality
 - **Confidential Directory**: The `dump/` directory is strictly local and confidential. Never read, modify, or commit files from `dump/`.
 - **Comment Integrity**: Preserve all existing comments and mathematical docstrings.
 - **Paths**: On Windows PowerShell, format file links using forward slashes (`file:///path/to/file`). Avoid non-native tools such as `head` in PowerShell scripts.
