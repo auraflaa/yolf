@@ -204,9 +204,15 @@ def is_editable_install() -> bool:
 def detect_installer() -> Optional[str]:
     """Detect environment managers that should own the upgrade."""
     executable = sys.executable.replace("\\", "/").lower()
-    if "/pipx/venvs/" in executable or "pipx" in os.environ.get("PIPX_HOME", "").lower():
+    if "/pipx/venvs/" in executable:
         return "pipx"
-    if "/uv/tools/" in executable or os.environ.get("UV_TOOL_DIR"):
+    pipx_home = os.environ.get("PIPX_HOME", "").replace("\\", "/").lower()
+    if pipx_home and executable.startswith(pipx_home.rstrip("/") + "/"):
+        return "pipx"
+    if "/uv/tools/" in executable:
+        return "uv"
+    uv_tools = os.environ.get("UV_TOOL_DIR", "").replace("\\", "/").lower()
+    if uv_tools and executable.startswith(uv_tools.rstrip("/") + "/"):
         return "uv"
     return None
 

@@ -19,14 +19,20 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location(
-    "yolf_release_helper", ROOT / "scripts" / "release.py"
-)
-assert SPEC and SPEC.loader
-release = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(release)
+RELEASE_SCRIPT = ROOT / "scripts" / "release.py"
+
+if RELEASE_SCRIPT.is_file():
+    SPEC = importlib.util.spec_from_file_location(
+        "yolf_release_helper", RELEASE_SCRIPT
+    )
+    assert SPEC and SPEC.loader
+    release = importlib.util.module_from_spec(SPEC)
+    SPEC.loader.exec_module(release)
+else:  # installed-wheel test jobs copy only tests/
+    release = None
 
 
+@unittest.skipUnless(release is not None, "repository release helper is absent")
 class TestReleaseHelper(unittest.TestCase):
     def test_version_strips_v_prefix(self):
         self.assertEqual(release._version("v1.2.3"), "1.2.3")
