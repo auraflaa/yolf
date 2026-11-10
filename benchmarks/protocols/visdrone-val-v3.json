@@ -28,11 +28,11 @@
   "compute": {
     "max_patches_per_image": null,
     "max_pixel_amplification": null,
-    "note": "No compute ceiling is declared by v3. Comparative claims must report detector patches, processed pixels, and wall-clock for every method, and must compare at matched budgets."
+    "note": "No compute ceiling is declared by v3. Comparative claims must report detector patches, processed pixels, and wall-clock for every YOLF run, and must compare at matched budgets."
   },
   "caveats": [
     "Only runs with status=current are citable.",
-    "yolf.evaluation is a repository evaluator, not pycocotools. Re-evaluate every baseline with the same evaluator before comparing numbers.",
+    "yolf.evaluation is a repository evaluator, not pycocotools. Re-evaluate every YOLF run with the same evaluator before comparing numbers.",
     "The validation split is the official VisDrone split, but this protocol is not a leaderboard submission.",
     "A single point estimate is not evidence of a difference; report the image-level bootstrap interval and preserve the sampled manifest.",
     "YOLF-S is a small-object variant, not a general replacement for Base YOLF. Its large-object behaviour must be reported separately."

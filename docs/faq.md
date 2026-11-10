@@ -5,11 +5,11 @@ description: "Frequently asked questions about YOLF variants, training-free infe
 
 # Frequently Asked Questions (FAQ)
 
-### How is YOLF different from SAHI?
-SAHI computes uniform sliding windows across the full image without considering object distribution or boundary fragmentation. YOLF introduces **evidence-driven zoom windows**, **Centrality NMS**, and **fragment suppression**, achieving higher AP with reduced redundant inference.
+### How is YOLF different from uniform sliding windows?
+Uniform tiling scans every region at the same resolution. YOLF keeps a coverage grid for safety but adds **evidence-driven zoom windows**, **Centrality NMS**, and **fragment suppression**, so fine-grained work is concentrated where discovery found candidates.
 
-### How is YOLF different from YOLT?
-YOLT relies on fixed overlapping tiles. YOLF provides adaptive multi-layer allocation, zero retraining requirements, and modern PyTorch / Ultralytics integration.
+### How is YOLF different from fixed overlapping tiles?
+Fixed tiling has one resolution and one allocation policy. YOLF provides adaptive multi-layer allocation, zero retraining requirements, and modern PyTorch / Ultralytics integration.
 
 ### What is the difference between Base YOLF and YOLF-S?
 - **Base YOLF** is the standard balanced approach for multi-scale imagery where small and large objects coexist.

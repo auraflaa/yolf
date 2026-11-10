@@ -242,7 +242,7 @@ yolf predict aerial.jpg --variant s
 ### What each variant actually changes
 
 - **Base** runs the full coverage grid and targets uncertain priors.
-- **YOLF-A** spends its budget on targeted refinement first, then fills remaining uncovered grid cells. It does **not** run DBSCAN clustering; `cluster_eps` and `cluster_min_samples` are reserved parameters with no effect in the current pipeline.
+- **YOLF-A** spends its budget on targeted refinement first, then fills remaining uncovered grid cells. It does **not** run DBSCAN clustering.
 - **YOLF-S** evaluates a complete static grid with overlap, routes each tile to direct or refinement based on tile-level effective radius, and fuses static + dynamic candidates with one shared Centrality NMS pass.
 
 ### Named presets
@@ -344,23 +344,10 @@ Valid kernels: `gaussian` (default), `corridor`, `projection`, `corridor_raw`, `
 | `routing` | `--routing`, `--no-routing` | ignored | ignored | `true` | YOLF-S tile-level Effective Radius routing |
 | `route_conf` | `--route-conf` | — | — | `0.05` | Minimum confidence considered for routing |
 | `dynamic` | `--dynamic`, `--no-dynamic` | ignored | ignored | `true` | YOLF-S dynamic refinement pass |
-| `dynamic_select` | `--dynamic-select` | — | — | `uncertain` | `uncertain`/`cover` or `score`/`frs`; `density` falls back to uncertain |
+| `dynamic_select` | `--dynamic-select` | — | — | `uncertain` | `uncertain`/`cover` or `score`/`frs` |
 | `class_aware` | `--class-aware`, `--class-agnostic` | per-class | per-class | `true` | YOLF-S NMS grouping |
 | `sort_by_centrality` | `--sort-by-centrality` | `false` | `false` | — | Legacy GNMS candidate sorting |
 | `diagnostics` | `--diagnostics` | ignored | ignored | `false` | Add YOLF-S routing provenance to results/JSON/API metadata |
-
-### Reserved parameters
-
-These are accepted for API/CLI compatibility but are **not read by the current pipelines**:
-
-| Parameter | Status |
-|---|---|
-| `r_eff_threshold` (`--r-eff-threshold`) | Reserved routing threshold |
-| `cluster_eps` (`--cluster-eps`) | Reserved density-clustering distance |
-| `cluster_min_samples` (`--cluster-min-samples`) | Reserved density-clustering sample count |
-| `batch_size` | Stored on `YOLF` but not used by the pipelines |
-
-They are documented explicitly so a flag being accepted does not imply that it changes results.
 
 ### Parameter precedence details
 
@@ -497,10 +484,6 @@ YOLF(
     frs=None,
     frs_dynamic=None,
     routing=None,
-    r_eff_threshold=None,
-    cluster_eps=None,
-    cluster_min_samples=None,
-    batch_size=None,
     device=None,
     *,
     preset=None,
@@ -603,7 +586,6 @@ Task guards reject non-detection Ultralytics tasks and classifier architectures.
 | `POST` | `/predict_yolf` | Force base variant |
 | `POST` | `/predict_yolf_a` | Force YOLF-A |
 | `POST` | `/predict_yolf_s` | Force YOLF-S |
-| `POST` | `/predict_yolt` | Legacy alias for base |
 
 All routes except `/health` require auth when an API key is configured:
 

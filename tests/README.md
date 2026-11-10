@@ -8,7 +8,7 @@ selection, evaluation metrics, and packaging.
 | Test file | Area | Coverage |
 | :--- | :--- | :--- |
 | `test_api.py` | Public API | Entry points, argument handling, and result shape. |
-| `test_centrality_modes.py` | Centrality and GNMS | Geometric centrality formulations, tie-breaking, and boundary penalties. |
+| `test_centrality_modes.py` | Centrality kernels | Gaussian, corridor, projection, soft-projection, distance, and alias behavior. |
 | `test_cli.py` | CLI | Commands, device flags, JSON envelope, quiet mode, and error remediation. |
 | `test_config_overrides.py` | Configuration | Precedence between defaults, files, presets, and explicit parameters. |
 | `test_core_package.py` | Core package | Lazy imports, version metadata, parameters, presets, and error hierarchy. |
@@ -16,7 +16,6 @@ selection, evaluation metrics, and packaging.
 | `test_errors.py` | Error handling | Canonical exceptions, status codes, remediation fields, and serialization. |
 | `test_evaluation.py` | Evaluation | COCO AP (AP50, AP50:95), matching, and size-stratified metrics. |
 | `test_fragment_suppression.py` | Fragment filtering | Inner-edge touches, fragment origins, and duplicate suppression. |
-| `test_frs.py` | Focused Region Selection | Cluster cropping, density scoring, and crop coordinates. |
 | `test_iou.py` | IoU | Box intersection, union, IoU matrices, GIoU, and CIoU. |
 | `test_matching.py` | Matching | Hungarian and greedy bipartite ground-truth matching. |
 | `test_models.py` | Model adapters | Weight resolution, adapter loading, and export error wrapping. |
