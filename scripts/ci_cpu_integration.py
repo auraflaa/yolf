@@ -58,6 +58,28 @@ def record(step: str, ok: bool, **detail) -> None:
         raise SystemExit(f"step failed: {step}: {detail}")
 
 
+def parse_cli_payload(stdout: str):
+    """Extract the ``--json`` envelope from CLI output.
+
+    Detection libraries write progress bars, ANSI control sequences, and
+    download banners to stdout, so the envelope is not necessarily the first
+    JSON-looking fragment.  Scan every object start and return the first
+    complete mapping that carries the CLI schema marker.
+    """
+    decoder = json.JSONDecoder()
+    start = stdout.find("{")
+    while start != -1:
+        try:
+            candidate, _ = decoder.raw_decode(stdout[start:])
+        except ValueError:
+            pass
+        else:
+            if isinstance(candidate, dict) and "total_detections" in candidate:
+                return candidate
+        start = stdout.find("{", start + 1)
+    return None
+
+
 def bus_image() -> Path:
     """Locate or download a test image with guaranteed person/bus content."""
     try:
@@ -135,27 +157,11 @@ def main() -> int:
         capture_output=True, text=True, encoding="utf-8", errors="replace", env=env,
         timeout=600,
     )
-    # ``yolf predict --json`` prints a JSON array of detections after the
-    # "Saved annotated ..." line.  Scan for the first decodable JSON value
-    # instead of assuming a dict, and require a real person detection.
-    parsed = None
-    decoder = json.JSONDecoder()
-    for opener in ("[", "{"):
-        start = proc.stdout.find(opener)
-        while start != -1:
-            try:
-                parsed, _ = decoder.raw_decode(proc.stdout[start:])
-                break
-            except ValueError:
-                start = proc.stdout.find(opener, start + 1)
-        if parsed is not None:
-            break
-    if isinstance(parsed, list):
-        cli_detections = len(parsed)
-        cli_labels = sorted(
-            {item.get("label") for item in parsed if isinstance(item, dict) and item.get("label")}
-        )
-    elif isinstance(parsed, dict):
+    # ``yolf predict --json`` prints one envelope, but the detector stack may
+    # still emit progress bars or ANSI output on stdout.  Locate the envelope
+    # explicitly and require a real person detection.
+    parsed = parse_cli_payload(proc.stdout)
+    if isinstance(parsed, dict):
         cli_detections = parsed.get("total_detections")
         cli_labels = parsed.get("labels") or []
     else:
