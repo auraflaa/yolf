@@ -72,6 +72,16 @@ from .ledger import (
     ledger_path,
     verify_ledger,
 )
+from .plugins import (
+    LoadedPlugin,
+    call_method,
+    instantiate_plugin,
+    is_builtin_method,
+    load_plugin,
+    method_display_name,
+    normalize_method_result,
+    plugin_config,
+)
 from .protocols import (
     load_protocol,
     protocol_defaults,
@@ -506,6 +516,138 @@ def run_in_process(
         "preset": config.get("preset"),
         "resolved_config": config,
         "batch_size": getattr(detector, "batch_size", None),
+    }
+    return predictions, errors, records, method
+
+
+def _plugin_stats(stats: Mapping[str, Any]) -> Dict[str, Any]:
+    """Map optional plugin telemetry onto the harness compute counters."""
+    if not isinstance(stats, Mapping):
+        return {}
+    record: Dict[str, Any] = {}
+    aliases = {
+        "tiles_evaluated": ("tiles_evaluated", "num_tiles"),
+        "zoom_crops": ("zoom_crops", "num_zoom_windows"),
+        "total_patches": ("total_patches", "detector_patches_total", "patches"),
+        "pixels_processed": ("pixels_processed", "total_pixels_processed"),
+        "pixel_amplification": ("pixel_amplification", "pixel_amplification_factor"),
+    }
+    for target, keys in aliases.items():
+        for key in keys:
+            value = stats.get(key)
+            if value is None or isinstance(value, bool):
+                continue
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                continue
+            if not math.isfinite(number) or number < 0:
+                continue
+            record[target] = (
+                number if target == "pixel_amplification" else int(number)
+            )
+            break
+    return record
+
+
+def run_plugin_method(
+    *,
+    manifest: Dict[str, Any],
+    images_dir: os.PathLike[str] | str,
+    method_spec: str,
+    method_args: Mapping[str, Any],
+    config: Dict[str, Any],
+    warmup: int = 0,
+    loaded: LoadedPlugin | None = None,
+) -> Tuple[
+    Dict[str, Dict[str, Any]],
+    List[Dict[str, Any]],
+    List[Dict[str, Any]],
+    Dict[str, Any],
+]:
+    """Run a user-supplied benchmark method over the manifest.
+
+    The harness intentionally ships no external method implementations.  This
+    runner is the only integration point; see ``benchmarks/methods/README.md``.
+    """
+    loaded = loaded or load_plugin(method_spec)
+    method_obj = instantiate_plugin(loaded, config)
+    root = Path(images_dir)
+    files = [entry["path"] for entry in manifest.get("files", [])]
+
+    for index in range(min(max(warmup, 0), len(files))):
+        try:
+            call_method(method_obj, str(root / files[index]))
+        except Exception:
+            break
+
+    predictions: Dict[str, Dict[str, Any]] = {}
+    errors: List[Dict[str, Any]] = []
+    records: List[Dict[str, Any]] = []
+
+    for index, relative in enumerate(files):
+        started = time.perf_counter()
+        try:
+            raw = call_method(method_obj, str(root / relative))
+            boxes, stats, metadata, timings = normalize_method_result(
+                raw, image=relative
+            )
+        except Exception as exc:
+            elapsed_ms = (time.perf_counter() - started) * 1000.0
+            errors.append(
+                {
+                    "image": relative,
+                    "index": index,
+                    "latency_ms": elapsed_ms,
+                    "error": f"{type(exc).__name__}: {exc}",
+                }
+            )
+            records.append(
+                {
+                    "image": relative,
+                    "index": index,
+                    "ok": False,
+                    "latency_ms": elapsed_ms,
+                    "error": f"{type(exc).__name__}: {exc}",
+                }
+            )
+            continue
+
+        elapsed_ms = (time.perf_counter() - started) * 1000.0
+        predictions[relative] = {
+            "bounding_boxes": boxes,
+            "latency_ms": elapsed_ms,
+            "timings": timings,
+            "stats": stats,
+            "metadata": metadata,
+        }
+        record = {
+            "image": relative,
+            "index": index,
+            "ok": True,
+            "latency_ms": elapsed_ms,
+            "detections": len(boxes),
+        }
+        record.update(_plugin_stats(stats))
+        records.append(record)
+
+    method_name = str(
+        getattr(method_obj, "name", None) or loaded.name or method_display_name(method_spec)
+    )
+    method = {
+        "mode": "plugin",
+        "name": method_name,
+        "model": getattr(method_obj, "model", None),
+        "device": getattr(method_obj, "device", None),
+        "backend": getattr(method_obj, "backend", None),
+        "provider": getattr(method_obj, "provider", None),
+        "plugin": loaded.provenance(),
+        "resolved_config": (
+            method_obj.get_config()
+            if callable(getattr(method_obj, "get_config", None))
+            else config
+        ),
+        "method_args": dict(method_args),
     }
     return predictions, errors, records, method
 
@@ -1125,6 +1267,13 @@ def _summary_text(
         f" Device      : {method.get('device')}",
         f" Model       : {method.get('model')}",
     ]
+    plugin = method.get("plugin") or {}
+    if plugin:
+        digest = str(plugin.get("sha256") or "")[:12]
+        lines.append(
+            f" Plugin      : {plugin.get('spec')} "
+            f"({plugin.get('factory')}, sha256 {digest or 'unavailable'})"
+        )
     if protocol:
         lines.append(
             f" Protocol    : {protocol.get('name')} "
@@ -1166,15 +1315,22 @@ def _summary_text(
                 )
     compute = metrics.get("compute") or {}
     if compute.get("available"):
+        parts = []
         patches = compute.get("detector_patches_per_image") or {}
-        pixels = compute.get("pixels_processed_total")
+        if patches.get("mean") is not None:
+            parts.append(
+                f"{patches['mean']:.1f} patches/image "
+                f"(p95 {patches.get('p95') or 0:.1f})"
+            )
+        tiles = compute.get("tiles_per_image") or {}
+        if tiles.get("mean") is not None:
+            parts.append(f"{tiles['mean']:.1f} tiles/image")
+        if compute.get("pixels_processed_total") is not None:
+            parts.append(f"{compute['pixels_processed_total']} pixels")
         amplification = (compute.get("pixel_amplification") or {}).get("mean")
-        lines.append(
-            f" Compute     : {patches.get('mean', 0):.1f} patches/image "
-            f"(p95 {patches.get('p95', 0):.1f}), "
-            f"{pixels or 0} pixels, "
-            f"{amplification if amplification is not None else 0:.2f}x amplification"
-        )
+        if amplification is not None:
+            parts.append(f"{amplification:.2f}x amplification")
+        lines.append(" Compute     : " + (", ".join(parts) or "reported"))
     if metrics.get("AP_small") is not None:
         lines.extend(
             [
@@ -1227,6 +1383,7 @@ PROTOCOL_COMPARE_FIELDS = {
     "split": "split",
     "sample_size": "sample_size",
     "seed": "seed",
+    "method": "method",
     "variant": "variant",
     "preset": "preset",
     "model": "model",
@@ -1258,6 +1415,8 @@ def _protocol_overrides(
         if explicit is None:
             continue
         expected = protocol.get(field)
+        if destination == "method" and expected is None:
+            expected = "yolf"
         if explicit != expected:
             overrides[destination] = {
                 "requested": explicit,
@@ -1289,9 +1448,13 @@ def _apply_protocol(args: argparse.Namespace) -> tuple[
                 f"protocol {protocol['name']!r} is not an official split and "
                 "cannot certify a current run"
             )
-        if protocol["model"] is None:
+        if (
+            protocol.get("method", "yolf") in ("yolf", "server")
+            and protocol["model"] is None
+        ):
             raise ValueError(
-                "a current run requires a frozen model identifier in the protocol"
+                "a current YOLF run requires a frozen model identifier in the "
+                "protocol"
             )
         if protocol["bootstrap"] < 1:
             raise ValueError(
@@ -1332,6 +1495,18 @@ def run_benchmark(args: argparse.Namespace) -> Dict[str, Any]:
     }
     protocol, protocol_meta = _apply_protocol(args)
     explicit_model = "model" in explicit_before_protocol
+    args.method = str(args.method or "yolf").strip()
+    plugin_mode = not is_builtin_method(args.method)
+    plugin_loaded = load_plugin(args.method) if plugin_mode else None
+    method_args: Dict[str, Any] = {}
+    if args.method_args:
+        try:
+            parsed_method_args = json.loads(args.method_args)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"--method-args is not valid JSON: {exc}") from exc
+        if not isinstance(parsed_method_args, dict):
+            raise ValueError("--method-args must be a JSON object")
+        method_args = parsed_method_args
 
     dataset_name = str(args.dataset or "visdrone")
     args.dataset = dataset_name
@@ -1405,7 +1580,13 @@ def run_benchmark(args: argparse.Namespace) -> Dict[str, Any]:
             "pass --data-dir or --gt-json"
         )
 
-    methods = {"server": args.api_url is not None}
+    methods = {
+        "server": args.api_url is not None or args.method.lower() == "server",
+    }
+    if plugin_mode and args.api_url is not None:
+        raise ValueError("--method plugin cannot be combined with --api-url")
+    if args.method.lower() == "server" and args.api_url is None:
+        raise ValueError("--method server requires --api-url")
 
     params: Dict[str, Any] = (
         protocol_params(protocol) if protocol is not None else {}
@@ -1468,7 +1649,12 @@ def run_benchmark(args: argparse.Namespace) -> Dict[str, Any]:
                 "current run changes parameters outside the protocol: " + details
             )
 
-    method_name = args.method_name or f"yolf-{args.variant}"
+    if args.method_name:
+        method_name = args.method_name
+    elif plugin_loaded is not None:
+        method_name = plugin_loaded.name
+    else:
+        method_name = f"yolf-{args.variant}"
     run_id = args.run_id or _default_run_id(dataset_name, method_name, args.status)
     run_id = _sanitize_run_id(run_id)
     run_dir = Path(args.output_dir or DEFAULT_RUNS_DIR) / run_id
@@ -1501,13 +1687,14 @@ def run_benchmark(args: argparse.Namespace) -> Dict[str, Any]:
         model=(
             (args.model if explicit_model else None)
             if methods["server"]
-            else resolved_model
+            else (None if plugin_mode else resolved_model)
         ),
         model_search_dirs=model_search_dirs,
         device=args.device,
         # Importing torch initializes CUDA on some systems; that is wasted work
-        # for remote-server benchmarking.
-        include_torch=not methods["server"],
+        # for remote-server and user-plugin benchmarking, where the method owns
+        # its own runtime.
+        include_torch=not (methods["server"] or plugin_mode),
         command=getattr(
             args,
             "_benchmark_command",
@@ -1544,6 +1731,8 @@ def run_benchmark(args: argparse.Namespace) -> Dict[str, Any]:
             "confidence_level": args.confidence_level,
         },
         "requested_params": params,
+        "method_spec": args.method,
+        "method_args": method_args,
     }
 
     method: Dict[str, Any]
@@ -1570,6 +1759,32 @@ def run_benchmark(args: argparse.Namespace) -> Dict[str, Any]:
             else None
         )
         if provenance["model"] is None:
+            provenance.pop("model", None)
+    elif plugin_mode:
+        plugin_cfg = plugin_config(
+            dataset=dataset_name,
+            split=split,
+            images_dir=str(images_dir),
+            device=args.device,
+            model=args.model,
+            params=params,
+            method_args=method_args,
+        )
+        plugin_cfg["method"] = args.method
+        predictions, errors, records, method = run_plugin_method(
+            manifest=manifest,
+            images_dir=images_dir,
+            method_spec=args.method,
+            method_args=method_args,
+            config=plugin_cfg,
+            warmup=args.warmup,
+            loaded=plugin_loaded,
+        )
+        if method.get("model"):
+            provenance["model"] = model_provenance(
+                method["model"], search_dirs=model_search_dirs
+            )
+        else:
             provenance.pop("model", None)
     else:
         if args.variant not in ("base", "a", "s"):
@@ -1779,6 +1994,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     method = parser.add_argument_group("method")
     method.add_argument(
+        "--method",
+        default=None,
+        help=(
+            "Built-in 'yolf' (default), 'server', or a user method: a name in "
+            "benchmarks/methods/<name>.py, a path, or module:factory"
+        ),
+    )
+    method.add_argument(
+        "--method-args",
+        default=None,
+        help="JSON object passed to a user method's create_method(config)",
+    )
+    method.add_argument(
         "--variant",
         choices=["base", "a", "s"],
         default=None,
@@ -1830,7 +2058,10 @@ def build_parser() -> argparse.ArgumentParser:
     method.add_argument(
         "--method-name",
         default=None,
-        help="YOLF run label recorded in the ledger (default: yolf-<variant>)",
+        help=(
+            "Run label recorded in the ledger (default: yolf-<variant>, or the "
+            "plugin name)"
+        ),
     )
 
     runtime = parser.add_argument_group("runtime")

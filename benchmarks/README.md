@@ -46,6 +46,36 @@ python -m benchmarks compare <run_a> <run_b>
 Every run writes a self-contained directory under `benchmarks/runs/<run_id>/`
 and appends one hash-chained entry to `benchmarks/ledger.jsonl`.
 
+## User-supplied methods
+
+The harness ships no predefined competitor methods. Add your own by creating
+`benchmarks/methods/<name>.py` (or passing a path or `module:factory`):
+
+```python
+def create_method(config):
+    return MyMethod(config)
+
+
+class MyMethod:
+    def predict(self, image_path):
+        return [{"label": "car", "bbox": [x, y, w, h], "score": 0.9}]
+```
+
+Then run it with `--method`:
+
+```bash
+python -m benchmarks run \
+  --dataset visdrone --data-dir /datasets/VisDrone2019-DET-val \
+  --method my_method --method-args '{"threshold": 0.4}' \
+  --method-name my-method --status development
+```
+
+The full contract, result shapes, optional telemetry, and provenance behavior
+are in [`methods/README.md`](methods/README.md) and
+[`docs/benchmarking.md`](../docs/benchmarking.md#3-user-supplied-methods).
+`method` is an optional protocol field; when absent it defaults to `yolf`, so
+existing protocol digests do not change.
+
 ## Protocols
 
 A citable run needs a frozen protocol, not just a command line. Protocols live
