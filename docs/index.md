@@ -61,10 +61,10 @@ print(results.count, results.small_object_ratio, results.latency_ms)
 </div>
 
 <p align="center">
-  <img src="assets/yolf-banner.jpg" alt="YOLF vehicle detections on a wide alpine parking scene" width="100%">
+  <img src="assets/yolf-banner.jpg" alt="YOLF person detections on a dense marathon crowd" width="100%">
 </p>
 
-<p align="center"><sub>Parking-scene detections with YOLF and YOLOv8x. Demo photograph: <a href="https://commons.wikimedia.org/wiki/File:Parking_lot_Talstation_Tulfes_2023-09-24_01.jpg">“Parking lot Talstation Tulfes”</a> by Leonhard Lenz (CC0).</sub></p>
+<p align="center"><sub>Person detections with YOLF and YOLOv8x on a dense marathon crowd. Photograph: <a href="https://commons.wikimedia.org/wiki/File:Marathon_Runners.jpg">"Marathon Runners"</a> by Chris Brown (CC BY 2.0); detections by YOLF. <a href="assets/ATTRIBUTION.txt">Media attribution</a>.</sub></p>
 
 ## Why YOLF
 
