@@ -119,6 +119,8 @@ class TestUpdateChecker(unittest.TestCase):
     def test_perform_update_runs_current_interpreter(self):
         completed = MagicMock(returncode=0)
         with patch("yolf.updater.is_editable_install", return_value=False), patch(
+            "yolf.updater.detect_installer", return_value=None
+        ), patch(
             "yolf.updater.subprocess.run", return_value=completed
         ) as run, patch(
             "yolf.updater.importlib.metadata.version", return_value="2.0.0"
