@@ -64,6 +64,7 @@ tau_scale: 0.3333             # pe_v4 sigmoid temperature scale
 confidence: 0.25
 threshold: 0.45               # Detector NMS IoU (public API: iou_threshold)
 base_pass_iou: 0.25           # NMS IoU for the global discovery/base pass
+base_pass_conf: 0.05          # Discovery confidence; low-score priors seed zoom tiles only
 overlap: 0.2                  # Coverage-grid overlap fraction [0.0, 0.9]
 
 # Foveated Redundancy Suppression (FRS)

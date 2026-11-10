@@ -15,7 +15,7 @@ subcommand. `--quiet` suppresses non-error output; logs always go to `stderr`.
 
 ## 1. `yolf serve` (HTTP REST Endpoint Server)
 
-Launch an isolated HTTP REST inference server. All algorithmic hyperparameters can be passed as command-line arguments to establish server defaults.
+Launch an isolated HTTP REST inference server. The shared hyperparameter flags can be passed as command-line arguments to establish server defaults, including the YOLF-S routing, dynamic-select, class-aware, and diagnostics controls.
 
 ### Basic Syntax
 
@@ -37,51 +37,62 @@ python -m yolf.server [OPTIONS]
 | `--port`, `-p` | `int` | `5000` | Port to listen on. |
 | `--variant`, `-V` | `str` | `base` | YOLF pipeline variant (`base`, `a`, or `s`). |
 | `--model`, `-m` | `str` | `yolov8x.pt` | Model checkpoint path, name, or Hugging Face ID. Resolved against `YOLF_WEIGHTS_DIR` if mounted. |
-| `--device`, `-d` | `str` | `$YOLF_DEVICE` or auto | Execution device (`cuda`, `mps`, `xpu`, `openvino`/`intel:gpu`/`intel:cpu`, `cpu`). `openvino` picks the Intel GPU when available and OpenVINO CPU otherwise; `intel:gpu` fails fast without a GPU plugin. |
+| `--device`, `-d` | `str` | `$YOLF_DEVICE` or auto | Execution device (`cuda`, `rocm`/`hip`, `mps`, `xpu`, `openvino`/`intel:gpu`/`intel:cpu`, `qualcomm`/`dml`, `cpu`). `openvino` picks the Intel GPU when available and OpenVINO CPU otherwise; `intel:gpu`, `rocm`, `dml`, and `qualcomm` fail fast when unavailable. |
 | `--api-key` | `str` | unset | Require a bearer token on all non-health endpoints. |
 
 ### Algorithmic & Hyperparameter Arguments
 
+The full per-variant matrix is in the [README hyperparameter reference](https://github.com/auraflaa/yolf#hyperparameters). This table lists the shared CLI surface.
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--confidence`, `--conf`, `-c` | `float` | `0.25` | Candidate detection confidence threshold. |
-| `--iou-threshold`, `--iou`, `--threshold` | `float` | `0.4` | Detector NMS IoU threshold passed to the backend (per-patch candidates). |
+| `--confidence`, `--conf`, `-c` | `float` | `0.25` | Final candidate confidence threshold. |
+| `--base-pass-conf`, `--base-pass-confidence` | `float` | `0.05` | Discovery confidence; low-score priors seed zoom only. |
+| `--iou-threshold`, `--iou`, `--threshold` | `float` | `0.4` | Detector NMS IoU (per-patch candidates). |
 | `--base-pass-iou` | `float` | `0.25` | NMS IoU for the global base pass. |
-| `--global-nms-threshold`, `--fusion-iou-threshold` | `float` | `0.4` | IoU threshold for centrality-weighted global fusion. |
-| `--grid-size`, `--tile-size` | `int` | `640` | Coverage grid slice dimension in pixels. |
-| `--zoom-size`, `--target-tile-size` | `int` | `320` | Layer 2 dynamic zoom crop window size in pixels. |
-| `--overlap-ratio`, `--overlap` | `float` | `0.2` | Overlap ratio between adjacent grid slices. |
-| `--enable-zoom` / `--no-zoom` | flag | `True` | Master toggle to enable or disable Layer 2 zoom refinement. |
-| `--max-targets` | `int` | `6` | Maximum dynamic zoom crop budget per frame. |
-| `--max-patch` | `int` | None | Total patch ceiling budget ($N_{grid} + N_{targets}$). |
-| `--target-select` | `str` | `uncertain` | Zoom placement policy (`uncertain`, `score`). |
-| `--target-min-count` | `int` | `2` | Minimum candidate priors required to anchor a zoom window. |
-| `--uncertain-max-score` | `float` | `0.5` | Upper confidence bound for a base box to qualify as uncertain. |
-| `--uncertain-max-size` | `int` | `64` | Maximum bounding box dimension (px) for uncertain priors. |
-| `--cluster-eps` | `float` | `120.0` | Spatial clustering distance (YOLF-A DBSCAN). |
-| `--cluster-min-samples` | `int` | `2` | Minimum cluster samples (YOLF-A DBSCAN). |
-| `--routing` / `--no-routing` | flag | `True` (s) | Enable Tile Effective Radius routing (YOLF-S). |
-| `--route-conf` | `float` | `0.05` | Confidence threshold for detections evaluated during routing. |
-| `--r-eff-threshold` | `float` | `0.35` | Routing threshold for Tile Effective Radius. |
-| `--alpha-c` | `float` | `1.0` | Density scaling factor: alpha = alpha_c * log10(10 + N). |
-| `--alpha` | `float` | Auto | Manual override for density sensitivity alpha. |
-| `--radius` | `float` | Auto | Manual override for foveal/routing radius R. |
-| `--ocl` | `str` | `image` | Operation Calculation Level (`image` or `tile`). |
-| `--zoom-filter` / `--no-zoom-filter` | flag | `True` | Filter truncated border fragments and oversized detections from zoom crops. |
-| `--zoom-max-box` | `int` | `160` | Maximum allowed box dimension (px) originating from zoom crops. |
-| `--edge-px` | `int` | `2` | Border margin (px) to reject detections touching tile edges. |
-| `--base-trust-px` | `int` | `160` | Base detections >= base_trust_px receive C=1.1 and are never suppressed. |
-| `--base-centrality-scale` | `float` | `0.5` | Centrality scaling multiplier for small base pass detections. |
-| `--fragment-contain` | `float` | `0.8` | Drops boxes >= 80% contained inside trusted base boxes. |
-| `--grid-edge-drop` / `--no-grid-edge-drop` | flag | `True` | Drop boxes cut by inner grid seams; keep at outer borders. |
-| `--fusion` | `str` | `centrality_nms` | Global fusion algorithm (`centrality_nms` or `legacy_gnms`). |
-| `--fusion-centrality-weight` | `float` | `0.5` | Centrality weight w in ranking score. |
-| `--centrality-mode`, `--gnms-mode` | `str` | `co_v4` | Centrality formula (`co_v4` default, shorthand `v4`; also `pe_v2`, `pe_v4`, `co_v2`, `original`, `base`). |
-| `--sigma-scale` | `float` | `0.25` | Gaussian kernel standard deviation scale for `co_v4`. |
-| `--tau-scale` | `float` | `0.3333` | Sigmoid temperature scale for `pe_v4`. |
-| `--class-aware` / `--class-agnostic` | flag | `True` | Class-aware vs class-agnostic suppression. |
-| `--frs` / `--no-frs` | flag | `True` | Enable Foveated Redundancy Suppression. |
-| `--frs-dynamic` / `--no-frs-dynamic` | flag | `True` | Dynamic object-scale rho sizing for FRS. |
+| `--global-nms-threshold`, `--fusion-iou-threshold` | `float` | `0.4` | IoU threshold for global fusion. |
+| `--preset` | `str` | none | `campaign_v3`, `paper`, `reproduce_v3`, or `fast`. |
+| `--grid-size`, `--tile-size` | `int` | `640` | Coverage grid slice size in pixels. |
+| `--static-tile-size` | `str` | `640` | YOLF-S static tile size in pixels, or `cell`. |
+| `--zoom-size`, `--target-tile-size` | `int` | `320` | Layer-2 zoom crop size. |
+| `--overlap-ratio`, `--overlap`, `--static-overlap` | `float` | `0.2` base / `0.0` a,s | Grid/static tile overlap. |
+| `--grid` / `--no-grid` | flag | enabled | Enable or disable the native-resolution coverage grid. |
+| `--enable-zoom` / `--no-zoom` | flag | enabled | Base/A zoom refinement toggle. |
+| `--max-targets` | `int` | `6` | Maximum targeted/zoom crop budget. |
+| `--max-patch` | `str` | none | Total patch ceiling, or `grid` for coverage-grid only. |
+| `--target-select` | `str` | `uncertain` | Base/A zoom policy: `uncertain` or `score`. |
+| `--target-min-count` | `int` | `2` | Minimum priors to anchor an uncertain window. |
+| `--uncertain-max-score` | `float` | `0.5` | Upper confidence bound for uncertain priors. |
+| `--uncertain-max-size` | `int` | `64` | Maximum box side for uncertain priors. |
+| `--zoom-skip-large` | `float` | `0` | Skip zoom windows over confident large objects (`0` = off). |
+| `--zoom-skip-score` | `float` | `0.25` | Confidence threshold for `--zoom-skip-large`. |
+| `--routing` / `--no-routing` | flag | `true` (S) | YOLF-S tile-level radius routing. |
+| `--route-conf` | `float` | `0.05` | Minimum confidence considered for routing. |
+| `--alpha-c` | `float` | `1.0` | Density coefficient: `alpha = alpha_c * log10(10 + N)`. |
+| `--alpha` | `float` | auto | Manual density-alpha override. |
+| `--radius` | `float` | auto | Manual foveal/routing radius. |
+| `--ocl`, `--route-ocl` | `str` | `image` base/A, `tile` S | Operation calculation level. |
+| `--dynamic` / `--no-dynamic` | flag | `true` (S) | YOLF-S dynamic refinement pass. |
+| `--dynamic-select` | `str` | `uncertain` | `uncertain`/`cover` or `score`/`frs`. |
+| `--class-aware` / `--class-agnostic` | flag | `true` (S) | YOLF-S per-class vs class-agnostic fusion. |
+| `--diagnostics` | flag | off | Add YOLF-S routing provenance. |
+| `--zoom-filter` / `--no-zoom-filter` | flag | `true` | Reject truncated/oversized zoom boxes. |
+| `--zoom-max-box` | `float` | `160` | Maximum kept box side from zoom crops. |
+| `--edge-px` | `int` | `2` | Border margin for truncation tests. |
+| `--base-trust-px` | `float` | `160` | Base detections above this side receive centrality `1.1`. |
+| `--base-centrality-scale` | `float` | `0.5` | Centrality multiplier for smaller base boxes. |
+| `--fragment-contain` | `float` | `0.8` base / `0` A | Drop fused boxes contained in trusted base boxes. |
+| `--grid-edge-drop` / `--no-grid-edge-drop` | flag | `true` base / `false` A | Drop boxes cut by inner grid seams. |
+| `--fusion` | `str` | `centrality_nms` | `centrality_nms` or `legacy_gnms` (base/A). |
+| `--fusion-centrality-weight` | `float` | `0.5` | Centrality weight in the fusion rank. |
+| `--centrality-mode`, `--gnms-mode` | `str` | `co_v4` | `co_v4`, `pe_v2`, `pe_v4`, `co_v2`, `original`, `base`. |
+| `--sigma-scale` | `float` | `0.25` | `co_v4` Gaussian sigma scale. |
+| `--tau-scale` | `float` | `0.3333` | `pe_v4` sigmoid temperature. |
+| `--beta`, `--s-min`, `--lambda-pe` | `float` | `0.5`, `0.05`, `1.0` | `co_v2`/`pe_v2` kernel controls. |
+| `--sort-by-centrality` | flag | off | Legacy GNMS candidate sorting. |
+| `--frs` / `--no-frs` | flag | `true` | Foveated Redundancy Suppression. |
+| `--frs-dynamic` / `--no-frs-dynamic` | flag | `true` | Dynamic FRS radius from object scale. |
+| `--cluster-eps`, `--cluster-min-samples`, `--r-eff-threshold` | — | reserved | Accepted for compatibility; not read by current pipelines. |
 
 ### Example Server Commands
 
@@ -90,10 +101,10 @@ python -m yolf.server [OPTIONS]
 yolf serve --variant base --port 5000 --model yolov8x.pt --confidence 0.3 --no-zoom
 
 # 2. YOLF-S on GPU with custom slice size and routing threshold
-yolf serve --variant s --port 5002 --model yolov8n.pt --grid-size 800 --r-eff-threshold 0.4 --device cuda
+yolf serve --variant s --port 5002 --model yolov8n.pt --static-tile-size 800 --route-conf 0.1 --device cuda
 
-# 3. YOLF-A with custom DBSCAN clustering parameters
-yolf serve --variant a --port 5001 --cluster-eps 150 --cluster-min-samples 3
+# 3. YOLF-A with custom fragment and grid-edge suppression
+yolf serve --variant a --port 5001 --fragment-contain 0.8 --grid-edge-drop
 ```
 
 ---
@@ -161,21 +172,21 @@ yolf --docs [TOPIC]
 
 | Topic Keyword | Documentation Page | URL Target |
 |---|---|---|
-| *(empty)*, `home`, `index` | Documentation Homepage | `https://auraflaa.github.io/yolf/` |
+| *(empty)* | Documentation Homepage | `https://auraflaa.github.io/yolf/` |
 | `quickstart` | Quickstart Tutorial | `https://auraflaa.github.io/yolf/quickstart/` |
 | `api` | Python API Reference | `https://auraflaa.github.io/yolf/api/` |
 | `cli` | CLI Command Reference | `https://auraflaa.github.io/yolf/cli/` |
 | `cheatsheet` | Developer Cheatsheet | `https://auraflaa.github.io/yolf/cheatsheet/` |
-| `hardware`, `gpu` | Hardware Acceleration Matrix | `https://auraflaa.github.io/yolf/guide/hardware/` |
-| `errors`, `exceptions` | Error Handling & Exceptions | `https://auraflaa.github.io/yolf/errors/` |
+| `hardware` | Hardware Acceleration Matrix | `https://auraflaa.github.io/yolf/guide/hardware/` |
+| `errors` | Error Handling & Exceptions | `https://auraflaa.github.io/yolf/errors/` |
 | `architecture` | Core Pipeline Architecture | `https://auraflaa.github.io/yolf/architecture/` |
-| `yolf_s`, `s` | Small-Object Preset (YOLF-S) | `https://auraflaa.github.io/yolf/yolf_s_spec/` |
+| `yolf_s` | Small-Object Preset (YOLF-S) | `https://auraflaa.github.io/yolf/yolf_s_spec/` |
 | `contributing` | Contribution Guidelines | `https://auraflaa.github.io/yolf/contributing/` |
 | `conduct` | Code of Conduct | `https://auraflaa.github.io/yolf/code_of_conduct/` |
 | `security` | Security & Vulnerability Policy | `https://auraflaa.github.io/yolf/security/` |
 | `faq` | Frequently Asked Questions | `https://auraflaa.github.io/yolf/faq/` |
 | `troubleshooting` | Troubleshooting Guide | `https://auraflaa.github.io/yolf/troubleshooting/` |
-| `installation`, `install` | Installation & Environments | `https://auraflaa.github.io/yolf/installation/` |
+| `installation` | Installation & Environments | `https://auraflaa.github.io/yolf/installation/` |
 
 ### CLI Usage Examples
 

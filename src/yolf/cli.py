@@ -122,9 +122,10 @@ def _add_device_argument(parser: argparse.ArgumentParser) -> None:
         default=os.environ.get("YOLF_DEVICE"),
         metavar="DEVICE",
         help=(
-            "Execution device. 'cuda' (NVIDIA), 'mps' (Apple Silicon), 'xpu' "
-            "(Intel Arc/XPU), 'openvino' (Intel GPU when available, else "
-            "OpenVINO CPU), 'intel:gpu', 'intel:cpu', or 'cpu'. "
+            "Execution device. 'cuda' (NVIDIA), 'rocm'/'hip' (AMD), 'mps' "
+            "(Apple Silicon), 'xpu' (Intel Arc/XPU), 'openvino' (Intel GPU "
+            "when available, else OpenVINO CPU), 'intel:gpu', 'intel:cpu', "
+            "'qualcomm'/'dml' (Windows DirectML), or 'cpu'. "
             "Default: $YOLF_DEVICE or auto-detect."
         ),
     )
@@ -149,6 +150,7 @@ def _build_json_payload(result, args) -> dict:
         "labels": sorted(result.class_counts),
         "class_counts": result.class_counts,
         "detections": result.to_dict(),
+        "diagnostics": result.metadata.get("diagnostics"),
         "telemetry": {
             "latency_ms": result.latency_ms,
             "fps": result.fps,
@@ -315,7 +317,7 @@ Examples:
         "env",
         parents=[sub_common],
         help="Print GPU and execution environment diagnostics.",
-        description="Inspect host system, PyTorch runtime, and hardware accelerator device compatibility (CUDA, MPS, XPU, OpenVINO, CPU).",
+        description="Inspect host system, PyTorch runtime, and hardware accelerator compatibility (CUDA, ROCm, MPS, XPU, OpenVINO, DirectML/Qualcomm, CPU).",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     env_parser.add_argument("--json", action="store_true", help="Output diagnostics in JSON format.")

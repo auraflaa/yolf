@@ -74,6 +74,9 @@ class TestBaseYOLFFramework(unittest.TestCase):
         self.assertGreaterEqual(len(result), 1)
         self.assertIn("total_latency_ms", result.timings)
         self.assertIn("num_tiles", result.stats)
+        self.assertEqual(result.metadata["base_pass_conf"], 0.05)
+        self.assertGreater(result.pixels_processed, 0)
+        self.assertGreaterEqual(result.pixel_amplification, 0.0)
 
     def test_enable_zoom_toggle(self):
         """Verify enable_zoom=False disables Layer 2 zoom refinement allocations."""

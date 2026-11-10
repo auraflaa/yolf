@@ -28,10 +28,11 @@ from yolf import YOLFS
 detector = YOLFS(
     model="yolov8n.pt",           # Pretrained checkpoint or custom model
     confidence=0.25,              # Detection confidence threshold
-    tile_size=640,                # Base tile size in pixels
+    tile_size=640,                # Base tile size in pixels (alias: static_tile_size)
     target_tile_size=320,         # Zoom refinement crop dimension
-    enable_zoom=True,             # Enable targeted zoom refinement
-    device="cuda",                # "cuda", "mps", "cpu", or auto-detect
+    dynamic=True,                 # Enable targeted zoom refinement
+    overlap=0.0,                  # Static grid overlap (alias: static_overlap)
+    device="cuda",                # "cuda", "rocm", "mps", "xpu", "cpu", or auto
 )
 
 # Run inference on high-resolution aerial imagery

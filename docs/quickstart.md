@@ -178,7 +178,7 @@ curl -X POST http://localhost:5000/predict \
   -F "confidence=0.3" \
   -F "enable_zoom=true"
 
-# 2. JSON payload with image path:
+# 2. JSON payload with image path (requires --allow-local-paths):
 curl -X POST http://localhost:5000/predict \
   -H "Content-Type: application/json" \
   -d '{"image_path": "aerial.jpg", "confidence": 0.25, "grid_size": 640}'

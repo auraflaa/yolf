@@ -421,7 +421,10 @@ Hardware target resolution is automated in `src/yolf/common/device.py`:
 2. Apple MPS (`torch.backends.mps.is_available()`)
 3. Intel XPU (`torch.xpu.is_available()`)
 4. Intel OpenVINO GPU (`openvino.Core().available_devices` contains `"GPU"`; select with `device="openvino"` / `"intel:gpu"`; `"openvino"` falls back to `intel:cpu` when no GPU is present, while `"intel:gpu"` raises `HardwareDeviceError`)
-5. CPU Fallback
+5. Windows DirectML / Qualcomm Adreno (`torch-directml`; `device="dml"` or `"qualcomm"`)
+6. CPU Fallback
+
+Explicit `rocm`, `intel:gpu`, `dml`, and `qualcomm` requests fail fast with `HardwareDeviceError`; explicit `cuda`, `mps`, and `xpu` requests warn and fall back. OpenVINO, Hugging Face, and Torchvision adapters reject `intel:*` except Ultralytics checkpoints.
 
 ### 5.4. Model Weights Management & Download Pre-Checks
 YOLF implements a deterministic, multi-tier resolution hierarchy for detector checkpoints:
