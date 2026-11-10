@@ -15,11 +15,12 @@ Media attribution
 
 `yolf-demo.gif` derives from:
 
-  "Parking lot Talstation Tulfes 2023-09-24 01.jpg"
-  by Leonhard Lenz
-  Source: https://commons.wikimedia.org/wiki/File:Parking_lot_Talstation_Tulfes_2023-09-24_01.jpg
-  License: CC0 1.0 Universal (public domain dedication)
-  https://creativecommons.org/publicdomain/zero/1.0/
+  "Crowd of people with phones.jpg"
+  by Rawpixel Ltd
+  Source: https://commons.wikimedia.org/wiki/File:Crowd_of_people_with_phones.jpg
+  License: Creative Commons Attribution 2.0 Generic (CC BY 2.0)
+  https://creativecommons.org/licenses/by/2.0/
 
-  Changes: cropped, resized, and annotated with YOLF detections for the
-  documentation animation. The animation is original to this repository.
+  Changes: cropped, resized, annotated with a YOLF person detection, and
+  composed into a controls-and-metrics animation. The animation and layout are
+  original to this repository.
