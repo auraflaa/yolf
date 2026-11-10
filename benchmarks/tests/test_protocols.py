@@ -75,6 +75,7 @@ class TestFrozenProtocols(unittest.TestCase):
         self.assertEqual(defaults["fusion_iou"], 0.4)
         self.assertEqual(defaults["bootstrap"], 1000)
         self.assertEqual(defaults["gnms_mode"], "pe_v2")
+        self.assertEqual(defaults["method"], "yolf")
         # Null protocol fields do not override argparse defaults.
         self.assertNotIn("device", defaults)
 
@@ -82,11 +83,21 @@ class TestFrozenProtocols(unittest.TestCase):
         metadata = protocols.protocol_metadata(self.protocol)
         self.assertEqual(metadata["name"], "visdrone-val-v3")
         self.assertEqual(metadata["sha256"], sha256_json(self.protocol))
+        self.assertEqual(metadata["method"], "yolf")
         self.assertTrue(metadata["official_split"])
         self.assertEqual(metadata["sample_size"], 500)
         self.assertEqual(metadata["params"], {})
         self.assertNotIn("metrics", metadata)
         self.assertNotIn("results", metadata)
+
+    def test_legacy_protocol_sha_is_unchanged_by_the_method_default(self):
+        # The optional method field must not be injected into the document:
+        # doing so would change the protocol SHA of every existing campaign.
+        self.assertNotIn("method", self.protocol)
+        self.assertEqual(
+            protocols.protocol_metadata(self.protocol)["sha256"],
+            sha256_json(self.protocol),
+        )
 
     def test_metadata_records_the_path_when_supplied(self):
         path = protocols.resolve_protocol_path("visdrone-val-v3")
@@ -207,6 +218,31 @@ class TestProtocolValidation(unittest.TestCase):
 
     def test_variant(self):
         self._assert_invalid("variant must be one of", variant="unknown")
+
+    def test_method_must_be_a_non_empty_string(self):
+        self._assert_invalid("method must be a non-empty string", method="")
+        self._assert_invalid("method must be a non-empty string", method=1)
+
+    def test_plugin_method_allows_a_null_variant(self):
+        protocol = copy.deepcopy(self.protocol)
+        protocol["method"] = "my_method"
+        protocol["variant"] = None
+        protocol["model"] = None
+        protocols.validate_protocol(protocol)
+
+    def test_plugin_method_rejects_an_unknown_variant(self):
+        self._assert_invalid(
+            "variant must be null, base, a, or s for plugin methods",
+            method="my_method",
+            variant="unknown",
+        )
+
+    def test_yolf_method_requires_a_concrete_variant(self):
+        self._assert_invalid(
+            "variant must be one of base, a, s for YOLF runs",
+            method="yolf",
+            variant=None,
+        )
 
     def test_optional_string_fields(self):
         self._assert_invalid("model must be a string or null", model=1)
