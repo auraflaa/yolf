@@ -11,6 +11,19 @@ keywords:
   - object detection
   - small object detection
   - adaptive inference
+  - adaptive tiling
+  - high-resolution imagery
+  - large image inference
+  - aerial imagery
+  - satellite imagery
+  - remote sensing
   - computer vision
   - deep learning
   - yolo
+  - ultralytics
+  - pytorch
+  - centrality nms
+  - edge ai
+  - onnx runtime
+  - tensorrt
+  - openvino
