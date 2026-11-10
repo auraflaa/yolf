@@ -35,13 +35,13 @@ import requests
 import yaml
 
 try:
-    from yolf.logger import Logger
+    from yolf.common.logger import Logger
     from yolf import utils
     from yolf.predictor import Predictor, Dataset
     from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError
     from yolf.params import coalesce, to_bool
 except ImportError:
-    from yolf.logger import Logger
+    from yolf.common.logger import Logger
     from yolf import utils
     from yolf.predictor import Predictor, Dataset
     from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError

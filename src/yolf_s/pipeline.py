@@ -37,14 +37,14 @@ from typing import Dict, Any, Tuple, List, Optional
 import torch
 
 try:
-    from yolf_s.logger import Logger
+    from yolf.common.logger import Logger
     from yolf_s.config import Config
     from yolf_s import utils
     from yolf_s.predictor import Predictor, Dataset
     from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError
     from yolf.params import coalesce, to_bool
 except ImportError:
-    from yolf_s.logger import Logger
+    from yolf.common.logger import Logger
     from yolf_s.config import Config
     from yolf_s import utils
     from yolf_s.predictor import Predictor, Dataset

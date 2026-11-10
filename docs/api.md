@@ -31,9 +31,6 @@ detector = YOLF(
     frs=True,                     # Foveated Redundancy Suppression
     frs_dynamic=True,             # Dynamic object-scale rho sizing for FRS
     routing=True,                 # Effective Radius routing (YOLF-S)
-    r_eff_threshold=0.35,         # Effective Radius threshold for zoom passes
-    cluster_eps=120.0,            # DBSCAN clustering distance (YOLF-A)
-    cluster_min_samples=2,        # DBSCAN minimum prior cluster samples (YOLF-A)
     device=None,                  # 'cuda', 'mps', 'xpu', 'cpu', or None (auto-detect)
 )
 ```
@@ -76,7 +73,7 @@ boundary.
 ## Variant Subclasses
 
 ### `YOLFA(YOLF)`
-Aggressive refinement-first variant. Clusters uncertain small priors and dense object regions before allocating residual coverage.
+Aggressive refinement-first variant. Groups uncertain small priors and dense object regions before allocating residual coverage.
 
 ### `YOLFS(YOLF)`
 Small-object domain variant. Skips global base pass to prevent downsampling collapse on sub-16px objects, routing via Tile Effective Radius.

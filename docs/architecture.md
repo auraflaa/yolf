@@ -36,7 +36,7 @@ YOLF offers three built-in pipeline presets configured for different operational
 | Preset | Key | Recommended Application |
 |---|---|---|
 | **Base YOLF** | `variant="base"` | **General Multi-Scale Scenes**: Balanced pipeline where small, medium, and large objects coexist across the image. |
-| **YOLF-A** | `variant="a"` | **Dense Crowds & Clusters**: Aggressive refinement pipeline that prioritizes high-density object clusters before background coverage. |
+| **YOLF-A** | `variant="a"` | **Dense Crowds**: Aggressive refinement pipeline that prioritizes high-density object regions before background coverage. |
 | **YOLF-S** | `variant="s"` | **Aerial & Satellite Imagery**: Specialized small-object preset that uses native tile coverage and targeted refinement for tiny objects. |
 
 ---
@@ -50,7 +50,7 @@ The detector evaluates a scaled view of the whole image to detect prominent fore
 The input image is partitioned into native-resolution tiles (default: 640 px) to resolve fine-grained details that are invisible in the downscaled global pass.
 
 ### Stage 3: Targeted Zoom Refinement
-For areas with high detection uncertainty or concentrated small objects, YOLF automatically allocates high-magnification zoom windows (default: 320 px) centered on candidate clusters.
+For areas with high detection uncertainty or concentrated small objects, YOLF automatically allocates high-magnification zoom windows (default: 320 px) centered on candidate groups.
 
 ### Stage 4: Boundary & Scale Filtering
 To prevent duplicate and fragmented detections:

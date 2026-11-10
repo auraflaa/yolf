@@ -52,7 +52,7 @@ The YOLF repository implements three distinct operational frameworks designed fo
 ```mermaid
 graph TD
     subgraph Base_YOLF["1. Base YOLF (src/yolf) — Balanced Baseline"]
-        B1["1 Full-Image Base Pass (640x640)"] --> B2["Uncertainty Clustering (conf < 0.5, size <= 64)"]
+        B1["1 Full-Image Base Pass (640x640)"] --> B2["Uncertainty Grouping (conf < 0.5, size <= 64)"]
         B2 --> B3["Dynamic Zoom Crops (320px)"]
         B3 --> B4["Scale-Aware Filter (drop edge & > 160px)"]
         B4 --> B5["Centrality NMS (Base Trust Gating: C=1.1 for >= 160px)"]
@@ -108,7 +108,7 @@ $$\text{config.yaml defaults} \longrightarrow \text{Server CLI arguments} \longr
 | `target_tile_size` | `--target_tile_size` | `320` | Yes | Yes | Yes | Dynamic zoom refinement crop dimension in pixels ($2\times$ magnification into $640\text{ px}$ detector input). |
 | `max_targets` | `--max_targets` | `6` | Yes | Yes | Yes | Maximum dynamic zoom refinement crop budget per image/frame. |
 | `max_patch` / `patches` | `--max_patch` | `null` | Yes | Yes | — | Total tile budget ceiling ($N_{\text{grid}} + N_{\text{targets}}$). |
-| `target_select` | `--target_select` | `'uncertain'` | Yes | Yes | — | Zoom placement strategy: `'uncertain'` (DBSCAN-like centroid clustering) or `'score'` (prior confidence ranking). |
+| `target_select` | `--target_select` | `'uncertain'` | Yes | Yes | - | Zoom placement strategy: `'uncertain'` (centroid coverage over low-score/small priors) or `'score'` (prior confidence ranking). |
 | `dynamic_select` | `--dynamic_select` | `'uncertain'` | — | — | Yes | YOLF-S dynamic window placement policy: `'uncertain'`, `'score'`, or `'density'`. |
 | `target_min_count` | `--target_min_count` | `2` | Yes | Yes | — | Minimum candidate uncertain priors required to anchor a dynamic zoom window. |
 | `uncertain_max_score` | `--uncertain_max_score` | `0.5` | Yes | Yes | — | Upper confidence bound for a base detection to qualify as an uncertain prior. |
