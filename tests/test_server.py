@@ -91,6 +91,8 @@ class TestYOLFServerEndpoints(unittest.TestCase):
         self.assertIn("server_defaults", data)
         self.assertIn("device_info", data)
         self.assertIn("server_analytics", data)
+        self.assertEqual(data["backend"], "mock")
+        self.assertIsNone(data["provider"])
 
     def test_metrics_endpoint(self):
         """GET /metrics exposes Prometheus text-format counters."""

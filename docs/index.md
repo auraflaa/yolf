@@ -74,7 +74,7 @@ print(results.count, results.small_object_ratio, results.latency_ms)
 | **Adaptive, not uniform** | Discovery priors decide which regions deserve expensive 320 px zoom crops. The coarse coverage grid still guarantees no silent gaps. |
 | **Boundary-aware fusion** | Centrality NMS, grid-edge dropping, and fragment containment handle the partial boxes that tiling creates. |
 | **Honest telemetry** | Counts, confidence statistics, COCO size buckets, density per megapixel, tiles, zoom crops, pixels processed, and latency on every result. |
-| **Deploy anywhere** | Python API, CLI, REST server, CPU/CUDA/ROCm/MPS/XPU/OpenVINO/DirectML, and Docker images. |
+| **Deploy anywhere** | Python API, CLI, REST server, CPU/CUDA/ROCm/MPS/XPU/OpenVINO/DirectML, ONNX Runtime, TensorRT, Rockchip RKNN, and Docker images. |
 
 ## Three variants, one interface
 
@@ -161,7 +161,8 @@ The core package is import-light; `pip install yolf` gives you the CLI, configur
 
 - **Hardware**
 
-    CUDA, ROCm, Apple MPS, Intel XPU, OpenVINO, Qualcomm DirectML, and CPU.
+    CUDA, ROCm, Apple MPS, Intel XPU, OpenVINO, Qualcomm DirectML, ONNX
+    Runtime, TensorRT, Rockchip RKNN, and CPU.
 
     [Hardware matrix](guide/hardware.md) · [Troubleshooting](troubleshooting.md)
 

@@ -162,7 +162,46 @@ YOLF adapts frozen off-the-shelf detectors seamlessly without retraining. Built-
 detector = YOLF(model="yolov8x.pt", variant="base")
 ```
 
-### 2. Torchvision Object Detection Models (`TorchvisionDetectionAdapter`)
+### 2. ONNX Runtime Edge Backend (`ONNXRuntimeAdapter`)
+
+- Portable `.onnx`/`.ort` execution through ONNX Runtime execution providers.
+- Providers: `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, `rocm`.
+- `backend="auto"` selects ONNX Runtime for `.onnx` when installed.
+- Handles letterboxing, YOLO decoding, class-aware NMS, and coordinate mapping.
+
+```python
+detector = YOLF(
+    model="yolov8s.onnx",
+    backend="onnxruntime",
+    provider="cuda",
+    variant="s",
+)
+```
+
+### 3. TensorRT Edge Backend (`TensorRTModelAdapter`)
+
+- Serialized `.engine`/`.plan` files on NVIDIA Jetson and CUDA GPUs.
+- Requires the TensorRT runtime that ships with JetPack.
+
+```python
+detector = YOLF(
+    model="yolov8s.engine",
+    backend="tensorrt",
+    device="cuda",
+    variant="s",
+)
+```
+
+### 4. Rockchip RKNN Backend (`RKNNLiteAdapter`)
+
+- `.rknn` models for the RK3588/RK3588S NPU through `rknn-toolkit-lite2`.
+- Expects the standard single-output Ultralytics YOLO export.
+
+```python
+detector = YOLF(model="yolov8s-rk3588.rknn", backend="rknn", variant="s")
+```
+
+### 5. Torchvision Object Detection Models (`TorchvisionDetectionAdapter`)
 - Supported models include: Faster R-CNN, RetinaNet, SSD300, SSDLite, and FCOS.
 - Auto-download and load via identifier string: e.g. `"torchvision:fasterrcnn_resnet50_fpn"`, `"torchvision:retinanet_resnet50_fpn"`, `"torchvision:fcos_resnet50_fpn"`.
 - Or pass an already instantiated `torch.nn.Module` detector directly.
@@ -178,7 +217,7 @@ tv_model = tv_models.retinanet_resnet50_fpn(weights="DEFAULT")
 detector = YOLF(model=tv_model, variant="base", device="cuda")
 ```
 
-### 3. Hugging Face Transformers (`HuggingFaceModelAdapter`)
+### 6. Hugging Face Transformers (`HuggingFaceModelAdapter`)
 - DETR (`facebook/detr-resnet-50`, `facebook/detr-resnet-101`)
 - Deformable DETR (`SenseTime/deformable-detr`)
 - YOLOS (`hustvl/yolos-small`, `hustvl/yolos-tiny`)
@@ -187,7 +226,7 @@ detector = YOLF(model=tv_model, variant="base", device="cuda")
 detector = YOLF(model="facebook/detr-resnet-50", variant="base")
 ```
 
-### 4. Custom PyTorch Modules & Callables
+### 7. Custom PyTorch Modules & Callables
 - **`GenericPyTorchDetectionAdapter`**: Wraps any custom `torch.nn.Module` that outputs bounding boxes, scores, and class labels.
 - **`CallableDetectionAdapter`**: Wraps any Python function or callable conforming to `fn(images, conf=...) -> List[List[Dict[str, Any]]]`.
 
@@ -214,6 +253,26 @@ YOLF natively supports execution across all major hardware compute devices:
 | **OpenVINO** | `device="openvino"`, `"openvino:cpu"`, `"openvino:gpu"`, `"intel:cpu"`, or `"intel:gpu"` | Intel CPUs and Intel Arc/integrated GPUs through the Ultralytics OpenVINO backend. `"openvino"` selects the OpenVINO GPU when the GPU plugin is present and otherwise OpenVINO CPU; explicit `"intel:gpu"` requests raise `HardwareDeviceError` when no GPU plugin is available. Requires `pip install "yolf[openvino]"`. `.pt` checkpoints are exported to OpenVINO IR on first use and reloaded; export/reload failures raise instead of silently falling back to CPU. |
 | **Windows DirectML** | `device="qualcomm"`, `"dml"`, `"directml"`, `"adreno"`, or `"privateuseone:0"` | Qualcomm Adreno and other DX12 GPUs through `torch-directml`. `qualcomm` selects the matching adapter and raises `QUALCOMM_GPU_UNAVAILABLE` when none is present. Requires Windows and `pip install "yolf[directml]"`. |
 | **CPU Fallback** | `device="cpu"` | Universal multi-threaded PyTorch CPU fallback for all architectures. |
+
+Runtime selection is independent of the device table:
+
+| Runtime | `backend` | Model | `provider` |
+|---|---|---|---|
+| PyTorch / Ultralytics | `auto`, `ultralytics` | `.pt`, Ultralytics-managed exports | - |
+| ONNX Runtime | `onnxruntime` | `.onnx`, `.ort` | `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, `rocm` |
+| TensorRT | `tensorrt` | `.engine`, `.plan` | - |
+| Intel OpenVINO | `openvino` | OpenVINO IR directory | - |
+| Rockchip RKNN | `rknn` | `.rknn` | - |
+
+```python
+YOLF(model="yolov8s.engine", backend="tensorrt", device="cuda")
+YOLF(model="yolov8s.onnx", backend="onnxruntime", provider="cuda")
+YOLF(model="yolov8s_openvino_model", backend="openvino", device="intel:gpu")
+YOLF(model="yolov8s-rk3588.rknn", backend="rknn")
+```
+
+See [Edge deployment](guide/edge-deployment.md) for export commands and
+Jetson/RK3588 guidance.
 
 Device selection is automatic by default (`device=None`), discovering available hardware in priority order: CUDA/ROCm → MPS → XPU → OpenVINO `intel:gpu` → DirectML → CPU. Auto-detection never selects OpenVINO CPU, because it offers no speedup over PyTorch CPU; request `device="openvino"` or `"intel:cpu"` explicitly to use it. Explicit `intel:gpu`, `rocm`, `dml`, and `qualcomm` requests fail fast instead of silently running on CPU. Torchvision, Hugging Face, and custom PyTorch adapters reject `intel:*`; OpenVINO is Ultralytics-only.
 

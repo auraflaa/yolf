@@ -181,6 +181,10 @@ class TestDeviceManagement(unittest.TestCase):
         self.assertIn("torch_version", info)
         self.assertIn("os", info)
         self.assertIn("python_version", info)
+        self.assertIn("inference_backends", info)
+        self.assertIn("onnxruntime", info["inference_backends"])
+        self.assertIn("tensorrt", info["inference_backends"])
+        self.assertIn("rknn", info["inference_backends"])
 
 
 if __name__ == "__main__":

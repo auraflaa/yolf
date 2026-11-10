@@ -10,10 +10,12 @@
 - API: https://auraflaa.github.io/yolf/api/
 - CLI: https://auraflaa.github.io/yolf/cli/
 - Hardware: https://auraflaa.github.io/yolf/guide/hardware/
+- Edge deployment: https://auraflaa.github.io/yolf/guide/edge-deployment/
 
 Key concepts:
 - Three variants: Base YOLF (`YOLF`), YOLF-A (`YOLFA`), YOLF-S (`YOLFS`).
 - Pipeline: global discovery -> native-resolution coverage grid -> targeted zoom -> Centrality NMS fusion.
 - `base_pass_conf` (default 0.05) seeds refinement but low-score priors do not appear in final output.
 - Devices: CUDA, ROCm, Apple MPS, Intel XPU, Intel OpenVINO, Windows DirectML/Qualcomm, CPU.
+- Edge runtimes: ONNX Runtime execution providers, TensorRT engines, Intel OpenVINO, Rockchip RKNN.
 - Interfaces: Python API, CLI, REST server, Docker.
