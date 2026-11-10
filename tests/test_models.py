@@ -19,6 +19,8 @@ Tests model adapter wrappers, output format normalizer, task validation guards,
 and multi-framework detection support (YOLO, RT-DETR, Torchvision, HF, Callables).
 """
 
+import sys
+import types
 import unittest
 import numpy as np
 import torch
@@ -35,6 +37,7 @@ try:
         MockDetectionModel,
         create_model_adapter,
         normalize_detection_output,
+        _cpu_nms_on_xpu,
     )
     from yolf.common.exceptions import ConfigurationError, ModelLoadError
 except ImportError:
@@ -47,6 +50,7 @@ except ImportError:
         MockDetectionModel,
         create_model_adapter,
         normalize_detection_output,
+        _cpu_nms_on_xpu,
     )
     from yolf.common.exceptions import ConfigurationError, ModelLoadError
 
@@ -116,6 +120,41 @@ class TestModelAdapters(unittest.TestCase):
         _, kwargs = mock_ultralytics.predict.call_args
         self.assertIsInstance(kwargs["device"], torch.device)
         self.assertEqual(kwargs["device"].type, "cpu")
+
+    def test_cpu_nms_patch_is_scoped_and_preserves_cpu_tensors(self):
+        """The XPU NMS workaround patches only during the context and leaves CPU input alone."""
+        received = []
+
+        def original(prediction, *args, **kwargs):
+            received.append(prediction)
+            return prediction
+
+        fake_nms = types.ModuleType("ultralytics.utils.nms")
+        fake_nms.non_max_suppression = original
+        fake_utils = types.ModuleType("ultralytics.utils")
+        fake_utils.nms = fake_nms
+        fake_root = types.ModuleType("ultralytics")
+        fake_root.utils = fake_utils
+
+        tensor = torch.zeros(1, 84, 16)
+        with patch.dict(
+            sys.modules,
+            {
+                "ultralytics": fake_root,
+                "ultralytics.utils": fake_utils,
+                "ultralytics.utils.nms": fake_nms,
+            },
+        ):
+            with _cpu_nms_on_xpu():
+                self.assertIsNot(fake_nms.non_max_suppression, original)
+                self.assertTrue(
+                    getattr(
+                        fake_nms.non_max_suppression, "_yolf_cpu_xpu_nms", False
+                    )
+                )
+                self.assertIs(fake_nms.non_max_suppression(tensor), tensor)
+                self.assertIs(received[0], tensor)
+            self.assertIs(fake_nms.non_max_suppression, original)
 
     def test_torchvision_adapter_with_custom_detection_module(self):
         """TorchvisionDetectionAdapter runs inference with custom torch.nn.Module detector."""
