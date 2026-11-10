@@ -40,6 +40,7 @@ DEFAULT_FIELDS = {
     "split": "split",
     "sample_size": "sample_size",
     "seed": "seed",
+    "method": "method",
     "variant": "variant",
     "preset": "preset",
     "model": "model",
@@ -181,11 +182,25 @@ def validate_protocol(
     _require(protocol["bootstrap"] >= 0, "bootstrap must be >= 0", source)
     _require(protocol["warmup"] >= 0, "warmup must be >= 0", source)
 
+    method = protocol.get("method", "yolf")
     _require(
-        protocol["variant"] in {"base", "a", "s"},
-        "variant must be one of base, a, s",
+        isinstance(method, str) and bool(method.strip()),
+        "method must be a non-empty string",
         source,
     )
+    if method in ("yolf", "server"):
+        _require(
+            protocol["variant"] in {"base", "a", "s"},
+            "variant must be one of base, a, s for YOLF runs",
+            source,
+        )
+    else:
+        _require(
+            protocol["variant"] is None
+            or protocol["variant"] in {"base", "a", "s"},
+            "variant must be null, base, a, or s for plugin methods",
+            source,
+        )
     for field in ("preset", "model", "device"):
         _require(
             protocol[field] is None or isinstance(protocol[field], str),
@@ -269,6 +284,7 @@ def protocol_defaults(protocol: Mapping[str, Any]) -> Dict[str, Any]:
         value = protocol.get(field)
         if value is not None:
             defaults[destination] = value
+    defaults.setdefault("method", protocol.get("method", "yolf"))
     return defaults
 
 
@@ -285,6 +301,7 @@ def protocol_metadata(
         "name": protocol.get("name"),
         "schema_version": protocol.get("schema_version"),
         "sha256": sha256_json(dict(protocol)),
+        "method": protocol.get("method", "yolf"),
         "official_split": bool(protocol.get("official_split")),
         "sample_size": protocol.get("sample_size"),
         "seed": protocol.get("seed"),
