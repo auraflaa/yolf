@@ -58,10 +58,11 @@ python -m benchmarks run \
 
 A protocol declares dataset, split, sample size and seed, variant, preset,
 model, inference parameters, evaluator settings, bootstrap settings, and
-compute ceilings. The runner applies it only where the command line is silent.
-For `--status current`, contradictory explicit values and undeclared detector
-parameters are rejected rather than silently recorded. In a `development` run
-they are preserved as `protocol.overrides` and
+compute ceilings. The optional `method` field selects the benchmark method and
+defaults to `yolf`. The runner applies the protocol only where the command line
+is silent. For `--status current`, contradictory explicit values and undeclared
+detector parameters are rejected rather than silently recorded. In a
+`development` run they are preserved as `protocol.overrides` and
 `protocol.unprotocoled_params`.
 
 The protocol's SHA-256 is written to `provenance.json`, `run.json`, and the
@@ -70,8 +71,10 @@ frozen protocol in place.
 
 ## Run modes
 
-YOLF has two benchmark modes: in-process inference and a running YOLF server.
-The harness only benchmarks YOLF; there is no non-YOLF import path.
+YOLF has two built-in modes: in-process inference and a running YOLF server.
+The harness ships no third-party detector integrations. If you want to measure
+your own method on the same manifest and evaluator, use the
+[user-supplied method](#3-user-supplied-methods) contract below.
 
 ### 1. In-process inference
 
@@ -142,6 +145,72 @@ reported model, variant, device info, and resolved configuration from
 `GET /info`. If the server requires authentication, set
 `YOLF_SERVER_API_KEY` or pass `--api-key`.
 
+### 3. User-supplied methods
+
+The harness does not ship implementations for other detectors. To measure your
+own method, provide a Python module with a factory:
+
+```python
+def create_method(config):
+    return MyMethod(config)
+
+
+class MyMethod:
+    name = "my-method"
+    model = None
+    device = "cuda:0"
+
+    def __init__(self, config):
+        self.threshold = config["method_args"].get("threshold", 0.5)
+
+    def predict(self, image_path):
+        return [
+            {"label": "car", "bbox": [x, y, width, height], "score": 0.93},
+        ]
+```
+
+`bbox` is `[x, y, width, height]`, the same convention as the harness ground
+truth. A `box` field is also accepted as `[x1, y1, x2, y2]` and converted
+automatically. The return value can instead be a mapping with
+`bounding_boxes`, `detections`, or `boxes`, or an object whose `to_dict()`
+returns that list.
+
+Place the file at `benchmarks/methods/<name>.py` and run it by name, or pass a
+path or an importable `module:factory`:
+
+```bash
+python -m benchmarks run \
+  --dataset visdrone \
+  --data-dir /datasets/VisDrone2019-DET-val \
+  --method my_method \
+  --method-args '{"threshold": 0.4}' \
+  --method-name my-method \
+  --status development
+
+python -m benchmarks run ... --method path/to/my_method.py
+python -m benchmarks run ... --method my_package.methods:create_method
+```
+
+An installed package can register a method through the
+`yolf.benchmark_methods` entry-point group. When `--method-name` is omitted,
+the ledger label comes from the module's `NAME` or the file/module name.
+
+Every plugin run records the source path, source SHA-256, factory name, method
+arguments, and the configuration returned by an optional `get_config()`.
+Predictions and per-image failures use the same artifacts and evaluator as a
+YOLF run. If the method returns `stats` with `tiles_evaluated`, `zoom_crops`,
+`total_patches`, `pixels_processed`, or `pixel_amplification`, those counters
+feed `metrics.compute`; without them `compute.available` is `false`.
+
+A protocol can pin a user method with `"method": "my_method"`. When the field
+is absent it means `yolf`, and the protocol SHA is unchanged. A `current` run
+still requires an official split, bootstrap intervals, image hashing, and the
+ledger. The model field may be null for a plugin because the plugin owns its
+weights; the source digest is what identifies the implementation.
+
+`--method` cannot be combined with `--api-url`, and `--method server` requires
+`--api-url`.
+
 ## Sampling and manifests
 
 `--sample-size N --seed S` selects images with a deterministic
@@ -165,8 +234,8 @@ Each run directory contains:
 | File | Contents |
 |---|---|
 | `manifest.json` | Sorted image list, sample policy, seed, sizes, SHA-256 per image, manifest digest |
-| `provenance.json` | Git commit and dirty-tree digests, dependency versions, Python/platform/CPU/memory, checkpoint hash, command, requested parameters, protocol metadata |
-| `predictions.json` | Normalised per-image predictions and, for live runs, latency and pipeline telemetry |
+| `provenance.json` | Git commit and dirty-tree digests, dependency versions, Python/platform/CPU/memory, checkpoint hash, command, requested parameters, protocol metadata, plugin source and digest |
+| `predictions.json` | Normalised per-image predictions and, for live runs, latency and pipeline or plugin telemetry |
 | `metrics.json` | mAP/AP, per-class results, optional size metrics, image-level intervals, compute accounting, latency distribution, failures |
 | `errors.json` | Per-image failures, when any occurred |
 | `summary.txt` | Human-readable summary, including protocol and interval lines |
@@ -234,9 +303,9 @@ When YOLF runs in-process, or through a server that returns pipeline telemetry,
 
 Detector patches and processed pixels are the compute units. Latency is
 recorded too, but it depends on the host, device, batch size, and load, so it is
-not a compute budget. The YOLF server must return per-image `stats` to support
-an efficiency claim; otherwise `compute.available` is `false` and no efficiency
-comparison is valid.
+not a compute budget. The YOLF server or a user-supplied method must return
+per-image `stats` to support an efficiency claim; otherwise `compute.available`
+is `false` and no efficiency comparison is valid.
 
 If a protocol declares `compute.max_patches_per_image`, a `current` run that
 exceeds it is rejected. A `development` run records the overrun as a warning.
@@ -254,10 +323,12 @@ exceeds it is rejected. A `development` run records the overrun as a warning.
 - the frozen protocol name, path, SHA-256, declared defaults, and any recorded
   override or unprotocoled parameter;
 - the requested parameters and the resolved configuration when the detector
-  reports one.
+  reports one;
+- for a user-supplied method, the source path, source SHA-256, factory name,
+  method arguments, and resolved plugin configuration.
 
 Server runs record the model reported by the server rather than the client's
-local default.
+local default. Plugin runs record the model their method reports, if any.
 
 ## The result ledger
 
@@ -341,6 +412,10 @@ state-of-the-art result:
    Never compare a GPU YOLF run against a CPU YOLF run without saying so.
 6. **Publish the evidence.** Cite the ledger entry's `run_id` and digest, and
    include the run directory or an archive with the same hashes.
+7. **Audit a user-supplied method.** The harness records what the plugin
+   returned, not whether the plugin is honest or correct. Publish the plugin
+   source digest and review preprocessing, weights, thresholds, and any
+   test-set leakage before citing its numbers.
 
 See [`benchmarks/README.md`](https://github.com/auraflaa/yolf/blob/main/benchmarks/README.md)
 for the harness source layout and developer commands.
