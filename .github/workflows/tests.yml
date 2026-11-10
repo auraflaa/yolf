@@ -67,6 +67,7 @@ jobs:
         run: |
           yolf --version
           yolf --help
+          yolf help runtime
           yolf docs --url
 
       - name: Verify heavy dependencies stay optional
@@ -156,9 +157,13 @@ jobs:
         run: |
           yolf --version
           yolf --env
+          yolf --help
+          yolf help runtime
+          yolf update --help
           yolf docs --url
           yolf predict --help
           yolf serve --help
+          python scripts/release.py --help
 
   # ---------------------------------------------------------------------------
   # CPU runtime integration: auto-download a checkpoint, run real inference

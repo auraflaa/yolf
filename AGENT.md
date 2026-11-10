@@ -253,8 +253,9 @@ docker run -d --gpus all \
 ```
 
 #### Run with CPU / OpenVINO:
-The CPU image is published to Docker Hub by the release workflow. Pin the same
-version as the PyPI release:
+The CPU image is published to Docker Hub by the release workflow when Docker
+publication is enabled (`PUBLISH_DOCKER=true` or a manual `publish_docker`
+run). Pin the same version as the PyPI release:
 ```bash
 docker pull auraflaa/yolf:0.0.1
 
@@ -494,6 +495,16 @@ The package is managed via `pyproject.toml` using `setuptools>=61.0`:
 
 ### 6.1. CLI Flags Reference
 
+Primary CLI help is a Rich navigation page (`src/yolf/cli_ui.py`): `yolf` with no
+arguments opens a numbered menu in a TTY and prints a static overview in a pipe;
+`yolf --help` prints the same concise overview. `yolf help <topic>` provides
+detailed pages, and `yolf <command> --help` remains the complete flag reference.
+The interactive menu never runs a model by itself.
+
+`yolf update` checks PyPI and upgrades the current environment through
+`python -m pip`. It caches checks for 24 hours, refuses non-interactive upgrades
+without `--yes`, and refuses to modify editable checkouts.
+
 There is one REST server: `yolf serve` (`src/yolf/server.py`). It replaces the
 legacy per-variant `runner.py` scripts; use `--variant` (or the
 variant-specific route) to select a pipeline at request time.
@@ -624,7 +635,10 @@ All unit tests across geometry, centrality kernels, YOLF variants, benchmarking,
 ### 7.2. Release & Versioning
 - The Git tag is the only version source. `v0.0.1` produces package version `0.0.1`; commits after a tag produce `X.Y.Z.devN`. Never edit the version by hand.
 - `src/yolf/_version.py` is a source-checkout fallback only. Built distributions contain the generated, git-ignored `src/yolf/_version_scm.py`.
-- The release workflow publishes the same resolved version to PyPI and Docker Hub. Follow `docs/releasing.md`; the first release is `v0.0.1`.
+- Releases are tag-driven and explicit. Commits, pushes, and PR merges never publish packages or Docker images.
+- Use `python scripts/release.py status|check|tag` to validate and create the tag. `tag --push` triggers the Release workflow; the workflow defaults to a dry run for manual dispatch and requires explicit `pypi_target` / `publish_docker` choices.
+- The `release` environment can require reviewer approval. Tag-triggered Docker publication is opt-in with repository variable `PUBLISH_DOCKER=true`.
+- Follow `docs/releasing.md`; the first release is `v0.0.1`.
 - Do not create or push release tags from an agent session unless the user explicitly asks.
 
 ### 7.3. Code Style & Preserving Confidentiality

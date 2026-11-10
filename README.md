@@ -369,10 +369,19 @@ Valid kernels: `gaussian` (default), `corridor`, `projection`, `corridor_raw`, `
 | `yolf serve [OPTIONS]` | Start the REST server |
 | `yolf env [--json]` | Hardware/environment diagnostics |
 | `yolf docs [TOPIC] [--url]` | Open or print documentation URLs |
+| `yolf update [--check\|--yes\|--force\|--json]` | Check PyPI or upgrade the current environment |
 | `yolf version` / `yolf --version` | Print the package version |
-| `yolf --help` | List commands |
+| `yolf` / `yolf --help` | Rich navigation overview |
+| `yolf help TOPIC` / `yolf help all` | Detailed help pages |
+| `yolf COMMAND --help` | Every flag for one command |
 
 Global flags: `--debug` (full traceback), `--quiet` / `-q` (suppress non-error logs).
+
+Running `yolf` with no arguments opens a small numbered navigation menu when
+attached to a terminal. In CI or a pipe it prints the same overview without
+prompting. Help is deliberately layered: the overview stays short, while
+`yolf help detect`, `yolf help runtime`, and `yolf COMMAND --help` provide the
+details on request.
 
 ### `yolf predict`
 
@@ -827,6 +836,26 @@ The public package intentionally excludes the research-only oracle/debug trace h
 
 ---
 
+## Updating
+
+YOLF updates only when you ask it to:
+
+```bash
+yolf update --check      # report installed vs latest
+yolf update              # confirm, then upgrade
+yolf update --yes        # non-interactive
+yolf update --json       # machine-readable status
+```
+
+The updater runs `python -m pip install --upgrade yolf` in the environment that
+owns the `yolf` executable. It never modifies an editable checkout. Update
+checks cache for 24 hours and can be disabled with `YOLF_UPDATE_CHECK=0`. See
+[Updating YOLF](https://auraflaa.github.io/yolf/updating/) for cache paths and
+production pinning guidance.
+
+Releases are tag-driven and explicit; commits, pushes, and PR merges do not
+publish packages or Docker images. See [Releasing](https://auraflaa.github.io/yolf/releasing/).
+
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -845,6 +874,8 @@ The public package intentionally excludes the research-only oracle/debug trace h
 | Server rejects `image_path` / `image_url` | Enable `--allow-local-paths` / `--allow-remote-images` with the appropriate allowlists |
 | `TILE_BUDGET_TOO_SMALL` | Increase `--max-patch` or reduce the coverage grid |
 | JSON output includes progress bars | Upgrade to the current release; `--json` redirects backend stdout to stderr |
+| `yolf update` says "Could not check PyPI" | Verify network access; update manually with `python -m pip install --upgrade yolf` |
+| `yolf update` refuses in CI | Re-run with `--yes` for non-interactive upgrades, or update in the deployment pipeline |
 
 Error codes and remediation strings are documented in [Errors](https://auraflaa.github.io/yolf/errors/) and [Troubleshooting](https://auraflaa.github.io/yolf/troubleshooting/).
 
