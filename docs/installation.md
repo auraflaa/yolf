@@ -56,6 +56,29 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 pip install "yolf[detect]"
 ```
 
+### ONNX Runtime, TensorRT, and Edge NPUs
+
+```bash
+# Portable ONNX Runtime (CPU; install an onnxruntime-gpu build for CUDA/TensorRT)
+pip install "yolf[onnx]"
+
+# Intel OpenVINO
+pip install "yolf[openvino]"
+
+# Windows DirectML
+pip install onnxruntime-directml
+
+# Apple CoreML (macOS)
+pip install onnxruntime
+
+# Qualcomm QNN
+pip install onnxruntime-qnn
+```
+
+TensorRT on Jetson is supplied by JetPack. Rockchip RK3588/RK3588S boards use
+Rockchip's `rknn-toolkit-lite2` runtime. See [Edge deployment](guide/edge-deployment.md)
+for the full backend matrix, export commands, and device-specific notes.
+
 ## 3. Docker Image (CPU Server)
 
 The CPU server image is published on Docker Hub with the same version as the

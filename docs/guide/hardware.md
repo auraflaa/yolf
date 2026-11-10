@@ -1,6 +1,6 @@
 ---
 title: "Hardware acceleration"
-description: "Run YOLF on NVIDIA CUDA, AMD ROCm, Apple MPS, Intel XPU, Intel OpenVINO, Qualcomm DirectML, or CPU, with the full device matrix."
+description: "Run YOLF on NVIDIA CUDA, AMD ROCm, Apple MPS, Intel XPU, Intel OpenVINO, Qualcomm DirectML, ONNX Runtime, TensorRT, Rockchip RKNN, or CPU, with the full device matrix."
 ---
 
 # Hardware Acceleration & GPU Compatibility
@@ -32,6 +32,22 @@ Auto-selection order: CUDA/ROCm → MPS → XPU → OpenVINO GPU → DirectML �
 - Torchvision, Hugging Face, and custom PyTorch adapters reject `intel:*`;
   OpenVINO execution is implemented for Ultralytics checkpoints only.
 
+## Edge runtimes
+
+Device selection is separate from runtime selection. Use `backend=` to choose
+the detector runtime and `provider=` for ONNX Runtime execution providers:
+
+| Runtime | Model | Selection |
+|---|---|---|
+| Ultralytics / PyTorch | `.pt` | `backend="ultralytics"` |
+| ONNX Runtime | `.onnx` | `backend="onnxruntime"`, `provider="cuda"` |
+| TensorRT engine | `.engine` | `backend="tensorrt"`, `device="cuda"` |
+| Intel OpenVINO | IR directory | `backend="openvino"`, `device="intel:gpu"` |
+| Rockchip RKNN | `.rknn` | `backend="rknn"` |
+
+See [Edge deployment](edge-deployment.md) for Jetson, OpenVINO, RKNN,
+CoreML, QNN, DirectML, export commands, and benchmarking guidance.
+
 ## Environment inspection
 
 ```bash
@@ -42,7 +58,8 @@ yolf env --json
 The report includes `accelerator`, `active_device`, `device_name`,
 `cuda_available`, `rocm_available`, `rocm_version`, `mps_available`,
 `xpu_available`, `openvino_available`, `openvino_devices`,
-`directml_available`, `directml_devices`, and `qualcomm_gpu_available`.
+`directml_available`, `directml_devices`, `qualcomm_gpu_available`, and
+`inference_backends` (ONNX Runtime providers, TensorRT, OpenVINO, and RKNN).
 
 ## Installation notes
 

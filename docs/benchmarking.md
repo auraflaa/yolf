@@ -93,6 +93,36 @@ The runner does not download weights. Pass an existing checkpoint or an
 identifier the installed detector can resolve, and make sure the same
 checkpoint is used for every YOLF run in a comparison.
 
+Edge runtimes use the same command with explicit `--backend` and `--provider`:
+
+```bash
+# Jetson TensorRT engine
+python -m benchmarks run \
+  --dataset visdrone \
+  --data-dir /datasets/VisDrone2019-DET-val \
+  --variant s \
+  --model weights/yolov8s.engine \
+  --backend tensorrt \
+  --device cuda \
+  --warmup 10 \
+  --sample-size 200 \
+  --status development
+
+# Portable ONNX Runtime
+python -m benchmarks run \
+  --dataset visdrone \
+  --data-dir /datasets/VisDrone2019-DET-val \
+  --variant s \
+  --model weights/yolov8s.onnx \
+  --backend onnxruntime \
+  --provider cuda \
+  --warmup 10 \
+  --status development
+```
+
+The run's `method` block records the backend and provider next to the device,
+model, and resolved YOLF configuration.
+
 ### 2. Running server
 
 ```bash

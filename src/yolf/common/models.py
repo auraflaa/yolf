@@ -39,6 +39,7 @@ import torch
 import torch.nn as nn
 
 try:
+    from yolf.common.backends import normalize_backend, resolve_backend_plan
     from yolf.common.device import select_device, to_torch_device, DEFAULT_DEVICE
     from yolf.common.weights import (
         resolve_model_weights,
@@ -50,11 +51,13 @@ try:
         ConfigurationError,
         HardwareDeviceError,
         InferenceError,
+        MissingDependencyError,
         ModelLoadError,
         ModelNotFoundError,
     )
     from yolf.common.logger import get_logger
 except ImportError:
+    from yolf.common.backends import normalize_backend, resolve_backend_plan
     from yolf.common.device import select_device, to_torch_device, DEFAULT_DEVICE
     from yolf.common.weights import (
         resolve_model_weights,
@@ -66,6 +69,7 @@ except ImportError:
         ConfigurationError,
         HardwareDeviceError,
         InferenceError,
+        MissingDependencyError,
         ModelLoadError,
         ModelNotFoundError,
     )
@@ -266,6 +270,12 @@ class BaseDetectionModel:
     Abstract detection model interface.
     Subclasses must implement `predict_batch(images, conf)`.
     """
+
+    #: Stable runtime family recorded in result metadata and benchmarks.
+    backend_name = "custom"
+    #: Runtime-specific execution provider, when relevant.
+    provider: Optional[str] = None
+
     def __init__(self, model_path: Optional[str] = None, device: Optional[str] = None, **kwargs):
         self.model_path = model_path
         self.device = select_device(device)
@@ -327,6 +337,8 @@ class UltralyticsModelAdapter(BaseDetectionModel):
     Wraps Ultralytics models for YOLO (v5, v8, v9, v10, 11, World) and RT-DETR Transformers.
     Supports .pt, .onnx, .engine, and OpenVINO formats.
     """
+
+    backend_name = "ultralytics"
     def __init__(
         self,
         model: Union[str, Any] = "yolov8x.pt",
@@ -547,6 +559,11 @@ class UltralyticsModelAdapter(BaseDetectionModel):
             if self.device.startswith("intel:")
             else to_torch_device(self.device) or self.device
         )
+        # Static ONNX/TensorRT/OpenVINO exports commonly have batch=1.
+        # Ultralytics does not split a multi-image list for those backends, so
+        # call them one image at a time; native PyTorch checkpoints keep the
+        # faster batched path.
+        exported = not str(self.model_path).lower().endswith(".pt")
         try:
             nms_scope = (
                 _cpu_nms_on_xpu()
@@ -554,13 +571,26 @@ class UltralyticsModelAdapter(BaseDetectionModel):
                 else nullcontext()
             )
             with nms_scope:
-                results = self.model.predict(
-                    source=images,
-                    conf=conf,
-                    verbose=False,
-                    device=predict_device,
-                    **kwargs,
-                )
+                if exported and len(images) > 1:
+                    results = []
+                    for image in images:
+                        results.extend(
+                            self.model.predict(
+                                source=[image],
+                                conf=conf,
+                                verbose=False,
+                                device=predict_device,
+                                **kwargs,
+                            )
+                        )
+                else:
+                    results = self.model.predict(
+                        source=images,
+                        conf=conf,
+                        verbose=False,
+                        device=predict_device,
+                        **kwargs,
+                    )
         except Exception as err:
             raise InferenceError(
                 f"Model forward pass failed during batch inference: {err}",
@@ -574,6 +604,50 @@ class UltralyticsModelAdapter(BaseDetectionModel):
         return normalize_detection_output(results, image_shapes=image_shapes, conf_threshold=conf, class_names=names)
 
 
+class TensorRTModelAdapter(UltralyticsModelAdapter):
+    """Serialized TensorRT engine for NVIDIA Jetson and edge GPUs.
+
+    Ultralytics loads ``.engine``/``.plan`` files through the TensorRT runtime;
+    this adapter adds the deployment checks and a stable backend label so a
+    benchmark records the runtime rather than guessing from a file suffix.
+    """
+
+    backend_name = "tensorrt"
+
+    def __init__(
+        self,
+        model: Union[str, Path],
+        device: Optional[str] = None,
+        **kwargs: Any,
+    ):
+        path = str(model)
+        if not path.lower().endswith((".engine", ".plan")):
+            raise ConfigurationError(
+                "backend='tensorrt' requires a serialized .engine or .plan file.",
+                code="INVALID_TENSORRT_MODEL",
+                details={"path": path},
+                remediation=(
+                    "Export first, for example: "
+                    "yolo export model=yolov8s.pt format=engine half=True device=0"
+                ),
+            )
+        try:
+            import tensorrt  # noqa: F401
+        except ImportError as exc:
+            raise MissingDependencyError(
+                "The TensorRT backend requires the tensorrt Python runtime.",
+                code="TENSORRT_NOT_INSTALLED",
+                details={"error": str(exc)},
+                remediation=(
+                    "On Jetson, install the TensorRT runtime from JetPack and "
+                    "run the export on the target device. On x86, install the "
+                    "TensorRT wheel matching your CUDA/cuDNN versions."
+                ),
+            ) from exc
+
+        super().__init__(path, device=device, **kwargs)
+
+
 class TorchvisionDetectionAdapter(BaseDetectionModel):
     """
     Adapter for PyTorch Torchvision object detection models:
@@ -583,6 +657,8 @@ class TorchvisionDetectionAdapter(BaseDetectionModel):
       - FCOS (fcos_resnet50_fpn)
       - Any instantiated torchvision.models.detection or custom PyTorch detection module.
     """
+
+    backend_name = "torchvision"
     def __init__(
         self,
         model: Union[str, nn.Module] = "fasterrcnn_resnet50_fpn",
@@ -751,6 +827,8 @@ class HuggingFaceModelAdapter(BaseDetectionModel):
     - Deformable DETR (SenseTime/deformable-detr)
     - YOLOS (hustvl/yolos-small)
     """
+
+    backend_name = "huggingface"
     def __init__(self, model_id: str = "facebook/detr-resnet-50", device: Optional[str] = None, **kwargs):
         super().__init__(model_path=model_id, device=device, **kwargs)
         self.model_id = model_id
@@ -863,6 +941,9 @@ class GenericPyTorchDetectionAdapter(BaseDetectionModel):
     """
     Adapter for custom user PyTorch nn.Module detection models.
     """
+
+    backend_name = "pytorch"
+
     def __init__(self, model: nn.Module, device: Optional[str] = None, class_names: Optional[Dict[int, str]] = None, **kwargs):
         super().__init__(model_path=model.__class__.__name__, device=device, **kwargs)
         self.model = model
@@ -929,6 +1010,9 @@ class CallableDetectionAdapter(BaseDetectionModel):
     """
     Adapter wrapping an arbitrary Python callable / function: `fn(images) -> detections`.
     """
+
+    backend_name = "callable"
+
     def __init__(self, fn: Callable, device: Optional[str] = None, **kwargs):
         super().__init__(model_path="callable", device=device, **kwargs)
         self.fn = fn
@@ -949,6 +1033,9 @@ class MockDetectionModel(BaseDetectionModel):
     """
     Fast offline mock model for tests and unit verification.
     """
+
+    backend_name = "mock"
+
     def __init__(self, mock_boxes=None, **kwargs):
         super().__init__(model_path="mock", **kwargs)
         self.mock_boxes = mock_boxes or []
@@ -975,19 +1062,37 @@ def create_model_adapter(
     device: Optional[str] = None,
     weights_dir: Optional[Union[str, os.PathLike]] = None,
     auto_download: bool = True,
+    backend: Optional[str] = None,
+    provider: Optional[str] = None,
+    backend_options: Optional[Dict[str, Any]] = None,
     **kwargs,
 ) -> BaseDetectionModel:
-    """
-    Universal factory creating an appropriate detection model adapter.
-    Supports Ultralytics YOLO/RT-DETR, Torchvision detection models,
-    Hugging Face Transformers, custom PyTorch models, and callables.
+    """Create a detector adapter for a research or edge runtime.
+
+    ``backend='auto'`` infers the runtime from the model path.  ONNX Runtime
+    is selected for ``.onnx`` files when it is installed, TensorRT for
+    ``.engine``/``.plan``, OpenVINO for IR directories, and RKNN for ``.rknn``.
     """
     # 1. Check if model is already an instantiated BaseDetectionModel
     if isinstance(model, BaseDetectionModel):
         return model
 
+    explicit_backend = None
+    if backend is not None and str(backend).strip().lower() not in ("", "auto", "default"):
+        explicit_backend = normalize_backend(backend, model)
+
+    def _reject_non_path_backend(kind: str) -> None:
+        if explicit_backend and explicit_backend != "ultralytics":
+            raise ConfigurationError(
+                f"backend={explicit_backend!r} requires a checkpoint path or "
+                f"exported model, not a {kind}.",
+                code="BACKEND_REQUIRES_PATH",
+                details={"backend": explicit_backend, "model_type": kind},
+            )
+
     # 2. Check for callable function (not class/module)
     if callable(model) and not isinstance(model, (nn.Module, type)):
+        _reject_non_path_backend("callable")
         return CallableDetectionAdapter(model, device=device, **kwargs)
 
     # 3. Check for Torchvision string identifiers
@@ -1000,6 +1105,7 @@ def create_model_adapter(
             "ssdlite320_mobilenet_v3_large", "ssd300_vgg16", "fcos_resnet50_fpn"
         )
     ):
+        _reject_non_path_backend("torchvision model")
         return TorchvisionDetectionAdapter(model, device=device, **kwargs)
 
     # 4. Check for Hugging Face identifiers
@@ -1007,18 +1113,113 @@ def create_model_adapter(
         model.startswith("hf:")
         or ("/" in model and not os.path.exists(model))
     ):
+        _reject_non_path_backend("Hugging Face model")
         clean_id = model[3:] if model.startswith("hf:") else model
         return HuggingFaceModelAdapter(clean_id, device=device, **kwargs)
 
     # 5. Check if model is an instantiated PyTorch nn.Module (not Ultralytics YOLO)
     if isinstance(model, nn.Module) and not hasattr(model, "predict"):
+        _reject_non_path_backend("PyTorch module")
         return TorchvisionDetectionAdapter(model, device=device, **kwargs)
 
-    # 6. Resolve weights from paths, proper weights folder, or auto-download for Ultralytics
+    # 6. Resolve the backend and weights before instantiating the adapter.
+    plan = resolve_backend_plan(model, backend=backend, provider=provider, device=device)
     resolved = resolve_model_weights(model, weights_dir=weights_dir, auto_download=auto_download)
+    adapter_options: Dict[str, Any] = dict(backend_options or {})
+    adapter_options.update(kwargs)
 
-    if isinstance(resolved, (str, os.PathLike)):
-        str_model = str(resolved)
-        return UltralyticsModelAdapter(str_model, device=device, **kwargs)
+    if not isinstance(resolved, (str, os.PathLike)):
+        if plan.backend != "ultralytics":
+            raise ConfigurationError(
+                f"backend={plan.backend!r} requires a file path or exported model.",
+                code="BACKEND_REQUIRES_PATH",
+                details={"backend": plan.backend},
+            )
+        return UltralyticsModelAdapter(resolved, device=plan.device, **adapter_options)
 
-    return UltralyticsModelAdapter(resolved, device=device, **kwargs)
+    str_model = str(resolved)
+    lower = str_model.lower()
+
+    if (
+        plan.backend == "ultralytics"
+        and lower.endswith((".onnx", ".ort"))
+        and str(plan.device or "").startswith("intel:")
+    ):
+        raise ConfigurationError(
+            "Ultralytics ONNX execution does not accept an Intel OpenVINO "
+            "device string.",
+            code="BACKEND_DEVICE_MISMATCH",
+            details={"path": str_model, "device": str(plan.device)},
+            remediation=(
+                "Use backend='onnxruntime' with provider='openvino' for an "
+                "ONNX model, or use backend='openvino' with a PyTorch "
+                "checkpoint or OpenVINO IR."
+            ),
+        )
+
+    if plan.backend == "onnxruntime":
+        if not lower.endswith((".onnx", ".ort")):
+            raise ConfigurationError(
+                "backend='onnxruntime' requires a .onnx or .ort file.",
+                code="INVALID_ONNX_MODEL",
+                details={"path": str_model},
+                remediation="Export the detector with format='onnx'.",
+            )
+        from yolf.common.onnx_backend import ONNXRuntimeAdapter
+
+        return ONNXRuntimeAdapter(
+            str_model,
+            device=plan.device,
+            provider=plan.provider,
+            **adapter_options,
+        )
+
+    if plan.backend == "rknn":
+        if not lower.endswith(".rknn"):
+            raise ConfigurationError(
+                "backend='rknn' requires a .rknn file.",
+                code="INVALID_RKNN_MODEL",
+                details={"path": str_model},
+                remediation="Export the detector with format='rknn'.",
+            )
+        from yolf.common.onnx_backend import RKNNLiteAdapter
+
+        return RKNNLiteAdapter(
+            str_model,
+            device=plan.device,
+            **adapter_options,
+        )
+
+    if plan.backend == "tensorrt":
+        return TensorRTModelAdapter(
+            str_model,
+            device=plan.device,
+            **adapter_options,
+        )
+
+    if plan.backend == "openvino":
+        if lower.endswith((".onnx", ".ort", ".engine", ".plan", ".rknn")):
+            raise ConfigurationError(
+                "backend='openvino' requires a PyTorch checkpoint or an "
+                "OpenVINO IR directory, not an ONNX/TensorRT/RKNN file.",
+                code="INVALID_OPENVINO_MODEL",
+                details={"path": str_model},
+                remediation=(
+                    "Export the checkpoint with format='openvino', or use "
+                    "backend='onnxruntime' with provider='openvino' for an "
+                    "ONNX model."
+                ),
+            )
+        adapter = UltralyticsModelAdapter(
+            str_model,
+            device=plan.device,
+            **adapter_options,
+        )
+        adapter.backend_name = "openvino"
+        return adapter
+
+    return UltralyticsModelAdapter(
+        str_model,
+        device=plan.device,
+        **adapter_options,
+    )

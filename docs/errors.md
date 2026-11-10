@@ -128,8 +128,11 @@ documentation page; the table below maps codes to the same guidance.
 | `PAYLOAD_TOO_LARGE`, `IMAGE_TOO_LARGE` | 413 | [security.md](security.md) |
 | `RATE_LIMIT_EXCEEDED` | 429 | [security.md](security.md) |
 | `INVALID_JSON`, `ENDPOINT_NOT_FOUND` | 400/404 | [api.md](api.md) |
-| `OPENVINO_NOT_INSTALLED`, `OPENVINO_GPU_UNAVAILABLE` | — | [installation.md](installation.md), [troubleshooting.md](troubleshooting.md), [guide/hardware.md](guide/hardware.md) |
-| `OPENVINO_EXPORT_FAILED`, `OPENVINO_LOAD_FAILED` | — | [api.md](api.md#hardware-acceleration-device-matrix), [troubleshooting.md](troubleshooting.md) |
+| `OPENVINO_NOT_INSTALLED`, `OPENVINO_GPU_UNAVAILABLE` | - | [installation.md](installation.md), [troubleshooting.md](troubleshooting.md), [guide/hardware.md](guide/hardware.md) |
+| `OPENVINO_EXPORT_FAILED`, `OPENVINO_LOAD_FAILED` | - | [api.md](api.md#hardware-acceleration-device-matrix), [troubleshooting.md](troubleshooting.md) |
+| `ONNXRUNTIME_NOT_INSTALLED`, `ONNX_PROVIDER_UNAVAILABLE`, `ONNX_PROVIDER_INACTIVE` | - | [guide/edge-deployment.md](guide/edge-deployment.md), [troubleshooting.md](troubleshooting.md) |
+| `TENSORRT_NOT_INSTALLED`, `INVALID_TENSORRT_MODEL` | - | [guide/edge-deployment.md](guide/edge-deployment.md), [troubleshooting.md](troubleshooting.md) |
+| `RKNN_NOT_INSTALLED`, `RKNN_RUNTIME_FAILED`, `RKNN_UNSUPPORTED_OUTPUT` | - | [guide/edge-deployment.md](guide/edge-deployment.md), [troubleshooting.md](troubleshooting.md) |
 | `MISSING_OPTIONAL_DEPENDENCY` | — | [installation.md](installation.md) |
 
 ---
