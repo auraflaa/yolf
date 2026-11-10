@@ -46,8 +46,10 @@ keywords = [
 # utilities, presets, configuration files, and the dependency-light CLI.
 dependencies = [
     "numpy>=1.23.0",
+    "packaging>=23.0",
     "PyYAML>=6.0",
     "requests>=2.28.0",
+    "rich>=13.7.0",
     "tqdm>=4.65.0",
 ]
 

@@ -207,4 +207,11 @@ yolf predict aerial.jpg --variant s --json
 
 # Run without Layer 2 zoom refinement
 yolf predict aerial.jpg --variant base --no-zoom
+
+# Explore help without reading a wall of flags
+yolf
+yolf help detect
+
+# Check for a newer release
+yolf update --check
 ```

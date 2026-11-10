@@ -5,13 +5,23 @@ description: "Every YOLF command and flag: predict, serve, env, docs, JSON outpu
 
 # Command-Line Interface (CLI) Reference
 
-The `yolf` command-line executable provides direct access to all execution modalities, diagnostics, and online documentation:
+The `yolf` command-line executable provides direct access to all execution
+modalities, diagnostics, and online documentation:
+- **`yolf`** / **`yolf --help`**: A small Rich navigation overview. With no
+  arguments on a terminal it opens a numbered menu; in a pipe it prints the
+  same overview without prompting.
+- **`yolf help TOPIC`** / **`yolf help all`**: Detailed help pages for
+  `quickstart`, `detect`, `serve`, `runtime`, `update`, `release`,
+  `troubleshooting`, and `docs`.
 - **`yolf predict`**: Single-image inference on local workstations or remote URLs.
 - **`yolf serve`**: Isolated HTTP REST endpoint server (Modality 3 and Docker entrypoint).
 - **`yolf env`**: Hardware acceleration, platform, and GPU diagnostics.
+- **`yolf update`**: Check PyPI or upgrade the current Python environment.
 - **`yolf docs`** / **`yolf --docs`**: Direct topic redirection to official online documentation.
-- **`yolf --help`**: Concise terminal help with commands, backends, accelerator targets, and guides.
 - **`yolf version`** / **`yolf --version`**: Installed version reporting.
+
+`yolf COMMAND --help` remains the authoritative, complete flag reference for a
+single command. The root overview intentionally does not dump every flag.
 
 Global runtime flags `--debug` and `--quiet`/`-q` work before or after a
 subcommand. `--quiet` suppresses non-error output; logs always go to `stderr`.
@@ -170,7 +180,46 @@ available ONNX Runtime providers, TensorRT, OpenVINO devices, and RKNN runtime.
 
 ---
 
-## 4. `yolf docs` (Interactive Documentation Redirection)
+## 4. `yolf update` (Release Updates)
+
+```bash
+yolf update --check      # check PyPI, do not install
+yolf update              # check, confirm, install
+yolf update --yes        # non-interactive install
+yolf update --force      # reinstall the latest release
+yolf update --json       # machine-readable status
+```
+
+`yolf --update` and `yolf --upgrade` are shorthand aliases for `yolf update`.
+The updater runs `python -m pip install --upgrade yolf` inside the current
+interpreter, so it upgrades the virtual environment that owns the `yolf`
+command. It never edits an editable checkout; in a git checkout it prints the
+`git pull` and `pip install -e .` steps instead. Update checks are cached for
+24 hours under the user cache directory. Set `YOLF_UPDATE_CHECK=0` to suppress
+the navigation notice.
+
+---
+
+## 5. `yolf help` (Layered Help)
+
+```bash
+yolf help                 # overview
+yolf help quickstart      # install, run, serve
+yolf help detect          # inputs, models, devices, examples
+yolf help serve           # endpoints and server options
+yolf help runtime         # CUDA/XPU/OpenVINO/ONNX/TensorRT/RKNN
+yolf help update          # update behavior
+yolf help release         # maintainer release flow
+yolf help troubleshooting # common fixes
+yolf help all             # every topic
+```
+
+The overview stays short. Use `yolf COMMAND --help` for the complete argparse
+flag list and `yolf help TOPIC` for a focused guide.
+
+---
+
+## 6. `yolf docs` (Interactive Documentation Redirection)
 
 Quickly launch or resolve documentation pages directly from your shell. By default, it opens your default web browser to the requested topic. With `--url`, it prints the target URL to `stdout` for headless scripting.
 
@@ -194,6 +243,10 @@ yolf --docs [TOPIC]
 | `cli` | CLI Command Reference | `https://auraflaa.github.io/yolf/cli/` |
 | `cheatsheet` | Developer Cheatsheet | `https://auraflaa.github.io/yolf/cheatsheet/` |
 | `hardware` | Hardware Acceleration Matrix | `https://auraflaa.github.io/yolf/guide/hardware/` |
+| `edge` | Edge Deployment | `https://auraflaa.github.io/yolf/guide/edge-deployment/` |
+| `updating` | Updating YOLF | `https://auraflaa.github.io/yolf/updating/` |
+| `releasing` | Releasing & Versioning | `https://auraflaa.github.io/yolf/releasing/` |
+| `benchmarking` | Benchmark Protocol | `https://auraflaa.github.io/yolf/benchmarking/` |
 | `errors` | Error Handling & Exceptions | `https://auraflaa.github.io/yolf/errors/` |
 | `architecture` | Core Pipeline Architecture | `https://auraflaa.github.io/yolf/architecture/` |
 | `yolf_s` | Small-Object Preset (YOLF-S) | `https://auraflaa.github.io/yolf/yolf_s_spec/` |
@@ -222,26 +275,33 @@ yolf --docs cheatsheet
 
 ---
 
-## 5. Terminal Help (`--help`)
+## 7. Terminal Help (`--help`)
 
-All commands (`yolf`, `predict`, `serve`, `env`, `docs`, `version`) provide
-concise, copy-pasteable terminal help with supported model backends, accelerator
-targets, practical examples, and online documentation links:
+The root help is a minimal Rich navigation page. It lists the common starting
+commands, the numbered Explore menu, global flags, and the documentation links
+without dumping every option. Detailed information is available on demand:
 
 ```bash
-# Main top-level help
+# Primary navigation
+yolf
 yolf --help
 
-# Subcommand-specific help
+# Focused topic pages
+yolf help detect
+yolf help runtime
+yolf help all
+
+# Complete flag reference for one command
 yolf predict --help
 yolf serve --help
 yolf env --help
+yolf update --help
 yolf docs --help
 ```
 
 ---
 
-## 6. Exit Codes & Error Handling
+## 8. Exit Codes & Error Handling
 
 The CLI provides clean, actionable error messages on `stderr` and uses standard exit codes:
 

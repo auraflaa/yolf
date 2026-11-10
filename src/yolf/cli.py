@@ -43,6 +43,9 @@ DOCS_TOPICS = {
     "architecture": f"{DOCS_BASE_URL}architecture/",
     "yolf_s": f"{DOCS_BASE_URL}yolf_s_spec/",
     "hardware": f"{DOCS_BASE_URL}guide/hardware/",
+    "edge": f"{DOCS_BASE_URL}guide/edge-deployment/",
+    "updating": f"{DOCS_BASE_URL}updating/",
+    "releasing": f"{DOCS_BASE_URL}releasing/",
     "errors": f"{DOCS_BASE_URL}errors/",
     "troubleshooting": f"{DOCS_BASE_URL}troubleshooting/",
     "faq": f"{DOCS_BASE_URL}faq/",
@@ -152,6 +155,47 @@ def _add_backend_arguments(parser: argparse.ArgumentParser) -> None:
             "Default: $YOLF_PROVIDER or auto."
         ),
     )
+
+
+def _run_update(args) -> int:
+    """Check for or install a newer YOLF release."""
+    from yolf.updater import check_for_updates, get_current_version, perform_update
+
+    info = check_for_updates(force=bool(args.force))
+    if getattr(args, "json", False):
+        payload = {
+            "current_version": get_current_version(),
+            "latest_version": info.latest_version if info else None,
+            "update_available": bool(info and info.update_available),
+            "checked": info is not None,
+        }
+        print(json.dumps(payload, indent=2))
+        return 0 if info is not None else 1
+
+    if info is None:
+        print(
+            "Could not check PyPI. Verify the network connection and try again, "
+            "or install manually with: python -m pip install --upgrade yolf"
+        )
+        return 1
+
+    if info.update_available:
+        print(f"YOLF v{info.current_version} -> v{info.latest_version}")
+        if getattr(args, "check", False):
+            print("Run 'yolf update' to install it.")
+            return 0
+        return perform_update(
+            target_version=info.latest_version,
+            assume_yes=bool(getattr(args, "yes", False)),
+        )
+
+    print(f"YOLF v{info.current_version} is up to date.")
+    if getattr(args, "force", False):
+        return perform_update(
+            assume_yes=bool(getattr(args, "yes", False)),
+            force=True,
+        )
+    return 0
 
 
 def _build_json_payload(result, args) -> dict:
@@ -348,6 +392,19 @@ Examples:
     )
     env_parser.add_argument("--json", action="store_true", help="Output diagnostics in JSON format.")
 
+    # Command: update
+    update_parser = subparsers.add_parser(
+        "update",
+        parents=[sub_common],
+        help="Check for or install the latest YOLF release.",
+        description="Check PyPI and upgrade YOLF in the current Python environment.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    update_parser.add_argument("--check", action="store_true", help="Check for an update without installing it.")
+    update_parser.add_argument("--yes", "-y", action="store_true", help="Install without an interactive confirmation.")
+    update_parser.add_argument("--force", "-f", action="store_true", help="Reinstall the latest release even when already current.")
+    update_parser.add_argument("--json", action="store_true", help="Print the update status as JSON.")
+
     # Command: serve (Modality 3 & Docker Container Entrypoint)
     serve_parser = subparsers.add_parser(
         "serve",
@@ -407,6 +464,9 @@ Available Topics:
   cli             - Command-line interface usage and flags
   cheatsheet      - Quick reference cheatsheet
   hardware        - Multi-GPU and hardware acceleration guide
+  edge            - Jetson, OpenVINO, ONNX Runtime, TensorRT, RKNN
+  updating        - Update checks and pip upgrades
+  releasing       - Tag-driven package and Docker releases
   errors          - Error codes, troubleshooting, and exceptions
   architecture    - Functional pipeline architecture overview
   yolf_s          - Small-object preset guide
@@ -430,9 +490,32 @@ Examples:
 def main(argv=None):
     if argv is None:
         argv = sys.argv[1:]
+    argv = list(argv)
+
+    # The primary help is a small Rich navigation page, not argparse's full
+    # flag dump.  Per-command ``--help`` remains detailed and stable.
+    if not argv:
+        from yolf.cli_ui import run_navigation
+
+        return run_navigation()
+    if argv[0] in ("--help", "-h"):
+        from yolf.cli_ui import render_overview
+
+        render_overview()
+        return 0
+    if argv[0] == "help":
+        from yolf.cli_ui import render_help
+
+        render_help(argv[1] if len(argv) > 1 else None)
+        return 0
+    if argv[0] in ("--update", "--upgrade"):
+        argv[0] = "update"
 
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.command == "update":
+        return _run_update(args)
 
     if getattr(args, "quiet", False):
         import logging
