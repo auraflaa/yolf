@@ -104,7 +104,7 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 4. **Actionable Errors**: Domain exceptions must inherit from `YOLFError` (see `src/yolf/errors.py`; the legacy `src/yolf/common/exceptions.py` is a compatibility re-export) and include error codes, contextual dictionaries, and actionable remediation advice. Document every new failure mode in [Error Handling](errors.md) and [Troubleshooting](troubleshooting.md).
 5. **Model Task Validation**: When developing model adapters, ensure non-detection models (image classifiers, segmenters, pose models) are validated upfront and rejected with clear logging.
 6. **Documentation & Privacy Integrity**:
-   - The public repository and docs site serve as developer guides (modeled like Synapse and SAHI).
+   - The public repository and docs site serve as developer guides.
    - Do **not** commit code-level novelty formulas, internal research transcripts, or private ablation notes.
    - All benchmark claims must be reproducible and genuine.
 

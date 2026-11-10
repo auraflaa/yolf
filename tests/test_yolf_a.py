@@ -17,9 +17,8 @@ Test Suite: YOLF-A (Aggressive Refinement) Framework
 ====================================================
 Validates YOLF-A's unique mechanisms:
 1. Aggressive refinement-first compute allocation.
-2. Density cluster discovery before residual grid tiling.
-3. Margin boundary drop on cluster windows.
-4. Parameter accounting (cluster_eps, cluster_min_samples).
+2. Residual grid tiling after targeted refinement.
+3. Margin boundary drop on refinement windows.
 """
 
 import unittest
@@ -39,20 +38,16 @@ class TestYOLFAFramework(unittest.TestCase):
         """Verify YOLF-A default hyperparameters."""
         self.assertEqual(DEFAULT_A_CONFIG["variant"], "a")
         self.assertTrue(DEFAULT_A_CONFIG["refinement_first"])
-        self.assertEqual(DEFAULT_A_CONFIG["cluster_eps"], 120)
-        self.assertEqual(DEFAULT_A_CONFIG["cluster_min_samples"], 2)
         self.assertEqual(DEFAULT_A_CONFIG["gnms_mode"], "gaussian")
 
     def test_yolf_a_initialization_modes(self):
         """YOLFA can be created via YOLFA() or YOLF(variant='a')."""
-        model1 = YOLFA(confidence=0.22, cluster_eps=150)
+        model1 = YOLFA(confidence=0.22)
         self.assertEqual(model1.variant, "a")
         self.assertEqual(model1.confidence, 0.22)
-        self.assertEqual(model1.cluster_eps, 150)
 
-        model2 = YOLF(variant="a", confidence=0.22, cluster_eps=150)
+        model2 = YOLF(variant="a", confidence=0.22)
         self.assertEqual(model2.variant, "a")
-        self.assertEqual(model2.cluster_eps, 150)
 
     def test_yolf_a_prediction_mock(self):
         """Test YOLF-A pipeline prediction with mock detections."""

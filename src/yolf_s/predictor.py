@@ -25,7 +25,7 @@ import numpy as np
 import logging
 from typing import List, Tuple, Any
 
-from yolf_s.logger import Logger
+from yolf.common.logger import Logger
 from yolf.common.device import DEFAULT_DEVICE
 from yolf.common.weights import download_weight_file, get_openvino_export_path
 from yolf.common.model_guards import raise_load_failure

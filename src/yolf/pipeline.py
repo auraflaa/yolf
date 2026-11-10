@@ -35,13 +35,13 @@ import requests
 import yaml
 
 try:
-    from yolf.logger import Logger
+    from yolf.common.logger import Logger
     from yolf import utils
     from yolf.predictor import Predictor, Dataset
     from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError
     from yolf.params import coalesce, to_bool
 except ImportError:
-    from yolf.logger import Logger
+    from yolf.common.logger import Logger
     from yolf import utils
     from yolf.predictor import Predictor, Dataset
     from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError
@@ -555,7 +555,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         trace_frag = str(json_data.get('trace_fragments', merged_cfg.get('trace_fragments', False))).lower() in ('1', 'true', 'yes')
         raw_src = []  # trace_fragments: (label, image xywh, origin, touches inner edge)
 
-        bounding_boxes_yolt = []
+        tile_predictions = []
         for batch_im_id, batch_im_name, batch_win_pos, detections, ratio, dwdh in zip(
             batch_im_id_list, batch_im_name_list, slide_window, detections_list, ratios_list, dwdhs_list
         ):
@@ -607,7 +607,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                     bbox_list.append(boundbox)  
             
             frame_def['bounding_boxes'] = bbox_list
-            bounding_boxes_yolt.append(frame_def)
+            tile_predictions.append(frame_def)
             
         # Inject ALL Base Pass objects with scale-aware trust
         base_pass_keepers = []
@@ -634,7 +634,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             })
         
         if base_pass_keepers:
-            bounding_boxes_yolt.append({
+            tile_predictions.append({
                 'frame_id': 'base_pass_all',
                 'frame_pos': [0, 0, width, height],
                 'bounding_boxes': base_pass_keepers
@@ -664,11 +664,11 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         for label in dataset_instance.include:
             if fusion_mode == 'legacy_gnms':
                 merged, suppressed_c = utils.merge_patch_predictions(
-                    bounding_boxes_yolt, label, image_copy, global_nms_threshold, sort_by_centrality=sort_by_centrality
+                    tile_predictions, label, image_copy, global_nms_threshold, sort_by_centrality=sort_by_centrality
                 )
             elif fusion_mode == 'centrality_nms':
                 merged, suppressed_c = utils.fuse_centrality_nms(
-                    bounding_boxes_yolt, label, global_nms_threshold, fusion_w
+                    tile_predictions, label, global_nms_threshold, fusion_w
                 )
             else:
                 raise ConfigurationError(
@@ -715,7 +715,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         }
 
         # Cleanup
-        del masked, image_copy, bounding_boxes_yolt, batch_im_id_list, batch_im_name_list, slide_window
+        del masked, image_copy, tile_predictions, batch_im_id_list, batch_im_name_list, slide_window
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
@@ -727,7 +727,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         raise
     except KeyError as ke:
         traceback.print_exc()
-        Logger.critical(f'KeyError in predict_yolt_input: {ke}.')
+        Logger.critical(f'KeyError in pipeline execution: {ke}.')
         raise ConfigurationError(
             f'Configuration or request mismatch: missing key {ke}.',
             code='MISSING_CONFIG_KEY',
@@ -736,14 +736,10 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         ) from ke
     except Exception as ex:
         traceback.print_exc()
-        Logger.critical('exception in predict_yolt_input : {}'.format(ex))
+        Logger.critical('exception in pipeline execution : {}'.format(ex))
         raise InferenceError(
             f'YOLF inference failed: {ex}',
             code='PIPELINE_INFERENCE_FAILED',
             details={'error': str(ex)},
             remediation='Inspect the traceback, verify the model/device, and retry with --debug.',
         ) from ex
-
-
-# Alias for backward compatibility
-predict_yolt_input = run_pipeline

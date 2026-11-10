@@ -935,7 +935,6 @@ def create_app(
     # -- Inference endpoint -------------------------------------------------
     @app.route("/predict", methods=["POST"])
     @app.route("/predict_yolf", methods=["POST"])
-    @app.route("/predict_yolt", methods=["POST"])
     @app.route("/predict_yolf_a", methods=["POST"])
     @app.route("/predict_yolf_s", methods=["POST"])
     def predict_endpoint():
@@ -1104,7 +1103,7 @@ def _variant_for_path(path: str) -> Optional[str]:
         return "a"
     if path.endswith("_yolf_s"):
         return "s"
-    if path.endswith(("_yolf", "_yolt")):
+    if path.endswith("_yolf"):
         return "base"
     return None
 

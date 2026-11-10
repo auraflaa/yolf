@@ -52,7 +52,7 @@ The YOLF repository implements three distinct operational frameworks designed fo
 ```mermaid
 graph TD
     subgraph Base_YOLF["1. Base YOLF (src/yolf) — Balanced Baseline"]
-        B1["1 Full-Image Base Pass (640x640)"] --> B2["Uncertainty Clustering (conf < 0.5, size <= 64)"]
+        B1["1 Full-Image Base Pass (640x640)"] --> B2["Uncertainty Grouping (conf < 0.5, size <= 64)"]
         B2 --> B3["Dynamic Zoom Crops (320px)"]
         B3 --> B4["Scale-Aware Filter (drop edge & > 160px)"]
         B4 --> B5["Centrality NMS (Base Trust Gating: C=1.1 for >= 160px)"]
@@ -108,7 +108,7 @@ $$\text{config.yaml defaults} \longrightarrow \text{Server CLI arguments} \longr
 | `target_tile_size` | `--target_tile_size` | `320` | Yes | Yes | Yes | Dynamic zoom refinement crop dimension in pixels ($2\times$ magnification into $640\text{ px}$ detector input). |
 | `max_targets` | `--max_targets` | `6` | Yes | Yes | Yes | Maximum dynamic zoom refinement crop budget per image/frame. |
 | `max_patch` / `patches` | `--max_patch` | `null` | Yes | Yes | — | Total tile budget ceiling ($N_{\text{grid}} + N_{\text{targets}}$). |
-| `target_select` | `--target_select` | `'uncertain'` | Yes | Yes | — | Zoom placement strategy: `'uncertain'` (DBSCAN-like centroid clustering) or `'score'` (prior confidence ranking). |
+| `target_select` | `--target_select` | `'uncertain'` | Yes | Yes | - | Zoom placement strategy: `'uncertain'` (centroid coverage over low-score/small priors) or `'score'` (prior confidence ranking). |
 | `dynamic_select` | `--dynamic_select` | `'uncertain'` | — | — | Yes | YOLF-S dynamic window placement policy: `'uncertain'`, `'score'`, or `'density'`. |
 | `target_min_count` | `--target_min_count` | `2` | Yes | Yes | — | Minimum candidate uncertain priors required to anchor a dynamic zoom window. |
 | `uncertain_max_score` | `--uncertain_max_score` | `0.5` | Yes | Yes | — | Upper confidence bound for a base detection to qualify as an uncertain prior. |
@@ -166,7 +166,7 @@ YOLF is engineered to support three distinct, non-conflicting execution modaliti
     |   MODALITY 1:    |             |    MODALITY 2:    |             |    MODALITY 3:    |
     |  Python Package  |             |  Docker Container |             |  Endpoint Server  |
     |   & Framework    |             |    (with Volume   |             |   (Direct Host    |
-    | (like SAHI/Torch)|             |  Attached Weights)|             |     Service)      |
+    |   Library API    |             |  Attached Weights)|             |     Service)      |
     +------------------+             +-------------------+             +-------------------+
     | from yolf import |             | docker run ...    |             | yolf serve        |
     |   YOLF, detect   |             | -v ./weights:/app |             | --port 5000       |
@@ -178,7 +178,7 @@ YOLF is engineered to support three distinct, non-conflicting execution modaliti
     +------------------+             +-------------------+             +-------------------+
 ```
 
-### Modality 1: Python Package & Framework (like SAHI & Synapse)
+### Modality 1: Python Package & Framework
 Use YOLF directly inside Python scripts, Jupyter notebooks, automated training loops, and robotics pipelines without running servers or binding network ports.
 
 ```python
@@ -545,7 +545,7 @@ authoritative list; `docs/cli.md` is the user-facing reference.
 | `/predict_yolf` | `POST` | Inference forced to the Base YOLF pipeline |
 | `/predict_yolf_a` | `POST` | Inference forced to the Aggressive YOLF-A pipeline |
 | `/predict_yolf_s` | `POST` | Inference forced to the Static-First YOLF-S pipeline |
-| `/predict_yolt` | `POST` | Backward-compatible alias of `/predict` for benchmarks |
+
 
 ### 6.3. JSON Request Payload Schema
 
@@ -616,7 +616,7 @@ Before committing or creating pull requests, execute the full test suite using t
 .\venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
 ```
 
-All unit tests across geometry, centrality modes, DAHI, GOIS, external baselines, YOLF-S, and YOLO servers must pass without errors or regressions.
+All unit tests across geometry, centrality kernels, YOLF variants, benchmarking, and the REST server must pass without errors or regressions.
 
 ### 7.2. Release & Versioning
 - The Git tag is the only version source. `v0.0.1` produces package version `0.0.1`; commits after a tag produce `X.Y.Z.devN`. Never edit the version by hand.
@@ -651,7 +651,7 @@ The following table documents the empirical verification and resolution of all f
 | :-: | :--- | :--- | :---: | :--- |
 | **1** | **Critical** | Dangling `config` reference $\to$ `NameError` in `yolf/pipeline.py` and `yolf_a/pipeline.py` | **RIGHT $\to$ FIXED** | **Verified Right.** After migrating to `Config.merge_params()`, lines 147, 157, 165 referenced undefined variable `config` instead of `merged_cfg`. Fixed by replacing with `merged_cfg.get(...)` and ensuring `json_data` populates from `merged_cfg` when keys are missing or `null`. |
 | **2** | **Critical** | `raise_load_failure` called with wrong arity (2 args instead of 3) | **RIGHT $\to$ FIXED** | **Verified Right.** `raise_load_failure(requested_model, resolved_path, cause)` requires 3 positional arguments. `yolf`, `yolf_a`, and `yolf_s` predictors passed 2 arguments, masking model loading failures behind a `TypeError`. Fixed by passing `(model_name_or_path, self.model_path, e)`. |
-| **3** | **High** | Top-level `import cv2` breaks headless/numpy-only environments | **RIGHT $\to$ FIXED** | **Verified Right.** Top-level OpenCV imports prevented importing utility modules on machines without `cv2`. Fixed by moving `import cv2` lazily inside `plot_boxes()` in `src/yolf/utils.py`, `src/yolf_a/utils.py`, and `src/yolt/utils.py`, and removing unused `import cv2` in `src/gois/utils.py`. |
+| **3** | **High** | Top-level `import cv2` breaks headless/numpy-only environments | **RIGHT $\to$ FIXED** | **Verified Right.** Top-level OpenCV imports prevented importing utility modules on machines without `cv2`. Fixed by moving `import cv2` lazily inside `plot_boxes()` in `src/yolf/utils.py` and `src/yolf_a/utils.py`. |
 | **4** | **High** | `eval(os.getenv('DEBUG', 'False'))` code injection / robustness hazard | **RIGHT $\to$ FIXED** | **Verified Right.** Replaced unsafe `eval()` in `src/yolf/utils.py` with the robust boolean helper `_debug_enabled()`. |
 | **5** | **High** | NMS conflict threshold divergence (`thresh - 2e-2`) | **RIGHT $\to$ FIXED** | **Verified Right.** An arbitrary subtraction of `0.02` widened suppression non-deterministically. Fixed by aligning to `conflict_inds = np.where(ovr > thresh)[0]` across `src/yolf/utils.py` and `src/yolf_a/utils.py`. |
 | **6** | **Medium** | Server-config layer ignored in `run_pipeline()` | **RIGHT $\to$ FIXED** | **Verified Right.** CLI server flags were not forwarded to `merge_params()` in `yolf` and `yolf_a`. Fixed by accepting `server_config` in `run_pipeline()`, passing it from runners, and populating missing or `null` request parameters. |
@@ -659,10 +659,10 @@ The following table documents the empirical verification and resolution of all f
 | **8** | **Medium** | Redundant duplicate `import openvino as ov` in `device.py` | **RIGHT $\to$ FIXED** | **Verified Right.** Removed duplicate local import inside `get_default_device()`. |
 | **9** | **Medium** | `src/yolf/common/weights.py` path resolution and YOLO compatibility | **RIGHT $\to$ FIXED** | **Verified Right.** Unified weights resolution to repo-root `PROJECT_ROOT / "weights"` ensuring deterministic checkpoint discovery while retaining necessary YOLOv7 hub compatibility. |
 | **10**| **Medium** | `src/yolf_s` default model and fail-fast arity | **RIGHT $\to$ FIXED** | **Verified Right.** Corrected `raise_load_failure` arity in `src/yolf_s/predictor.py` and validated strict fail-fast semantics without fallback to unverified checkpoints. |
-| **11**| **Medium** | External-baselines migration half-staged at git level | **RIGHT $\to$ FIXED** | **Verified Right.** Staged the new `src/` modular baseline directories (`src/crenet`, `src/cz`, `src/dmnet`, `src/glsan`, `src/mmdet`, `src/sahi`, `src/uc`, `src/yolov10`, `src/_shared/`, `src/yolf_s/`) so git tracks renames and working tree is clean. |
+| **11**| **Medium** | Package layout migration half-staged at git level | **RIGHT $\to$ FIXED** | **Verified Right.** Staged the final `src/` layout so git tracks renames and the working tree is clean. |
 
 ### 9.1. Experimental Campaign Flaws Identified in `claude_organised`
 An audit of the experimental runs on branch `claude_organised` also revealed critical benchmark integrity defects that must not be replicated:
-1. **F-01 (Inference Counts Script Missing)**: On the v2 campaign, `inference_counts.py` was never run, resulting in `0.0/0.0` detector passes recorded in `benchmarks.json` and generating the false report claim: *"On 0 / 12 scored datasets YOLF uses more detector passes than the best other method"*.
+1. **F-01 (Inference Counts Script Missing)**: On the v2 campaign, `inference_counts.py` was never run, resulting in `0.0/0.0` detector passes recorded in `benchmarks.json` and generating a false detector-pass claim across the scored datasets.
 2. **F-02 (GPU Contention & OOMs)**: Parallel execution caused 200 CUDA Out-Of-Memory errors on large-image datasets (BigBird, DOTA, DOTA2), invalidating the reported $+0.1046$ mAP win.
 3. **F-03 / F-04 (YOLF-S Large-Object Collapse)**: The static-first hypothesis in YOLF-S eliminates the full-image base pass. Because large objects bisected by $640\text{ px}$ static tile borders lack a global anchor, YOLF-S experienced severe degradation on pedestrian tracking datasets (e.g. MOT17 mAP fell by $-0.0808$). This confirms YOLF-S must be treated strictly as a **small-object specialized variant**, not a general successor to Base YOLF.

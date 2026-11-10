@@ -23,7 +23,7 @@ from itertools import combinations as comb
 from functools import reduce
 
 from yolf.common.centrality import canonical_centrality_mode
-from yolf.logger import Logger
+from yolf.common.logger import Logger
 
 def _debug_enabled() -> bool:
     return str(os.getenv('DEBUG', 'False')).strip().lower() in ('1', 'true', 'yes', 'on')
