@@ -42,6 +42,7 @@ nav:
   - Getting started:
       - Installation: installation.md
       - Quickstart: quickstart.md
+      - Updating: updating.md
       - CLI reference: cli.md
       - Cheat sheet: cheatsheet.md
       - Hardware acceleration: guide/hardware.md
