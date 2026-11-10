@@ -34,6 +34,10 @@ ALIASES: Dict[str, str] = {
     "max_patches": "max_patch",
     "patches": "max_patch",
     "base_pass_iou_threshold": "base_pass_iou",
+    "base_pass_confidence": "base_pass_conf",
+    "static_tile_size": "tile_size",
+    "static_overlap": "overlap",
+    "route_ocl": "ocl",
 }
 
 # Values used by the request parser for type coercion.
@@ -42,6 +46,7 @@ PARAM_TYPES: Dict[str, type] = {
     "threshold": float,
     "iou_threshold": float,
     "base_pass_iou": float,
+    "base_pass_conf": float,
     "global_nms_threshold": float,
     "grid_size": int,
     "tile_size": int,
@@ -238,6 +243,9 @@ def add_hyperparameter_args(parser):
                         help="Detector NMS IoU threshold passed to the backend (default: 0.4)")
     parser.add_argument("--base-pass-iou", type=float, default=None,
                         help="NMS IoU for the global base pass (default: detector IoU)")
+    parser.add_argument("--base-pass-conf", "--base-pass-confidence", dest="base_pass_conf",
+                        type=float, default=None,
+                        help="Discovery confidence for the base pass (default: 0.05)")
     parser.add_argument("--global-nms-threshold", "--fusion-iou-threshold",
                         dest="global_nms_threshold", type=float, default=None,
                         help="IoU threshold for global fusion (default: 0.4)")
@@ -252,23 +260,36 @@ def add_hyperparameter_args(parser):
                         help="Gaussian sigma scale for co_v4 (default: 0.25)")
     parser.add_argument("--tau-scale", type=float, default=None,
                         help="Sigmoid temperature scale for pe_v4 (default: 0.3333)")
+    parser.add_argument("--beta", type=float, default=None,
+                        help="Scale exponent for co_v2/pe_v2 (default: 0.5)")
+    parser.add_argument("--s-min", type=float, default=None,
+                        help="Scale floor for co_v2/pe_v2 (default: 0.05)")
+    parser.add_argument("--lambda-pe", type=float, default=None,
+                        help="PE penalty scaling for pe_v1/pe_v2 (default: 1.0)")
     parser.add_argument("--preset", default=None,
                         help="Named configuration preset (e.g. campaign_v3)")
 
     parser.add_argument("--grid-size", "--tile-size", dest="grid_size", type=int, default=None,
                         help="Coverage grid slice size in pixels (default: 640)")
+    parser.add_argument("--static-tile-size", dest="tile_size", type=str, default=None,
+                        help="YOLF-S static tile size in pixels, or 'cell'")
     parser.add_argument("--zoom-size", "--target-tile-size", dest="target_tile_size",
                         type=int, default=None, help="Layer-2 zoom crop size (default: 320)")
-    parser.add_argument("--overlap-ratio", "--overlap", dest="overlap", type=float, default=None,
-                        help="Overlap ratio between adjacent coverage tiles (default: 0.2)")
+    parser.add_argument("--overlap-ratio", "--overlap", "--static-overlap", dest="overlap",
+                        type=float, default=None,
+                        help="Overlap ratio between adjacent coverage/static tiles (default: 0.2 base, 0.0 a/s)")
+    parser.add_argument("--grid", dest="grid", action="store_true", default=None,
+                        help="Enable the native-resolution coverage grid (default: enabled)")
+    parser.add_argument("--no-grid", dest="grid", action="store_false", default=None,
+                        help="Disable the coverage grid; use only targeted refinement tiles")
     parser.add_argument("--enable-zoom", dest="enable_zoom", action="store_true", default=None,
                         help="Enable Layer 2 zoom refinement")
     parser.add_argument("--no-zoom", dest="enable_zoom", action="store_false", default=None,
                         help="Disable Layer 2 zoom refinement")
     parser.add_argument("--max-targets", type=int, default=None,
                         help="Maximum dynamic zoom crop budget (default: 6)")
-    parser.add_argument("--max-patch", type=int, default=None,
-                        help="Total patch ceiling budget")
+    parser.add_argument("--max-patch", type=str, default=None,
+                        help="Total patch ceiling budget, or 'grid' for coverage grid only")
 
     parser.add_argument("--target-select", choices=["uncertain", "score"], default=None,
                         help="Zoom allocation policy (default: uncertain)")
@@ -278,10 +299,14 @@ def add_hyperparameter_args(parser):
                         help="Upper confidence for uncertain priors (default: 0.5)")
     parser.add_argument("--uncertain-max-size", type=int, default=None,
                         help="Max box side px for uncertain priors (default: 64)")
+    parser.add_argument("--zoom-skip-large", type=float, default=None,
+                        help="Skip zoom windows over confident objects above this size px (0 = off)")
+    parser.add_argument("--zoom-skip-score", type=float, default=None,
+                        help="Confidence threshold for --zoom-skip-large (default: 0.25)")
     parser.add_argument("--cluster-eps", type=float, default=None,
-                        help="DBSCAN clustering distance eps (default: 120)")
+                        help="Reserved density-clustering distance (not read by current pipelines)")
     parser.add_argument("--cluster-min-samples", type=int, default=None,
-                        help="DBSCAN min samples (default: 2)")
+                        help="Reserved density-clustering sample count (not read by current pipelines)")
 
     parser.add_argument("--routing", dest="routing", action="store_true", default=None,
                         help="Enable tile-level Effective Radius routing")
@@ -290,15 +315,31 @@ def add_hyperparameter_args(parser):
     parser.add_argument("--route-conf", type=float, default=None,
                         help="Min confidence evaluated for routing radius (default: 0.05)")
     parser.add_argument("--r-eff-threshold", type=float, default=None,
-                        help="Effective Radius routing threshold (default: 0.35)")
+                        help="Reserved routing threshold (not read by current pipelines)")
     parser.add_argument("--alpha-c", type=float, default=None,
                         help="Density scaling factor alpha_c (default: 1.0)")
     parser.add_argument("--alpha", type=float, default=None,
                         help="Manual override for density alpha")
     parser.add_argument("--radius", type=float, default=None,
                         help="Manual override for foveal radius")
-    parser.add_argument("--ocl", choices=["image", "tile"], default=None,
-                        help="Operation calculation level (default: image)")
+    parser.add_argument("--ocl", "--route-ocl", dest="ocl", choices=["image", "tile"], default=None,
+                        help="Operation calculation level (default: image base/A, tile S)")
+    parser.add_argument("--dynamic", dest="dynamic", action="store_true", default=None,
+                        help="Enable YOLF-S dynamic refinement (default: enabled)")
+    parser.add_argument("--no-dynamic", dest="dynamic", action="store_false", default=None,
+                        help="Disable YOLF-S dynamic refinement")
+    parser.add_argument("--dynamic-select", choices=["uncertain", "cover", "score", "frs", "density"],
+                        default=None,
+                        help="YOLF-S dynamic window policy (default: uncertain)")
+    parser.add_argument("--class-aware", dest="class_aware", action="store_true", default=None,
+                        help="Run YOLF-S fusion per class (default: enabled)")
+    parser.add_argument("--class-agnostic", dest="class_aware", action="store_false", default=None,
+                        help="Merge classes during YOLF-S fusion")
+    parser.add_argument("--sort-by-centrality", dest="sort_by_centrality",
+                        action="store_true", default=None,
+                        help="Sort legacy GNMS candidates by centrality instead of score")
+    parser.add_argument("--diagnostics", dest="diagnostics", action="store_true", default=None,
+                        help="Include per-detection YOLF-S routing provenance")
 
     parser.add_argument("--zoom-filter", dest="zoom_filter", action="store_true", default=None,
                         help="Enable zoom scale-aware filter")

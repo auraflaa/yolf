@@ -139,8 +139,7 @@ def eliminate_overlapping_pred_patches(dets, patch_no):
             b_new.extend([conf_score, centrality])
             rem_preds.add(tuple(b_new))
             
-    combinations = list(comb(range(num_of_bboxes), 2))
-    for c in combinations:
+    for c in comb(range(num_of_bboxes), 2):
         i, j = c
         bboxes = dets[[i, j]]
         iou = get_iou(bboxes[:, :5])
@@ -235,8 +234,7 @@ def get_groupings(dets):
     threshold = 0.09
     groupings = []
     num_of_bboxes = dets.shape[0]
-    combinations = list(comb(range(num_of_bboxes), 2))
-    for c in combinations:
+    for c in comb(range(num_of_bboxes), 2):
         i, j = c
         bboxes = dets[[i, j], :]
         iou = get_iou(bboxes)

@@ -13,9 +13,10 @@ detector = YOLF(
     confidence=0.25,              # Minimum candidate detection threshold
     iou_threshold=0.4,            # Detector NMS IoU (per-patch candidates)
     base_pass_iou=0.25,           # NMS IoU for the global discovery/base pass
+    base_pass_conf=0.05,          # Discovery confidence; low-score priors seed zoom only
     global_nms_threshold=0.4,     # Fusion IoU (alias: fusion_iou_threshold)
-    target_tile_size=640,         # Coverage grid slice dimension in pixels
-    zoom_size=320,                # Dynamic Layer 2 zoom crop size in pixels
+    grid_size=640,                # Coverage grid slice dimension in pixels
+    target_tile_size=320,         # Dynamic Layer 2 zoom crop size in pixels (alias: zoom_size)
     enable_zoom=True,             # Master toggle for Layer 2 zoom refinement
     overlap=0.2,                  # Overlap between adjacent grid slices (alias: overlap_ratio)
     alpha_c=1.0,                  # Density scaling factor for centrality scoring
@@ -34,9 +35,10 @@ detector = YOLF(
 
 `iou_threshold` is detector NMS. It is not the fusion threshold and not the
 evaluation IoU. Use `global_nms_threshold` (or its alias
-`fusion_iou_threshold`) for centrality fusion, and `base_pass_iou` for the
-global discovery pass. `threshold` is accepted as a legacy alias for
-`iou_threshold` at the API boundary.
+`fusion_iou_threshold`) for centrality fusion, `base_pass_iou` for the global
+discovery pass, and `base_pass_conf` for the low-confidence discovery seed.
+`threshold` is accepted as a legacy alias for `iou_threshold` at the API
+boundary.
 
 ### Detector Methods
 
@@ -204,12 +206,14 @@ YOLF natively supports execution across all major hardware compute devices:
 | Device Target | Identifier | Hardware Accelerator |
 |---|---|---|
 | **NVIDIA GPU** | `device="cuda"` or `"cuda:0"` | NVIDIA GeForce, RTX, Quadro, Tesla, A100, H100 via PyTorch CUDA. |
+| **AMD GPU** | `device="rocm"`, `"hip"`, `"amd"`, or `"cuda"` | AMD Radeon/Instinct via a ROCm PyTorch build. ROCm exposes the CUDA API, so it normalizes to `cuda:0`. |
 | **Apple Silicon** | `device="mps"` | Apple M1/M2/M3/M4 Metal Performance Shaders. |
-| **Intel GPU (IPEX)** | `device="xpu"` | Intel Arc GPUs via a PyTorch build with Intel Extension for PyTorch (XPU) support. |
-| **OpenVINO** | `device="openvino"`, `"openvino:cpu"`, `"openvino:gpu"`, `"intel:cpu"`, or `"intel:gpu"` | Intel CPUs and Intel Arc/integrated GPUs through the Ultralytics OpenVINO backend. `"openvino"` selects the OpenVINO GPU when the GPU plugin is present and otherwise OpenVINO CPU; explicit `"intel:gpu"` requests raise `HardwareDeviceError` when no GPU plugin is available. Requires `pip install "yolf[openvino]"`. `.pt` checkpoints are exported to OpenVINO IR on first use (stored under `weights/openvino/<model>_openvino_model`) and reloaded; export and reload failures raise instead of silently falling back to CPU. |
+| **Intel GPU (XPU)** | `device="xpu"` or `"xpu:0"` | Intel Arc GPUs via a PyTorch build with XPU support. |
+| **OpenVINO** | `device="openvino"`, `"openvino:cpu"`, `"openvino:gpu"`, `"intel:cpu"`, or `"intel:gpu"` | Intel CPUs and Intel Arc/integrated GPUs through the Ultralytics OpenVINO backend. `"openvino"` selects the OpenVINO GPU when the GPU plugin is present and otherwise OpenVINO CPU; explicit `"intel:gpu"` requests raise `HardwareDeviceError` when no GPU plugin is available. Requires `pip install "yolf[openvino]"`. `.pt` checkpoints are exported to OpenVINO IR on first use and reloaded; export/reload failures raise instead of silently falling back to CPU. |
+| **Windows DirectML** | `device="qualcomm"`, `"dml"`, `"directml"`, `"adreno"`, or `"privateuseone:0"` | Qualcomm Adreno and other DX12 GPUs through `torch-directml`. `qualcomm` selects the matching adapter and raises `QUALCOMM_GPU_UNAVAILABLE` when none is present. Requires Windows and `pip install "yolf[directml]"`. |
 | **CPU Fallback** | `device="cpu"` | Universal multi-threaded PyTorch CPU fallback for all architectures. |
 
-Device selection is automatic by default (`device=None`), discovering available hardware in optimal priority (`cuda` -> `mps` -> `xpu` -> OpenVINO `intel:gpu` -> `cpu`). Auto-detection never selects OpenVINO CPU, because it offers no speedup over PyTorch CPU; request `device="openvino"` or `"intel:cpu"` explicitly to use it.
+Device selection is automatic by default (`device=None`), discovering available hardware in priority order: CUDA/ROCm → MPS → XPU → OpenVINO `intel:gpu` → DirectML → CPU. Auto-detection never selects OpenVINO CPU, because it offers no speedup over PyTorch CPU; request `device="openvino"` or `"intel:cpu"` explicitly to use it. Explicit `intel:gpu`, `rocm`, `dml`, and `qualcomm` requests fail fast instead of silently running on CPU. Torchvision, Hugging Face, and custom PyTorch adapters reject `intel:*`; OpenVINO is Ultralytics-only.
 
 ---
 

@@ -43,6 +43,17 @@ OPENVINO_DEVICE_ALIASES = frozenset(
     {"openvino", "openvino:auto", "openvino:cpu", "openvino:gpu", "intel:cpu", "intel:gpu"}
 )
 
+#: AMD ROCm builds expose the CUDA API, so these aliases normalize to ``cuda``.
+ROCM_DEVICE_ALIASES = frozenset({"rocm", "hip", "amd", "amd:rocm"})
+
+#: Qualcomm Adreno GPUs are exposed through Windows DirectML.
+DIRECTML_DEVICE_ALIASES = frozenset(
+    {"dml", "directml", "qualcomm", "qualcomm:gpu", "adreno", "snapdragon"}
+)
+
+_DIRECTML_MODULE: Any = None
+_DIRECTML_LOADED = False
+
 # Monkeypatch OpenVINO structure for backward compatibility if present.
 try:
     import openvino as ov
@@ -165,58 +176,226 @@ def is_xpu_available() -> bool:
     return bool(hasattr(torch, "xpu") and torch.xpu.is_available())
 
 
+def is_rocm_available() -> bool:
+    """Check whether PyTorch is a ROCm/HIP build with a visible AMD GPU."""
+    if torch is None:
+        return False
+    hip_version = getattr(getattr(torch, "version", None), "hip", None)
+    if not hip_version:
+        return False
+    try:
+        return bool(torch.cuda.is_available())
+    except Exception:  # pragma: no cover - defensive
+        return False
+
+
+def _load_directml() -> Any:
+    """Import ``torch_directml`` once; return ``None`` when unavailable."""
+    global _DIRECTML_MODULE, _DIRECTML_LOADED
+    if _DIRECTML_LOADED:
+        return _DIRECTML_MODULE
+    _DIRECTML_LOADED = True
+    if platform.system() != "Windows":
+        _DIRECTML_MODULE = None
+        return None
+    try:
+        import torch_directml  # type: ignore[import-not-found]
+
+        _DIRECTML_MODULE = torch_directml
+    except Exception:
+        _DIRECTML_MODULE = None
+    return _DIRECTML_MODULE
+
+
+def get_directml_devices() -> List[str]:
+    """Return DirectML adapter names (empty when DirectML is unavailable)."""
+    dml = _load_directml()
+    if dml is None:
+        return []
+    try:
+        count = int(dml.device_count())
+    except Exception:
+        return []
+    names: List[str] = []
+    for index in range(count):
+        try:
+            names.append(str(dml.device_name(index)))
+        except Exception:  # pragma: no cover - vendor driver edge case
+            names.append(f"DirectML device {index}")
+    return names
+
+
+def is_directml_available() -> bool:
+    """Check whether a Windows DirectML GPU is available."""
+    return bool(get_directml_devices())
+
+
+def is_qualcomm_gpu_available() -> bool:
+    """Check whether a DirectML adapter looks like a Qualcomm Adreno GPU."""
+    markers = ("qualcomm", "adreno", "snapdragon")
+    return any(
+        any(marker in name.lower() for marker in markers)
+        for name in get_directml_devices()
+    )
+
+
+def _directml_error(
+    message: str, code: str, requested: str, devices: Optional[List[str]] = None
+) -> HardwareDeviceError:
+    """Build an actionable DirectML/Qualcomm device error."""
+    available = get_directml_devices() if devices is None else devices
+    return HardwareDeviceError(
+        message,
+        code=code,
+        details={"requested_device": requested, "directml_devices": available},
+        remediation=(
+            'Windows DirectML is required for Qualcomm Adreno GPUs. Install it '
+            'with `pip install "yolf[directml]"`, update the Adreno driver, '
+            "and verify the adapter with `yolf env`. On Windows, "
+            "device='qualcomm' selects the first Qualcomm DirectML adapter and "
+            "device='dml' selects the first DirectML adapter. See "
+            "docs/guide/hardware.md for the full accelerator matrix."
+        ),
+    )
+
+
+def _resolve_directml_device(device_str: str) -> str:
+    """Resolve ``dml``/``qualcomm`` aliases to a ``privateuseone`` torch device."""
+    if torch is None:
+        raise _directml_error(
+            f"DirectML execution was requested (device={device_str!r}), but "
+            "PyTorch is not installed.",
+            "DIRECTML_NOT_INSTALLED",
+            device_str,
+            devices=[],
+        )
+    if _load_directml() is None:
+        raise _directml_error(
+            f"DirectML execution was requested (device={device_str!r}), but "
+            "torch-directml is not installed or this is not Windows.",
+            "DIRECTML_NOT_INSTALLED",
+            device_str,
+            devices=[],
+        )
+    devices = get_directml_devices()
+    if not devices:
+        raise _directml_error(
+            f"DirectML execution was requested (device={device_str!r}), but no "
+            "DirectML adapter is available.",
+            "DIRECTML_UNAVAILABLE",
+            device_str,
+            devices=devices,
+        )
+
+    qualcomm_aliases = {"qualcomm", "qualcomm:gpu", "adreno", "snapdragon"}
+    if device_str in qualcomm_aliases:
+        for index, name in enumerate(devices):
+            lowered = name.lower()
+            if any(marker in lowered for marker in ("qualcomm", "adreno", "snapdragon")):
+                return f"privateuseone:{index}"
+        raise _directml_error(
+            "A Qualcomm Adreno GPU was requested, but no Qualcomm DirectML "
+            f"adapter is visible (found: {', '.join(devices)}).",
+            "QUALCOMM_GPU_UNAVAILABLE",
+            device_str,
+            devices=devices,
+        )
+    return "privateuseone:0"
+
+
+def to_torch_device(device: str) -> Optional["torch.device"]:
+    """Convert a YOLF device string to a ``torch.device`` when possible.
+
+    ``intel:*`` devices execute through OpenVINO rather than PyTorch, so they
+    return ``None``.  PrivateUseOne (DirectML) and XPU devices are regular
+    ``torch.device`` objects and are passed through to model adapters.
+    """
+    if torch is None or device.startswith("intel:"):
+        return None
+    return torch.device(device)
+
+
 def select_device(device: Optional[Union[str, Any]] = None) -> str:
     """Select an execution device with explicit fallbacks.
 
     Priority when ``device`` is None: CUDA/ROCm -> MPS -> XPU -> OpenVINO GPU
-    -> CPU.  Explicit OpenVINO requests resolve to ``intel:gpu`` or
-    ``intel:cpu``; they never silently fall back to PyTorch CPU.  If torch is
-    not installed every non-OpenVINO request resolves to ``"cpu"``.
+    -> DirectML (Qualcomm/other Windows GPUs) -> CPU.  Explicit OpenVINO
+    requests resolve to ``intel:gpu`` or ``intel:cpu``; ``rocm`` and
+    ``qualcomm``/``dml`` fail with an actionable error instead of silently
+    running on CPU.  If torch is not installed every non-OpenVINO,
+    non-DirectML request resolves to ``"cpu"``.
     """
     if device is not None:
         device_str = str(device).lower().strip()
+        if device_str in ("", "auto", "none"):
+            device = None
+        else:
+            if device_str in OPENVINO_DEVICE_ALIASES:
+                return _resolve_openvino_device(device_str)
 
-        if device_str in OPENVINO_DEVICE_ALIASES:
-            return _resolve_openvino_device(device_str)
+            if device_str in ROCM_DEVICE_ALIASES:
+                if not is_rocm_available():
+                    raise HardwareDeviceError(
+                        "AMD ROCm execution was requested, but this PyTorch build "
+                        "has no visible ROCm GPU.",
+                        code="ROCM_UNAVAILABLE",
+                        details={
+                            "requested_device": device_str,
+                            "torch_version": getattr(torch, "__version__", None),
+                            "hip_version": getattr(
+                                getattr(torch, "version", None), "hip", None
+                            ),
+                        },
+                        remediation=(
+                            "Install a ROCm-enabled PyTorch build from "
+                            "https://pytorch.org/get-started/locally/ (ROCm wheels "
+                            "use the cuda API, so device='cuda' also works), then "
+                            "verify with `yolf env` and `rocminfo`."
+                        ),
+                    )
+                return "cuda:0"
 
-        if torch is None:
-            if device_str not in ("cpu", ""):
-                logger.warning(
-                    "PyTorch is not installed; ignoring device=%r and using CPU. "
-                    'Install detection dependencies with: pip install "yolf[detect]"',
-                    device,
-                )
-            return "cpu"
+            if device_str in DIRECTML_DEVICE_ALIASES:
+                return _resolve_directml_device(device_str)
 
-        if device_str == "cpu":
-            return "cpu"
+            if torch is None:
+                if device_str not in ("cpu", ""):
+                    logger.warning(
+                        "PyTorch is not installed; ignoring device=%r and using CPU. "
+                        'Install detection dependencies with: pip install "yolf[detect]"',
+                        device,
+                    )
+                return "cpu"
 
-        if device_str.startswith("cuda"):
-            if torch.cuda.is_available():
-                return device_str if ":" in device_str else "cuda:0"
-            logger.warning("CUDA requested but not available. Falling back.")
-            if is_mps_available():
-                return "mps"
-            return "cpu"
+            if device_str == "cpu":
+                return "cpu"
 
-        if device_str == "mps":
-            if is_mps_available():
-                return "mps"
-            logger.warning("Apple Silicon MPS requested but not available. Falling back to CPU.")
-            return "cpu"
+            if device_str.startswith("cuda"):
+                if torch.cuda.is_available():
+                    return device_str if ":" in device_str else "cuda:0"
+                logger.warning("CUDA requested but not available. Falling back.")
+                if is_mps_available():
+                    return "mps"
+                return "cpu"
 
-        if device_str.startswith("xpu"):
-            if is_xpu_available():
-                return device_str if ":" in device_str else "xpu:0"
-            logger.warning("Intel XPU requested but not available. Falling back to CPU.")
-            return "cpu"
+            if device_str == "mps":
+                if is_mps_available():
+                    return "mps"
+                logger.warning("Apple Silicon MPS requested but not available. Falling back to CPU.")
+                return "cpu"
 
-        try:
-            _ = torch.device(device_str)
-            return device_str
-        except Exception:
-            logger.warning("Unrecognized device %r. Falling back to CPU.", device)
-            return "cpu"
+            if device_str.startswith("xpu"):
+                if is_xpu_available():
+                    return device_str if ":" in device_str else "xpu:0"
+                logger.warning("Intel XPU requested but not available. Falling back to CPU.")
+                return "cpu"
+
+            try:
+                _ = torch.device(device_str)
+                return device_str
+            except Exception:
+                logger.warning("Unrecognized device %r. Falling back to CPU.", device)
+                return "cpu"
 
     if torch is None:
         return "cpu"
@@ -229,6 +408,8 @@ def select_device(device: Optional[Union[str, Any]] = None) -> str:
         return "xpu:0"
     if is_openvino_gpu_available():
         return "intel:gpu"
+    if is_directml_available():
+        return "privateuseone:0"
     return "cpu"
 
 
@@ -253,13 +434,20 @@ def get_device_info() -> Dict[str, Any]:
         )
         return {
             "torch_installed": False,
+            "accelerator": "cpu",
             "active_device": "cpu",
             "device_name": "CPU",
             "cuda_available": False,
             "cuda_version": None,
             "cuda_device_count": 0,
+            "rocm_available": False,
+            "rocm_version": None,
             "mps_available": False,
             "xpu_available": False,
+            "xpu_device_count": 0,
+            "directml_available": False,
+            "directml_devices": [],
+            "qualcomm_gpu_available": False,
             "openvino_available": is_openvino_available(),
             "openvino_gpu_available": openvino_gpu_avail,
             "openvino_devices": openvino_devices,
@@ -271,8 +459,12 @@ def get_device_info() -> Dict[str, Any]:
         }
 
     cuda_avail = torch.cuda.is_available()
+    rocm_avail = is_rocm_available()
     mps_avail = is_mps_available()
     xpu_avail = is_xpu_available()
+    directml_devices = get_directml_devices()
+    directml_avail = bool(directml_devices)
+    qualcomm_avail = is_qualcomm_gpu_available()
     openvino_devices = get_openvino_devices()
     openvino_avail = bool(openvino_devices) or is_openvino_available()
     openvino_gpu_avail = any(
@@ -285,7 +477,7 @@ def get_device_info() -> Dict[str, Any]:
         try:
             dev_name = torch.cuda.get_device_name(0)
         except Exception:
-            dev_name = "NVIDIA / ROCm GPU"
+            dev_name = "AMD ROCm GPU" if rocm_avail else "NVIDIA CUDA GPU"
     elif mps_avail:
         dev_name = f"Apple Silicon ({platform.processor() or 'Metal'})"
     elif xpu_avail:
@@ -295,16 +487,42 @@ def get_device_info() -> Dict[str, Any]:
             dev_name = "Intel XPU"
     elif openvino_gpu_avail:
         dev_name = "Intel OpenVINO GPU"
+    elif directml_avail:
+        dev_name = directml_devices[0]
+
+    if active_dev.startswith("cuda"):
+        accelerator = "rocm" if rocm_avail else "cuda"
+    elif active_dev == "mps":
+        accelerator = "mps"
+    elif active_dev.startswith("xpu"):
+        accelerator = "xpu"
+    elif active_dev.startswith("intel:"):
+        accelerator = "openvino"
+    elif active_dev.startswith("privateuseone"):
+        accelerator = "directml"
+    else:
+        accelerator = "cpu"
 
     info: Dict[str, Any] = {
         "torch_installed": True,
+        "accelerator": accelerator,
         "active_device": active_dev,
         "device_name": dev_name,
         "cuda_available": cuda_avail,
-        "cuda_version": torch.version.cuda if cuda_avail else None,
+        "cuda_version": torch.version.cuda if cuda_avail and not rocm_avail else None,
         "cuda_device_count": torch.cuda.device_count() if cuda_avail else 0,
+        "rocm_available": rocm_avail,
+        "rocm_version": getattr(getattr(torch, "version", None), "hip", None),
         "mps_available": mps_avail,
         "xpu_available": xpu_avail,
+        "xpu_device_count": (
+            torch.xpu.device_count()
+            if xpu_avail and hasattr(torch.xpu, "device_count")
+            else 0
+        ),
+        "directml_available": directml_avail,
+        "directml_devices": directml_devices,
+        "qualcomm_gpu_available": qualcomm_avail,
         "openvino_available": openvino_avail,
         "openvino_gpu_available": openvino_gpu_avail,
         "openvino_devices": openvino_devices,
@@ -342,16 +560,21 @@ def print_env_info(as_json: bool = False):
     print(" YOLF Execution Environment Diagnostics")
     print("=" * 60)
     print(f"  Active Device:      {info['active_device']} ({info['device_name']})")
+    print(f"  Accelerator:        {info['accelerator']}")
     print(f"  Operating System:   {info['os']}")
     print(f"  Python Version:     {info['python_version']}")
     print(f"  PyTorch Version:    {torch_version}")
     print(f"  CPU Threads:        {info['cpu_threads']}")
     print(f"  CUDA Available:     {info['cuda_available']} (version: {info['cuda_version']})")
+    print(f"  ROCm Available:     {info['rocm_available']} (version: {info['rocm_version']})")
     print(f"  Apple MPS:          {info['mps_available']}")
-    ov_devices = ", ".join(info.get("openvino_devices") or []) or "no devices"
     print(f"  Intel XPU:          {info['xpu_available']}")
+    ov_devices = ", ".join(info.get("openvino_devices") or []) or "no devices"
     print(f"  OpenVINO Runtime:   {info['openvino_available']} ({ov_devices})")
     print(f"  OpenVINO GPU:       {info['openvino_gpu_available']}")
+    dml_devices = ", ".join(info.get("directml_devices") or []) or "no devices"
+    print(f"  DirectML:           {info['directml_available']} ({dml_devices})")
+    print(f"  Qualcomm GPU:       {info['qualcomm_gpu_available']}")
     print(f"  BF16 Supported:     {info['bf16_supported']}")
     if "cuda_memory_total_gb" in info:
         print(

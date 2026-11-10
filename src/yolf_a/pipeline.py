@@ -133,7 +133,8 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         
         # --- PIPELINE START ---
         pipeline_start = time.perf_counter()
-        masked = image.copy()
+        # Read-only alias: avoids copying 100+ MP images (P5789 OOM regression).
+        masked = image
 
         # Load hyperparameters with priority: config.yaml -> server_config -> request payload
         from yolf_a.config import Config
@@ -189,6 +190,10 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             json_data, merged_cfg, 'base_pass_iou',
             default=threshold, explicit=request_keys,
         ))
+        base_pass_conf = min(confidence, float(coalesce(
+            json_data, merged_cfg, 'base_pass_conf',
+            default=0.05, explicit=request_keys,
+        )))
 
         # Resolve global fusion NMS threshold.
         global_nms_threshold = float(coalesce(
@@ -222,7 +227,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         t0 = time.perf_counter()
         base_detections = []
         detections, ratio, dwdh = dataset_instance.predict(
-            masked, conf=confidence, iou=base_pass_iou
+            masked, conf=base_pass_conf, iou=base_pass_iou
         )
         
         for det in detections:
@@ -288,7 +293,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         batch_im_name_list = []
         batch_img_bytes_list = []    
 
-        image_copy = masked.copy()
+        image_copy = masked.copy() if utils._debug_enabled() else masked
 
         # Object-Centric Targeted Refinement - Override from config/request if provided
         req_grid = json_data.get('grid_size')
@@ -329,17 +334,24 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         else:
             grid_size = (max(1, math.ceil(width / win_size_x)), max(1, math.ceil(height / win_size_y)))
 
-        min_coverage_tiles = grid_size[0] * grid_size[1]
+        use_grid = to_bool(
+            json_data.get('grid', merged_cfg.get('grid', True)), default=True
+        )
+        stage_metrics['grid'] = use_grid
+        min_coverage_tiles = grid_size[0] * grid_size[1] if use_grid else 0
         enable_zoom = json_data.get('enable_zoom', True)
         tile_budget_raw = json_data.get('max_patch') or json_data.get('patches')
-        
+
         if not enable_zoom:
             n_total_slides = min_coverage_tiles
             n_budget = 0
             residual_budget = min_coverage_tiles
             target_queue = []
         elif tile_budget_raw is not None:
-            n_total_slides = int(tile_budget_raw)
+            if str(tile_budget_raw).strip().lower() == 'grid':
+                n_total_slides = min_coverage_tiles
+            else:
+                n_total_slides = int(tile_budget_raw)
             if n_total_slides < min_coverage_tiles:
                 raise ConfigurationError(
                     f"Requested tile budget ({n_total_slides}) is smaller than "
@@ -360,6 +372,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         stage_metrics['min_coverage_tiles'] = min_coverage_tiles
         stage_metrics['grid_overlap'] = round(overlap, 4)
         stage_metrics['base_pass_iou'] = round(base_pass_iou, 4)
+        stage_metrics['base_pass_conf'] = round(base_pass_conf, 4)
         stage_metrics['frs'] = frs_enabled
         stage_metrics['frs_dynamic'] = frs_dynamic
         
@@ -477,9 +490,6 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         span_x = win_size_x * (1.0 + overlap)
         span_y = win_size_y * (1.0 + overlap)
 
-        uncovered_mask = (~coverage).astype(np.uint8)
-        integral = cv2.integral(uncovered_mask)
-
         for j in range(grid_size[1]):
             for i in range(grid_size[0]):
                 if residual_budget is not None and residual_budget <= 0:
@@ -501,10 +511,12 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                 if gy2 > height:
                     gy2, gy1 = height, max(0, height - int(span_y))
 
-                # Integral sum over gy1:gy2, gx1:gx2
-                new_covered = integral[gy2, gx2] - integral[gy1, gx2] - integral[gy2, gx1] + integral[gy1, gx1]
-                
-                if new_covered > 0:
+                # Any uncovered pixel in the window still needs a residual tile.
+                # Slicing is O(window) and avoids the multi-GB integral image
+                # that cv2.integral allocates for very large inputs.
+                new_covered = not coverage[gy1:gy2, gx1:gx2].all()
+
+                if new_covered:
                     slide_window.append((gx1, gy1, gx2, gy2))
                     if residual_budget is not None:
                         residual_budget -= 1
@@ -611,8 +623,13 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         
         stage_metrics['layer1_grid'] = 0.0
         stage_metrics['layer2_grid'] = 0.0
+        stage_metrics['grid_tiles'] = max(0, len(slide_window) - n_targeted)
         stage_metrics['tiles_count'] = len(slide_window)
         stage_metrics['targeted_tiles'] = n_targeted
+        stage_metrics['crop_pixels'] = int(sum(
+            max(0, x2 - x1) * max(0, y2 - y1)
+            for (x1, y1, x2, y2) in slide_window
+        ))
         stage_metrics['zoom_dropped'] = zoom_dropped
         stage_metrics['base_pass_inference'] = 1
         

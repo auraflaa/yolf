@@ -35,6 +35,8 @@ except ImportError:
         _raw_detection_box_xyxy,
     )
 
+from yolf.errors import ConfigurationError
+
 
 class TestPackageAPI(unittest.TestCase):
 
@@ -93,6 +95,7 @@ class TestPackageAPI(unittest.TestCase):
         det_base = YOLF(confidence=0.3, iou_threshold=0.45)
         self.assertEqual(det_base.confidence, 0.3)
         self.assertEqual(det_base.iou_threshold, 0.45)
+        self.assertEqual(det_base.base_pass_conf, 0.05)
         self.assertEqual(det_base.centrality_mode, "co_v4")
         self.assertEqual(det_base.gnms_mode, "co_v4")
 
@@ -101,6 +104,33 @@ class TestPackageAPI(unittest.TestCase):
 
         det_s = YOLFS(confidence=0.15)
         self.assertEqual(det_s.confidence, 0.15)
+
+    def test_experimental_parameter_coercion(self):
+        """New extraction knobs survive API coercion with their special values."""
+        det = YOLF(base_pass_conf=0.02, grid=False, max_patch="grid")
+        cfg = det.get_config()
+        self.assertEqual(cfg["base_pass_conf"], 0.02)
+        self.assertFalse(cfg["grid"])
+        self.assertEqual(cfg["max_patch"], "grid")
+
+        det_s = YOLFS(tile_size="cell")
+        self.assertEqual(det_s.get_config()["tile_size"], "cell")
+
+        with self.assertRaises(ConfigurationError) as ctx:
+            YOLF(base_pass_conf=0.0)
+        self.assertEqual(ctx.exception.code, "INVALID_BASE_PASS_CONF")
+
+    def test_variant_switch_uses_target_defaults(self):
+        """A per-call variant switch must not inherit unrelated base defaults."""
+        base = YOLF(device="cpu")
+        s_cfg = base._resolve_run_config({"variant": "s"})
+        self.assertEqual(s_cfg["variant"], "s")
+        self.assertEqual(s_cfg["overlap"], 0.0)
+        self.assertEqual(s_cfg["tile_size"], 640)
+
+        custom = YOLF(device="cpu", overlap=0.3)
+        s_cfg = custom._resolve_run_config({"variant": "s"})
+        self.assertEqual(s_cfg["overlap"], 0.3)
 
     def test_post_run_numeric_analytics_variables(self):
         """Verify that DetectionResult computes and stores post-run analysis as pure numbers without charts."""
