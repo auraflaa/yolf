@@ -27,7 +27,11 @@
 </div>
 
 <p align="center">
-  <img src="docs/assets/yolf-banner.jpg" alt="YOLF vehicle detections overlaid on a wide alpine parking scene" width="100%">
+  <img src="docs/assets/yolf-banner.jpg" alt="YOLF person detections over a dense marathon crowd" width="100%">
+</p>
+
+<p align="center">
+  <sub>YOLF person detections on a dense marathon crowd. Photo: <a href="https://commons.wikimedia.org/wiki/File:Marathon_Runners.jpg">"Marathon Runners"</a> by Chris Brown (CC BY 2.0); detections by YOLF with YOLOv8x. <a href="docs/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
 </p>
 
 ---
