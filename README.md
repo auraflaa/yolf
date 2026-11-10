@@ -586,7 +586,6 @@ Task guards reject non-detection Ultralytics tasks and classifier architectures.
 | `POST` | `/predict_yolf` | Force base variant |
 | `POST` | `/predict_yolf_a` | Force YOLF-A |
 | `POST` | `/predict_yolf_s` | Force YOLF-S |
-| `POST` | `/predict_yolt` | Legacy alias for base |
 
 All routes except `/health` require auth when an API key is configured:
 

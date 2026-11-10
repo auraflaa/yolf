@@ -37,7 +37,7 @@ yolf --version
 
 ## 2. Modality 1: Python Package & Framework
 
-Use YOLF like SAHI or Synapse directly inside your Python codebase, notebooks, and pipelines with zero server overhead.
+Use YOLF directly inside your Python codebase, notebooks, and pipelines with zero server overhead.
 
 ```python
 from yolf import YOLF, YOLFA, YOLFS, detect

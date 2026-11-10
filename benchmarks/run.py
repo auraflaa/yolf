@@ -24,30 +24,29 @@ challenge a number:
 * per-image predictions, timings, and failures,
 * a summary that is appended to a hash-chained ledger.
 
-It supports three modes:
+It supports two YOLF-only modes:
 
 ``in-process``
     Instantiate a YOLF variant and run over a directory of images.  This is the
     normal GPU-host campaign mode.
 ``server``
-    Send each image to an already-running inference server.  This measures the
-    deployed API path and records the server's reported configuration.
-``precomputed``
-    Evaluate a predictions JSON file produced elsewhere, without loading a
-    detector.  Useful for external baselines and for auditing archived runs.
+    Send each image to an already-running YOLF inference server.  This measures
+    the deployed API path and records the server's reported configuration.
 
 Examples::
 
-    python -m benchmarks run --dataset visdrone --images-dir data/visdrone/val/images \\
-        --data-dir data/visdrone --variant base --preset campaign_v3 \\
+    python -m benchmarks run --dataset visdrone \\
+        --images-dir data/visdrone/val/images --data-dir data/visdrone \\
+        --variant base --preset campaign_v3 \\
         --sample-size 50 --seed 42 --status development
 
     python -m benchmarks run --dataset dota --gt-json gt_dota.json \\
-        --predictions runs/sahi.json --method-name sahi --status current
+        --images-dir data/dota/val/images --variant s --status current
 
 The evaluation numbers are only as honest as the configuration.  Every
-comparison must use the same backbone, thresholds, label namespace, and image
-sample; the harness records those choices rather than silently normalising them.
+comparison must use the same YOLF variant, thresholds, label namespace, and
+image sample; the harness records those choices rather than silently
+normalising them.
 """
 
 from __future__ import annotations
@@ -176,30 +175,6 @@ def build_image_manifest(
         "selected_count": len(selected),
         "sampling": sampling,
         "hash_images": bool(hash_images),
-        "files": files,
-        "sha256": sha256_json(body),
-    }
-
-
-def manifest_from_groundtruth(
-    groundtruth: Dict[str, Any],
-    *,
-    sample_size: int | None = None,
-    seed: int = 42,
-) -> Dict[str, Any]:
-    """Build a manifest from ground-truth keys when no image directory is given."""
-    population = sorted(groundtruth.keys())
-    selected, sampling = _selected_keys(population, sample_size, seed)
-    sampling = dict(sampling)
-    sampling["method"] = "groundtruth_keys"
-    files = [{"path": relative, "bytes": None} for relative in selected]
-    body = {"algorithm": "groundtruth-keys", "files": files}
-    return {
-        "images_dir": None,
-        "population_size": len(population),
-        "selected_count": len(selected),
-        "sampling": sampling,
-        "hash_images": False,
         "files": files,
         "sha256": sha256_json(body),
     }
@@ -383,78 +358,6 @@ def align_manifest_to_groundtruth(
 
     unmatched_gt = sorted(gt_keys - set(mapping.values()))
     return mapping, missing_gt, unmatched_gt
-
-
-# ---------------------------------------------------------------------------
-# Prediction normalisation
-# ---------------------------------------------------------------------------
-
-
-def normalize_predictions(
-    raw: Dict[str, Any],
-    *,
-    bbox_format: str = "xywh",
-    canonicalize_labels: bool = True,
-) -> Tuple[Dict[str, Dict[str, Any]], Dict[str, int]]:
-    """Normalise raw pipeline output or external prediction JSON."""
-    if not isinstance(raw, dict):
-        raise ValueError("predictions must be a mapping of image name to boxes")
-    if bbox_format not in ("xywh", "xyxy"):
-        raise ValueError("bbox_format must be 'xywh' or 'xyxy'")
-
-    if canonicalize_labels:
-        from yolf.evaluation.labels import canonicalize
-
-        raw, renames = canonicalize(raw)
-    else:
-        renames = {}
-
-    normalized: Dict[str, Dict[str, Any]] = {}
-    for image, value in raw.items():
-        if isinstance(value, dict) and "bounding_boxes" in value:
-            boxes = value["bounding_boxes"]
-            extra = {
-                key: item
-                for key, item in value.items()
-                if key != "bounding_boxes"
-            }
-        elif isinstance(value, list):
-            boxes = value
-            extra = {}
-        else:
-            raise ValueError(f"predictions for {image!r} must be a list or mapping")
-
-        clean: List[Dict[str, Any]] = []
-        for index, box in enumerate(boxes):
-            if not isinstance(box, dict):
-                raise ValueError(
-                    f"prediction box {index} for {image!r} must be a mapping"
-                )
-            label = box.get("label", box.get("class_name"))
-            score = box.get("score", box.get("confidence"))
-            bbox = box.get("bbox")
-            if bbox is None and box.get("box") is not None:
-                bbox = box["box"]
-                source_format = "xyxy"
-            else:
-                source_format = bbox_format
-            if label is None or bbox is None or score is None:
-                raise ValueError(
-                    f"prediction box {index} for {image!r} lacks label/bbox/score"
-                )
-            coords = _validate_bbox(bbox, context=f"prediction {image}[{index}]")
-            if source_format == "xyxy":
-                x1, y1, x2, y2 = coords
-                coords = [x1, y1, max(0.0, x2 - x1), max(0.0, y2 - y1)]
-            clean.append(
-                {
-                    "label": str(label),
-                    "bbox": coords,
-                    "score": float(score),
-                }
-            )
-        normalized[str(image)] = dict(extra, bounding_boxes=clean)
-    return normalized, renames
 
 
 def _filter_to_groundtruth(
@@ -949,8 +852,8 @@ def summarize_compute(records: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
         return {
             "available": False,
             "reason": (
-                "no pipeline compute counters are present; external predictions "
-                "must supply per-image stats to support an efficiency claim"
+                "no pipeline compute counters are present; the YOLF server "
+                "must return per-image stats to support an efficiency claim"
             ),
         }
 
@@ -1432,15 +1335,23 @@ def run_benchmark(args: argparse.Namespace) -> Dict[str, Any]:
     split = args.split or infer_split(dataset_name, args.data_dir)
     args.split = split
 
-    if args.images_dir:
-        manifest = build_image_manifest(
-            args.images_dir,
-            sample_size=args.sample_size,
-            seed=args.seed,
-            hash_images=not args.no_hash_images,
+    images_dir = args.images_dir
+    if not images_dir and args.data_dir:
+        discovered = infer_images_dir(dataset_name, args.data_dir, split)
+        if discovered is not None:
+            images_dir = str(discovered)
+    if not images_dir:
+        raise ValueError(
+            "YOLF benchmarking requires an image directory; pass --images-dir "
+            "or --data-dir with a discoverable images folder"
         )
-    else:
-        manifest = None
+
+    manifest = build_image_manifest(
+        images_dir,
+        sample_size=args.sample_size,
+        seed=args.seed,
+        hash_images=not args.no_hash_images,
+    )
 
     groundtruth: Dict[str, List[Dict[str, Any]]] = {}
     gt_source: Dict[str, Any] = {}
@@ -1449,16 +1360,6 @@ def run_benchmark(args: argparse.Namespace) -> Dict[str, Any]:
             dataset=dataset_name,
             data_dir=args.data_dir,
             gt_json=args.gt_json,
-        )
-
-    if manifest is None:
-        if not groundtruth:
-            raise ValueError(
-                "--images-dir is required for inference; otherwise provide "
-                "--data-dir or --gt-json for precomputed evaluation"
-            )
-        manifest = manifest_from_groundtruth(
-            groundtruth, sample_size=args.sample_size, seed=args.seed
         )
 
     if protocol is not None and args.status == "current":
@@ -1488,12 +1389,7 @@ def run_benchmark(args: argparse.Namespace) -> Dict[str, Any]:
             "pass --data-dir or --gt-json"
         )
 
-    methods = {
-        "precomputed": args.predictions is not None,
-        "server": args.api_url is not None,
-    }
-    if sum(methods.values()) > 1:
-        raise ValueError("--predictions and --api-url are mutually exclusive")
+    methods = {"server": args.api_url is not None}
 
     params: Dict[str, Any] = (
         protocol_params(protocol) if protocol is not None else {}
@@ -1556,9 +1452,7 @@ def run_benchmark(args: argparse.Namespace) -> Dict[str, Any]:
                 "current run changes parameters outside the protocol: " + details
             )
 
-    method_name = args.method_name or (
-        Path(args.predictions).stem if args.predictions else args.variant
-    )
+    method_name = args.method_name or f"yolf-{args.variant}"
     run_id = args.run_id or _default_run_id(dataset_name, method_name, args.status)
     run_id = _sanitize_run_id(run_id)
     run_dir = Path(args.output_dir or DEFAULT_RUNS_DIR) / run_id
@@ -1578,12 +1472,6 @@ def run_benchmark(args: argparse.Namespace) -> Dict[str, Any]:
                 + "; ".join(report["errors"])
             )
 
-    images_dir = args.images_dir
-    if not images_dir and args.data_dir:
-        discovered = infer_images_dir(dataset_name, args.data_dir, split)
-        if discovered is not None:
-            images_dir = str(discovered)
-
     resolved_model = args.model or os.environ.get("YOLF_MODEL", "yolov8x.pt")
     model_search_dirs = [
         REPO_ROOT,
@@ -1592,20 +1480,18 @@ def run_benchmark(args: argparse.Namespace) -> Dict[str, Any]:
     ]
     provenance = collect_provenance(
         repo_root=REPO_ROOT,
-        # Precomputed results do not come from a checkpoint run here, and a
-        # remote server may use a different checkpoint than this client.  Only
-        # record a model when the user explicitly identifies one, or when this
-        # process actually loads it.
+        # A remote YOLF server may use a different checkpoint than this client;
+        # record its reported model in the server branch instead of guessing.
         model=(
             (args.model if explicit_model else None)
-            if methods["precomputed"] or methods["server"]
+            if methods["server"]
             else resolved_model
         ),
         model_search_dirs=model_search_dirs,
         device=args.device,
         # Importing torch initializes CUDA on some systems; that is wasted work
-        # (and misleading) for precomputed or remote-server evaluation.
-        include_torch=not (methods["precomputed"] or methods["server"]),
+        # for remote-server benchmarking.
+        include_torch=not methods["server"],
         command=getattr(
             args,
             "_benchmark_command",
@@ -1636,7 +1522,6 @@ def run_benchmark(args: argparse.Namespace) -> Dict[str, Any]:
             "mode": args.mode,
             "eval_iou": args.eval_iou,
             "size_metrics": bool(args.size_metrics),
-            "bbox_format": args.bbox_format,
             "label_namespace": "coco",
             "bootstrap": args.bootstrap,
             "bootstrap_seed": args.bootstrap_seed,
@@ -1650,79 +1535,44 @@ def run_benchmark(args: argparse.Namespace) -> Dict[str, Any]:
     records: List[Dict[str, Any]]
     predictions: Dict[str, Dict[str, Any]]
 
-    if methods["precomputed"]:
-        with open(args.predictions, encoding="utf-8-sig") as handle:
-            raw_predictions = json.load(handle)
-        predictions, renames = normalize_predictions(
-            raw_predictions, bbox_format=args.bbox_format
+    if methods["server"]:
+        predictions, errors, records, method = run_server(
+            manifest=manifest,
+            images_dir=images_dir,
+            api_url=args.api_url,
+            params=params,
+            api_key=args.api_key or os.environ.get("YOLF_SERVER_API_KEY"),
+            timeout=args.timeout,
+            variant=args.variant,
+            warmup=args.warmup,
         )
-        predictions, dropped = _filter_to_groundtruth(
-            predictions, evaluated_groundtruth, key_mapping
+        # The server reports its checkpoint in ``/info``; record that
+        # instead of this client's default model identifier.
+        provenance["model"] = (
+            model_provenance(method["model"], search_dirs=model_search_dirs)
+            if method.get("model")
+            else None
         )
-        errors = []
-        records = []
-        method = {
-            "name": method_name,
-            "mode": "precomputed",
-            "variant": args.variant,
-            # A protocol model is the YOLF checkpoint, not the producer of an
-            # external prediction file.  Record it only when the user supplied
-            # --model explicitly for this baseline.
-            "model": args.model if explicit_model else None,
-            "device": None,
-            "preset": args.preset,
-            "predictions_file": str(args.predictions),
-            "predictions_sha256": sha256_file(args.predictions),
-            "label_canonicalization_renames": renames,
-            "prediction_images_dropped_without_gt": dropped,
-            "resolved_config": None,
-        }
+        if provenance["model"] is None:
+            provenance.pop("model", None)
     else:
-        if not images_dir:
-            raise ValueError(
-                "inference requires an image directory; pass --images-dir "
-                "or --data-dir with a discoverable images folder"
-            )
-        if methods["server"]:
-            predictions, errors, records, method = run_server(
-                manifest=manifest,
-                images_dir=images_dir,
-                api_url=args.api_url,
-                params=params,
-                api_key=args.api_key or os.environ.get("YOLF_SERVER_API_KEY"),
-                timeout=args.timeout,
-                variant=args.variant,
-                warmup=args.warmup,
-            )
-        else:
-            if args.variant not in ("base", "a", "s"):
-                raise ValueError("variant must be base, a, or s")
-            predictions, errors, records, method = run_in_process(
-                manifest=manifest,
-                images_dir=images_dir,
-                variant=args.variant,
-                model=resolved_model,
-                device=args.device,
-                params=params,
-                warmup=args.warmup,
-            )
-        if methods["server"]:
-            # The server reports its checkpoint in ``/info``; record that
-            # instead of this client's default model identifier.
-            provenance["model"] = (
-                model_provenance(
-                    method["model"], search_dirs=model_search_dirs
-                )
-                if method.get("model")
-                else None
-            )
-            if provenance["model"] is None:
-                provenance.pop("model", None)
-        predictions, dropped = _filter_to_groundtruth(
-            predictions, evaluated_groundtruth, key_mapping
+        if args.variant not in ("base", "a", "s"):
+            raise ValueError("variant must be base, a, or s")
+        predictions, errors, records, method = run_in_process(
+            manifest=manifest,
+            images_dir=images_dir,
+            variant=args.variant,
+            model=resolved_model,
+            device=args.device,
+            params=params,
+            warmup=args.warmup,
         )
-        method["name"] = method_name
-        method["prediction_images_dropped_without_gt"] = dropped
+
+    predictions, dropped = _filter_to_groundtruth(
+        predictions, evaluated_groundtruth, key_mapping
+    )
+    method["name"] = method_name
+    method["prediction_images_dropped_without_gt"] = dropped
 
     latency = summarize_latency(
         records,
@@ -1730,21 +1580,6 @@ def run_benchmark(args: argparse.Namespace) -> Dict[str, Any]:
         confidence=args.confidence_level,
         seed=args.bootstrap_seed,
     )
-    if methods["precomputed"]:
-        # Precomputed files sometimes carry per-image latency.
-        latency_values = [
-            float(value["latency_ms"])
-            for value in predictions.values()
-            if value.get("latency_ms") is not None
-        ]
-        if latency_values:
-            latency = summarize_latency_values(
-                latency_values,
-                bootstrap=args.bootstrap,
-                confidence=args.confidence_level,
-                seed=args.bootstrap_seed,
-                source="predictions_file",
-            )
 
     metrics = evaluate_predictions(
         predictions=predictions,
@@ -1924,13 +1759,6 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Skip per-image SHA-256 hashing (faster, weaker provenance)",
     )
-    data.add_argument(
-        "--bbox-format",
-        choices=["xywh", "xyxy"],
-        default="xywh",
-        help="Format of bbox fields in --predictions (default: xywh)",
-    )
-
     method = parser.add_argument_group("method")
     method.add_argument(
         "--variant",
@@ -1941,10 +1769,7 @@ def build_parser() -> argparse.ArgumentParser:
     method.add_argument(
         "--model",
         default=None,
-        help=(
-            "Checkpoint path or identifier (default for inference: $YOLF_MODEL "
-            "or yolov8x.pt; precomputed results record it only if given)"
-        ),
+        help="YOLF checkpoint path or identifier (default: $YOLF_MODEL or yolov8x.pt)",
     )
     method.add_argument("--device", default=None, help="Device override, e.g. cuda:0")
     method.add_argument("--preset", default=None, help="Named preset, e.g. campaign_v3")
@@ -1972,17 +1797,12 @@ def build_parser() -> argparse.ArgumentParser:
     method.add_argument(
         "--gnms-mode",
         default=None,
-        help="Centrality/fusion kernel mode, e.g. pe_v2 or co_v4",
-    )
-    method.add_argument(
-        "--predictions",
-        default=None,
-        help="Evaluate a precomputed predictions JSON instead of running a model",
+        help="Centrality kernel, e.g. gaussian, corridor, projection, distance",
     )
     method.add_argument(
         "--method-name",
         default=None,
-        help="Name recorded in the ledger (default: variant or predictions filename)",
+        help="YOLF run label recorded in the ledger (default: yolf-<variant>)",
     )
 
     runtime = parser.add_argument_group("runtime")
