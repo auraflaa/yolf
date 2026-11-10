@@ -15,8 +15,10 @@ license-files = ["LICENSE"]
 requires-python = ">=3.9"
 classifiers = [
     "Development Status :: 4 - Beta",
+    "Environment :: Console",
     "Intended Audience :: Science/Research",
     "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
@@ -24,22 +26,37 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Image Processing",
     "Topic :: Scientific/Engineering :: Image Recognition",
-    "Operating System :: OS Independent",
+    "Topic :: Software Development :: Libraries",
+    "Topic :: Software Development :: Libraries :: Python Modules",
     "Typing :: Typed",
 ]
 keywords = [
     "computer-vision",
     "object-detection",
     "small-object-detection",
-    "yolo",
-    "high-resolution",
+    "high-resolution-imagery",
+    "large-image",
     "aerial-imagery",
     "satellite-imagery",
+    "remote-sensing",
+    "surveillance",
+    "yolo",
+    "yolov8",
+    "yolo11",
+    "ultralytics",
+    "pytorch",
     "adaptive-inference",
+    "tiling",
+    "sliced-inference",
     "centrality-nms",
-    "sahi",
-    "yolt",
+    "edge-ai",
+    "onnxruntime",
+    "tensorrt",
+    "openvino",
+    "jetson",
+    "rknn",
 ]
 
 # Deliberately minimal: these are enough for ``import yolf``, the evaluation
@@ -114,6 +131,8 @@ Documentation = "https://auraflaa.github.io/yolf/"
 Repository = "https://github.com/auraflaa/yolf.git"
 Issues = "https://github.com/auraflaa/yolf/issues"
 Changelog = "https://github.com/auraflaa/yolf/releases"
+Benchmarking = "https://auraflaa.github.io/yolf/benchmarking/"
+"Edge Deployment" = "https://auraflaa.github.io/yolf/guide/edge-deployment/"
 
 [tool.setuptools_scm]
 # The Git release tag is the single source of truth for the package version:
