@@ -1,3 +1,8 @@
+---
+title: "Quickstart"
+description: "Run adaptive small-object detection in Python, from the CLI, through the REST server, or in Docker. Includes Python API and JSON output examples."
+---
+
 # YOLF Quickstart Guide
 
 Get up and running with YOLF across its 3 distinct execution modalities.

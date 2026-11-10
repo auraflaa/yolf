@@ -1,3 +1,8 @@
+---
+title: "How YOLF works"
+description: "The YOLF inference pipeline: global discovery, native-resolution coverage, targeted zoom refinement, scale-aware filtering, and geometry-aware fusion."
+---
+
 ﻿# System Architecture & Pipeline Guide
 
 This guide provides a functional overview of the **YOLF (You Look Only Focused)** inference pipeline, its core stages, and operational presets.

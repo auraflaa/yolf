@@ -27,7 +27,7 @@
 </div>
 
 <p align="center">
-  <img src="docs/assets/yolf-banner.jpg" alt="YOLF boat detections overlaid on an aerial marina image" width="100%">
+  <img src="docs/assets/yolf-banner.jpg" alt="YOLF vehicle detections overlaid on a wide alpine parking scene" width="100%">
 </p>
 
 ---
@@ -48,11 +48,11 @@ YOLF does **not** retrain or modify the detector weights. It changes *where* and
 > **Compute model:** the coverage grid is still evaluated by default. YOLF saves compute by avoiding a uniform *fine-grained* scan of the whole image, not by skipping coarse coverage. The `--no-grid` ablation runs only discovery plus targeted windows.
 
 <p align="center">
-  <img src="docs/assets/yolf-demo.gif" alt="Animated YOLF focus window sweeping across a motorway and revealing vehicle detections" width="100%">
+  <img src="docs/assets/yolf-demo.gif" alt="Animated YOLF pipeline: full frame, dynamic focus, static coverage, and fusion" width="100%">
 </p>
 
 <p align="center">
-  <sub>An adaptive focus window reveals YOLF detections as it sweeps a 1068 × 580 frame. Aerial and motorway demo imagery from <a href="https://github.com/obss/sahi">SAHI</a> (MIT); detections from YOLF with YOLOv8x. <a href="docs/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
+  <sub>YOLF's own pipeline on a high-resolution parking scene: full-frame discovery, dynamic zoom around the strongest detections, static coverage for everything else, then fusion. Demo photograph: <a href="https://commons.wikimedia.org/wiki/File:Parking_lot_Talstation_Tulfes_2023-09-24_01.jpg">“Parking lot Talstation Tulfes”</a> by Leonhard Lenz (CC0); detections and animation by YOLF with YOLOv8x. <a href="docs/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
 </p>
 
 ---

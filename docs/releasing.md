@@ -1,3 +1,8 @@
+---
+title: "Releasing and versioning"
+description: "Tag-driven YOLF package and Docker releases, setuptools-scm versioning, PyPI trusted publishing, and Docker Hub secrets."
+---
+
 # Releasing YOLF
 
 YOLF uses a single version source: the Git release tag. The same resolved

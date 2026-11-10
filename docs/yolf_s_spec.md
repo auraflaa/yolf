@@ -1,3 +1,8 @@
+---
+title: "YOLF-S small-object preset"
+description: "The static-first YOLF-S pipeline for aerial, satellite, maritime, and drone imagery: static grid, tile routing, dynamic zoom, and shared NMS."
+---
+
 ﻿# Small-Object Preset Guide (YOLF-S)
 
 This guide describes how to configure and deploy the **YOLF-S (Small-Object Preset)** for aerial, satellite, and maritime imagery.
