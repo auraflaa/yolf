@@ -1,33 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 0 360 120" width="360" height="120" fill="none">
-  <g fill="#141413">
-    <!-- Scaled & Aligned Icon -->
-    <g transform="translate(22, 6) scale(0.82)">
-      <path d="M8 8h25v3H11v22H8V8z" />
-      <path d="M67 8h25v25h-3V11H67V8z" />
-      <path d="M8 67h3v22h22v3H8V67z" />
-      <path d="M89 67h3v25H67v-3h22V67z" />
-      <path fill-rule="evenodd" d="M77.5 15H85v7.5h-7.5V15zm2 2v3.5h3.5V17h-3.5z" />
-      <polygon points="25,24 38.5,24 48.75,41.94 42,53.75" />
-      <polygon points="61.5,24 75,24 43.25,79.56 43.25,55.94" />
-      <polygon points="56.75,60.31 56.75,80 45.5,80" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 0 420 120" width="420" height="120" fill="none">
+  <!-- Alabaster Chip + Obsidian Funnel (84x84, y=18..102) -->
+  <g transform="translate(20, 18) scale(0.84)">
+    <rect x="2" y="2" width="96" height="96" rx="22" fill="#F8FAFC" />
+    <g fill="#0B0F17">
+      <rect x="18" y="16" width="64" height="5.5" />
+      <rect x="24" y="26.5" width="52" height="5.5" />
+      <rect x="30" y="37" width="40" height="5.5" />
+      <rect x="36" y="47.5" width="28" height="5.5" />
+      <rect x="42" y="58" width="16" height="5.5" />
+      <path fill-rule="evenodd" d="M42 68.5h16v16H42v-16zm3.5 3.5v9h9v-9h-9z" />
+      <rect x="48.25" y="74.75" width="3.5" height="3.5" />
     </g>
+  </g>
 
-    <!-- Custom Geometric Vector Wordmark: "YOLF" (y=21..73, 52px Cap Height) -->
-    <!-- Y -->
-    <polygon points="124,21 138.5,21 149,38.5 141.8,50.5" />
-    <polygon points="161.5,21 176,21 143.5,73 143.5,51.5" />
-    <polygon points="156.5,55.5 156.5,73 145.5,73" />
-
-    <!-- O -->
-    <path fill-rule="evenodd" d="M210,20 C226.5,20 238,31.2 238,47 C238,62.8 226.5,74 210,74 C193.5,74 182,62.8 182,47 C182,31.2 193.5,20 210,20 Z M210,32 C201.2,32 195.5,38.1 195.5,47 C195.5,55.9 201.2,62 210,62 C218.8,62 224.5,55.9 224.5,47 C224.5,38.1 218.8,32 210,32 Z" />
-
-    <!-- L -->
-    <path d="M250,21 H263.5 V61.5 H291 V73 H250 V21 Z" />
-
-    <!-- F -->
-    <path d="M303,21 H347 V32.5 H316.5 V42.5 H342 V53.5 H316.5 V73 H303 V21 Z" />
-
-    <!-- Tracked Technical Sub-Caption -->
-    <text x="30" y="107" font-family="&#39;JetBrains Mono&#39;, &#39;SF Mono&#39;, &#39;Fira Code&#39;, ui-monospace, Menlo, Consolas, monospace" font-size="14.5" font-weight="600" letter-spacing="3.1" fill="#141413">YOU LOOK ONLY FOCUSED</text>
+  <!-- Right-Side Stacked Wordmark + Sub-Caption -->
+  <g fill="#0B0F17">
+    <path d="M124 20h18.5l16 25.5L174.5 20H193l-25.2 38.5V78h-18.6V58.5L124 20z" />
+    <path fill-rule="evenodd" d="M236 19c21 0 35 13 35 30s-14 30-35 30-35-13-35-30 14-30 35-30zm0 13.5c-10.5 0-16.5 7-16.5 16.5s6 16.5 16.5 16.5 16.5-7 16.5-16.5-6-16.5-16.5-16.5z" />
+    <path d="M288 20h18.5v44.5H344V78h-56V20z" />
+    <path d="M360 20h58v13.5h-39.5v10.5H411v13h-32.5V78H360V20z" />
+    <text x="125" y="100" font-family="&#39;JetBrains Mono&#39;, &#39;SF Mono&#39;, &#39;Fira Code&#39;, ui-monospace, Menlo, Consolas, monospace" font-size="13.5" font-weight="600" letter-spacing="3.3">YOU LOOK ONLY FOCUSED</text>
   </g>
 </svg>

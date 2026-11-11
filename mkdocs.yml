@@ -9,7 +9,7 @@ copyright: YOLF is released under the Apache-2.0 License
 theme:
   name: material
   custom_dir: overrides
-  logo: assets/logo-header-bright.svg
+  logo: assets/logo-dark-bg.svg
   favicon: assets/logo.png
   font:
     text: Inter
