@@ -1,81 +1,66 @@
-## Summary & Context
+## Description
 
-<!-- Provide a concise overview of what this pull request does, why it is needed, and any architectural context. Link related issues using GitHub keywords (e.g. "Closes #12", "Fixes #34", "Relates to #56"). -->
+<!-- What does this PR change, and why? Keep it concise but complete. -->
 
-- **Related Issue**: Closes #
+## Related Issue
 
----
+<!-- Use a GitHub keyword so the issue closes automatically, e.g. Closes #123. -->
+
+Closes #
 
 ## Type of Change
 
-<!-- Please select all options that apply by marking with an 'x'. -->
+- [ ] Bug fix (non-breaking)
+- [ ] New feature (non-breaking)
+- [ ] Breaking change (public API, CLI, schema, or behavior)
+- [ ] Performance improvement
+- [ ] Refactor / code quality
+- [ ] Documentation
+- [ ] CI / build / packaging
+- [ ] Tests
+- [ ] Media / documentation assets
 
-- [ ] **Bug fix** (non-breaking change fixing an issue or error condition)
-- [ ] **New feature** (non-breaking addition of a model adapter, hardware backend, or API feature)
-- [ ] **Performance optimization** (improvement in pipeline latency, memory usage, or FPS throughput)
-- [ ] **Hardware accelerator support** (enhancement to CUDA, MPS, XPU, OpenVINO, or CPU execution)
-- [ ] **Documentation update** (addition or revision of guides, docstrings, or API references)
-- [ ] **Refactoring / Code quality** (non-breaking cleanup without behavioral change)
-- [ ] **Breaking change** (fix or feature modifying public API signatures, parameters, or return schemas)
+## Changes
 
----
+<!-- Bullet the important changes. Mention affected packages or docs. -->
 
-## Detailed Description of Changes
+-
+-
+-
 
-<!-- Bulleted summary of specific changes made across files and components. -->
+## How Has This Been Tested?
 
-- 
-- 
-- 
+<!-- Check the commands you ran. Add hardware or manual checks where relevant. -->
 
----
+- [ ] `python -m pytest tests benchmarks/tests -q`
+- [ ] `ruff check src tests benchmarks --select E9,F63,F7,F82`
+- [ ] `python -m compileall -q src tests benchmarks`
+- [ ] `mkdocs build --strict` (documentation changes)
+- [ ] `python -m build` (packaging changes)
+- [ ] Manual or hardware verification (describe below)
+- [ ] Not run (explain below)
 
-## Verification & Testing Performed
+**Test details / output:**
 
-<!-- Describe the manual and automated testing performed to verify this change. -->
-
-### Environment Details
-- **OS**: 
-- **Python Version**: 
-- **PyTorch Version**: 
-- **Hardware Device (`yolf env`)**: 
-
-### Test Commands Executed
-```bash
-# 1. Unit tests
-python -m unittest discover -s tests -p "test_*.py"
-
-# 2. Hardware diagnostic check
-yolf env
-
-# 3. Documentation build verification (if docs modified)
-mkdocs build --strict
+```text
+<!-- Paste the relevant summary, failure, or hardware result. -->
 ```
 
-### Test Results & Output
-```
-<!-- Paste test execution summary here -->
-```
+## Checklist
 
----
+- [ ] I linked the related issue.
+- [ ] I added or updated tests for behavior changes.
+- [ ] I updated documentation for public API, CLI, configuration, or behavior changes.
+- [ ] I considered backward compatibility and documented any migration path.
+- [ ] I did not commit credentials, model weights, datasets, or generated run artifacts.
+- [ ] I followed the [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md).
 
-## Public API & Backward Compatibility
+## Breaking Changes
 
-- [ ] **No changes to public API**: Existing function signatures, return types, and defaults remain untouched.
-- [ ] **Additive changes only**: New parameters have backward-compatible default values.
-- [ ] **Breaking change**: Detailed justification, migration path, and deprecation warnings provided below.
+<!-- If this is a breaking change, describe the impact and migration path. Otherwise write "None". -->
 
-<!-- If breaking change, explain migration path: -->
+None.
 
----
+## Screenshots / Media
 
-## Pre-Submission Checklist
-
-- [ ] My code adheres to the project's [Coding Standards](CONTRIBUTING.md) and PEP 8 guidelines.
-- [ ] I have added comprehensive unit tests in `tests/` covering new code and edge cases.
-- [ ] All unit tests pass locally with zero regressions (`python -m unittest discover -s tests -p "test_*.py"`).
-- [ ] Documentation has been updated for any public API, parameter, or behavior changes.
-- [ ] Documentation builds cleanly without warnings (`mkdocs build --strict`).
-- [ ] No binary weight files (`*.pt`, `*.onnx`, `*.engine`) or sample dataset files are committed.
-- [ ] No private credentials, absolute local file paths, or internal research notes are included.
-- [ ] I have read and agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+<!-- For UI, documentation, banner, or GIF changes, add before/after images or a short recording. -->
