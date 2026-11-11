@@ -65,7 +65,7 @@ print(result.summary())
 boxes   = result.boxes            # np.ndarray shape (N, 4) in [x1, y1, x2, y2]
 scores  = result.scores           # np.ndarray shape (N,)
 labels  = result.labels           # List[str] class names
-df      = result.to_pandas()      # Pandas DataFrame
+df      = result.to_pandas()      # Pandas DataFrame (requires the bench extra)
 coco    = result.to_coco()        # COCO prediction format
 dict_res= result.to_dict()        # List of detection dicts
 

@@ -1366,7 +1366,7 @@
 <p>The <strong>YOLF-S preset</strong> is optimized specifically for these environments:
 - <strong>Avoids Downscaling Loss</strong>: Bypasses the downscaled global pass, processing the image directly through native-resolution tiles.
 - <strong>Targeted Sub-Region Refinement</strong>: Analyzes tile detections and automatically applies high-resolution zoom windows over dense or small-object clusters.
-- <strong>Global GNMS</strong>: Combines detections across overlapping crops with a single centrality-weighted suppression pass, then removes contained fragments.</p>
+- <strong>Global GNMS</strong>: Combines detections across overlapping crops with a single centrality-weighted suppression pass. Fragment containment is a base-only control and is not applied by YOLF-S.</p>
 <blockquote>
 <p><strong>Classification Note</strong>: YOLF-S is a specialized domain preset tailored for aerial and small-object imagery. For general scenes containing a mix of large, medium, and small objects, use <strong>Base YOLF</strong> (<code>variant="base"</code>).</p>
 </blockquote>
@@ -1396,7 +1396,7 @@
 <a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>
 <a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="c1"># Export or visualize</span>
 <a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="n">results</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"annotated_aerial.jpg"</span><span class="p">)</span>
-<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="n">df</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="n">df</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>  <span class="c1"># requires the bench extra</span>
 </code></pre></div>
 <hr />
 <h2 id="3-command-line-interface-cli">3. Command-Line Interface (CLI)<a class="headerlink" href="#3-command-line-interface-cli" title="Permanent link">&para;</a></h2>

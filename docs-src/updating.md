@@ -67,8 +67,8 @@ A successful check is cached for 24 hours in the per-user cache directory:
 | macOS | `~/.cache/yolf/update.json` |
 | Windows | `%LOCALAPPDATA%\yolf\update.json` |
 
-The cache stores only versions and a timestamp. No image, model, or telemetry
-data is sent. Override the path with `YOLF_UPDATE_CACHE` or disable checks with
+The cache stores only versions, an availability flag, and a timestamp. No
+image, model, or telemetry data is sent. Override the path with `YOLF_UPDATE_CACHE` or disable checks with
 `YOLF_UPDATE_CHECK=0`. The version endpoint can be overridden with
 `YOLF_PYPI_JSON_URL` for an internal mirror.
 

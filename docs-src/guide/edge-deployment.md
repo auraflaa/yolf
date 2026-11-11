@@ -248,9 +248,10 @@ deployment costs, but they are not the steady-state frame budget.
 
 ## Operational notes
 
-- Match the exported input size to the patch size. YOLF's base pass is
-  `grid_size` pixels and zoom crops are `target_tile_size` pixels; a 640 px
-  export is the general-purpose default.
+- Match the exported input size to the patch size. Coverage-grid tiles are
+  `grid_size` pixels and zoom crops are `target_tile_size` pixels; the
+  discovery/base pass is letterboxed to the detector input size (640 px by
+  default). A 640 px export is the general-purpose default.
 - FP16 is the usual Jetson production choice. INT8 needs a calibration set
   that reflects the deployment imagery and should be validated against FP16
   on the same manifest.

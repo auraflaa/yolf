@@ -98,15 +98,15 @@ The full per-variant matrix is in the [README hyperparameter reference](https://
 | `--edge-px` | `int` | `2` | Border margin for truncation tests. |
 | `--base-trust-px` | `float` | `160` | Base detections above this side receive centrality `1.1`. |
 | `--base-centrality-scale` | `float` | `0.5` | Centrality multiplier for smaller base boxes. |
-| `--fragment-contain` | `float` | `0.8` base / `0` A | Drop fused boxes contained in trusted base boxes. |
-| `--grid-edge-drop` / `--no-grid-edge-drop` | flag | `true` base / `false` A | Drop boxes cut by inner grid seams. |
+| `--fragment-contain` | `float` | `0.8` base; ignored A/S | Drop fused boxes contained in trusted base boxes. |
+| `--grid-edge-drop` / `--no-grid-edge-drop` | flag | `true` base; ignored A/S | Drop boxes cut by inner grid seams. |
 | `--fusion` | `str` | `centrality_nms` | `centrality_nms` or `legacy_gnms` (base/A). |
 | `--fusion-centrality-weight` | `float` | `0.5` | Centrality weight in the fusion rank. |
 | `--centrality-mode`, `--gnms-mode` | `str` | `centrality` | `centrality`, `projection`, or `gaussian`. Legacy aliases (`distance`, `co*`, `corridor*`, `pe*`) remain accepted. |
 | `--sigma-scale` | `float` | `0.25` | `gaussian` sigma scale. |
 | `--beta`, `--s-min`, `--lambda-pe` | `float` | `0.5`, `0.05`, `1.0` | `projection` kernel controls. |
 | `--sort-by-centrality` | flag | off | Legacy GNMS candidate sorting. |
-| `--frs` / `--no-frs` | flag | `true` | Foveated Redundancy Suppression. |
+| `--frs` / `--no-frs` | flag | `true` | Foveated Redundancy Suppression (active with score/FRS selection). |
 | `--frs-dynamic` / `--no-frs-dynamic` | flag | `true` | Dynamic FRS radius from object scale. |
 
 
@@ -119,8 +119,8 @@ yolf serve --variant base --port 5000 --model yolov8x.pt --confidence 0.3 --no-z
 # 2. YOLF-S on GPU with custom slice size and routing threshold
 yolf serve --variant s --port 5002 --model yolov8n.pt --static-tile-size 800 --route-conf 0.1 --device cuda
 
-# 3. YOLF-A with custom fragment and grid-edge suppression
-yolf serve --variant a --port 5001 --fragment-contain 0.8 --grid-edge-drop
+# 3. Base YOLF with custom fragment and grid-edge suppression
+yolf serve --variant base --port 5001 --fragment-contain 0.8 --grid-edge-drop
 ```
 
 ---
@@ -155,10 +155,10 @@ yolf predict aerial.jpg --model weights/yolov8s-rk3588.rknn --backend rknn
 `--json` writes exactly one JSON object to `stdout`; logs go to `stderr`, so the
 output can be parsed directly by scripts and CI. It contains `schema_version`,
 `status`, `variant`, `model`, `device`, `backend`, `provider`, `image`,
-`total_detections`, `labels`, `class_counts`, `detections`, `telemetry`, and
-`artifacts`. The detection
-fields mirror the `DetectionResult` attributes documented in
-[api.md](api.md#class-detectionresult).
+`total_detections`, `labels`, `class_counts`, `detections`, `diagnostics`,
+`telemetry`, and `artifacts`. The `diagnostics` field is `null` unless YOLF-S
+runs with `--diagnostics`. The detection fields mirror the `DetectionResult`
+attributes documented in [api.md](api.md#class-detectionresult).
 
 ---
 

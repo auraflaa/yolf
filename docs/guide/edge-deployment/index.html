@@ -1800,9 +1800,10 @@ ONNX Runtime may build a TensorRT engine on first use. Those costs are real
 deployment costs, but they are not the steady-state frame budget.</p>
 <h2 id="operational-notes">Operational notes<a class="headerlink" href="#operational-notes" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Match the exported input size to the patch size. YOLF's base pass is
-  <code>grid_size</code> pixels and zoom crops are <code>target_tile_size</code> pixels; a 640 px
-  export is the general-purpose default.</li>
+<li>Match the exported input size to the patch size. Coverage-grid tiles are
+  <code>grid_size</code> pixels and zoom crops are <code>target_tile_size</code> pixels; the
+  discovery/base pass is letterboxed to the detector input size (640 px by
+  default). A 640 px export is the general-purpose default.</li>
 <li>FP16 is the usual Jetson production choice. INT8 needs a calibration set
   that reflects the deployment imagery and should be validated against FP16
   on the same manifest.</li>

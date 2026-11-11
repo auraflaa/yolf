@@ -21,11 +21,15 @@ For Python-API or CLI inference, install the detector extra:
 pip install "yolf[detect]"
 ```
 
-For the REST server, install the server extra:
+For the REST server, install the detector and server extras together (the
+server imports the detection stack to run inference):
 
 ```bash
-pip install "yolf[server]"
+pip install "yolf[detect,server]"
 ```
+
+The `server` extra alone only adds Flask and gunicorn; add `detect` (or use
+`yolf[all]`) before starting `yolf serve`.
 
 `pip install yolf` alone does not install PyTorch, Ultralytics, OpenCV, or
 Flask. `import yolf` still works, and detector access raises
@@ -65,7 +69,10 @@ pip install "yolf[onnx]"
 # Intel OpenVINO
 pip install "yolf[openvino]"
 
-# Windows DirectML
+# Windows DirectML for device="dml" / "qualcomm" (PyTorch path)
+pip install "yolf[directml]"
+
+# ONNX Runtime DirectML execution provider (provider="dml")
 pip install onnxruntime-directml
 
 # Apple CoreML (macOS)

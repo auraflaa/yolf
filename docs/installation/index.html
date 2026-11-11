@@ -1379,9 +1379,12 @@
 <p>For Python-API or CLI inference, install the detector extra:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect]"</span>
 </code></pre></div>
-<p>For the REST server, install the server extra:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[server]"</span>
+<p>For the REST server, install the detector and server extras together (the
+server imports the detection stack to run inference):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect,server]"</span>
 </code></pre></div>
+<p>The <code>server</code> extra alone only adds Flask and gunicorn; add <code>detect</code> (or use
+<code>yolf[all]</code>) before starting <code>yolf serve</code>.</p>
 <p><code>pip install yolf</code> alone does not install PyTorch, Ultralytics, OpenCV, or
 Flask. <code>import yolf</code> still works, and detector access raises
 <code>MissingDependencyError</code> with the appropriate install hint.</p>
@@ -1409,14 +1412,17 @@ GPU extra.</p>
 <a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c1"># Intel OpenVINO</span>
 <a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[openvino]"</span>
 <a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="c1"># Windows DirectML</span>
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>pip<span class="w"> </span>install<span class="w"> </span>onnxruntime-directml
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="c1"># Windows DirectML for device="dml" / "qualcomm" (PyTorch path)</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[directml]"</span>
 <a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
-<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="c1"># Apple CoreML (macOS)</span>
-<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>pip<span class="w"> </span>install<span class="w"> </span>onnxruntime
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="c1"># ONNX Runtime DirectML execution provider (provider="dml")</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>pip<span class="w"> </span>install<span class="w"> </span>onnxruntime-directml
 <a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>
-<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="c1"># Qualcomm QNN</span>
-<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>pip<span class="w"> </span>install<span class="w"> </span>onnxruntime-qnn
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="c1"># Apple CoreML (macOS)</span>
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>pip<span class="w"> </span>install<span class="w"> </span>onnxruntime
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="c1"># Qualcomm QNN</span>
+<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>pip<span class="w"> </span>install<span class="w"> </span>onnxruntime-qnn
 </code></pre></div>
 <p>TensorRT on Jetson is supplied by JetPack. Rockchip RK3588/RK3588S boards use
 Rockchip's <code>rknn-toolkit-lite2</code> runtime. See <a href="../guide/edge-deployment/">Edge deployment</a>

@@ -10,8 +10,8 @@ description: "Copy-paste YOLF snippets for the Python API, CLI, server, Docker, 
 ```bash
 pip install yolf                      # core CLI/config/evaluation
 pip install "yolf[detect]"            # detector inference
-pip install "yolf[server]"            # REST server
-pip install "yolf[detect,server]"     # both
+pip install "yolf[server]"            # Flask/gunicorn only
+pip install "yolf[detect,server]"     # REST inference server
 pip install "yolf[dev,docs]"          # development + documentation
 ```
 

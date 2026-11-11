@@ -1625,7 +1625,7 @@
 <ul>
 <li><strong>Symptom</strong>: <code>MissingDependencyError [MISSING_OPTIONAL_DEPENDENCY]</code> on <code>import yolf</code> usage of <code>Detector</code>, or when calling <code>run_yolf</code> / variant pipelines.</li>
 <li><strong>Cause</strong>: The core package is import-light; detector/server stacks are extras.</li>
-<li><strong>Fix</strong>: <code>pip install "yolf[detect]"</code> (detector), <code>"yolf[server]"</code> (REST server), or <code>"yolf[all]"</code>. See <a href="../installation/">installation.md</a>.</li>
+<li><strong>Fix</strong>: <code>pip install "yolf[detect]"</code> (detector), <code>"yolf[detect,server]"</code> (REST inference server), or <code>"yolf[all]"</code>. See <a href="../installation/">installation.md</a>.</li>
 </ul>
 <h3 id="openvino-first-use-is-slow-ir-export">OpenVINO First Use Is Slow (IR Export)<a class="headerlink" href="#openvino-first-use-is-slow-ir-export" title="Permanent link">&para;</a></h3>
 <ul>

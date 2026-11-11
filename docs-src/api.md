@@ -30,7 +30,7 @@ detector = YOLF(
     fragment_contain=0.8,         # Drops boxes >= 80% contained in trusted base boxes
     frs=True,                     # Foveated Redundancy Suppression
     frs_dynamic=True,             # Dynamic object-scale rho sizing for FRS
-    routing=True,                 # Effective Radius routing (YOLF-S)
+    routing=True,                 # Effective Radius routing (YOLF-S only)
     device=None,                  # 'cuda', 'mps', 'xpu', 'cpu', or None (auto-detect)
 )
 ```
@@ -135,7 +135,7 @@ All statistics are computed post-run and exposed as direct object attributes:
   Returns the `{image_id: {"bounding_boxes": [...]}}` structure expected by
   `yolf.evaluation`.
 - **`result.to_pandas() -> pd.DataFrame`**:
-  Returns pandas DataFrame with columns `xmin`, `ymin`, `xmax`, `ymax`, `score`, `label`, `class_id`, `area`.
+  Returns pandas DataFrame with columns `xmin`, `ymin`, `xmax`, `ymax`, `score`, `label`, `class_id`, `area`. Requires the `bench` extra (`pip install "yolf[bench]"`).
 - **`result.to_coco() -> List[Dict[str, Any]]`**:
   Returns COCO format predictions with `bbox` in `[x, y, w, h]`, `score`, `category_id`, `category_name`, and `area`.
 - **`result.summary() -> str`**:
@@ -231,7 +231,8 @@ detector = YOLF(model="facebook/detr-resnet-50", variant="base")
 ```
 
 ### 7. Custom PyTorch Modules & Callables
-- **`GenericPyTorchDetectionAdapter`**: Wraps any custom `torch.nn.Module` that outputs bounding boxes, scores, and class labels.
+- **`TorchvisionDetectionAdapter`**: The high-level factory routes an `nn.Module` here. It validates the task and supports torchvision-style detection modules that accept a list of image tensors.
+- **`GenericPyTorchDetectionAdapter`**: Available for direct use with a custom module that accepts one stacked `(B, C, H, W)` batch tensor and returns boxes, scores, and class labels.
 - **`CallableDetectionAdapter`**: Wraps any Python function or callable conforming to `fn(images, conf=...) -> List[List[Dict[str, Any]]]`.
 
 ```python
@@ -313,7 +314,7 @@ YOLF is designed specifically for object detection. It enforces an upfront task 
 - **Behavior**: When an unsupported model task is detected, YOLF emits a clear, prominent warning in system logs, halts immediately, and raises `ConfigurationError(code="INVALID_MODEL_TASK")` with remediation advice.
 
 ```bash
-[WARNING] [yolf.models] Model 'resnet50' appears to be an image classifier, not an object detector.
+[WARNING] [yolf.common.models] Model 'resnet50' appears to be an image classifier, not an object detector.
 ConfigurationError: Model 'resnet50' has task 'classify', not 'detect'. YOLF only supports object detection models.
 Remediation: Please provide an object detection model (e.g. 'yolov8n.pt') instead of a classify model.
 ```
@@ -432,13 +433,13 @@ from yolf import (
 | Exception | Base | HTTP | Description |
 |---|---|---|---|
 | `YOLFError` | `Exception` | 500 | Base exception for all framework errors. Includes `.code`, `.details`, `.remediation`, `.status_code`, and `.to_dict()`. |
-| `InvalidImageError` | `YOLFError`, `ValueError` | 400 | Raised when image is None, empty numpy array, unreadable file, or unsupported format. |
+| `InvalidImageError` | `YOLFError`, `ValueError` | 400 (413 for the server size cap) | Raised when image is None, empty numpy array, unreadable file, or unsupported format. |
 | `ConfigurationError` | `YOLFError`, `ValueError` | 400 | Raised when hyperparameters are invalid (e.g. confidence $\notin (0, 1]$, unknown variant name). |
 | `ModelNotFoundError` | `YOLFError`, `FileNotFoundError` | 404 | Raised when model checkpoint cannot be found locally and auto-download fails or is disabled. |
 | `ModelLoadError` | `YOLFError`, `RuntimeError` | 500 | Raised when weights cannot be loaded into PyTorch or Ultralytics runtime. |
 | `InferenceError` | `YOLFError`, `RuntimeError` | 500 | Raised during model forward pass, CUDA Out of Memory, or tiling pipeline failure. |
 | `HardwareDeviceError` | `YOLFError`, `RuntimeError` | 500 | Raised when requested hardware acceleration device is unavailable. |
-| `ServerRuntimeError` | `YOLFError`, `RuntimeError` | 400/500 | Raised when REST API request parsing or payload extraction fails. |
+| `ServerRuntimeError` | `YOLFError`, `RuntimeError` | 400/403/500 | Raised when REST API request parsing, payload extraction, or input-policy enforcement fails. |
 
 ### `YOLFError` {: #yolferror }
 Base class for all errors raised across the YOLF framework. Exposes:
@@ -447,7 +448,7 @@ Base class for all errors raised across the YOLF framework. Exposes:
 - `err.details`: Dictionary containing relevant contextual state and parameters.
 - `err.remediation`: Actionable advice detailing how to fix the issue.
 - `err.status_code`: Corresponding HTTP REST response code.
-- `err.to_dict()`: Standard RFC Problem Details JSON serialization.
+- `err.to_dict()`: Structured JSON error envelope (`error`, `status`, `success`) used by the REST server.
 
 ### `InvalidImageError` {: #invalidimageerror }
 Raised when input image data is invalid, non-existent, empty, or unreadable by OpenCV/PIL.

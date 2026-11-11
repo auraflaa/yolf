@@ -320,6 +320,22 @@ class TestYOLFServerEndpoints(unittest.TestCase):
         self.assertEqual(resp.status_code, 413)
         self.assertEqual(resp.get_json()["error"]["code"], "PAYLOAD_TOO_LARGE")
 
+    def test_decoded_pixel_cap_returns_413(self):
+        app = create_app(
+            variant="base",
+            model=self.mock_model,
+            device="cpu",
+            max_image_pixels=100,
+        )
+        client = app.test_client()
+        resp = client.post(
+            "/predict",
+            data=_jpeg_bytes(320, 320),
+            content_type="image/jpeg",
+        )
+        self.assertEqual(resp.status_code, 413)
+        self.assertEqual(resp.get_json()["error"]["code"], "IMAGE_TOO_LARGE")
+
     def test_remote_image_urls_disabled_by_default(self):
         resp = self.client.post(
             "/predict", json={"image_url": "https://example.com/a.jpg"}

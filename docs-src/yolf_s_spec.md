@@ -16,7 +16,7 @@ In aerial surveillance, drone footage, and satellite imagery, targets often meas
 The **YOLF-S preset** is optimized specifically for these environments:
 - **Avoids Downscaling Loss**: Bypasses the downscaled global pass, processing the image directly through native-resolution tiles.
 - **Targeted Sub-Region Refinement**: Analyzes tile detections and automatically applies high-resolution zoom windows over dense or small-object clusters.
-- **Global GNMS**: Combines detections across overlapping crops with a single centrality-weighted suppression pass, then removes contained fragments.
+- **Global GNMS**: Combines detections across overlapping crops with a single centrality-weighted suppression pass. Fragment containment is a base-only control and is not applied by YOLF-S.
 
 > **Classification Note**: YOLF-S is a specialized domain preset tailored for aerial and small-object imagery. For general scenes containing a mix of large, medium, and small objects, use **Base YOLF** (`variant="base"`).
 
@@ -50,7 +50,7 @@ print(f"Density per megapixel: {results.density_per_mp:.1f}")
 
 # Export or visualize
 results.save("annotated_aerial.jpg")
-df = results.to_pandas()
+df = results.to_pandas()  # requires the bench extra
 ```
 
 ---

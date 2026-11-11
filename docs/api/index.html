@@ -2045,7 +2045,7 @@
 <a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="n">fragment_contain</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span>         <span class="c1"># Drops boxes &gt;= 80% contained in trusted base boxes</span>
 <a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="n">frs</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>                     <span class="c1"># Foveated Redundancy Suppression</span>
 <a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    <span class="n">frs_dynamic</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>             <span class="c1"># Dynamic object-scale rho sizing for FRS</span>
-<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>    <span class="n">routing</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>                 <span class="c1"># Effective Radius routing (YOLF-S)</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>    <span class="n">routing</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>                 <span class="c1"># Effective Radius routing (YOLF-S only)</span>
 <a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>    <span class="n">device</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>                  <span class="c1"># 'cuda', 'mps', 'xpu', 'cpu', or None (auto-detect)</span>
 <a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="p">)</span>
 </code></pre></div>
@@ -2241,7 +2241,7 @@ boundary.</p>
   Returns the <code>{image_id: {"bounding_boxes": [...]}}</code> structure expected by
   <code>yolf.evaluation</code>.</li>
 <li><strong><code>result.to_pandas() -&gt; pd.DataFrame</code></strong>:
-  Returns pandas DataFrame with columns <code>xmin</code>, <code>ymin</code>, <code>xmax</code>, <code>ymax</code>, <code>score</code>, <code>label</code>, <code>class_id</code>, <code>area</code>.</li>
+  Returns pandas DataFrame with columns <code>xmin</code>, <code>ymin</code>, <code>xmax</code>, <code>ymax</code>, <code>score</code>, <code>label</code>, <code>class_id</code>, <code>area</code>. Requires the <code>bench</code> extra (<code>pip install "yolf[bench]"</code>).</li>
 <li><strong><code>result.to_coco() -&gt; List[Dict[str, Any]]</code></strong>:
   Returns COCO format predictions with <code>bbox</code> in <code>[x, y, w, h]</code>, <code>score</code>, <code>category_id</code>, <code>category_name</code>, and <code>area</code>.</li>
 <li><strong><code>result.summary() -&gt; str</code></strong>:
@@ -2326,7 +2326,8 @@ detector-specific</strong>; if your head or suppression method differs, see the
 </code></pre></div>
 <h3 id="7-custom-pytorch-modules-callables">7. Custom PyTorch Modules &amp; Callables<a class="headerlink" href="#7-custom-pytorch-modules-callables" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong><code>GenericPyTorchDetectionAdapter</code></strong>: Wraps any custom <code>torch.nn.Module</code> that outputs bounding boxes, scores, and class labels.</li>
+<li><strong><code>TorchvisionDetectionAdapter</code></strong>: The high-level factory routes an <code>nn.Module</code> here. It validates the task and supports torchvision-style detection modules that accept a list of image tensors.</li>
+<li><strong><code>GenericPyTorchDetectionAdapter</code></strong>: Available for direct use with a custom module that accepts one stacked <code>(B, C, H, W)</code> batch tensor and returns boxes, scores, and class labels.</li>
 <li><strong><code>CallableDetectionAdapter</code></strong>: Wraps any Python function or callable conforming to <code>fn(images, conf=...) -&gt; List[List[Dict[str, Any]]]</code>.</li>
 </ul>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">my_custom_detector</span><span class="p">(</span><span class="n">images</span><span class="p">,</span> <span class="n">conf</span><span class="o">=</span><span class="mf">0.25</span><span class="p">):</span>
@@ -2457,7 +2458,7 @@ Jetson/RK3588 guidance.</p>
 <li><strong>Unsupported Tasks</strong>: Image classification (e.g. ResNet, ViT), image segmentation (<code>segment</code>), pose estimation (<code>pose</code>), and oriented bounding box models (<code>obb</code>) are rejected.</li>
 <li><strong>Behavior</strong>: When an unsupported model task is detected, YOLF emits a clear, prominent warning in system logs, halts immediately, and raises <code>ConfigurationError(code="INVALID_MODEL_TASK")</code> with remediation advice.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="o">[</span>WARNING<span class="o">]</span><span class="w"> </span><span class="o">[</span>yolf.models<span class="o">]</span><span class="w"> </span>Model<span class="w"> </span><span class="s1">'resnet50'</span><span class="w"> </span>appears<span class="w"> </span>to<span class="w"> </span>be<span class="w"> </span>an<span class="w"> </span>image<span class="w"> </span>classifier,<span class="w"> </span>not<span class="w"> </span>an<span class="w"> </span>object<span class="w"> </span>detector.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="o">[</span>WARNING<span class="o">]</span><span class="w"> </span><span class="o">[</span>yolf.common.models<span class="o">]</span><span class="w"> </span>Model<span class="w"> </span><span class="s1">'resnet50'</span><span class="w"> </span>appears<span class="w"> </span>to<span class="w"> </span>be<span class="w"> </span>an<span class="w"> </span>image<span class="w"> </span>classifier,<span class="w"> </span>not<span class="w"> </span>an<span class="w"> </span>object<span class="w"> </span>detector.
 <a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>ConfigurationError:<span class="w"> </span>Model<span class="w"> </span><span class="s1">'resnet50'</span><span class="w"> </span>has<span class="w"> </span>task<span class="w"> </span><span class="s1">'classify'</span>,<span class="w"> </span>not<span class="w"> </span><span class="s1">'detect'</span>.<span class="w"> </span>YOLF<span class="w"> </span>only<span class="w"> </span>supports<span class="w"> </span>object<span class="w"> </span>detection<span class="w"> </span>models.
 <a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>Remediation:<span class="w"> </span>Please<span class="w"> </span>provide<span class="w"> </span>an<span class="w"> </span>object<span class="w"> </span>detection<span class="w"> </span>model<span class="w"> </span><span class="o">(</span>e.g.<span class="w"> </span><span class="s1">'yolov8n.pt'</span><span class="o">)</span><span class="w"> </span>instead<span class="w"> </span>of<span class="w"> </span>a<span class="w"> </span>classify<span class="w"> </span>model.
 </code></pre></div>
@@ -2651,7 +2652,7 @@ response under <code>effective_parameters</code>.</p>
 <tr>
 <td><code>InvalidImageError</code></td>
 <td><code>YOLFError</code>, <code>ValueError</code></td>
-<td>400</td>
+<td>400 (413 for the server size cap)</td>
 <td>Raised when image is None, empty numpy array, unreadable file, or unsupported format.</td>
 </tr>
 <tr>
@@ -2687,8 +2688,8 @@ response under <code>effective_parameters</code>.</p>
 <tr>
 <td><code>ServerRuntimeError</code></td>
 <td><code>YOLFError</code>, <code>RuntimeError</code></td>
-<td>400/500</td>
-<td>Raised when REST API request parsing or payload extraction fails.</td>
+<td>400/403/500</td>
+<td>Raised when REST API request parsing, payload extraction, or input-policy enforcement fails.</td>
 </tr>
 </tbody>
 </table>
@@ -2699,7 +2700,7 @@ response under <code>effective_parameters</code>.</p>
 - <code>err.details</code>: Dictionary containing relevant contextual state and parameters.
 - <code>err.remediation</code>: Actionable advice detailing how to fix the issue.
 - <code>err.status_code</code>: Corresponding HTTP REST response code.
-- <code>err.to_dict()</code>: Standard RFC Problem Details JSON serialization.</p>
+- <code>err.to_dict()</code>: Structured JSON error envelope (<code>error</code>, <code>status</code>, <code>success</code>) used by the REST server.</p>
 <h3 id="invalidimageerror"><code>InvalidImageError</code><a class="headerlink" href="#invalidimageerror" title="Permanent link">&para;</a></h3>
 <p>Raised when input image data is invalid, non-existent, empty, or unreadable by OpenCV/PIL.</p>
 <h3 id="configurationerror"><code>ConfigurationError</code><a class="headerlink" href="#configurationerror" title="Permanent link">&para;</a></h3>

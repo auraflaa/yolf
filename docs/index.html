@@ -1425,7 +1425,7 @@ adapt the detector layer.</p>
 </tr>
 <tr>
 <td><code>.github/</code></td>
-<td>CI, documentation deployment, release workflow, issue forms, and the PR template.</td>
+<td>CI and release workflows, issue forms, and the PR template.</td>
 </tr>
 </tbody>
 </table>
@@ -1442,8 +1442,8 @@ adapt the detector layer.</p>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">result</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"annotated.jpg"</span><span class="p">)</span>
 </code></pre></div>
 <p>The core package is import-light. <code>[detect]</code> adds the detector stack;
-<code>[server]</code> adds the REST service; <code>[docs]</code> and <code>[dev]</code> add documentation and
-development tooling.</p>
+<code>[server]</code> adds Flask/gunicorn, so pair it with <code>[detect]</code> to run the REST
+service; <code>[docs]</code> and <code>[dev]</code> add documentation and development tooling.</p>
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>image.jpg<span class="w"> </span>--output<span class="w"> </span>annotated.jpg
@@ -1578,7 +1578,7 @@ branch model.</p>
 promote tested changes to <code>main</code>. See <a href="contributing/">Contributing</a> for the
 full workflow, coding standards, and test requirements.</p>
 <hr />
-<p><sub>YOLF is released under the Apache-2.0 License. Media attribution lives in <a href="assets/ATTRIBUTION.txt">docs/assets/ATTRIBUTION.txt</a>.</sub></p>
+<p><sub>YOLF is released under the Apache-2.0 License. Media attribution lives in <a href="assets/ATTRIBUTION.txt">docs-src/assets/ATTRIBUTION.txt</a>.</sub></p>
 
 
 

@@ -71,7 +71,7 @@ benchmarks, and the tooling used to build the published media.
 | `docs-src/` | MkDocs source: guides, API reference, hardware notes, and media assets. |
 | `docs/` | Generated static GitHub Pages site served from the `/docs` folder. |
 | `scripts/media/` | Developer tooling for the banner, demo GIF, and stored detection captures. |
-| `.github/` | CI, documentation deployment, release workflow, issue forms, and the PR template. |
+| `.github/` | CI and release workflows, issue forms, and the PR template. |
 
 ## Run it
 
@@ -90,8 +90,8 @@ benchmarks, and the tooling used to build the published media.
     ```
 
     The core package is import-light. `[detect]` adds the detector stack;
-    `[server]` adds the REST service; `[docs]` and `[dev]` add documentation and
-    development tooling.
+    `[server]` adds Flask/gunicorn, so pair it with `[detect]` to run the REST
+    service; `[docs]` and `[dev]` add documentation and development tooling.
 
 === "CLI"
 
@@ -222,4 +222,4 @@ full workflow, coding standards, and test requirements.
 
 ---
 
-<sub>YOLF is released under the Apache-2.0 License. Media attribution lives in <a href="assets/ATTRIBUTION.txt">docs/assets/ATTRIBUTION.txt</a>.</sub>
+<sub>YOLF is released under the Apache-2.0 License. Media attribution lives in <a href="assets/ATTRIBUTION.txt">docs-src/assets/ATTRIBUTION.txt</a>.</sub>

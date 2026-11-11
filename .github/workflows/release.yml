@@ -134,7 +134,7 @@ jobs:
       - name: Require a tag for production releases
         if: ${{ !inputs.dry_run && github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/v') && (inputs.pypi_target == 'pypi' || inputs.publish_docker == true) }}
         run: |
-          echo "::error::Production PyPI releases must run from a v* tag. Push a tag (for example v0.0.1) or choose testpypi. See docs/releasing.md."
+          echo "::error::Production PyPI releases must run from a v* tag. Push a tag (for example v0.0.1) or choose testpypi. See docs-src/releasing.md."
           exit 1
 
       - name: Resolve and verify version from Git
@@ -146,7 +146,7 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             TAG_VERSION="${GITHUB_REF_NAME#v}"
             if [[ "${VERSION}" != "${TAG_VERSION}" ]]; then
-              echo "::error::Tag ${GITHUB_REF_NAME} resolved to ${VERSION}; the tag and package version must match exactly. See docs/releasing.md."
+              echo "::error::Tag ${GITHUB_REF_NAME} resolved to ${VERSION}; the tag and package version must match exactly. See docs-src/releasing.md."
               exit 1
             fi
           fi
@@ -339,11 +339,11 @@ jobs:
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
           if [[ -z "${DOCKERHUB_USERNAME}" || -z "${DOCKERHUB_TOKEN}" ]]; then
-            echo "::error::Docker Hub credentials are missing. Add DOCKERHUB_USERNAME and DOCKERHUB_TOKEN repository secrets as described in docs/releasing.md#docker-hub-secrets."
+            echo "::error::Docker Hub credentials are missing. Add DOCKERHUB_USERNAME and DOCKERHUB_TOKEN repository secrets as described in docs-src/releasing.md#docker-hub-secrets."
             exit 1
           fi
           if [[ "${DOCKERHUB_IMAGE}" != */* ]]; then
-            echo "::error::DOCKERHUB_IMAGE=${DOCKERHUB_IMAGE} is not a namespaced Docker Hub repository. See docs/releasing.md#docker-hub-secrets."
+            echo "::error::DOCKERHUB_IMAGE=${DOCKERHUB_IMAGE} is not a namespaced Docker Hub repository. See docs-src/releasing.md#docker-hub-secrets."
             exit 1
           fi
 
@@ -392,7 +392,7 @@ jobs:
           "
           LABEL_VERSION=$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.version" }}' "${DOCKERHUB_IMAGE}:${VERSION}")
           if [[ "${LABEL_VERSION}" != "${VERSION}" ]]; then
-            echo "::error::Published image label ${LABEL_VERSION} != release version ${VERSION}. See docs/releasing.md."
+            echo "::error::Published image label ${LABEL_VERSION} != release version ${VERSION}. See docs-src/releasing.md."
             exit 1
           fi
           echo "published OCI label OK: ${LABEL_VERSION}"

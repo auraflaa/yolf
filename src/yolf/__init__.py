@@ -88,7 +88,7 @@ def _load(name: str) -> Any:
             details={"attribute": name, "module": module_name, "error": str(exc)},
             remediation=(
                 f"Install the detection dependencies with: {hint}. "
-                "See docs/installation.md (Installation options)."
+                "See docs-src/installation.md (Installation options)."
             ),
         ) from exc
     value = getattr(module, name)
@@ -127,7 +127,7 @@ def run_yolf_a(*args, **kwargs):
             f"YOLF-A requires the detection dependencies ({exc}).",
             remediation=(
                 'Install them with: pip install "yolf[all]". '
-                "See docs/installation.md (Installation options)."
+                "See docs-src/installation.md (Installation options)."
             ),
         ) from exc
     return run_pipeline(*args, **kwargs)
@@ -142,7 +142,7 @@ def run_yolf_s(*args, **kwargs):
             f"YOLF-S requires the detection dependencies ({exc}).",
             remediation=(
                 'Install them with: pip install "yolf[all]". '
-                "See docs/installation.md (Installation options)."
+                "See docs-src/installation.md (Installation options)."
             ),
         ) from exc
     return run_pipeline(*args, **kwargs)

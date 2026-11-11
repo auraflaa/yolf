@@ -832,15 +832,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-http-rest-api-error-format-rfc-7807" class="md-nav__link">
+  <a href="#3-http-rest-api-error-format" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. HTTP REST API Error Format (RFC 7807)
+        3. HTTP REST API Error Format
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. HTTP REST API Error Format (RFC 7807)">
+    <nav class="md-nav" aria-label="3. HTTP REST API Error Format">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1347,15 +1347,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-http-rest-api-error-format-rfc-7807" class="md-nav__link">
+  <a href="#3-http-rest-api-error-format" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. HTTP REST API Error Format (RFC 7807)
+        3. HTTP REST API Error Format
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. HTTP REST API Error Format (RFC 7807)">
+    <nav class="md-nav" aria-label="3. HTTP REST API Error Format">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1495,18 +1495,19 @@
 
 
 <h1 id="error-handling-troubleshooting-guide">Error Handling &amp; Troubleshooting Guide<a class="headerlink" href="#error-handling-troubleshooting-guide" title="Permanent link">&para;</a></h1>
-<p>YOLF provides a domain-specific exception hierarchy, structured RFC-compliant JSON Problem error envelopes for HTTP REST endpoints, and diagnostic exit codes for CLI operations.</p>
+<p>YOLF provides a domain-specific exception hierarchy, structured JSON error envelopes for HTTP REST endpoints, and diagnostic exit codes for CLI operations.</p>
 <hr />
 <h2 id="1-python-exception-hierarchy">1. Python Exception Hierarchy<a class="headerlink" href="#1-python-exception-hierarchy" title="Permanent link">&para;</a></h2>
 <p>All exceptions in YOLF inherit from <a href="../api/#yolferror"><code>YOLFError</code></a>, which provides machine-readable error codes, structured contextual details, and actionable remediation advice.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>YOLFError (Base Exception)
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── InvalidImageError (HTTP 400, ValueError)
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── InvalidImageError (HTTP 400/413, ValueError)
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── ConfigurationError (HTTP 400, ValueError)
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>├── ModelNotFoundError (HTTP 404, FileNotFoundError)
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>├── ModelLoadError (HTTP 500, RuntimeError)
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>├── InferenceError (HTTP 500, RuntimeError)
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>├── HardwareDeviceError (HTTP 500, RuntimeError)
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>└── ServerRuntimeError (HTTP 400/500, RuntimeError)
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>├── ServerRuntimeError (HTTP 400/403/500, RuntimeError)
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>└── MissingDependencyError (HTTP 500, ImportError)
 </code></pre></div>
 <h3 id="exception-reference-table">Exception Reference Table<a class="headerlink" href="#exception-reference-table" title="Permanent link">&para;</a></h3>
 <table>
@@ -1530,7 +1531,7 @@
 <tr>
 <td><a href="../api/#invalidimageerror"><code>InvalidImageError</code></a></td>
 <td><code>YOLFError</code>, <code>ValueError</code></td>
-<td>400</td>
+<td>400 (413 for the server size cap)</td>
 <td><code>IMAGE_FILE_NOT_FOUND</code>, <code>IMAGE_NONE_ERROR</code>, <code>IMAGE_DECODE_FAILED</code>, <code>IMAGE_ARRAY_EMPTY</code>, <code>BASE64_DECODE_FAILED</code>, <code>URL_FETCH_FAILED</code></td>
 <td>Input image file missing, invalid dimensions, empty array, or corrupted binary payload.</td>
 </tr>
@@ -1538,7 +1539,7 @@
 <td><a href="../api/#configurationerror"><code>ConfigurationError</code></a></td>
 <td><code>YOLFError</code>, <code>ValueError</code></td>
 <td>400</td>
-<td><code>INVALID_VARIANT</code>, <code>INVALID_CONFIDENCE</code>, <code>INVALID_IOU</code>, <code>INVALID_GRID_SIZE</code>, <code>INVALID_ZOOM_SIZE</code>, <code>INVALID_MODEL_TASK</code></td>
+<td><code>INVALID_VARIANT</code>, <code>INVALID_CONFIDENCE</code>, <code>INVALID_IOU</code>, <code>INVALID_GRID_SIZE</code>, <code>INVALID_MODEL_TASK</code></td>
 <td>Pipeline hyperparameters out of valid bounds or unsupported model task (e.g. classification/segmentation instead of detection).</td>
 </tr>
 <tr>
@@ -1572,9 +1573,16 @@
 <tr>
 <td><a href="../api/#serverruntimeerror"><code>ServerRuntimeError</code></a></td>
 <td><code>YOLFError</code>, <code>RuntimeError</code></td>
-<td>400/500</td>
-<td><code>MISSING_FILE_FIELD</code>, <code>NO_IMAGE_PROVIDED</code></td>
-<td>REST endpoint payload extraction or decoding error.</td>
+<td>400/403/500</td>
+<td><code>LOCAL_PATHS_DISABLED</code>, <code>REMOTE_IMAGES_DISABLED</code>, <code>URL_HOST_NOT_ALLOWED</code></td>
+<td>REST endpoint payload extraction or input-policy error.</td>
+</tr>
+<tr>
+<td><code>MissingDependencyError</code></td>
+<td><code>YOLFError</code>, <code>ImportError</code></td>
+<td>500</td>
+<td><code>MISSING_OPTIONAL_DEPENDENCY</code></td>
+<td>An optional detector, server, or edge-runtime dependency is not installed.</td>
 </tr>
 </tbody>
 </table>
@@ -1605,27 +1613,25 @@
 <a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[YOLF Error] </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">code</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">message</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </code></pre></div>
 <hr />
-<h2 id="3-http-rest-api-error-format-rfc-7807">3. HTTP REST API Error Format (RFC 7807)<a class="headerlink" href="#3-http-rest-api-error-format-rfc-7807" title="Permanent link">&para;</a></h2>
-<p>When running YOLF as an HTTP microservice (<code>yolf serve</code> or Docker container), errors are returned as standardized JSON Problem Details:</p>
+<h2 id="3-http-rest-api-error-format">3. HTTP REST API Error Format<a class="headerlink" href="#3-http-rest-api-error-format" title="Permanent link">&para;</a></h2>
+<p>When running YOLF as an HTTP microservice (<code>yolf serve</code> or Docker container), errors are returned in a structured JSON envelope:</p>
 <h3 id="schema">Schema<a class="headerlink" href="#schema" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"InvalidImageError"</span><span class="p">,</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"IMAGE_FILE_NOT_FOUND"</span><span class="p">,</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Image file not found: non_existent.jpg"</span><span class="p">,</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">"details"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">      </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"non_existent.jpg"</span>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="p">},</span>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">    </span><span class="nt">"remediation"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Ensure 'non_existent.jpg' exists and is accessible."</span>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span><span class="p">},</span>
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"error"</span><span class="p">,</span>
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">  </span><span class="nt">"success"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
-<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="p">}</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"NO_IMAGE_PROVIDED"</span><span class="p">,</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"No valid image found in request payload."</span><span class="p">,</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">"details"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="nt">"remediation"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Provide a multipart file upload ('file'), raw image bytes, or JSON with 'image_base64'."</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="p">},</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"error"</span><span class="p">,</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span><span class="nt">"success"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="p">}</span>
 </code></pre></div>
 <h3 id="common-http-error-status-codes">Common HTTP Error Status Codes<a class="headerlink" href="#common-http-error-status-codes" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>400 Bad Request</strong>:</li>
-<li>Missing <code>file</code> or <code>image</code> field in multipart uploads (<code>MISSING_FILE_FIELD</code>).</li>
+<li>No usable image in the request payload (<code>NO_IMAGE_PROVIDED</code>).</li>
 <li>Corrupted or undecodable image bytes (<code>IMAGE_DECODE_FAILED</code>).</li>
 <li>Invalid Base64 encoding string (<code>BASE64_DECODE_FAILED</code>).</li>
 <li>Malformed or non-object JSON body (<code>INVALID_JSON</code>).</li>
@@ -1756,7 +1762,7 @@ documentation page; the table below maps codes to the same guidance.</p>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="o">[</span>ERROR<span class="o">]</span><span class="w"> </span>InvalidImageError<span class="w"> </span><span class="o">(</span>IMAGE_FILE_NOT_FOUND<span class="o">)</span>:
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span>Image<span class="w"> </span>file<span class="w"> </span>not<span class="w"> </span>found:<span class="w"> </span>missing.jpg
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span>Remediation:<span class="w"> </span>Ensure<span class="w"> </span><span class="s1">'missing.jpg'</span><span class="w"> </span>exists<span class="w"> </span>and<span class="w"> </span>is<span class="w"> </span>accessible.
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span>Remediation:<span class="w"> </span>Check<span class="w"> </span>the<span class="w"> </span>path<span class="w"> </span>or<span class="w"> </span>pass<span class="w"> </span>an<span class="w"> </span>http<span class="o">(</span>s<span class="o">)</span><span class="w"> </span>URL<span class="w"> </span>/<span class="w"> </span>base64-encoded<span class="w"> </span>image.
 </code></pre></div>
 <p>To display full Python stack tracebacks for debugging:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>aerial.jpg<span class="w"> </span>--debug
@@ -1781,7 +1787,7 @@ documentation page; the table below maps codes to the same guidance.</p>
 </ul>
 <h3 id="scenario-c-image-format-unreadable-by-opencv">Scenario C: Image Format Unreadable by OpenCV<a class="headerlink" href="#scenario-c-image-format-unreadable-by-opencv" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Symptom</strong>: <code>[IMAGE_DECODE_FAILED] Failed to decode image from path</code>.</li>
+<li><strong>Symptom</strong>: <code>[IMAGE_DECODE_FAILED] Failed to load image from path</code>.</li>
 <li><strong>Remediation</strong>:</li>
 <li>Ensure the file is not 0 bytes: <code>ls -lh image.jpg</code>.</li>
 <li>Verify format is standard 8-bit RGB/BGR JPEG, PNG, BMP, or TIFF. For 16-bit multi-band satellite GeoTIFFs, convert to 8-bit 3-channel BGR before passing to YOLF.</li>

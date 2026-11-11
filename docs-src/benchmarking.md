@@ -92,9 +92,9 @@ python -m benchmarks run \
   --status development
 ```
 
-The runner does not download weights. Pass an existing checkpoint or an
-identifier the installed detector can resolve, and make sure the same
-checkpoint is used for every YOLF run in a comparison.
+The runner has no separate download step. YOLF may still resolve or
+auto-download a recognized Ultralytics name, so for an auditable comparison pass
+an existing checkpoint and make sure the same file is used for every YOLF run.
 
 Edge runtimes use the same command with explicit `--backend` and `--provider`:
 

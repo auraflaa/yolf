@@ -415,7 +415,7 @@ class UltralyticsModelAdapter(BaseDetectionModel):
                             "Verify the accelerator runtime and driver (CUDA/"
                             "ROCm, MPS, XPU, or DirectML) with `yolf env`, or "
                             "run with device='cpu'. See "
-                            "docs/guide/hardware.md."
+                            "docs-src/guide/hardware.md."
                         ),
                     ) from e
 
@@ -462,10 +462,10 @@ class UltralyticsModelAdapter(BaseDetectionModel):
                         '`pip install "yolf[openvino]"` and verify it with '
                         "`yolf env`. Export manually with `yolo export "
                         "model=<weights> format=openvino`, or run with "
-                        "device='cpu' to use PyTorch instead. See docs/api.md "
+                        "device='cpu' to use PyTorch instead. See docs-src/api.md "
                         "(Hardware Acceleration & Device Matrix), "
-                        "docs/troubleshooting.md (OpenVINO export failed), and "
-                        "docs/errors.md (OPENVINO_EXPORT_FAILED)."
+                        "docs-src/troubleshooting.md (OpenVINO export failed), and "
+                        "docs-src/errors.md (OPENVINO_EXPORT_FAILED)."
                     ),
                 ) from err
             if not exported or not os.path.exists(exported):
@@ -483,10 +483,10 @@ class UltralyticsModelAdapter(BaseDetectionModel):
                         "Export manually with `yolo export model=<weights> "
                         "format=openvino` or run with device='cpu'. Intel "
                         "device execution requires OpenVINO IR; YOLF never "
-                        "falls back to CPU silently. See docs/api.md (Hardware "
+                        "falls back to CPU silently. See docs-src/api.md (Hardware "
                         "Acceleration & Device Matrix), "
-                        "docs/troubleshooting.md (OpenVINO export failed), and "
-                        "docs/errors.md (OPENVINO_EXPORT_FAILED)."
+                        "docs-src/troubleshooting.md (OpenVINO export failed), and "
+                        "docs-src/errors.md (OPENVINO_EXPORT_FAILED)."
                     ),
                 )
             if os.path.abspath(exported) != os.path.abspath(ov_path):
@@ -514,8 +514,8 @@ class UltralyticsModelAdapter(BaseDetectionModel):
                     f"Delete the cached IR directory {ov_path!r} and rerun so "
                     "YOLF can re-export it, or export manually with `yolo export "
                     "model=<weights> format=openvino`. Verify the OpenVINO "
-                    "runtime with `yolf env`. See docs/troubleshooting.md "
-                    "(OpenVINO export failed) and docs/errors.md "
+                    "runtime with `yolf env`. See docs-src/troubleshooting.md "
+                    "(OpenVINO export failed) and docs-src/errors.md "
                     "(OPENVINO_LOAD_FAILED)."
                 ),
             ) from err
@@ -682,7 +682,7 @@ class TorchvisionDetectionAdapter(BaseDetectionModel):
                 remediation=(
                     "Verify the accelerator runtime and driver with `yolf env`, "
                     "or choose a supported model/device combination. See "
-                    "docs/guide/hardware.md."
+                    "docs-src/guide/hardware.md."
                 ),
             ) from err
 
@@ -847,7 +847,7 @@ class HuggingFaceModelAdapter(BaseDetectionModel):
                         },
                         remediation=(
                             "Verify the accelerator runtime with `yolf env`, or "
-                            "run with device='cpu'. See docs/guide/hardware.md."
+                            "run with device='cpu'. See docs-src/guide/hardware.md."
                         ),
                     ) from err
             self.model.eval()
@@ -953,7 +953,7 @@ class GenericPyTorchDetectionAdapter(BaseDetectionModel):
                 },
                 remediation=(
                     "Verify the accelerator runtime with `yolf env`, or run "
-                    "with device='cpu'. See docs/guide/hardware.md."
+                    "with device='cpu'. See docs-src/guide/hardware.md."
                 ),
             ) from err
 

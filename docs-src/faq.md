@@ -22,8 +22,8 @@ changes the context and resolution at which the detector is evaluated.
 - `pip install yolf` — core CLI, configuration, and evaluation surface without
   the detector stack.
 - `pip install "yolf[detect]"` — detector inference.
-- `pip install "yolf[server]"` — REST server.
-- `pip install "yolf[detect,server]"` — both.
+- `pip install "yolf[server]"` — Flask/gunicorn server dependencies only.
+- `pip install "yolf[detect,server]"` — REST inference server.
 - `pip install "yolf[docs]"` or `"yolf[dev]"` — documentation or development
   tooling.
 

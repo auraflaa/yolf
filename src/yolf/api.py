@@ -1048,9 +1048,10 @@ class YOLF:
         target_tile_size: Layer-2 zoom crop size (alias ``zoom_size``).
         overlap: Coverage-grid overlap fraction (alias ``overlap_ratio``).
         gnms_mode: Centrality kernel (alias ``centrality_mode``). Default:
-            ``gaussian``; ``centrality`` is a friendly alias.
-        device: ``'cuda'``, ``'mps'``, ``'xpu'``, ``'openvino'``,
-            ``'intel:gpu'``, ``'intel:cpu'``, ``'cpu'``, or ``None`` for
+            ``centrality``; ``projection`` and ``gaussian`` are also available.
+        device: ``'cuda'``, ``'rocm'``/``'hip'``, ``'mps'``, ``'xpu'``,
+            ``'openvino'``, ``'intel:gpu'``, ``'intel:cpu'``,
+            ``'dml'``/``'qualcomm'``, ``'cpu'``, or ``None`` for
             auto-detection. For ONNX Runtime this is a provider hint.
         backend: ``'auto'`` (default), ``'ultralytics'``, ``'onnxruntime'``,
             ``'tensorrt'``, ``'openvino'``, or ``'rknn'``. ``auto`` selects
@@ -1474,7 +1475,10 @@ class YOLF:
         stats = {
             "num_tiles": num_tiles,
             "num_zoom_windows": num_zoom,
-            "total_pixels_processed": int(stage_metrics.get("crop_pixels", 0)),
+            "total_pixels_processed": int(
+                stage_metrics.get("crop_pixels", 0)
+            )
+            + int(stage_metrics.get("base_pass_pixels", 0)),
             "final_detections": len(boxes),
         }
 

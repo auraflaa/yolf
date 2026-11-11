@@ -5,7 +5,7 @@ description: "YOLF exception hierarchy, error codes, HTTP status mapping, CLI ex
 
 # Error Handling & Troubleshooting Guide
 
-YOLF provides a domain-specific exception hierarchy, structured RFC-compliant JSON Problem error envelopes for HTTP REST endpoints, and diagnostic exit codes for CLI operations.
+YOLF provides a domain-specific exception hierarchy, structured JSON error envelopes for HTTP REST endpoints, and diagnostic exit codes for CLI operations.
 
 ---
 
@@ -15,13 +15,14 @@ All exceptions in YOLF inherit from [`YOLFError`](api.md#yolferror), which provi
 
 ```
 YOLFError (Base Exception)
-├── InvalidImageError (HTTP 400, ValueError)
+├── InvalidImageError (HTTP 400/413, ValueError)
 ├── ConfigurationError (HTTP 400, ValueError)
 ├── ModelNotFoundError (HTTP 404, FileNotFoundError)
 ├── ModelLoadError (HTTP 500, RuntimeError)
 ├── InferenceError (HTTP 500, RuntimeError)
 ├── HardwareDeviceError (HTTP 500, RuntimeError)
-└── ServerRuntimeError (HTTP 400/500, RuntimeError)
+├── ServerRuntimeError (HTTP 400/403/500, RuntimeError)
+└── MissingDependencyError (HTTP 500, ImportError)
 ```
 
 ### Exception Reference Table
@@ -29,13 +30,14 @@ YOLFError (Base Exception)
 | Exception Class | Base Classes | HTTP Code | Common Error Codes | Primary Cause |
 |---|---|---|---|---|
 | [`YOLFError`](api.md#yolferror) | `Exception` | 500 | `YOLF_GENERAL_ERROR` | Base class for all framework errors. |
-| [`InvalidImageError`](api.md#invalidimageerror) | `YOLFError`, `ValueError` | 400 | `IMAGE_FILE_NOT_FOUND`, `IMAGE_NONE_ERROR`, `IMAGE_DECODE_FAILED`, `IMAGE_ARRAY_EMPTY`, `BASE64_DECODE_FAILED`, `URL_FETCH_FAILED` | Input image file missing, invalid dimensions, empty array, or corrupted binary payload. |
-| [`ConfigurationError`](api.md#configurationerror) | `YOLFError`, `ValueError` | 400 | `INVALID_VARIANT`, `INVALID_CONFIDENCE`, `INVALID_IOU`, `INVALID_GRID_SIZE`, `INVALID_ZOOM_SIZE`, `INVALID_MODEL_TASK` | Pipeline hyperparameters out of valid bounds or unsupported model task (e.g. classification/segmentation instead of detection). |
+| [`InvalidImageError`](api.md#invalidimageerror) | `YOLFError`, `ValueError` | 400 (413 for the server size cap) | `IMAGE_FILE_NOT_FOUND`, `IMAGE_NONE_ERROR`, `IMAGE_DECODE_FAILED`, `IMAGE_ARRAY_EMPTY`, `BASE64_DECODE_FAILED`, `URL_FETCH_FAILED` | Input image file missing, invalid dimensions, empty array, or corrupted binary payload. |
+| [`ConfigurationError`](api.md#configurationerror) | `YOLFError`, `ValueError` | 400 | `INVALID_VARIANT`, `INVALID_CONFIDENCE`, `INVALID_IOU`, `INVALID_GRID_SIZE`, `INVALID_MODEL_TASK` | Pipeline hyperparameters out of valid bounds or unsupported model task (e.g. classification/segmentation instead of detection). |
 | [`ModelNotFoundError`](api.md#modelnotfounderror) | `YOLFError`, `FileNotFoundError` | 404 | `MODEL_NOT_FOUND` | Model checkpoint not found on disk, in `./weights/`, or cache, and automatic download failed. |
 | [`ModelLoadError`](api.md#modelloaderror) | `YOLFError`, `RuntimeError` | 500 | `MODEL_LOAD_FAILED` | Checkpoint file exists but failed to initialize in PyTorch or Ultralytics runtime. |
 | [`InferenceError`](api.md#inferenceerror) | `YOLFError`, `RuntimeError` | 500 | `INFERENCE_FAILED`, `PIPELINE_INFERENCE_FAILED` | Detection forward pass failed, out-of-memory (CUDA OOM), or tiling execution error. |
 | [`HardwareDeviceError`](api.md#hardwaredeviceerror) | `YOLFError`, `RuntimeError` | 500 | `DEVICE_UNAVAILABLE` | Explicitly requested compute accelerator (CUDA/MPS/XPU) cannot be initialized. |
-| [`ServerRuntimeError`](api.md#serverruntimeerror) | `YOLFError`, `RuntimeError` | 400/500 | `MISSING_FILE_FIELD`, `NO_IMAGE_PROVIDED` | REST endpoint payload extraction or decoding error. |
+| [`ServerRuntimeError`](api.md#serverruntimeerror) | `YOLFError`, `RuntimeError` | 400/403/500 | `LOCAL_PATHS_DISABLED`, `REMOTE_IMAGES_DISABLED`, `URL_HOST_NOT_ALLOWED` | REST endpoint payload extraction or input-policy error. |
+| `MissingDependencyError` | `YOLFError`, `ImportError` | 500 | `MISSING_OPTIONAL_DEPENDENCY` | An optional detector, server, or edge-runtime dependency is not installed. |
 
 ---
 
@@ -69,9 +71,9 @@ except YOLFError as e:
 
 ---
 
-## 3. HTTP REST API Error Format (RFC 7807)
+## 3. HTTP REST API Error Format
 
-When running YOLF as an HTTP microservice (`yolf serve` or Docker container), errors are returned as standardized JSON Problem Details:
+When running YOLF as an HTTP microservice (`yolf serve` or Docker container), errors are returned in a structured JSON envelope:
 
 ### Schema
 
@@ -79,12 +81,10 @@ When running YOLF as an HTTP microservice (`yolf serve` or Docker container), er
 {
   "error": {
     "type": "InvalidImageError",
-    "code": "IMAGE_FILE_NOT_FOUND",
-    "message": "Image file not found: non_existent.jpg",
-    "details": {
-      "path": "non_existent.jpg"
-    },
-    "remediation": "Ensure 'non_existent.jpg' exists and is accessible."
+    "code": "NO_IMAGE_PROVIDED",
+    "message": "No valid image found in request payload.",
+    "details": {},
+    "remediation": "Provide a multipart file upload ('file'), raw image bytes, or JSON with 'image_base64'."
   },
   "status": "error",
   "success": false
@@ -94,7 +94,7 @@ When running YOLF as an HTTP microservice (`yolf serve` or Docker container), er
 ### Common HTTP Error Status Codes
 
 - **400 Bad Request**:
-  - Missing `file` or `image` field in multipart uploads (`MISSING_FILE_FIELD`).
+  - No usable image in the request payload (`NO_IMAGE_PROVIDED`).
   - Corrupted or undecodable image bytes (`IMAGE_DECODE_FAILED`).
   - Invalid Base64 encoding string (`BASE64_DECODE_FAILED`).
   - Malformed or non-object JSON body (`INVALID_JSON`).
@@ -155,7 +155,7 @@ $ yolf predict missing.jpg --model yolov8x.pt
 
 [ERROR] InvalidImageError (IMAGE_FILE_NOT_FOUND):
   Image file not found: missing.jpg
-  Remediation: Ensure 'missing.jpg' exists and is accessible.
+  Remediation: Check the path or pass an http(s) URL / base64-encoded image.
 ```
 
 To display full Python stack tracebacks for debugging:
@@ -183,7 +183,7 @@ yolf predict aerial.jpg --debug
   2. In Docker, mount the host directory: `-v /host/weights:/app/weights` and set `-e YOLF_WEIGHTS_DIR=/app/weights`.
 
 ### Scenario C: Image Format Unreadable by OpenCV
-- **Symptom**: `[IMAGE_DECODE_FAILED] Failed to decode image from path`.
+- **Symptom**: `[IMAGE_DECODE_FAILED] Failed to load image from path`.
 - **Remediation**:
   1. Ensure the file is not 0 bytes: `ls -lh image.jpg`.
   2. Verify format is standard 8-bit RGB/BGR JPEG, PNG, BMP, or TIFF. For 16-bit multi-band satellite GeoTIFFs, convert to 8-bit 3-channel BGR before passing to YOLF.

@@ -296,6 +296,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             obj['obj_scale'] = max(x2 - x1, y2 - y1) / min_tile_dim
             
         stage_metrics['base_pass'] = round(time.perf_counter() - t0, 4)
+        stage_metrics['base_pass_pixels'] = int(Predictor.input_size) ** 2
 
         # --- TILE PREPARATION PHASE ---
         t1 = time.perf_counter()

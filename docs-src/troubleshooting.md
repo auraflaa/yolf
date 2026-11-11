@@ -8,7 +8,7 @@ description: "Fix common YOLF installation, dependency, device, OpenVINO, Direct
 ### Missing Optional Dependencies
 - **Symptom**: `MissingDependencyError [MISSING_OPTIONAL_DEPENDENCY]` on `import yolf` usage of `Detector`, or when calling `run_yolf` / variant pipelines.
 - **Cause**: The core package is import-light; detector/server stacks are extras.
-- **Fix**: `pip install "yolf[detect]"` (detector), `"yolf[server]"` (REST server), or `"yolf[all]"`. See [installation.md](installation.md).
+- **Fix**: `pip install "yolf[detect]"` (detector), `"yolf[detect,server]"` (REST inference server), or `"yolf[all]"`. See [installation.md](installation.md).
 
 ### OpenVINO First Use Is Slow (IR Export)
 - **Symptom**: The first `device="openvino"` / `"intel:gpu"` construction takes ~30–120 s and logs `OpenVINO IR not found ... exporting ...`.

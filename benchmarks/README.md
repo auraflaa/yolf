@@ -5,7 +5,7 @@ collector, and append-only result ledger used for YOLF results. It is **not**
 part of the installable `yolf` wheel: campaign paths, hardware logs, and result
 history should not ship to library users.
 
-The user-facing guide is [`docs/benchmarking.md`](../docs/benchmarking.md).
+The user-facing guide is [`docs-src/benchmarking.md`](../docs-src/benchmarking.md).
 
 ## Quick start
 

@@ -26,7 +26,7 @@ services:
       YOLF_ALLOW_REMOTE_IMAGES: ${YOLF_ALLOW_REMOTE_IMAGES:-0}
       YOLF_LOG_TO_FILE: ${YOLF_LOG_TO_FILE:-0}
     volumes:
-      - ./weights:/app/weights
+      - ../weights:/app/weights
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$${YOLF_SERVER_PORT}/health || exit 1"]
       interval: 30s
@@ -69,7 +69,7 @@ services:
       YOLF_ALLOW_REMOTE_IMAGES: ${YOLF_ALLOW_REMOTE_IMAGES:-0}
       YOLF_LOG_TO_FILE: ${YOLF_LOG_TO_FILE:-0}
     volumes:
-      - ./weights:/app/weights
+      - ../weights:/app/weights
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$${YOLF_SERVER_PORT}/health || exit 1"]
       interval: 30s
@@ -112,7 +112,7 @@ services:
       YOLF_ALLOW_REMOTE_IMAGES: ${YOLF_ALLOW_REMOTE_IMAGES:-0}
       YOLF_LOG_TO_FILE: ${YOLF_LOG_TO_FILE:-0}
     volumes:
-      - ./weights:/app/weights
+      - ../weights:/app/weights
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$${YOLF_SERVER_PORT}/health || exit 1"]
       interval: 30s

@@ -18,7 +18,7 @@ All contributors and maintainers are expected to adhere to our [Code of Conduct]
 
 ### 1. Prerequisites
 
-- Python 3.8 to 3.12
+- Python 3.9 to 3.13
 - Git
 - PyTorch >= 2.0.0
 - An environment with appropriate GPU drivers if testing hardware acceleration (CUDA, Apple Silicon MPS, Intel XPU/OpenVINO)

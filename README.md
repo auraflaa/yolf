@@ -79,7 +79,7 @@ YOLF does **not** retrain or modify the detector weights. It changes *where* and
 
 ### 1. Global discovery
 
-The full image is passed once to the detector at a low discovery confidence (`base_pass_conf`, default `0.05`). These detections are **priors for tiling**, not final output. A prior below the final `confidence` can still seed a zoom window, but it is filtered out before the result is returned.
+Base YOLF and YOLF-A pass the full image once to the detector at a low discovery confidence (`base_pass_conf`, default `0.05`). These detections are **priors for tiling**, not final output. A prior below the final `confidence` can still seed a zoom window, but it is filtered out before the result is returned. YOLF-S skips this downscaled pass.
 
 ### 2. Coverage grid
 
@@ -115,10 +115,7 @@ The detector stack is optional because it is large and platform-specific:
 # Detector + Python API + CLI inference
 pip install "yolf[detect]"
 
-# REST inference server
-pip install "yolf[server]"
-
-# Detector and server together
+# REST inference server (server dependencies plus the detector stack)
 pip install "yolf[detect,server]"
 ```
 
@@ -127,7 +124,7 @@ pip install "yolf[detect,server]"
 | Extra | Installs | Use for |
 |---|---|---|
 | `detect` | PyTorch, Torchvision, Ultralytics, OpenCV, Pillow | Python API and CLI inference |
-| `server` | Flask, gunicorn (non-Windows) | REST server |
+| `server` | Flask, gunicorn (non-Windows) | Server dependencies; combine with `detect` for inference |
 | `bench` | pandas, matplotlib | DataFrame export, benchmark plots |
 | `hf` | transformers | Hugging Face detectors |
 | `onnx` | ONNX Runtime, PyTorch, OpenCV, Pillow | Portable edge inference through ONNX Runtime execution providers |
@@ -335,8 +332,8 @@ Canonical names win when an alias and a canonical name are both supplied. The CL
 | `gnms_mode` | `--centrality-mode`, `--gnms-mode` | `centrality` | `centrality` | `centrality` | Centrality kernel |
 | `base_trust_px` | `--base-trust-px` | `160` | `160` | — | Base detections above this side get centrality `1.1` |
 | `base_centrality_scale` | `--base-centrality-scale` | `0.5` | `0.5` | — | Centrality multiplier for smaller base boxes |
-| `grid_edge_drop` | `--grid-edge-drop`, `--no-grid-edge-drop` | `true` | `false` | ignored | Drop grid boxes cut by inner seams |
-| `fragment_contain` | `--fragment-contain` | `0.8` | `0.0` | ignored | Drop fused boxes contained in trusted base boxes; `0` disables |
+| `grid_edge_drop` | `--grid-edge-drop`, `--no-grid-edge-drop` | `true` | ignored | ignored | Drop grid boxes cut by inner seams |
+| `fragment_contain` | `--fragment-contain` | `0.8` | ignored | ignored | Drop fused boxes contained in trusted base boxes; `0` disables |
 | `frs` | `--frs`, `--no-frs` | `true` | `true` | `true` | Foveated Redundancy Suppression |
 | `frs_dynamic` | `--frs-dynamic`, `--no-frs-dynamic` | `true` | `true` | `true` | Dynamic FRS radius from object scale |
 
@@ -371,7 +368,7 @@ Valid kernels: `centrality` (default), `projection`, and `gaussian`. Legacy spel
 
 ### Parameter precedence details
 
-- `YOLF.get_config()` returns the API-level resolved configuration. It does **not** include YAML-only defaults such as `max_targets`, `target_select`, `fusion`, or `zoom_max_box`.
+- `YOLF.get_config()` returns the API-level resolved configuration, including defaults such as `max_targets`, `target_select`, `fusion`, and `zoom_max_box`. Raw pipeline YAML may still add internal-only keys that are not part of this public view.
 - A per-call variant switch (`detector.predict(image, variant="s")`) starts from the target variant's defaults and carries only user-supplied instance values and presets. It no longer inherits unrelated base defaults.
 - The raw pipelines load `config.yaml` first, then server configuration, then request payload values.
 
@@ -452,6 +449,8 @@ The server fixes the model and device at startup. Per-request `model` and `devic
   "variant": "base",
   "model": "yolov8x.pt",
   "device": "cuda:0",
+  "backend": "ultralytics",
+  "provider": null,
   "image": {
     "source": "image.jpg",
     "shape": [1080, 1920],
@@ -470,6 +469,7 @@ The server fixes the model and device at startup. Per-request `model` and `devic
       "area": 6882.0
     }
   ],
+  "diagnostics": null,
   "telemetry": {
     "latency_ms": 842.1,
     "fps": 1.19,
@@ -488,7 +488,7 @@ The server fixes the model and device at startup. Per-request `model` and `devic
 }
 ```
 
-`box` is `[x1, y1, x2, y2]`; `bbox` is COCO `[x, y, width, height]`. With YOLF-S and `--diagnostics`, an additional `diagnostics` object contains static tile windows/radii, dynamic crop windows, and per-detection routing provenance. The same object is returned by the Python API in `result.metadata["diagnostics"]` and by the REST server when diagnostics are enabled.
+`box` is `[x1, y1, x2, y2]`; `bbox` is COCO `[x, y, width, height]`. The `diagnostics` field is `null` unless YOLF-S runs with `--diagnostics`; then it contains static tile windows/radii, dynamic crop windows, and per-detection routing provenance. The same object is returned by the Python API in `result.metadata["diagnostics"]` and by the REST server when diagnostics are enabled.
 
 ---
 
@@ -514,7 +514,10 @@ YOLF(
     frs_dynamic=None,
     routing=None,
     device=None,
+    backend=None,
     *,
+    provider=None,
+    backend_options=None,
     preset=None,
     base_pass_iou=None,
     base_pass_conf=None,
@@ -528,6 +531,9 @@ YOLF(
 - `preset`: `default`, `campaign_v3`, `campaign`, `paper`, `reproduce_v3`, or `fast`.
 - All other keywords are normalized and forwarded to the pipeline. Unknown keys are preserved for forward compatibility.
 - `device=None` auto-selects the best available backend.
+- `backend`: `auto`, `ultralytics`, `onnxruntime`, `tensorrt`, `openvino`, or `rknn` (plus the ONNX Runtime aliases `coreml`, `directml`, and `qnn`).
+- `provider`: ONNX Runtime execution provider (`cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, or `rocm`).
+- `backend_options`: runtime-specific keyword arguments such as `provider_options`, `session_options`, `class_names`, or `max_det`.
 
 `YOLFA(model, *, preset=None, **kwargs)` and `YOLFS(model, *, preset=None, **kwargs)` force their variant.
 
@@ -543,7 +549,7 @@ YOLF(
 | `last_result`, `last_run_stats`, `history` | Telemetry state |
 | `variant`, `device`, `confidence`, `iou_threshold`, `base_pass_conf`, `base_pass_iou`, `global_nms_threshold`, `grid_size`, `target_tile_size`, `overlap`, `gnms_mode`, `frs`, `routing` | Resolved attributes |
 
-`get_config()` is not a full dump of YAML-only keys. Use the hyperparameter table for effective defaults.
+`get_config()` returns the resolved public configuration. Raw pipeline YAML may add internal-only keys outside this view; use the hyperparameter table for the documented defaults.
 
 ### `DetectionResult`
 
@@ -652,7 +658,8 @@ Local paths are disabled unless `--allow-local-paths`; remote URLs are disabled 
   "analytics": {"...": "DetectionResult.analytics"},
   "effective_parameters": {"...": "server defaults + request overrides"},
   "timings": {"total_latency_ms": 842.1, "inference_latency_ms": 790.0, "fusion_latency_ms": 20.0},
-  "stats": {"num_tiles": 6, "num_zoom_windows": 1, "total_pixels_processed": 3400000, "final_detections": 2}
+  "stats": {"num_tiles": 6, "num_zoom_windows": 1, "total_pixels_processed": 3400000, "final_detections": 2},
+  "diagnostics": null
 }
 ```
 
@@ -712,7 +719,7 @@ docker run --device=/dev/kfd --device=/dev/dri \
 | Variable | Default | Meaning |
 |---|---|---|
 | `YOLF_MODEL` | `yolov8x.pt` | Model downloaded into `/app/weights` |
-| `YOLF_DEVICE` | auto | Device string |
+| `YOLF_DEVICE` | `cpu` / `cuda` / `rocm` by image | Device string |
 | `YOLF_VARIANT` | `base` | Baseline variant |
 | `YOLF_SERVER_PORT` | `5000` | Container port |
 | `YOLF_SERVER_THREADS` | `4` | Gunicorn threads |

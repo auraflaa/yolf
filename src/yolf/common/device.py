@@ -48,7 +48,16 @@ ROCM_DEVICE_ALIASES = frozenset({"rocm", "hip", "amd", "amd:rocm"})
 
 #: Qualcomm Adreno GPUs are exposed through Windows DirectML.
 DIRECTML_DEVICE_ALIASES = frozenset(
-    {"dml", "directml", "qualcomm", "qualcomm:gpu", "adreno", "snapdragon"}
+    {
+        "dml",
+        "directml",
+        "qualcomm",
+        "qualcomm:gpu",
+        "adreno",
+        "snapdragon",
+        "privateuseone",
+        "privateuseone:0",
+    }
 )
 
 _DIRECTML_MODULE: Any = None
@@ -113,9 +122,9 @@ def _openvino_error(
             "Install the OpenVINO extra with `pip install \"yolf[openvino]\"` and "
             "verify the runtime with `yolf env`. Use device='openvino' for "
             "automatic Intel GPU/CPU selection, 'intel:cpu' for OpenVINO CPU, or "
-            "'cpu' for plain PyTorch CPU. See docs/api.md "
+            "'cpu' for plain PyTorch CPU. See docs-src/api.md "
             "(Hardware Acceleration & Device Matrix) and "
-            "docs/troubleshooting.md (OpenVINO export failed)."
+            "docs-src/troubleshooting.md (OpenVINO export failed)."
         ),
     )
 
@@ -254,7 +263,7 @@ def _directml_error(
             "and verify the adapter with `yolf env`. On Windows, "
             "device='qualcomm' selects the first Qualcomm DirectML adapter and "
             "device='dml' selects the first DirectML adapter. See "
-            "docs/guide/hardware.md for the full accelerator matrix."
+            "docs-src/guide/hardware.md for the full accelerator matrix."
         ),
     )
 
@@ -300,6 +309,22 @@ def _resolve_directml_device(device_str: str) -> str:
             device_str,
             devices=devices,
         )
+
+    if device_str.startswith("privateuseone"):
+        try:
+            index = int(device_str.split(":", 1)[1]) if ":" in device_str else 0
+        except (TypeError, ValueError):
+            index = 0
+        if index >= len(devices):
+            raise _directml_error(
+                f"DirectML device index {index} is not available (found "
+                f"{len(devices)} adapter(s)).",
+                "DIRECTML_UNAVAILABLE",
+                device_str,
+                devices=devices,
+            )
+        return f"privateuseone:{index}"
+
     return "privateuseone:0"
 
 
@@ -355,7 +380,10 @@ def select_device(device: Optional[Union[str, Any]] = None) -> str:
                     )
                 return "cuda:0"
 
-            if device_str in DIRECTML_DEVICE_ALIASES:
+            if (
+                device_str in DIRECTML_DEVICE_ALIASES
+                or device_str.startswith("privateuseone:")
+            ):
                 return _resolve_directml_device(device_str)
 
             if torch is None:

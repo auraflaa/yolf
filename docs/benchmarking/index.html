@@ -1610,9 +1610,9 @@ your own method on the same manifest and evaluator, use the
 <a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span>--warmup<span class="w"> </span><span class="m">10</span><span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span>--status<span class="w"> </span>development
 </code></pre></div>
-<p>The runner does not download weights. Pass an existing checkpoint or an
-identifier the installed detector can resolve, and make sure the same
-checkpoint is used for every YOLF run in a comparison.</p>
+<p>The runner has no separate download step. YOLF may still resolve or
+auto-download a recognized Ultralytics name, so for an auditable comparison pass
+an existing checkpoint and make sure the same file is used for every YOLF run.</p>
 <p>Edge runtimes use the same command with explicit <code>--backend</code> and <code>--provider</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Jetson TensorRT engine</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>python<span class="w"> </span>-m<span class="w"> </span>benchmarks<span class="w"> </span>run<span class="w"> </span><span class="se">\</span>

@@ -98,6 +98,8 @@ class TestDeviceManagement(unittest.TestCase):
                 self.assertEqual(select_device("dml"), "privateuseone:0")
                 self.assertEqual(select_device("qualcomm"), "privateuseone:1")
                 self.assertEqual(select_device("adreno"), "privateuseone:1")
+                self.assertEqual(select_device("privateuseone:0"), "privateuseone:0")
+                self.assertEqual(select_device("privateuseone:1"), "privateuseone:1")
 
     def test_qualcomm_unavailable(self):
         """A Qualcomm request fails with a targeted error when no Adreno adapter exists."""
@@ -150,7 +152,7 @@ class TestDeviceManagement(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "OPENVINO_GPU_UNAVAILABLE")
         self.assertEqual(ctx.exception.details["openvino_devices"], ["CPU"])
         self.assertIn("yolf env", ctx.exception.remediation)
-        self.assertIn("docs/api.md", ctx.exception.remediation)
+        self.assertIn("docs-src/api.md", ctx.exception.remediation)
 
     def test_openvino_not_installed_fails_fast(self):
         """Explicit OpenVINO requests raise when the runtime is missing."""

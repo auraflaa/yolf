@@ -238,7 +238,7 @@ def add_hyperparameter_args(parser):
                         type=float, default=None,
                         help="Detector NMS IoU threshold passed to the backend (default: 0.4)")
     parser.add_argument("--base-pass-iou", type=float, default=None,
-                        help="NMS IoU for the global base pass (default: detector IoU)")
+                        help="NMS IoU for the global base pass (default: 0.25)")
     parser.add_argument("--base-pass-conf", "--base-pass-confidence", dest="base_pass_conf",
                         type=float, default=None,
                         help="Discovery confidence for the base pass (default: 0.05)")
@@ -250,15 +250,12 @@ def add_hyperparameter_args(parser):
     parser.add_argument("--fusion-centrality-weight", type=float, default=None,
                         help="Weight w in rank = score * ((1-w) + w*centrality) (default: 0.5)")
     parser.add_argument("--centrality-mode", "--gnms-mode", dest="gnms_mode",
-                        choices=[
-                            "centrality", "projection", "gaussian",
-                            # Legacy spellings remain accepted and canonicalise
-                            # to one of the three public kernels.
-                            "co", "pe", "corridor", "corridor_raw",
-                            "projection_raw", "projection_soft", "distance",
-                        ],
                         default=None,
-                        help="Centrality kernel (default: centrality; aliases: co, pe)")
+                        help=(
+                            "Centrality kernel (default: centrality). Accepted: "
+                            "centrality, projection, gaussian, distance, co*, "
+                            "corridor*, pe*, projection_raw, projection_soft"
+                        ))
     parser.add_argument("--sigma-scale", type=float, default=None,
                         help="Gaussian sigma scale for the gaussian kernel (default: 0.25)")
     parser.add_argument("--beta", type=float, default=None,
@@ -273,7 +270,7 @@ def add_hyperparameter_args(parser):
     parser.add_argument("--grid-size", "--tile-size", dest="grid_size", type=int, default=None,
                         help="Coverage grid slice size in pixels (default: 640)")
     parser.add_argument("--static-tile-size", dest="tile_size", type=str, default=None,
-                        help="YOLF-S static tile size in pixels, or 'cell'")
+                        help="YOLF-S static tile size in pixels, or 'cell' (default: 640)")
     parser.add_argument("--zoom-size", "--target-tile-size", dest="target_tile_size",
                         type=int, default=None, help="Layer-2 zoom crop size (default: 320)")
     parser.add_argument("--overlap-ratio", "--overlap", "--static-overlap", dest="overlap",
@@ -284,7 +281,7 @@ def add_hyperparameter_args(parser):
     parser.add_argument("--no-grid", dest="grid", action="store_false", default=None,
                         help="Disable the coverage grid; use only targeted refinement tiles")
     parser.add_argument("--enable-zoom", dest="enable_zoom", action="store_true", default=None,
-                        help="Enable Layer 2 zoom refinement")
+                        help="Enable Layer 2 zoom refinement (default: enabled)")
     parser.add_argument("--no-zoom", dest="enable_zoom", action="store_false", default=None,
                         help="Disable Layer 2 zoom refinement")
     parser.add_argument("--max-targets", type=int, default=None,
@@ -306,7 +303,7 @@ def add_hyperparameter_args(parser):
                         help="Confidence threshold for --zoom-skip-large (default: 0.25)")
 
     parser.add_argument("--routing", dest="routing", action="store_true", default=None,
-                        help="Enable tile-level Effective Radius routing")
+                        help="Enable tile-level Effective Radius routing (default: enabled for YOLF-S)")
     parser.add_argument("--no-routing", dest="routing", action="store_false", default=None,
                         help="Disable tile-level Effective Radius routing")
     parser.add_argument("--route-conf", type=float, default=None,
@@ -338,7 +335,7 @@ def add_hyperparameter_args(parser):
                         help="Include per-detection YOLF-S routing provenance")
 
     parser.add_argument("--zoom-filter", dest="zoom_filter", action="store_true", default=None,
-                        help="Enable zoom scale-aware filter")
+                        help="Enable zoom scale-aware filter (default: enabled)")
     parser.add_argument("--no-zoom-filter", dest="zoom_filter", action="store_false", default=None,
                         help="Disable zoom scale-aware filter")
     parser.add_argument("--zoom-max-box", type=float, default=None,
@@ -350,17 +347,17 @@ def add_hyperparameter_args(parser):
     parser.add_argument("--base-centrality-scale", type=float, default=None,
                         help="Centrality multiplier for smaller base boxes (default: 0.5)")
     parser.add_argument("--fragment-contain", type=float, default=None,
-                        help="Containment threshold for dropping interior fragments (default: 0.8)")
+                        help="Containment threshold for dropping interior fragments (base only; default: 0.8)")
     parser.add_argument("--grid-edge-drop", dest="grid_edge_drop", action="store_true", default=None,
-                        help="Drop boxes cut by inner grid seams")
+                        help="Drop boxes cut by inner grid seams (base only; default: enabled)")
     parser.add_argument("--no-grid-edge-drop", dest="grid_edge_drop", action="store_false", default=None,
                         help="Keep boxes cut by grid seams")
     parser.add_argument("--frs", dest="frs", action="store_true", default=None,
-                        help="Enable Foveated Redundancy Suppression")
+                        help="Enable Foveated Redundancy Suppression (default: enabled; active with score/FRS selection)")
     parser.add_argument("--no-frs", dest="frs", action="store_false", default=None,
                         help="Disable Foveated Redundancy Suppression")
     parser.add_argument("--frs-dynamic", dest="frs_dynamic", action="store_true", default=None,
-                        help="Enable dynamic rho sizing for FRS")
+                        help="Enable dynamic rho sizing for FRS (default: enabled)")
     parser.add_argument("--no-frs-dynamic", dest="frs_dynamic", action="store_false", default=None,
                         help="Disable dynamic rho sizing for FRS")
     return parser

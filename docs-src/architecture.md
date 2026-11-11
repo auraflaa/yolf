@@ -44,7 +44,7 @@ YOLF offers three built-in pipeline presets configured for different operational
 ## 3. Pipeline Stages
 
 ### Stage 1: Global Context Discovery
-The detector evaluates a scaled view of the whole image to detect prominent foreground objects and identify candidate regions containing small, low-confidence objects that require higher resolution.
+Base YOLF and YOLF-A evaluate a scaled view of the whole image to detect prominent foreground objects and identify candidate regions containing small, low-confidence objects that require higher resolution. YOLF-S skips this downscaled pass and starts directly from native-resolution tiles.
 
 ### Stage 2: High-Resolution Tile Coverage
 The input image is partitioned into native-resolution tiles (default: 640 px) to resolve fine-grained details that are invisible in the downscaled global pass.
@@ -54,7 +54,7 @@ For areas with high detection uncertainty or concentrated small objects, YOLF au
 
 ### Stage 4: Boundary & Scale Filtering
 To prevent duplicate and fragmented detections:
-- **Border Filtering**: Drops partial detections cut off by the inner margins of zoom and grid tiles.
+- **Border Filtering**: Drops partial detections cut off by the inner margins of zoom crops. Base YOLF additionally drops boxes cut by inner coverage-grid seams.
 - **Scale Verification**: Discards oversized boxes from zoom crops, ensuring large objects are handled by wider-context passes.
 
 ### Stage 5: Global Fusion (Centrality NMS / GNMS)
@@ -69,7 +69,7 @@ global suppression pass:
   large object is not replaced by a high-scoring tile fragment.
 
 ### Stage 6: Fragment Containment
-A post-merging containment filter removes minor sub-detections that fall almost entirely inside larger, verified objects of the same class.
+Base YOLF applies a post-merging containment filter that removes minor sub-detections falling almost entirely inside larger, verified objects of the same class. YOLF-A and YOLF-S do not apply this filter.
 
 ---
 
@@ -80,7 +80,7 @@ Parameters can be adjusted in Python or via CLI arguments to fine-tune the pipel
 | Parameter | Default | Description |
 |---|---|---|
 | `confidence` | `0.25` | Minimum confidence threshold for candidate detections. |
-| `iou_threshold` | `0.40` | IoU threshold for merging overlapping detections. |
+| `iou_threshold` | `0.40` | Detector NMS IoU for per-tile candidates (not the global fusion threshold). |
 | `grid_size` | `640` | Tile dimension in pixels for high-resolution coverage. |
 | `zoom_size` | `320` | Dynamic crop dimension in pixels for uncertainty refinement. |
 | `enable_zoom` | `true` | Master toggle to enable or disable targeted zoom passes. |

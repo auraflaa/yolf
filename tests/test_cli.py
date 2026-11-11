@@ -181,6 +181,21 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(params["fusion"], "centrality_nms")
         self.assertNotIn("radius", params)  # Unspecified params should be omitted
 
+    def test_cli_accepts_legacy_centrality_kernel_aliases(self):
+        """Documented co*/pe* aliases reach canonical config validation."""
+        from yolf.api import validate_config
+        from yolf.cli import build_parser
+        from yolf.params import extract_hyperparameters
+
+        parser = build_parser()
+        args = parser.parse_args(
+            ["predict", "image.jpg", "--centrality-mode", "pe_v2"]
+        )
+        params = extract_hyperparameters(args)
+        self.assertEqual(params["gnms_mode"], "pe_v2")
+        config = validate_config(params, variant="base")
+        self.assertEqual(config["gnms_mode"], "projection")
+
     def test_cli_docs_url(self):
         """yolf docs --url prints root documentation URL."""
         saved_stdout = sys.stdout

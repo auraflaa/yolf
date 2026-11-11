@@ -123,7 +123,7 @@ def _json_error(
     remediation: Optional[str] = None,
     details: Optional[Dict[str, Any]] = None,
 ) -> Tuple[Response, int]:
-    """Build an RFC-7807-style JSON error response."""
+    """Build the structured JSON error envelope used by the REST server."""
     return (
         jsonify(
             {
@@ -324,8 +324,9 @@ def _validate_image_size(image: np.ndarray, max_pixels: int) -> None:
             remediation=(
                 "Resize the image before upload or raise YOLF_MAX_IMAGE_PIXELS "
                 "after reviewing the server's memory budget. See "
-                "docs/security.md (Upload and pixel limits)."
+                "docs-src/security.md (Upload and pixel limits)."
             ),
+            status_code=413,
         )
 
 
@@ -405,7 +406,7 @@ def _validate_local_path(path_value: Any, input_dir: Optional[str]) -> str:
                 status_code=403,
                 remediation=(
                     "Place the image inside YOLF_SERVER_INPUT_DIR or upload "
-                    "it. See docs/security.md (Local path inputs)."
+                    "it. See docs-src/security.md (Local path inputs)."
                 ),
             )
     if not resolved.is_file():
@@ -506,7 +507,7 @@ def _validate_remote_url(
                     "Use a public host or upload image bytes. Loopback, "
                     "private, and link-local targets are always refused; "
                     "narrowly allow hosts with YOLF_ALLOWED_HOSTS. See "
-                    "docs/security.md (Remote image inputs)."
+                    "docs-src/security.md (Remote image inputs)."
                 ),
             )
     return url
@@ -531,7 +532,7 @@ def _source_from_mapping(
                 remediation=(
                     "Upload image bytes, or restart with "
                     "YOLF_ALLOW_LOCAL_PATHS=1 and a restricted "
-                    "YOLF_SERVER_INPUT_DIR. See docs/security.md "
+                    "YOLF_SERVER_INPUT_DIR. See docs-src/security.md "
                     "(Built-in Server Security Controls)."
                 ),
             )
@@ -549,7 +550,7 @@ def _source_from_mapping(
                 remediation=(
                     "Upload image bytes, or restart with "
                     "YOLF_ALLOW_REMOTE_IMAGES=1 after reviewing SSRF exposure. "
-                    "See docs/security.md (Built-in Server Security Controls)."
+                    "See docs-src/security.md (Built-in Server Security Controls)."
                 ),
             )
         validated = _validate_remote_url(url_value, allowed_hosts)
@@ -750,7 +751,7 @@ def create_app(
                 details={"limit": limiter.limit, "window_seconds": rate_window_seconds},
                 remediation=(
                     "Retry later or raise YOLF_SERVER_RATE_LIMIT (0 disables "
-                    "the limiter). See docs/security.md (Rate limiting)."
+                    "the limiter). See docs-src/security.md (Rate limiting)."
                 ),
             )
             response.headers["Retry-After"] = str(max(1, int(retry_after + 0.5)))
@@ -771,7 +772,7 @@ def create_app(
                     remediation=(
                         "Send 'Authorization: Bearer <key>' or "
                         "'X-API-Key: <key>'. Configure the key with "
-                        "YOLF_SERVER_API_KEY or --api-key; see docs/security.md "
+                        "YOLF_SERVER_API_KEY or --api-key; see docs-src/security.md "
                         "(Bearer authentication)."
                     ),
                 )
@@ -814,7 +815,7 @@ def create_app(
             remediation=(
             "Send 'Authorization: Bearer <key>' or 'X-API-Key: <key>'. "
             "Configure the key with YOLF_SERVER_API_KEY or --api-key; see "
-            "docs/security.md (Bearer authentication)."
+            "docs-src/security.md (Bearer authentication)."
         ),
         )
 
@@ -826,7 +827,7 @@ def create_app(
             404,
             remediation=(
                 "Available endpoints: POST /predict, GET /health, GET /info, "
-                "GET /metrics. See docs/api.md (REST API reference)."
+                "GET /metrics. See docs-src/api.md (REST API reference)."
             ),
         )
 
@@ -848,7 +849,7 @@ def create_app(
             details={"max_upload_bytes": app.config["MAX_CONTENT_LENGTH"]},
             remediation=(
                 "Reduce the image size or raise YOLF_MAX_UPLOAD_BYTES after "
-                "reviewing the server's memory budget. See docs/security.md "
+                "reviewing the server's memory budget. See docs-src/security.md "
                 "(Upload and pixel limits)."
             ),
         )
@@ -861,7 +862,7 @@ def create_app(
             429,
             remediation=(
                 "Retry later or raise YOLF_SERVER_RATE_LIMIT (0 disables the "
-                "limiter). See docs/security.md (Rate limiting)."
+                "limiter). See docs-src/security.md (Rate limiting)."
             ),
         )
 
@@ -874,7 +875,7 @@ def create_app(
             500,
             remediation=(
                 "Check server console logs for details, then see "
-                "docs/troubleshooting.md and docs/errors.md. File an issue "
+                "docs-src/troubleshooting.md and docs-src/errors.md. File an issue "
                 "if the problem persists."
             ),
         )
@@ -1003,7 +1004,7 @@ def create_app(
                     code="INVALID_JSON",
                     remediation=(
                         "Send a valid JSON object, upload image bytes, or use "
-                        "multipart/form-data. See docs/api.md (Endpoints)."
+                        "multipart/form-data. See docs-src/api.md (Endpoints)."
                     ),
                 )
             if not isinstance(json_data, dict):
@@ -1013,7 +1014,7 @@ def create_app(
                     details={"type": type(json_data).__name__},
                     remediation=(
                         "Wrap fields in a top-level JSON object, e.g. "
-                        '{"image_base64": "..."}. See docs/api.md (Endpoints).'
+                        '{"image_base64": "..."}. See docs-src/api.md (Endpoints).'
                     ),
                 )
             source, source_desc = _source_from_mapping(
@@ -1249,6 +1250,12 @@ if __name__ == "__main__":
         help="Maximum request-body size in bytes",
     )
     parser.add_argument(
+        "--max-image-pixels",
+        type=int,
+        default=_env_int("YOLF_MAX_IMAGE_PIXELS", DEFAULT_MAX_IMAGE_PIXELS),
+        help="Maximum decoded-image pixels",
+    )
+    parser.add_argument(
         "--allow-local-paths",
         action="store_true",
         default=_env_bool("YOLF_ALLOW_LOCAL_PATHS", False),
@@ -1265,8 +1272,21 @@ if __name__ == "__main__":
         default=os.environ.get("YOLF_SERVER_INPUT_DIR") or None,
         help="Root directory local image paths must stay beneath",
     )
+    parser.add_argument(
+        "--allowed-hosts",
+        default=os.environ.get("YOLF_ALLOWED_HOSTS") or None,
+        help="Comma-separated allowlist of remote image hostnames",
+    )
     add_hyperparameter_args(parser)
     args = parser.parse_args()
+
+    allowed_hosts = None
+    if args.allowed_hosts:
+        allowed_hosts = [
+            host.strip()
+            for host in str(args.allowed_hosts).split(",")
+            if host.strip()
+        ]
 
     hyperparams = extract_hyperparameters(args)
     run_server(
@@ -1280,9 +1300,11 @@ if __name__ == "__main__":
         api_key=args.api_key,
         rate_limit=args.rate_limit,
         max_upload_bytes=args.max_upload_bytes,
+        max_image_pixels=args.max_image_pixels,
         allow_local_paths=args.allow_local_paths,
         allow_remote_images=args.allow_remote_images,
         input_dir=args.input_dir,
+        allowed_hosts=allowed_hosts,
         **hyperparams,
     )
 

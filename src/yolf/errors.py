@@ -53,7 +53,7 @@ class YOLFError(Exception):
         self.status_code = status_code
 
     def to_dict(self) -> Dict[str, Any]:
-        """Convert the exception to the RFC-7807-style public error schema."""
+        """Convert the exception to the public structured error schema."""
         return {
             "error": {
                 "type": self.__class__.__name__,
@@ -82,6 +82,7 @@ class InvalidImageError(YOLFError, ValueError):
         code: str = "INVALID_IMAGE",
         details: Optional[Dict[str, Any]] = None,
         remediation: Optional[str] = None,
+        status_code: int = 400,
     ):
         super().__init__(
             message=message,
@@ -89,7 +90,7 @@ class InvalidImageError(YOLFError, ValueError):
             details=details,
             remediation=remediation
             or "Ensure the image file exists, is in a valid format (JPEG/PNG), and has non-zero dimensions.",
-            status_code=400,
+            status_code=status_code,
         )
 
 
