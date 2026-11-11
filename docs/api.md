@@ -149,7 +149,11 @@ All statistics are computed post-run and exposed as direct object attributes:
 
 ## Supported Model Backends & Universal Adapters
 
-YOLF adapts frozen off-the-shelf detectors seamlessly without retraining. Built-in universal adapters normalize varied framework outputs into a standard detection format:
+YOLF adapts frozen off-the-shelf detectors without retraining. Built-in
+adapters normalize varied framework outputs into a standard detection format.
+The global YOLF stages are model-agnostic, but **local tile decode/NMS is
+detector-specific**; if your head or suppression method differs, see the
+[adapting detectors guide](guide/adapting-detectors.md).
 
 ### 1. Ultralytics Models (`UltralyticsModelAdapter`)
 - YOLOv5, YOLOv8, YOLOv9, YOLOv10, YOLO11 (`yolov8x.pt`, `yolo11x.pt`, etc.)

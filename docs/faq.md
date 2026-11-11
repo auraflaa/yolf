@@ -14,3 +14,18 @@ Fixed tiling has one resolution and one allocation policy. YOLF provides adaptiv
 ### What is the difference between Base YOLF and YOLF-S?
 - **Base YOLF** is the standard balanced approach for multi-scale imagery where small and large objects coexist.
 - **YOLF-S** is a specialized small-object domain variant for satellite/aerial imagery where all objects are tiny ($< 16\text{ px}$) and skipping the base pass avoids downsampling collapse.
+
+### Does YOLF work with any object detector?
+YOLF's orchestration is model-agnostic, but a detector is only truly integrated
+when its **local tile post-processing** is handled correctly. YOLO NMS, DETR
+query selection, segmentation mask NMS, and custom heads behave differently.
+The shipped adapters cover common runtimes; for a new head or suppression
+method, clone the repository and adapt the adapter while keeping YOLF's
+coverage geometry, centrality, routing, and global GNMS. See [Adapting YOLF to
+a detector](guide/adapting-detectors.md).
+
+### Can I use my own NMS or an end-to-end detector?
+Yes. Keep your local suppression or selection inside the detector adapter,
+then let global GNMS resolve cross-tile duplicates. Avoid applying the same
+suppression twice with conflicting thresholds. See the [adaptation
+recipes](guide/adapting-detectors.md#recipes-by-detector-type).

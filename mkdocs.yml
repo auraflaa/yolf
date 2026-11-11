@@ -49,6 +49,7 @@ nav:
       - Edge deployment: guide/edge-deployment.md
   - User guide:
       - How YOLF works: architecture.md
+      - Adapting detectors: guide/adapting-detectors.md
       - YOLF-S small-object preset: yolf_s_spec.md
       - Reproducible benchmarks: benchmarking.md
       - Error handling: errors.md

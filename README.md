@@ -64,6 +64,7 @@ YOLF does **not** retrain or modify the detector weights. It changes *where* and
 ## Key Features
 
 - **Training-free:** works with existing Ultralytics YOLO/RT-DETR checkpoints, Torchvision detectors, Hugging Face detectors, and custom PyTorch modules.
+- **Model-agnostic core, adapter-based detector:** YOLF owns coverage, routing, centrality, and global GNMS; the detector adapter owns local decode/NMS. If your model's tile post-processing differs, adapt that layer and keep the YOLF components.
 - **Adaptive refinement:** discovery priors decide which regions receive expensive 320 px zoom crops.
 - **Boundary-aware fusion:** Centrality NMS, grid-edge dropping, and fragment suppression resolve partial and duplicate detections.
 - **Three paradigms:** balanced base YOLF, refinement-first YOLF-A, and static-first YOLF-S.
@@ -250,6 +251,20 @@ yolf predict aerial.jpg --variant s
 - **Base** runs the full coverage grid and targets uncertain priors.
 - **YOLF-A** spends its budget on targeted refinement first, then fills remaining uncovered grid cells. It does **not** run DBSCAN clustering.
 - **YOLF-S** evaluates a complete static grid with overlap, routes each tile to direct or refinement based on tile-level effective radius, and fuses static + dynamic candidates with one shared Centrality NMS pass.
+
+### Custom detectors and local suppression
+
+YOLF's global stages are detector-independent, but **local tile-level
+suppression is model-specific**. YOLO NMS, DETR query selection, segmentation
+mask NMS, and custom heads do not share the same semantics. The shipped
+adapters cover common runtimes, but a universal detector + local-NMS
+combination is not guaranteed.
+
+For a new detector, clone the repository and adapt the adapter + local
+post-processing while keeping YOLF's coverage geometry, centrality kernels,
+effective-radius routing, and global GNMS. The [adapting detectors
+guide](https://auraflaa.github.io/yolf/guide/adapting-detectors/) explains what
+to keep, what to replace, and how to validate the integration.
 
 ### Named presets
 

@@ -16,7 +16,7 @@ In aerial surveillance, drone footage, and satellite imagery, targets often meas
 The **YOLF-S preset** is optimized specifically for these environments:
 - **Avoids Downscaling Loss**: Bypasses the downscaled global pass, processing the image directly through native-resolution tiles.
 - **Targeted Sub-Region Refinement**: Analyzes tile detections and automatically applies high-resolution zoom windows over dense or small-object clusters.
-- **Consensus Merging**: Combines detections across overlapping crops into accurate bounding boxes.
+- **Global GNMS**: Combines detections across overlapping crops with a single centrality-weighted suppression pass, then removes contained fragments.
 
 > **Classification Note**: YOLF-S is a specialized domain preset tailored for aerial and small-object imagery. For general scenes containing a mix of large, medium, and small objects, use **Base YOLF** (`variant="base"`).
 
@@ -82,6 +82,7 @@ yolf serve --variant s --port 5002 --model yolov8n.pt --device cuda
 
 ## 5. Next Steps
 
+- [Adapting detectors](guide/adapting-detectors.md) — Replace the detector or local tile NMS while keeping global GNMS.
 - [System Architecture](architecture.md) — High-level functional pipeline details.
 - [Python API Reference](api.md) — Full parameter and method documentation.
 - [Hardware Acceleration](guide/hardware.md) — Optimizing throughput across devices.

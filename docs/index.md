@@ -71,6 +71,7 @@ print(results.count, results.small_object_ratio, results.latency_ms)
 | | |
 |---|---|
 | **Training-free** | Works with frozen Ultralytics YOLO/RT-DETR, Torchvision, Hugging Face, and custom PyTorch detectors. No labels, fine-tuning, or new heads. |
+| **Model-agnostic core** | Coverage, routing, centrality, and global GNMS are detector-independent. The adapter owns local decode/NMS, so custom heads can be integrated without rewriting YOLF. |
 | **Adaptive, not uniform** | Discovery priors decide which regions deserve expensive 320 px zoom crops. The coarse coverage grid still guarantees no silent gaps. |
 | **Boundary-aware fusion** | Centrality NMS, grid-edge dropping, and fragment containment handle the partial boxes that tiling creates. |
 | **Honest telemetry** | Counts, confidence statistics, COCO size buckets, density per megapixel, tiles, zoom crops, pixels processed, and latency on every result. |
@@ -184,6 +185,12 @@ The core package is import-light; `pip install yolf` gives you the CLI, configur
 | **Custom** | Any `torch.nn.Module` detection model or YOLF `BaseDetectionModel` |
 
 YOLF does not bundle weights. It resolves local checkpoints, `YOLF_WEIGHTS_DIR`, `./weights`, `~/.cache/yolf/weights`, or recognized Ultralytics names.
+
+Local tile suppression is model-specific. If your detector's head, NMS, or
+query selection differs from the shipped adapters, clone the repository and
+adapt that layer while keeping YOLF's coverage geometry, centrality, routing,
+and global GNMS. See [Adapting YOLF to a detector](guide/adapting-detectors.md)
+for the keep/replace map, adapter contract, recipes, and validation checklist.
 
 ---
 
