@@ -544,6 +544,11 @@ def build_gif_data(
     box_width = max(2, args.thickness)
     fps = max(1, args.fps)
     duration = max(10, 1000 // fps)
+    intro_hold = 24
+    stage_intro = 12
+    step_hold = 16
+    stage_hold = 24
+    fusion_hold = 60
 
     frames: List[Image.Image] = []
 
@@ -562,7 +567,7 @@ def build_gif_data(
             subtitle_font=subtitle_font,
         )
 
-    for _ in range(10):
+    for _ in range(intro_hold):
         frame = base.copy()
         draw = ImageDraw.Draw(frame)
         badge(draw, blue, "FULL FRAME", "a downscaled snapshot")
@@ -583,13 +588,22 @@ def build_gif_data(
         nonlocal revealed
         if not windows:
             return
+        for _ in range(stage_intro):
+            frame = base.copy()
+            draw = ImageDraw.Draw(frame)
+            for other in windows:
+                draw.rectangle(other, outline=faint, width=1)
+            badge(draw, accent, title, subtitle)
+            for index in revealed:
+                draw.rectangle(boxes[index], outline=reveal_color, width=box_width)
+            frames.append(frame)
         for window in windows:
             new_here = [
                 index
                 for index, box in enumerate(boxes)
                 if index not in revealed and _contains(window, box)
             ]
-            for _ in range(5):
+            for _ in range(step_hold):
                 frame = base.copy()
                 draw = ImageDraw.Draw(frame, "RGBA")
                 for other in windows:
@@ -604,7 +618,7 @@ def build_gif_data(
                     )
                 frames.append(frame)
             revealed.update(new_here)
-        for _ in range(10):
+        for _ in range(stage_hold):
             frame = base.copy()
             draw = ImageDraw.Draw(frame)
             for other in windows:
@@ -637,15 +651,7 @@ def build_gif_data(
         if index not in revealed:
             revealed.add(index)
 
-    for _ in range(8):
-        frame = base.copy()
-        draw = ImageDraw.Draw(frame)
-        badge(draw, blue, "FUSION", "a clean detection set")
-        for box in boxes:
-            draw.rectangle(box, outline=blue, width=box_width)
-        frames.append(frame)
-
-    for _ in range(30):
+    for _ in range(fusion_hold):
         frame = base.copy()
         draw = ImageDraw.Draw(frame)
         badge(draw, blue, "FUSION", "a clean detection set")
