@@ -1,7 +1,11 @@
 # Media generation
 
-Regenerate the repository banner and demo GIF from a source image plus YOLF
-detections. This is developer tooling; it is not installed in the `yolf` wheel.
+One script builds the repository banner and demo GIF from a single image. The
+demo uses the real YOLF-S pipeline: the coverage tiles and dynamic refinement
+crops come from `result.metadata["diagnostics"]`, not from synthetic animation
+geometry.
+
+This is developer tooling; it is not installed in the `yolf` wheel.
 
 ## Requirements
 
@@ -9,40 +13,66 @@ detections. This is developer tooling; it is not installed in the `yolf` wheel.
 pip install -e ".[detect]"
 ```
 
-The scripts use Pillow for drawing. If you pass `--detections`, the detection
-stack is not needed.
+Pillow is required for drawing. If you pass `--detections` with a precomputed
+YOLF JSON file, the detection stack is not needed.
 
-## Banner
+## Build both
 
 ```bash
-python scripts/media/make_assets.py banner \
-  --image path/to/wide-source.jpg \
-  --detections path/to/predictions.json \
-  --labels person \
-  --crop-y 0 --crop-height 900 \
-  --output docs/assets/yolf-banner.jpg
+python scripts/media/make_assets.py both \
+  --image path/to/scene.jpg \
+  --output docs/assets
 ```
 
-Defaults: `3000x771`, JPEG quality 94, cyan `#2CC6D9` boxes. The image is
-center-cover cropped, never stretched. Use `--crop-y` / `--crop-height` when a
-specific strip is required.
+This runs YOLF-S once and writes:
 
-## Demo GIF
+- `docs/assets/yolf-banner.jpg` at `3000x771`
+- `docs/assets/yolf-demo.gif` at `900x506`
+
+The banner automatically selects the horizontal strip with the highest
+detection coverage. The GIF walks through the actual YOLF-S static coverage
+tiles, the actual dynamic crops, and the final fused detections. No counts or
+metric text is drawn in the overlay.
+
+Defaults:
+
+- model: `yolov8x.pt`
+- variant: `s`
+- device: automatic
+- confidence: `0.25`
+- GIF: 20 fps, 192-colour palette
+
+Override with `--model`, `--device`, `--confidence`, `--variant`, `--labels`,
+`--min-score`, or `--thickness`.
+
+## Build one output
 
 ```bash
+# Banner only
+python scripts/media/make_assets.py banner \
+  --image path/to/scene.jpg \
+  --output docs/assets/yolf-banner.jpg
+
+# Demo GIF only
 python scripts/media/make_assets.py gif \
-  --image path/to/source.jpg \
-  --detections path/to/predictions.json \
-  --labels car,truck,bus \
+  --image path/to/scene.jpg \
   --output docs/assets/yolf-demo.gif
 ```
 
-Defaults: `900x506`, 20 fps, 6 dynamic-focus detections, blue/green stage
-colours, and no counts or metric text in the overlay. The highest-scoring
-detections drive the dynamic-focus phase; the rest are revealed by the static
-coverage grid.
+Banner-specific controls:
 
-## Detections
+- `--width`, `--height`
+- `--crop-y`, `--crop-height` to force a slice instead of the automatic one
+- `--quality`
+
+GIF-specific controls:
+
+- `--width`, `--height`
+- `--fps`
+- `--box-color`, `--static-color`
+- `--dynamic-count` is only used as a fallback when diagnostics are absent.
+
+## Detection and diagnostics files
 
 `--detections` accepts:
 
@@ -55,10 +85,15 @@ Each detection needs `label`, `score`, and either:
 - `box`: `[x1, y1, x2, y2]`, or
 - `bbox`: `[x, y, width, height]`.
 
-If `--detections` is omitted, the script runs YOLF on the image with
-`yolov8x.pt`. Override with `--model`, `--device`, and `--confidence`.
+To keep the real GIF geometry when using a precomputed file, include the YOLF
+`diagnostics` object in the same JSON, or pass `--diagnostics` separately.
+Diagnostics are produced by running YOLF with `diagnostics=True`; the generated
+GIF reads `diagnostics.tiles` and `diagnostics.dynamic_crops`.
 
-Generate a detection file separately with:
+If diagnostics are unavailable, the banner still works and the GIF falls back
+to a labelled overview with an explicit warning.
+
+Generate a standalone detection file with:
 
 ```bash
 yolf predict path/to/image.jpg --json > predictions.json
@@ -71,5 +106,4 @@ The tracked outputs are:
 - `docs/assets/yolf-banner.jpg`
 - `docs/assets/yolf-demo.gif`
 
-The banner/GIF are kept in place until new source images and detections are
-provided. Media attribution lives in `docs/assets/ATTRIBUTION.txt`.
+Media attribution lives in `docs/assets/ATTRIBUTION.txt`.
