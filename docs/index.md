@@ -13,7 +13,7 @@ description: YOLF (You Look Only Focused) wraps a frozen detector and changes wh
 <p align="center"><b>YOLF changes where a detector looks, not what it learned.</b></p>
 
 <p align="center">
-  <img src="assets/yolf-demo.gif" alt="YOLF control sample: one person detected with 100% precision and recall" width="100%" style="max-width:720px">
+  <img src="assets/yolf-demo.gif" alt="YOLF pipeline: full-frame discovery, dynamic focus, static coverage, and fusion on a parking lot" width="100%" style="max-width:720px">
 </p>
 
 High-resolution images break fixed-resolution detectors. A car, boat, or person can be only a handful of pixels wide after a 4K or 12K frame is squeezed into a 640 × 640 network input. Uniform sliding windows recover some of that detail, but they waste compute on empty background and cut objects across tile boundaries.
@@ -187,4 +187,4 @@ YOLF does not bundle weights. It resolves local checkpoints, `YOLF_WEIGHTS_DIR`,
 
 ---
 
-<sub>YOLF control sample: one person, one detection, 100% precision and recall (IoU 0.98). Demo photograph: <a href="https://commons.wikimedia.org/wiki/File:Crowd_of_people_with_phones.jpg">"Crowd of people with phones"</a> by Rawpixel Ltd (CC BY 2.0); detection and animation by YOLF with YOLOv8x. YOLF is released under the Apache-2.0 License.</sub>
+<sub>YOLF's pipeline on a high-resolution parking scene: full-frame discovery, dynamic focus, static coverage, then fusion. Every visible vehicle in the parking area is boxed, with no accuracy counters overlaid. Demo photograph: <a href="https://commons.wikimedia.org/wiki/File:Parking_lot_Talstation_Tulfes_2023-09-24_01.jpg">"Parking lot Talstation Tulfes"</a> by Leonhard Lenz (CC0); detections and animation by YOLF with YOLOv8x. YOLF is released under the Apache-2.0 License.</sub>
