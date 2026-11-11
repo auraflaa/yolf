@@ -28,9 +28,7 @@ All adapters normalize predictions into a unified schema:
 """
 
 import os
-import sys
 import inspect
-import logging
 from contextlib import contextmanager, nullcontext
 from typing import List, Dict, Any, Union, Optional, Tuple, Callable
 from pathlib import Path
@@ -38,42 +36,21 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-try:
-    from yolf.common.backends import normalize_backend, resolve_backend_plan
-    from yolf.common.device import select_device, to_torch_device, DEFAULT_DEVICE
-    from yolf.common.weights import (
-        resolve_model_weights,
-        get_weights_dir,
-        download_model_weights,
-        get_openvino_export_path,
-    )
-    from yolf.common.exceptions import (
-        ConfigurationError,
-        HardwareDeviceError,
-        InferenceError,
-        MissingDependencyError,
-        ModelLoadError,
-        ModelNotFoundError,
-    )
-    from yolf.common.logger import get_logger
-except ImportError:
-    from yolf.common.backends import normalize_backend, resolve_backend_plan
-    from yolf.common.device import select_device, to_torch_device, DEFAULT_DEVICE
-    from yolf.common.weights import (
-        resolve_model_weights,
-        get_weights_dir,
-        download_model_weights,
-        get_openvino_export_path,
-    )
-    from yolf.common.exceptions import (
-        ConfigurationError,
-        HardwareDeviceError,
-        InferenceError,
-        MissingDependencyError,
-        ModelLoadError,
-        ModelNotFoundError,
-    )
-    from yolf.common.logger import get_logger
+from yolf.common.backends import normalize_backend, resolve_backend_plan
+from yolf.common.device import select_device, to_torch_device
+from yolf.common.weights import (
+    resolve_model_weights,
+    get_openvino_export_path,
+)
+from yolf.common.exceptions import (
+    ConfigurationError,
+    HardwareDeviceError,
+    InferenceError,
+    MissingDependencyError,
+    ModelLoadError,
+    ModelNotFoundError,
+)
+from yolf.common.logger import get_logger
 
 logger = get_logger("yolf.models")
 

@@ -20,15 +20,10 @@ hardware configuration using the model-agnostic ultralytics library.
 """
 
 import os
-from pathlib import Path
-import sys
 import cv2
 import time
 import yaml
 import torch
-from glob import glob
-from collections import defaultdict
-import numpy as np
 from yolf.common.logger import Logger
 from yolf.common.device import DEFAULT_DEVICE
 from yolf.common.weights import download_weight_file, get_openvino_export_path

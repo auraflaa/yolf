@@ -22,31 +22,21 @@ Supports local paths, URLs, and Base64-encoded image input formats.
 """
 
 import os
-import gc
 import cv2
 import time
 import math
-import random
 import traceback
 import numpy as np
-from copy import deepcopy
 import torch
 import base64
 import requests
 import yaml
 
-try:
-    from yolf.common.logger import Logger
-    from yolf_a import utils
-    from yolf_a.predictor import Predictor, Dataset
-    from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError
-    from yolf.params import coalesce, to_bool
-except ImportError:
-    from yolf.common.logger import Logger
-    from yolf_a import utils
-    from yolf_a.predictor import Predictor, Dataset
-    from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError
-    from yolf.params import coalesce, to_bool
+from yolf.common.logger import Logger
+from yolf_a import utils
+from yolf_a.predictor import Predictor, Dataset
+from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError
+from yolf.params import coalesce, to_bool
 
 
 def load_image(json_data):
@@ -89,7 +79,7 @@ def load_image(json_data):
                     img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
                     if img is not None:
                         return img, "base64_upload"
-                except Exception as e:
+                except Exception:
                     pass
                     
     # 3. URL

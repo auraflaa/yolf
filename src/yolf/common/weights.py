@@ -29,10 +29,9 @@ Weight Lookup Priority:
 """
 
 import os
-import sys
 import logging
 from pathlib import Path
-from typing import Any, Optional, Union, List
+from typing import Any, Optional, Union
 import urllib.request
 import urllib.error
 

@@ -13,7 +13,6 @@
 # limitations under the License.
 
 import os
-import json
 import threading
 import numpy as np
 import time
