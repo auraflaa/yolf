@@ -166,6 +166,27 @@ class CentralityModesTest(unittest.TestCase):
         self.assertEqual(canonical_centrality_mode('original'), 'distance')
         self.assertEqual(canonical_centrality_mode('base'), 'distance')
 
+    def test_legacy_versioned_mode_aliases(self):
+        aliases = {
+            'co_v1': 'corridor_raw',
+            'co_v2': 'corridor',
+            'co_v4': 'gaussian',
+            'pe_v1': 'projection_raw',
+            'pe_v2': 'projection',
+            'pe_v4': 'projection_soft',
+        }
+        for legacy, canonical in aliases.items():
+            self.assertEqual(
+                canonical_centrality_mode(legacy),
+                canonical,
+                msg=legacy,
+            )
+            self.assertEqual(
+                canonical_centrality_mode(legacy.upper()),
+                canonical,
+                msg=legacy,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
