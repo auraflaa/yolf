@@ -85,7 +85,7 @@ description: "Fix common YOLF installation, dependency, device, OpenVINO, Direct
 ### Docs Build Fails
 - **Symptom**: `mkdocs build --strict` reports a missing page or broken navigation entry.
 - **Cause**: A Markdown file was moved or a new page was not added to `mkdocs.yml`.
-- **Fix**: Add the page to the `nav` section, verify relative links, and rerun `mkdocs build --strict`. Install the docs extra with `pip install "yolf[docs]"`.
+- **Fix**: Add the page under `docs-src/` and to the `nav` section in `mkdocs.yml`, verify relative links, and rerun `mkdocs build --strict`. Install the docs extra with `pip install "yolf[docs]"`.
 
 ### Package and CLI Versions Disagree
 - **Symptom**: `yolf --version` does not match `pip show yolf`.

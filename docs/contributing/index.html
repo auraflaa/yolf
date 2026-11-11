@@ -1585,12 +1585,16 @@ and open pull requests against <code>dev</code>:</p>
 <p>All new features and bug fixes must include corresponding unit tests in <code>tests/</code>.</p>
 <hr />
 <h2 id="documentation-verification">Documentation Verification<a class="headerlink" href="#documentation-verification" title="Permanent link">&para;</a></h2>
+<p>Documentation source lives in <code>docs-src/</code>. The built static site is written to
+<code>docs/</code> and served by GitHub Pages from the <code>/docs</code> folder.</p>
 <p>Preview documentation changes locally with live reload:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>mkdocs<span class="w"> </span>serve
 </code></pre></div>
 <p>Validate that documentation builds strictly without errors or warnings:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict
 </code></pre></div>
+<p>The build is configured to write <code>docs/.nojekyll</code> so GitHub Pages serves the
+generated files without Jekyll processing.</p>
 <hr />
 <h2 id="submitting-pull-requests">Submitting Pull Requests<a class="headerlink" href="#submitting-pull-requests" title="Permanent link">&para;</a></h2>
 <ol>

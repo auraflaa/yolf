@@ -197,7 +197,7 @@ Releases are published to PyPI automatically through GitHub Actions ([`.github/w
 
 1. **Tag Release**: The Git tag is the single source of truth for the package
    and Docker image version. Do not edit version files by hand; see
-   [`docs/releasing.md`](docs/releasing.md).
+   [`docs-src/releasing.md`](docs-src/releasing.md).
    ```bash
    git tag -a v0.0.1 -m "YOLF 0.0.1"
    git push origin v0.0.1

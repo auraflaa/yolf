@@ -72,7 +72,7 @@ python -m benchmarks run \
 
 The full contract, result shapes, optional telemetry, and provenance behavior
 are in [`methods/README.md`](methods/README.md) and
-[`docs/benchmarking.md`](../docs/benchmarking.md#3-user-supplied-methods).
+[`docs-src/benchmarking.md`](../docs-src/benchmarking.md#3-user-supplied-methods).
 `method` is an optional protocol field; when absent it defaults to `yolf`, so
 existing protocol digests do not change.
 

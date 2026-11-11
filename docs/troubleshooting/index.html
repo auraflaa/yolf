@@ -1719,7 +1719,7 @@
 <ul>
 <li><strong>Symptom</strong>: <code>mkdocs build --strict</code> reports a missing page or broken navigation entry.</li>
 <li><strong>Cause</strong>: A Markdown file was moved or a new page was not added to <code>mkdocs.yml</code>.</li>
-<li><strong>Fix</strong>: Add the page to the <code>nav</code> section, verify relative links, and rerun <code>mkdocs build --strict</code>. Install the docs extra with <code>pip install "yolf[docs]"</code>.</li>
+<li><strong>Fix</strong>: Add the page under <code>docs-src/</code> and to the <code>nav</code> section in <code>mkdocs.yml</code>, verify relative links, and rerun <code>mkdocs build --strict</code>. Install the docs extra with <code>pip install "yolf[docs]"</code>.</li>
 </ul>
 <h3 id="package-and-cli-versions-disagree">Package and CLI Versions Disagree<a class="headerlink" href="#package-and-cli-versions-disagree" title="Permanent link">&para;</a></h3>
 <ul>

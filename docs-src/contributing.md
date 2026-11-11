@@ -136,6 +136,9 @@ All new features and bug fixes must include corresponding unit tests in `tests/`
 
 ## Documentation Verification
 
+Documentation source lives in `docs-src/`. The built static site is written to
+`docs/` and served by GitHub Pages from the `/docs` folder.
+
 Preview documentation changes locally with live reload:
 
 ```bash
@@ -147,6 +150,9 @@ Validate that documentation builds strictly without errors or warnings:
 ```bash
 mkdocs build --strict
 ```
+
+The build is configured to write `docs/.nojekyll` so GitHub Pages serves the
+generated files without Jekyll processing.
 
 ---
 
