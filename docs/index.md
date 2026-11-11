@@ -13,7 +13,7 @@ description: YOLF (You Look Only Focused) wraps a frozen detector and changes wh
 <p align="center"><b>YOLF changes where a detector looks, not what it learned.</b></p>
 
 <p align="center">
-  <img src="assets/yolf-demo.gif" alt="YOLF pipeline: full-frame discovery, dynamic focus, static coverage, and fusion on a parking lot" width="100%" style="max-width:720px">
+  <img src="assets/yolf-demo.gif" alt="YOLF pipeline on a VisDrone aerial street scene: a sliding active window, dynamic refinement crops, static coverage tiles, and fusion" width="100%" style="max-width:720px">
 </p>
 
 High-resolution images break fixed-resolution detectors. A car, boat, or person can be only a handful of pixels wide after a 4K or 12K frame is squeezed into a 640 × 640 network input. Uniform sliding windows recover some of that detail, but they waste compute on empty background and cut objects across tile boundaries.
@@ -61,10 +61,10 @@ print(results.count, results.small_object_ratio, results.latency_ms)
 </div>
 
 <p align="center">
-  <img src="assets/yolf-banner.jpg" alt="YOLF person detections on a dense marathon crowd" width="100%">
+  <img src="assets/yolf-banner.jpg" alt="YOLF detections at a VisDrone intersection with cars, pedestrians, and a tricycle" width="100%">
 </p>
 
-<p align="center"><sub>Person detections with YOLF and YOLOv8x on a dense marathon crowd. Photograph: <a href="https://commons.wikimedia.org/wiki/File:Marathon_Runners.jpg">"Marathon Runners"</a> by Chris Brown (CC BY 2.0); detections by YOLF. <a href="assets/ATTRIBUTION.txt">Media attribution</a>.</sub></p>
+<p align="center"><sub>YOLF detections at a VisDrone intersection: cars, pedestrians, and a tricycle. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. Detections by YOLF with YOLO26s. <a href="assets/ATTRIBUTION.txt">Media attribution</a>.</sub></p>
 
 ## Why YOLF
 
@@ -187,4 +187,4 @@ YOLF does not bundle weights. It resolves local checkpoints, `YOLF_WEIGHTS_DIR`,
 
 ---
 
-<sub>YOLF's pipeline on a high-resolution parking scene: full-frame discovery, dynamic focus, static coverage, then fusion. Every visible vehicle in the parking area is boxed, with no accuracy counters overlaid. Demo photograph: <a href="https://commons.wikimedia.org/wiki/File:Parking_lot_Talstation_Tulfes_2023-09-24_01.jpg">"Parking lot Talstation Tulfes"</a> by Leonhard Lenz (CC0); detections and animation by YOLF with YOLOv8x. YOLF is released under the Apache-2.0 License.</sub>
+<sub>YOLF's pipeline on a VisDrone aerial street scene: a sliding active window reveals dynamic refinement crops and static coverage tiles, then fusion highlights the actual NMS/GNMS-suppressed duplicates. Detections and animation by YOLF with YOLO26s. Illustration only — not a literal inference replay. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. YOLF is released under the Apache-2.0 License.</sub>

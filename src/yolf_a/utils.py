@@ -456,7 +456,11 @@ def merge_patch_predictions(bounding_boxes, label, image, global_nms_threshold=0
 
     """ Step 4 - Finally apply NMS to overlapping and non-overlapping predictions """
     final_bboxes_before_nms = np.array(final_bboxes_before_nms)
-    final_bboxes_after_nms_idxs, suppressed_c2 = nms(final_bboxes_before_nms, global_nms_threshold)
+    final_bboxes_after_nms_idxs, suppressed_c2 = nms(
+        final_bboxes_before_nms,
+        global_nms_threshold,
+        sort_by_centrality=sort_by_centrality,
+    )
     all_suppressed_centralities.extend(suppressed_c2)
     final_bboxes_after_nms = final_bboxes_before_nms[final_bboxes_after_nms_idxs]
 
@@ -554,22 +558,13 @@ def _gaussian_box_mass(xmin, xmax, ymin, ymax, cx, cy, sigma_x, sigma_y):
     return 0.25 * delta_x * delta_y
 
 
-def _normal_cdf(z):
-    """Standard normal CDF: Phi(z) = 0.5 * (1 + erf(z / sqrt(2)))."""
-    return 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
-
-
 def calculate_centrality(bbox, batch_win_pos, score, gnms_mode, json_data):
     """
     Calculates the centrality score based on the chosen kernel:
 
-    - ``gaussian``: 2D Gaussian coverage integral (default)
-    - ``corridor``: scale-weighted corridor occupancy
+    - ``centrality``: plain normalized distance from the tile center (default)
     - ``projection``: scale-weighted projection-effective score
-    - ``corridor_raw``: corridor occupancy without scale weighting
-    - ``projection_raw``: projection-effective score without scale weighting
-    - ``projection_soft``: soft inner-edge sigmoid projection
-    - ``distance``: plain normalized distance from the tile center
+    - ``gaussian``: 2D Gaussian coverage integral
 
     Legacy versioned spellings are accepted as aliases.
 
@@ -597,17 +592,6 @@ def calculate_centrality(bbox, batch_win_pos, score, gnms_mode, json_data):
         sigma_y = sigma_scale * tile_h
         return float(_gaussian_box_mass(
             bbox[0], bbox[2], bbox[1], bbox[3], t_cx, t_cy, sigma_x, sigma_y))
-    if gnms_mode == 'projection_soft':
-        # 2D soft inner-edge sigmoid: normal CDF of the isotropic half-diagonal
-        # reach (r_box) toward the tile center, scaled by tau = tau_scale * R_tile.
-        tau_scale = float(os.getenv("GNMS_TAU_SCALE", json_data.get("tau_scale", 0.3333)))
-        a = 0.5 * (bbox[2] - bbox[0])
-        b = 0.5 * (bbox[3] - bbox[1])
-        r_box = math.sqrt(a * a + b * b)
-        R_tile = math.sqrt((0.5 * tile_w) ** 2 + (0.5 * tile_h) ** 2)
-        tau = tau_scale * R_tile
-        return float(_normal_cdf((r_box - dist) / tau))
-
     # Calculate directional boundary limit R_dir
     if dist < 1e-6:
         R_dir = min(tile_w / 2.0, tile_h / 2.0)
@@ -629,27 +613,22 @@ def calculate_centrality(bbox, batch_win_pos, score, gnms_mode, json_data):
         h = bbox[3] - bbox[1]
         E = (w / 2.0) * abs(cos_theta) + (h / 2.0) * abs(sin_theta)
 
-        if gnms_mode in ("corridor", "projection"):
+        if gnms_mode == "projection":
             beta = float(os.getenv("GNMS_BETA", json_data.get("beta", 0.5)))
             s_min = float(os.getenv("GNMS_S_MIN", json_data.get("s_min", 0.05)))
             S = max(s_min, ((w * h) / (tile_w * tile_h)) ** beta)
         else:
             S = 1.0
 
-    if gnms_mode == 'distance':
+    if gnms_mode == 'centrality':
         return float(C)
-    elif gnms_mode in ("corridor", "corridor_raw"):
-        Q = 1.0 - ((dist + S * E) / R_dir)
-        return float(Q)
-    elif gnms_mode in ("projection", "projection_raw"):
+    if gnms_mode == 'projection':
         lambda_pe = float(os.getenv("GNMS_LAMBDA", json_data.get("lambda_pe", 1.0)))
         if lambda_pe < 0:
             return float(score)
-        Q = C * (1.0 - lambda_pe * S * (E / R_dir))
-        return float(Q)
-    else:
-        # fallback to C
-        return float(C)
+        return float(C * (1.0 - lambda_pe * S * (E / R_dir)))
+    # fallback to plain centrality
+    return float(C)
 
 
 # ---------------------------------------------------------------------------
@@ -723,7 +702,8 @@ def centrality_nms(rows, iou_threshold=0.4, centrality_weight=0.5):
     if len(rows) == 0:
         return rows, []
     w = float(centrality_weight)
-    rank = rows[:, 4] * ((1.0 - w) + w * np.clip(rows[:, 5], 0.0, 1.0))
+    # Keep the >1 base-pass trust sentinel; only floor negative kernels.
+    rank = rows[:, 4] * ((1.0 - w) + w * np.clip(rows[:, 5], 0.0, 1.5))
     order = np.argsort(-rank, kind='mergesort')
     keep = []
     suppressed = []

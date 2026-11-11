@@ -33,6 +33,7 @@ import requests
 import yaml
 
 from yolf.common.logger import Logger
+from yolf.common.spatial import residual_windows, target_window
 from yolf_a import utils
 from yolf_a.predictor import Predictor, Dataset
 from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError
@@ -134,7 +135,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             if k not in json_data or json_data[k] is None:
                 json_data[k] = v
 
-        gnms_mode = str(json_data.get('gnms_mode', os.getenv('GNMS_MODE', 'gaussian'))).lower()
+        gnms_mode = str(json_data.get('gnms_mode', os.getenv('GNMS_MODE', 'centrality'))).lower()
 
         if dataset_instance is None:
             model_override = json_data.get('model_name')
@@ -431,11 +432,9 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             cx = (tx1 + tx2) / 2
             cy = (ty1 + ty2) / 2
             
-            x1 = max(0, int(cx - target_tile / 2))
-            y1 = max(0, int(cy - target_tile / 2))
-            x2 = min(width, int(cx + target_tile / 2))
-            y2 = min(height, int(cy + target_tile / 2))
-            
+            x1, y1, x2, y2 = target_window(
+                cx, cy, target_tile, width, height
+            )
             slide_window.append((x1, y1, x2, y2))
             n_budget -= 1
             n_targeted += 1
@@ -469,49 +468,21 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                         new_queue.append(obj)
                 target_queue = new_queue
 
-        # Adaptive Coverage Completion (Residual Integral Filling)
-        coverage = np.zeros((height, width), dtype=bool)
-        for (x1, y1, x2, y2) in slide_window:
-            coverage[y1:y2, x1:x2] = True
-            
-        patch_width = width // grid_size[0]
-        patch_height = height // grid_size[1]
-
-        span_x = win_size_x * (1.0 + overlap)
-        span_y = win_size_y * (1.0 + overlap)
-
-        for j in range(grid_size[1]):
-            for i in range(grid_size[0]):
-                if residual_budget is not None and residual_budget <= 0:
-                    break
-                gcx = int((i + 0.5) * patch_width)
-                gcy = int((j + 0.5) * patch_height)
-
-                gx1 = int(gcx - span_x / 2)
-                gy1 = int(gcy - span_y / 2)
-                gx2 = int(gcx + span_x / 2)
-                gy2 = int(gcy + span_y / 2)
-
-                if gx1 < 0:
-                    gx1, gx2 = 0, min(width, int(span_x))
-                if gy1 < 0:
-                    gy1, gy2 = 0, min(height, int(span_y))
-                if gx2 > width:
-                    gx2, gx1 = width, max(0, width - int(span_x))
-                if gy2 > height:
-                    gy2, gy1 = height, max(0, height - int(span_y))
-
-                # Any uncovered pixel in the window still needs a residual tile.
-                # Slicing is O(window) and avoids the multi-GB integral image
-                # that cv2.integral allocates for very large inputs.
-                new_covered = not coverage[gy1:gy2, gx1:gx2].all()
-
-                if new_covered:
-                    slide_window.append((gx1, gy1, gx2, gy2))
-                    if residual_budget is not None:
-                        residual_budget -= 1
-            if residual_budget is not None and residual_budget <= 0:
-                break
+        # Adaptive Coverage Completion (Residual Integral Filling).  The helper
+        # marks each appended window covered immediately, so clamped border
+        # cells cannot enqueue duplicate crops.
+        slide_window.extend(
+            residual_windows(
+                width,
+                height,
+                grid_size,
+                win_size_x,
+                win_size_y,
+                overlap,
+                slide_window,
+                residual_budget,
+            )
+        )
 
         # Crop sliding windows
         for (x1, y1, x2, y2) in slide_window:

@@ -174,6 +174,7 @@ def _decode_yolo_output(
     pads: Sequence[Tuple[float, float]],
     class_names: Dict[int, str],
     max_det: int = 300,
+    end2end_hint: Optional[bool] = None,
 ) -> List[List[Dict[str, Any]]]:
     """Decode standard YOLO ``[B, 4+nc, N]`` or end-to-end ``[B, N, 6]`` outputs."""
     if isinstance(output, (list, tuple)):
@@ -197,10 +198,19 @@ def _decode_yolo_output(
             ),
         )
 
-    end2end = predictions.shape[2] == 6
+    # A standard YOLO head with two classes also has six channels
+    # (4 box + 2 class scores). Prefer exporter metadata when present;
+    # otherwise use the anchor count, since standard exports have thousands
+    # of anchors while end-to-end exports are capped at max_det.
+    if end2end_hint is not None:
+        end2end = predictions.shape[2] == 6 and bool(end2end_hint)
+    else:
+        end2end = predictions.shape[2] == 6 and predictions.shape[1] <= max_det
     if not end2end:
-        # Standard YOLO heads are BCN; transpose to BNC when needed.
-        if predictions.shape[1] < predictions.shape[2]:
+        # Standard YOLO heads are BCN; transpose to BNC when needed.  A
+        # six-channel tensor is already BNC when the anchor axis is small,
+        # so never treat that known two-class layout as BCN.
+        if predictions.shape[1] < predictions.shape[2] and predictions.shape[2] != 6:
             predictions = predictions.transpose(0, 2, 1)
         if predictions.shape[2] < 5:
             raise InferenceError(
@@ -328,6 +338,19 @@ def _metadata_value(metadata: Dict[str, str], key: str) -> Any:
         return value
 
 
+def _metadata_flag(metadata: Dict[str, str], key: str) -> Optional[bool]:
+    """Read a boolean exporter flag, tolerating ``true``/``True`` strings."""
+    value = _metadata_value(metadata, key)
+    if value is None or isinstance(value, bool):
+        return value
+    text = str(value).strip().lower()
+    if text in {"1", "true", "yes", "on"}:
+        return True
+    if text in {"0", "false", "no", "off"}:
+        return False
+    return None
+
+
 def _input_shape(
     shape: Sequence[Any], imgsz: Optional[Sequence[int]]
 ) -> Tuple[str, Tuple[int, int], Optional[int]]:
@@ -439,6 +462,7 @@ class ONNXRuntimeAdapter(BaseDetectionModel):
         self.output_names = [item.name for item in self._session.get_outputs()]
 
         metadata = _metadata_dict(self._session)
+        self.end2end = _metadata_flag(metadata, "end2end")
         task = str(metadata.get("task", "detect")).lower()
         if task and task != "detect":
             raise ConfigurationError(
@@ -682,6 +706,7 @@ class ONNXRuntimeAdapter(BaseDetectionModel):
                 pads=pads,
                 class_names=self.names,
                 max_det=self.max_det,
+                end2end_hint=self.end2end,
             )
             detections.extend(decoded[: len(original_shapes)])
 

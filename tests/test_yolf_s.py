@@ -41,6 +41,7 @@ class _FakeTensor:
         return self._arr
 
 
+from yolf.api import DEFAULT_S_CONFIG
 from yolf_s import utils, pipeline
 from yolf_s.config import Config
 
@@ -95,6 +96,19 @@ def make_coordinate_image(width, height):
 
 
 class TestYolfS(unittest.TestCase):
+
+    def test_s_defaults(self):
+        self.assertEqual(DEFAULT_S_CONFIG["ocl"], "tile")
+        self.assertEqual(DEFAULT_S_CONFIG["tile_size"], 640)
+        self.assertEqual(DEFAULT_S_CONFIG["target_tile_size"], 320)
+        self.assertTrue(DEFAULT_S_CONFIG["routing"])
+        self.assertEqual(DEFAULT_S_CONFIG["route_conf"], 0.05)
+        self.assertTrue(DEFAULT_S_CONFIG["dynamic"])
+        self.assertEqual(DEFAULT_S_CONFIG["dynamic_select"], "uncertain")
+        self.assertTrue(DEFAULT_S_CONFIG["class_aware"])
+        self.assertFalse(DEFAULT_S_CONFIG["diagnostics"])
+        self.assertEqual(DEFAULT_S_CONFIG["global_nms_threshold"], 0.4)
+        self.assertEqual(DEFAULT_S_CONFIG["zoom_max_box"], 160.0)
 
     def test_effective_radius_math(self):
         # Empty population defaults to 0.85
@@ -188,6 +202,55 @@ class TestYolfS(unittest.TestCase):
         self.assertAlmostEqual(kept[0][4], 0.85)
         self.assertEqual(len(suppressed), 1)
 
+    def test_centrality_nms_suppression_details(self):
+        rows = np.array([
+            [100, 100, 150, 150, 0.90, 0.10],
+            [102, 102, 152, 152, 0.85, 0.95],
+        ], dtype=float)
+        kept, _, details = utils.centrality_nms(
+            rows, iou_threshold=0.5, centrality_weight=0.5, return_details=True
+        )
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(len(details), 2)
+        self.assertFalse(details[0]["kept"])
+        self.assertEqual(details[0]["suppressed_by"], 1)
+        self.assertGreater(details[0]["iou_with_winner"], 0.5)
+        self.assertTrue(details[1]["kept"])
+        self.assertIsNone(details[1]["suppressed_by"])
+
+    def test_global_nms_details_trace(self):
+        cands = [
+            {
+                "bbox": [100, 100, 150, 150],
+                "score": 0.90,
+                "centrality": 0.10,
+                "label": "person",
+                "stage": "static",
+                "source_id": "s0_0",
+            },
+            {
+                "bbox": [102, 102, 152, 152],
+                "score": 0.85,
+                "centrality": 0.95,
+                "label": "person",
+                "stage": "static",
+                "source_id": "s0_0",
+            },
+        ]
+        kept, suppressed, details = utils.global_nms(
+            cands,
+            iou_threshold=0.5,
+            centrality_weight=0.5,
+            class_aware=True,
+            return_details=True,
+        )
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(len(suppressed), 1)
+        by_index = {item["index"]: item for item in details}
+        self.assertFalse(by_index[0]["kept"])
+        self.assertEqual(by_index[0]["suppressed_by"], 1)
+        self.assertTrue(by_index[1]["kept"])
+
     def test_full_pipeline_mock(self):
         test_objects = [
             # Direct object in center of tile 0
@@ -205,7 +268,8 @@ class TestYolfS(unittest.TestCase):
                 'threshold': 0.45,
                 'max_targets': 4,
                 'target_tile_size': 320,
-                'zoom_filter': True
+                'zoom_filter': True,
+                'diagnostics': True,
             }
             res = pipeline.run_pipeline(req, 'person.yaml', dataset_instance=mock_ds)
 
@@ -219,6 +283,15 @@ class TestYolfS(unittest.TestCase):
             self.assertGreaterEqual(metrics['direct_candidates'], 1)
             self.assertGreaterEqual(metrics['refinement_candidates'], 1)
             self.assertGreaterEqual(len(res['bounding_boxes']), 2)
+
+            diag = res['diagnostics']
+            self.assertIn('candidates', diag)
+            self.assertIn('fusion', diag)
+            self.assertEqual(diag['fusion']['inputs'], len(diag['candidates']))
+            self.assertEqual(
+                diag['fusion']['suppressed'] + diag['fusion']['nms_kept'],
+                diag['fusion']['inputs'],
+            )
 
 
 if __name__ == '__main__':

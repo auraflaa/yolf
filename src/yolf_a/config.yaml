@@ -48,17 +48,16 @@ base_centrality_scale: 0.5    # Centrality scaling factor for standard base dete
 
 # Global Geometry-Aware Fusion
 fusion: centrality_nms        # 'centrality_nms' or 'legacy_gnms'
-fusion_centrality_weight: 0.5 # Centrality rank weight w_cent in: rank = score * ((1 - w) + w * clip(centrality, 0, 1))
+fusion_centrality_weight: 0.5 # Centrality rank weight: rank = score * ((1 - w) + w * clip(centrality, 0, 1.5))
 global_nms_threshold: 0.4     # IoU threshold for global NMS suppression
 sort_by_centrality: false
 
 # Centrality Kernel Hyperparameters
-gnms_mode: gaussian            # 'gaussian', 'corridor', 'projection', 'projection_soft', 'distance'
+gnms_mode: centrality          # 'centrality', 'projection', or 'gaussian'
 beta: 0.5
 s_min: 0.05
 lambda_pe: 1.0
 sigma_scale: 0.25
-tau_scale: 0.3333
 
 # Model Confidence & IoU Thresholds
 confidence: 0.25

@@ -87,7 +87,10 @@ Exact wheel URLs depend on your driver and PyTorch release. Use the selector at
 
 - **Intel XPU:** the detector forward pass runs on the GPU. NMS runs on the CPU
   because some Level Zero drivers raise a spurious out-of-resources error on
-  the non-contiguous box slice Ultralytics uses there.
+  the non-contiguous box slice Ultralytics uses there. On integrated Arc GPUs,
+  small tile batches can be slower on XPU than on CPU; benchmark before
+  choosing, and pass `device="cpu"` when CPU wins.
 - **OpenVINO:** `intel:gpu` and `intel:cpu` execute Ultralytics IR exports. The
   first inference after loading can include kernel compilation, so benchmark
-  steady-state latency only after a warmup run.
+  steady-state latency only after a warmup run. On Intel iGPUs, OpenVINO GPU is
+  typically faster than both XPU and CPU for Ultralytics IR inference.

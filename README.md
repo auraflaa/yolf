@@ -27,11 +27,11 @@
 </div>
 
 <p align="center">
-  <img src="docs/assets/yolf-banner.jpg" alt="YOLF person detections over a dense marathon crowd" width="100%">
+  <img src="docs/assets/yolf-banner.jpg" alt="YOLF detections at a VisDrone intersection with cars, pedestrians, and a tricycle" width="100%">
 </p>
 
 <p align="center">
-  <sub>YOLF person detections on a dense marathon crowd. Photo: <a href="https://commons.wikimedia.org/wiki/File:Marathon_Runners.jpg">"Marathon Runners"</a> by Chris Brown (CC BY 2.0); detections by YOLF with YOLOv8x. <a href="docs/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
+  <sub>YOLF detections at a VisDrone intersection: cars, pedestrians, and a tricycle. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. Detections by YOLF with YOLO26s. <a href="docs/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
 </p>
 
 ---
@@ -52,11 +52,11 @@ YOLF does **not** retrain or modify the detector weights. It changes *where* and
 > **Compute model:** the coverage grid is still evaluated by default. YOLF saves compute by avoiding a uniform *fine-grained* scan of the whole image, not by skipping coarse coverage. The `--no-grid` ablation runs only discovery plus targeted windows.
 
 <p align="center">
-  <img src="docs/assets/yolf-demo.gif" alt="Animated YOLF pipeline: full-frame discovery, dynamic focus, static coverage, and fusion on a parking lot" width="100%">
+  <img src="docs/assets/yolf-demo.gif" alt="Animated YOLF pipeline on a VisDrone aerial street scene: a sliding active window, dynamic refinement crops, static coverage tiles, and fusion" width="100%">
 </p>
 
 <p align="center">
-  <sub>YOLF's pipeline on a high-resolution parking scene: full-frame discovery, dynamic focus, static coverage, then fusion. Every visible vehicle in the parking area is boxed, with no accuracy counters overlaid. Demo photograph: <a href="https://commons.wikimedia.org/wiki/File:Parking_lot_Talstation_Tulfes_2023-09-24_01.jpg">"Parking lot Talstation Tulfes"</a> by Leonhard Lenz (CC0); detections and animation by YOLF with YOLOv8x. <a href="docs/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
+  <sub>YOLF's pipeline on a VisDrone aerial street scene: a sliding active window reveals dynamic refinement crops and static coverage tiles, then fusion highlights the actual NMS/GNMS-suppressed duplicates. Detections and animation by YOLF with YOLO26s. Illustration only — not a literal inference replay. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="docs/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
 </p>
 
 ---
@@ -316,8 +316,8 @@ Canonical names win when an alias and a canonical name are both supplied. The CL
 | Parameter | CLI | Base | A | S | Meaning |
 |---|---|---|---|---|---|
 | `fusion` | `--fusion` | `centrality_nms` | `centrality_nms` | always centrality | `centrality_nms` or `legacy_gnms` |
-| `fusion_centrality_weight` | `--fusion-centrality-weight` | `0.5` | `0.5` | `0.5` | Rank weight: `score * ((1-w) + w*clip(centrality, 0, 1))` |
-| `gnms_mode` | `--centrality-mode`, `--gnms-mode` | `gaussian` | `gaussian` | `gaussian` | Centrality kernel |
+| `fusion_centrality_weight` | `--fusion-centrality-weight` | `0.5` | `0.5` | `0.5` | Rank weight: `score * ((1-w) + w*clip(centrality, 0, 1.5))` |
+| `gnms_mode` | `--centrality-mode`, `--gnms-mode` | `centrality` | `centrality` | `centrality` | Centrality kernel |
 | `base_trust_px` | `--base-trust-px` | `160` | `160` | — | Base detections above this side get centrality `1.1` |
 | `base_centrality_scale` | `--base-centrality-scale` | `0.5` | `0.5` | — | Centrality multiplier for smaller base boxes |
 | `grid_edge_drop` | `--grid-edge-drop`, `--no-grid-edge-drop` | `true` | `false` | ignored | Drop grid boxes cut by inner seams |
@@ -332,12 +332,11 @@ Canonical names win when an alias and a canonical name are both supplied. The CL
 | Parameter | CLI | Default | Used by |
 |---|---|---|---|
 | `sigma_scale` | `--sigma-scale` | `0.25` | Gaussian kernel scale |
-| `tau_scale` | `--tau-scale` | `0.3333` | `projection_soft` sigmoid temperature |
-| `beta` | `--beta` | `0.5` | `corridor` / `projection` scale exponent |
-| `s_min` | `--s-min` | `0.05` | `corridor` / `projection` scale floor |
-| `lambda_pe` | `--lambda-pe` | `1.0` | `projection_raw` / `projection`; negative returns score |
+| `beta` | `--beta` | `0.5` | `projection` scale exponent |
+| `s_min` | `--s-min` | `0.05` | `projection` scale floor |
+| `lambda_pe` | `--lambda-pe` | `1.0` | `projection` penalty; negative returns score |
 
-Valid kernels: `gaussian` (default), `corridor`, `projection`, `corridor_raw`, `projection_raw`, `projection_soft`, and `distance`. Friendly aliases: `centrality` → `gaussian`, `co` → `corridor`, `pe` → `projection`.
+Valid kernels: `centrality` (default), `projection`, and `gaussian`. Legacy spellings (`distance`, `co*`, `corridor*`, `pe*`, `projection_raw`, `projection_soft`) remain accepted; corridor aliases resolve to `projection`.
 
 ### Radius, routing, and YOLF-S controls
 
@@ -902,7 +901,7 @@ Comprehensive guides, API references, and deployment manuals are available on Gi
 
 ## Contributing
 
-We welcome community contributions, bug reports, and suggestions. Please read our [Contributing Guidelines](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before submitting pull requests.
+We welcome community contributions, bug reports, and suggestions. Development happens on the `dev` branch; pull requests target `dev`, and maintainers promote tested changes to `main`. Please read our [Contributing Guidelines](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before submitting pull requests.
 
 ---
 

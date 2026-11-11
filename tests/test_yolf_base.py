@@ -47,6 +47,14 @@ class TestBaseYOLFFramework(unittest.TestCase):
         self.assertEqual(DEFAULT_BASE_CONFIG["base_trust_px"], 160)
         self.assertEqual(DEFAULT_BASE_CONFIG["fragment_contain"], 0.8)
         self.assertTrue(DEFAULT_BASE_CONFIG["frs"])
+        self.assertEqual(DEFAULT_BASE_CONFIG["ocl"], "image")
+        self.assertEqual(DEFAULT_BASE_CONFIG["target_select"], "uncertain")
+        self.assertEqual(DEFAULT_BASE_CONFIG["max_targets"], 6)
+        self.assertEqual(DEFAULT_BASE_CONFIG["zoom_max_box"], 160.0)
+        self.assertEqual(DEFAULT_BASE_CONFIG["base_centrality_scale"], 0.5)
+        self.assertTrue(DEFAULT_BASE_CONFIG["grid_edge_drop"])
+        self.assertEqual(DEFAULT_BASE_CONFIG["fusion"], "centrality_nms")
+        self.assertEqual(DEFAULT_BASE_CONFIG["fusion_centrality_weight"], 0.5)
 
     def test_base_yolf_initialization(self):
         """YOLF with variant='base' initializes all base mechanisms."""

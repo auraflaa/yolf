@@ -69,11 +69,17 @@ yolf env
 
 ### Branching Convention
 
-Create a descriptive topic branch off the latest `main`:
+`dev` is the integration branch. Create a descriptive topic branch off the
+latest `dev`, open pull requests against `dev`, and let maintainers promote
+tested changes to `main`.
 
 ```bash
+git checkout dev
+git pull upstream dev
 git checkout -b <type>/<short-description>
 ```
+
+`main` is the stable branch and only receives tested merges from `dev`.
 
 Common branch prefixes:
 - `fix/` — Bug fixes (e.g. `fix/torchvision-score-precision`)
@@ -167,7 +173,8 @@ The build must pass with **0 errors and 0 warnings**.
    ```bash
    git push origin <type>/<short-description>
    ```
-2. **Open a Pull Request** against `upstream/main` on GitHub.
+2. **Open a Pull Request** against `upstream/dev` on GitHub. Do not target
+   `main` directly; maintainers merge `dev` into `main` after testing.
 3. **Complete the PR Template**: Fill out each section of the Pull Request template:
    - Clear summary of the problem and your solution.
    - Checklist confirming tests have been run.

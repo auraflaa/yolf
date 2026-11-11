@@ -14,19 +14,16 @@
 
 """Canonical centrality-kernel names.
 
-The kernels describe *what the score measures*, not a version number:
+The public kernels describe *what the score measures*, not a version number:
 
-- ``gaussian``       -- 2D Gaussian coverage integral (default)
-- ``corridor``       -- scale-weighted corridor occupancy
-- ``projection``     -- scale-weighted projection-effective score
-- ``corridor_raw``   -- corridor occupancy without scale weighting
-- ``projection_raw`` -- projection-effective score without scale weighting
-- ``projection_soft``-- soft inner-edge sigmoid projection
-- ``distance``       -- plain normalized distance from the tile center
+- ``centrality``  -- plain normalized distance from the tile center (default)
+- ``projection``  -- scale-weighted projection-effective score
+- ``gaussian``    -- 2D Gaussian coverage integral
 
-The short family names ``centrality``, ``co``, and ``pe`` are accepted as
-friendly aliases. Legacy research version spellings are accepted so frozen
-benchmark protocols and external configurations remain runnable.
+Legacy research spellings, including the former corridor family, are accepted
+as aliases so frozen benchmark protocols and external configurations remain
+runnable. Corridor aliases resolve to ``projection`` because the two kernels
+had equivalent measured behaviour.
 """
 
 from typing import Tuple
@@ -35,28 +32,28 @@ from yolf.errors import ConfigurationError
 
 CENTRALITY_MODES: Tuple[str, ...] = (
     "gaussian",
-    "corridor",
     "projection",
-    "corridor_raw",
-    "projection_raw",
-    "projection_soft",
-    "distance",
+    "centrality",
 )
 
 CENTRALITY_ALIASES = {
-    "centrality": "gaussian",
-    "co": "corridor",
     "pe": "projection",
-    # Descriptive historical names for the plain distance kernel.
-    "original": "distance",
-    "base": "distance",
-    # Legacy research version spellings used by frozen protocols and configs.
-    "co_v1": "corridor_raw",
-    "co_v2": "corridor",
+    "original": "centrality",
+    "base": "centrality",
+    "distance": "centrality",
+    # Legacy research spellings used by frozen protocols and configs.
+    # Corridor aliases resolve to projection.
+    "co": "projection",
+    "corridor": "projection",
+    "corridor_raw": "projection",
+    "co_v1": "projection",
+    "co_v2": "projection",
     "co_v4": "gaussian",
-    "pe_v1": "projection_raw",
+    "pe_v1": "projection",
     "pe_v2": "projection",
-    "pe_v4": "projection_soft",
+    "pe_v4": "projection",
+    "projection_raw": "projection",
+    "projection_soft": "projection",
 }
 
 
@@ -70,8 +67,7 @@ def canonical_centrality_mode(value: str) -> str:
             code="INVALID_GNMS_MODE",
             details={"gnms_mode": value, "valid": list(CENTRALITY_MODES)},
             remediation=(
-                "Choose one of: gaussian (default), corridor, projection, "
-                "corridor_raw, projection_raw, projection_soft, or distance."
+                "Choose one of: centrality (default), projection, or gaussian."
             ),
         )
     return mode

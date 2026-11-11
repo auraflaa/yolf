@@ -457,7 +457,11 @@ def merge_patch_predictions(bounding_boxes, label, image, global_nms_threshold=0
 
     """ Step 4 - Finally apply NMS to overlapping and non-overlapping predictions """
     final_bboxes_before_nms = np.array(final_bboxes_before_nms)
-    final_bboxes_after_nms_idxs, suppressed_c2 = nms(final_bboxes_before_nms, global_nms_threshold)
+    final_bboxes_after_nms_idxs, suppressed_c2 = nms(
+        final_bboxes_before_nms,
+        global_nms_threshold,
+        sort_by_centrality=sort_by_centrality,
+    )
     all_suppressed_centralities.extend(suppressed_c2)
     final_bboxes_after_nms = final_bboxes_before_nms[final_bboxes_after_nms_idxs]
 
@@ -560,22 +564,13 @@ def _gaussian_box_mass(xmin, xmax, ymin, ymax, cx, cy, sigma_x, sigma_y):
     return 0.25 * delta_x * delta_y
 
 
-def _normal_cdf(z):
-    """Standard normal CDF: Phi(z) = 0.5 * (1 + erf(z / sqrt(2)))."""
-    return 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
-
-
 def calculate_centrality(bbox, batch_win_pos, score, gnms_mode, json_data):
     """
     Calculates the centrality score based on the chosen kernel:
 
-    - ``gaussian``: 2D Gaussian coverage integral (default)
-    - ``corridor``: scale-weighted corridor occupancy
+    - ``centrality``: plain normalized distance from the tile center (default)
     - ``projection``: scale-weighted projection-effective score
-    - ``corridor_raw``: corridor occupancy without scale weighting
-    - ``projection_raw``: projection-effective score without scale weighting
-    - ``projection_soft``: soft inner-edge sigmoid projection
-    - ``distance``: plain normalized distance from the tile center
+    - ``gaussian``: 2D Gaussian coverage integral
 
     Legacy versioned spellings are accepted as aliases.
 
@@ -603,17 +598,6 @@ def calculate_centrality(bbox, batch_win_pos, score, gnms_mode, json_data):
         sigma_y = sigma_scale * tile_h
         return float(_gaussian_box_mass(
             bbox[0], bbox[2], bbox[1], bbox[3], t_cx, t_cy, sigma_x, sigma_y))
-    if gnms_mode == 'projection_soft':
-        # 2D soft inner-edge sigmoid: normal CDF of the isotropic half-diagonal
-        # reach (r_box) toward the tile center, scaled by tau = tau_scale * R_tile.
-        tau_scale = float(os.getenv("GNMS_TAU_SCALE", json_data.get("tau_scale", 0.3333)))
-        a = 0.5 * (bbox[2] - bbox[0])
-        b = 0.5 * (bbox[3] - bbox[1])
-        r_box = math.sqrt(a * a + b * b)
-        R_tile = math.sqrt((0.5 * tile_w) ** 2 + (0.5 * tile_h) ** 2)
-        tau = tau_scale * R_tile
-        return float(_normal_cdf((r_box - dist) / tau))
-
     # Calculate directional boundary limit R_dir
     if dist < 1e-6:
         R_dir = min(tile_w / 2.0, tile_h / 2.0)
@@ -635,27 +619,22 @@ def calculate_centrality(bbox, batch_win_pos, score, gnms_mode, json_data):
         h = bbox[3] - bbox[1]
         E = (w / 2.0) * abs(cos_theta) + (h / 2.0) * abs(sin_theta)
 
-        if gnms_mode in ("corridor", "projection"):
+        if gnms_mode == "projection":
             beta = float(os.getenv("GNMS_BETA", json_data.get("beta", 0.5)))
             s_min = float(os.getenv("GNMS_S_MIN", json_data.get("s_min", 0.05)))
             S = max(s_min, ((w * h) / (tile_w * tile_h)) ** beta)
         else:
             S = 1.0
 
-    if gnms_mode == 'distance':
+    if gnms_mode == 'centrality':
         return float(C)
-    elif gnms_mode in ("corridor", "corridor_raw"):
-        Q = 1.0 - ((dist + S * E) / R_dir)
-        return float(Q)
-    elif gnms_mode in ("projection", "projection_raw"):
+    if gnms_mode == 'projection':
         lambda_pe = float(os.getenv("GNMS_LAMBDA", json_data.get("lambda_pe", 1.0)))
         if lambda_pe < 0:
             return float(score)
-        Q = C * (1.0 - lambda_pe * S * (E / R_dir))
-        return float(Q)
-    else:
-        # fallback to C
-        return float(C)
+        return float(C * (1.0 - lambda_pe * S * (E / R_dir)))
+    # fallback to plain centrality
+    return float(C)
 
 
 # ---------------------------------------------------------------------------
@@ -723,13 +702,14 @@ def _iou_one_to_many(box, boxes):
 
 def centrality_nms(rows, iou_threshold=0.4, centrality_weight=0.5):
     """Greedy class-wise NMS ranked by a centrality-weighted score:
-    rank = score * ((1 - w) + w * clip(centrality, 0, 1))
+    rank = score * ((1 - w) + w * clip(centrality, 0, 1.5))
     Returns (kept_rows, suppressed_centralities).
     """
     if len(rows) == 0:
         return rows, []
     w = float(centrality_weight)
-    rank = rows[:, 4] * ((1.0 - w) + w * np.clip(rows[:, 5], 0.0, 1.0))
+    # Keep the >1 base-pass trust sentinel; only floor negative kernels.
+    rank = rows[:, 4] * ((1.0 - w) + w * np.clip(rows[:, 5], 0.0, 1.5))
     order = np.argsort(-rank, kind='mergesort')
     keep = []
     suppressed = []
@@ -829,19 +809,41 @@ def fragment_origins(boxes, base_boxes, raw_src, min_side, min_frac=0.7, min_sco
     if not n:
         return counts
     kept_ids = {id(b) for b in kept}
-    near = lambda p, q: all(abs(float(a) - float(c)) <= 1 for a, c in zip(p, q))  # noqa: E731
     for b in boxes:
         if id(b) in kept_ids or float(b['score']) < min_score:
             continue
-        src = next((s for s in raw_src if s[0] == b['label'] and near(s[1], b['bbox'])), None)
+        src = next(
+            (
+                s
+                for s in raw_src
+                if s[0] == b['label'] and _xywh_iou(s[1], b['bbox']) >= 0.7
+            ),
+            None,
+        )
         if src is None:
-            base = any(a['label'] == b['label'] and near(a['bbox'], b['bbox']) for a in base_boxes)
+            base = any(
+                a['label'] == b['label'] and _xywh_iou(a['bbox'], b['bbox']) >= 0.7
+                for a in base_boxes
+            )
             counts['base' if base else 'unmatched'] += 1
         elif src[2] == 'zoom':
             counts['zoom'] += 1
         else:
             counts['grid_edge' if src[3] else 'grid_inner'] += 1
     return counts
+
+
+def _xywh_iou(a, b):
+    """Continuous IoU of two ``[x, y, w, h]`` boxes."""
+    ax, ay, aw, ah = (float(v) for v in a)
+    bx, by, bw, bh = (float(v) for v in b)
+    ix1 = max(ax, bx)
+    iy1 = max(ay, by)
+    ix2 = min(ax + aw, bx + bw)
+    iy2 = min(ay + ah, by + bh)
+    intersection = max(0.0, ix2 - ix1) * max(0.0, iy2 - iy1)
+    union = aw * ah + bw * bh - intersection
+    return intersection / union if union > 0 else 0.0
 
 
 def drop_fragments(boxes, base_boxes, min_frac, min_side, score_margin=0.1):
@@ -854,8 +856,14 @@ def drop_fragments(boxes, base_boxes, min_frac, min_side, score_margin=0.1):
     the same label and its score does not exceed the anchor's by more than
     ``score_margin``. Returns (kept boxes, number removed).
     """
-    def same(a, b):  # fusion rounds to int, so allow 1 px
-        return a['label'] == b['label'] and all(abs(float(p) - float(q)) <= 1 for p, q in zip(a['bbox'], b['bbox']))
+    def same(a, b):
+        """Match a fused box to its base-pass anchor by overlap, not equality.
+
+        Fusion can shift or clip a box by more than a pixel. A strict
+        coordinate match silently disables fragment suppression whenever that
+        happens, so use an IoU anchor match instead.
+        """
+        return a['label'] == b['label'] and _xywh_iou(a['bbox'], b['bbox']) >= 0.7
 
     anchors, anchor_ids = [], set()
     for a in base_boxes:

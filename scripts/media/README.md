@@ -31,19 +31,22 @@ This runs YOLF-S once and writes:
 
 The banner automatically selects the horizontal strip with the highest
 detection coverage. The GIF walks through the actual YOLF-S dynamic refinement
-crops, the static coverage tiles, and the final fused detections. No counts or
-metric text is drawn in the overlay.
+crops, the static coverage tiles, and the final fused detections. Only the
+active tile is outlined. When the active tile changes, the outline slides to
+the next tile before that tile's detections are revealed. No counts or metric
+text is drawn in the GIF overlay.
 
 Defaults:
 
-- model: `yolov8x.pt`
+- model: `yolo26s.pt`
 - variant: `s`
 - device: automatic
 - confidence: `0.25`
+- box colour: automatic high-contrast palette selection
 - GIF: 20 fps, 192-colour palette
 
 Override with `--model`, `--device`, `--confidence`, `--variant`, `--labels`,
-`--min-score`, or `--thickness`.
+`--min-score`, `--box-color #RRGGBB`, or `--thickness`.
 
 ## Build one output
 
@@ -69,8 +72,26 @@ GIF-specific controls:
 
 - `--width`, `--height`
 - `--fps`
-- `--box-color`, `--static-color`
+- `--box-color`, `--dynamic-color`, `--static-color`
+- `--slide-frames` controls how many frames the active window takes to move
+  between tiles; set it to `0` to switch instantly.
 - `--dynamic-count` is only used as a fallback when diagnostics are absent.
+
+The tracked VisDrone assets use the cyan palette from the reference cut:
+
+```bash
+python scripts/media/make_assets.py banner \
+  --image data/visdrone/test/images/0000320_00900_d_0000008.jpg \
+  --output docs/assets/yolf-banner.jpg \
+  --variant s --model yolo26s.pt --device cpu \
+  --box-color "#00E5FF" --width 3000 --height 771
+
+python scripts/media/make_assets.py gif \
+  --image data/visdrone/test/images/0000337_01000_d_0000038.jpg \
+  --output docs/assets/yolf-demo.gif \
+  --variant s --model yolo26s.pt --device cpu \
+  --box-color "#00E5FF" --slide-frames 5
+```
 
 ## Detection and diagnostics files
 
@@ -85,10 +106,31 @@ Each detection needs `label`, `score`, and either:
 - `box`: `[x1, y1, x2, y2]`, or
 - `bbox`: `[x, y, width, height]`.
 
-To keep the real GIF geometry when using a precomputed file, include the YOLF
-`diagnostics` object in the same JSON, or pass `--diagnostics` separately.
-Diagnostics are produced by running YOLF with `diagnostics=True`; the generated
-GIF reads `diagnostics.tiles` and `diagnostics.dynamic_crops`.
+To keep the real GIF geometry and fusion behaviour when using a precomputed
+file, include the YOLF `diagnostics` object in the same JSON, or pass
+`--diagnostics` separately. Diagnostics are produced by running YOLF with
+`diagnostics=True`; the GIF reads `diagnostics.tiles`,
+`diagnostics.dynamic_crops`, and the candidate/fusion trace
+(`diagnostics.candidates` plus `diagnostics.fusion`). The fusion stage colours
+the actual NMS/GNMS losers orange, using the real IoU and centrality
+thresholds. The animation is an illustration of the method, not a literal
+inference replay; tiles show only their own detections, and the fusion stage
+shows the saved candidate/suppression trace.
+
+Capture the intermediate result once and reuse it without re-running inference:
+
+```bash
+python scripts/media/make_assets.py capture \
+  --image data/visdrone/test/images/0000337_01000_d_0000038.jpg \
+  --output build/visdrone-0000337.json \
+  --variant s --model yolo26s.pt --device cpu
+
+python scripts/media/make_assets.py gif \
+  --image data/visdrone/test/images/0000337_01000_d_0000038.jpg \
+  --detections build/visdrone-0000337.json \
+  --output docs/assets/yolf-demo.gif \
+  --box-color "#00E5FF" --slide-frames 5
+```
 
 If diagnostics are unavailable, the banner still works and the GIF falls back
 to a labelled overview with an explicit warning.

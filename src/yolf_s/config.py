@@ -47,7 +47,6 @@ class Config(_BaseConfig):
         'gnms_mode': 'GNMS_MODE',
         'class_aware': 'CLASS_AWARE',
         'sigma_scale': 'SIGMA_SCALE',
-        'tau_scale': 'TAU_SCALE',
         'beta': 'BETA',
         's_min': 'S_MIN',
         'lambda_pe': 'LAMBDA_PE',

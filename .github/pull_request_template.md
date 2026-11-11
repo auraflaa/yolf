@@ -48,6 +48,7 @@ Closes #
 
 ## Checklist
 
+- [ ] This PR targets `dev`, not `main`.
 - [ ] I linked the related issue.
 - [ ] I added or updated tests for behavior changes.
 - [ ] I updated documentation for public API, CLI, configuration, or behavior changes.

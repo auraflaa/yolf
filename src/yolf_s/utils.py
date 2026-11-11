@@ -27,12 +27,8 @@ from yolf.common.centrality import canonical_centrality_mode
 
 SCORING_LABELS = {
     'gaussian': 'Gaussian',
-    'corridor': 'Corridor',
     'projection': 'Projection',
-    'corridor_raw': 'Corridor (raw)',
-    'projection_raw': 'Projection (raw)',
-    'projection_soft': 'Projection (soft)',
-    'distance': 'Distance',
+    'centrality': 'Centrality',
 }
 
 
@@ -389,7 +385,7 @@ def calculate_centrality(
     bbox: List[float],
     frame_pos: Tuple[int, int, int, int],
     score: float,
-    gnms_mode: str = 'gaussian',
+    gnms_mode: str = 'centrality',
     cfg_data: Optional[Dict[str, Any]] = None
 ) -> float:
     """Computes geometric centrality of a detection relative to its frame/window."""
@@ -414,15 +410,6 @@ def calculate_centrality(
             bbox[0], bbox[2], bbox[1], bbox[3], t_cx, t_cy, sigma_x, sigma_y
         ))
 
-    if gnms_mode == 'projection_soft':
-        tau_scale = float(cfg.get('tau_scale', 0.3333))
-        a = 0.5 * (bbox[2] - bbox[0])
-        b = 0.5 * (bbox[3] - bbox[1])
-        r_box = math.sqrt(a * a + b * b)
-        R_tile = math.sqrt((0.5 * tile_w) ** 2 + (0.5 * tile_h) ** 2)
-        tau = tau_scale * R_tile
-        return float(_normal_cdf((r_box - dist) / max(tau, 1e-6)))
-
     if dist < 1e-6:
         R_dir = min(tile_w / 2.0, tile_h / 2.0)
         C = 1.0
@@ -443,24 +430,21 @@ def calculate_centrality(
         h = bbox[3] - bbox[1]
         E = (w / 2.0) * abs(cos_theta) + (h / 2.0) * abs(sin_theta)
 
-        if gnms_mode in ("corridor", "projection"):
+        if gnms_mode == "projection":
             beta = float(cfg.get('beta', 0.5))
             s_min = float(cfg.get('s_min', 0.05))
             S = max(s_min, ((w * h) / (tile_w * tile_h)) ** beta)
         else:
             S = 1.0
 
-    if gnms_mode == 'distance':
+    if gnms_mode == 'centrality':
         return float(C)
-    elif gnms_mode in ("corridor", "corridor_raw"):
-        return float(1.0 - ((dist + S * E) / R_dir))
-    elif gnms_mode in ("projection", "projection_raw"):
+    if gnms_mode == 'projection':
         lambda_pe = float(cfg.get('lambda_pe', 1.0))
         if lambda_pe < 0:
             return float(score)
         return float(C * (1.0 - lambda_pe * S * (E / R_dir)))
-    else:
-        return float(C)
+    return float(C)
 
 
 # ---------------------------------------------------------------------------
@@ -482,29 +466,65 @@ def _iou_one_to_many(box: np.ndarray, boxes: np.ndarray) -> np.ndarray:
 def centrality_nms(
     rows: np.ndarray,
     iou_threshold: float = 0.4,
-    centrality_weight: float = 0.5
-) -> Tuple[np.ndarray, List[float]]:
+    centrality_weight: float = 0.5,
+    return_details: bool = False,
+):
     """Greedy NMS ranked by centrality-weighted confidence:
-    rank = score * ((1 - w) + w * clip(centrality, 0, 1))
-    Returns (kept_rows, suppressed_centralities).
+    rank = score * ((1 - w) + w * clip(centrality, 0, 1.5)).
+
+    Returns ``(kept_rows, suppressed_centralities)``.  With
+    ``return_details=True`` it also returns a per-row suppression trace used by
+    the media diagnostics and audit tooling.
     """
     if len(rows) == 0:
-        return rows, []
+        return (rows, [], []) if return_details else (rows, [])
     w = float(centrality_weight)
-    rank = rows[:, 4] * ((1.0 - w) + w * np.clip(rows[:, 5], 0.0, 1.0))
+    # Keep the >1 base-pass trust sentinel; only floor negative kernels.
+    rank = rows[:, 4] * ((1.0 - w) + w * np.clip(rows[:, 5], 0.0, 1.5))
     order = np.argsort(-rank, kind='mergesort')
     keep = []
     suppressed = []
     boxes = rows[:, :4]
+    row_ids = (
+        rows[:, 6].astype(int)
+        if rows.shape[1] > 6
+        else np.arange(len(rows), dtype=int)
+    )
+    details = (
+        [
+            {
+                'index': int(row_ids[index]),
+                'rank': round(float(rank[index]), 6),
+                'kept': False,
+                'suppressed_by': None,
+                'iou_with_winner': None,
+            }
+            for index in range(len(rows))
+        ]
+        if return_details
+        else None
+    )
     while order.size > 0:
         i = order[0]
         keep.append(i)
+        if details is not None:
+            details[i]['kept'] = True
         if order.size == 1:
             break
         ious = _iou_one_to_many(boxes[i], boxes[order[1:]])
         losers = order[1:][ious > iou_threshold]
         suppressed.extend(round(float(c), 4) for c in rows[losers, 5])
+        if details is not None:
+            winner_id = int(row_ids[i])
+            for position, candidate in enumerate(order[1:]):
+                if ious[position] > iou_threshold:
+                    details[candidate]['suppressed_by'] = winner_id
+                    details[candidate]['iou_with_winner'] = round(
+                        float(ious[position]), 6
+                    )
         order = order[1:][ious <= iou_threshold]
+    if return_details:
+        return rows[keep], suppressed, details
     return rows[keep], suppressed
 
 
@@ -512,20 +532,32 @@ def global_nms(
     cands: List[Dict[str, Any]],
     iou_threshold: float = 0.4,
     centrality_weight: float = 0.5,
-    class_aware: bool = True
-) -> Tuple[List[Dict[str, Any]], List[float]]:
+    class_aware: bool = True,
+    return_details: bool = False,
+):
     """Single shared Centrality NMS pass over all candidates (direct + refine + unrouted + dynamic)."""
     groups = {}
     for idx, c in enumerate(cands):
         key = c['label'] if class_aware else '__all__'
         groups.setdefault(key, []).append(idx)
     kept, suppressed = [], []
+    details: List[Dict[str, Any]] = []
     for key in sorted(groups, key=str):
         rows = np.array([[*cands[i]['bbox'], cands[i]['score'], cands[i]['centrality'], i]
                          for i in groups[key]], dtype=float).reshape(-1, 7)
-        k, s = centrality_nms(rows, iou_threshold, centrality_weight)
+        if return_details:
+            k, s, group_details = centrality_nms(
+                rows, iou_threshold, centrality_weight, return_details=True
+            )
+            for item in group_details:
+                item['group'] = key
+            details.extend(group_details)
+        else:
+            k, s = centrality_nms(rows, iou_threshold, centrality_weight)
         kept.extend(cands[int(r[6])] for r in k)
         suppressed.extend(s)
+    if return_details:
+        return kept, suppressed, details
     return kept, suppressed
 
 

@@ -8,7 +8,9 @@ selection, evaluation metrics, and packaging.
 | Test file | Area | Coverage |
 | :--- | :--- | :--- |
 | `test_api.py` | Public API | Entry points, argument handling, and result shape. |
-| `test_centrality_modes.py` | Centrality kernels | Gaussian, corridor, projection, soft-projection, distance, and alias behavior. |
+| `test_centrality_modes.py` | Centrality kernels | Gaussian, projection, centrality, and legacy alias behavior. |
+| `test_spatial.py` | Window geometry | Boundary zoom shifts, grid-count coverage, and residual deduplication. |
+| `test_fusion.py` | Legacy fusion | Final NMS honors `sort_by_centrality`. |
 | `test_cli.py` | CLI | Commands, device flags, JSON envelope, quiet mode, and error remediation. |
 | `test_config_overrides.py` | Configuration | Precedence between defaults, files, presets, and explicit parameters. |
 | `test_core_package.py` | Core package | Lazy imports, version metadata, parameters, presets, and error hierarchy. |

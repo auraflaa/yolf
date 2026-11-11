@@ -2053,7 +2053,7 @@ def build_parser() -> argparse.ArgumentParser:
     method.add_argument(
         "--gnms-mode",
         default=None,
-        help="Centrality kernel, e.g. gaussian, corridor, projection, distance",
+        help="Centrality kernel: centrality, projection, or gaussian",
     )
     method.add_argument(
         "--method-name",

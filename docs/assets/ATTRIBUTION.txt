@@ -1,7 +1,21 @@
 Media attribution
 =================
 
-`yolf-banner.jpg` and `social-card.png` derive from:
+`yolf-banner.jpg` derives from:
+
+  VisDrone2019-DET test image
+  0000320_00900_d_0000008.jpg
+  Dataset: VisDrone
+  Source: https://github.com/VisDrone/VisDrone-Dataset
+
+  Changes: cropped, resized, and annotated with YOLF detections. The YOLF
+  detection overlay and banner layout are original to this repository.
+
+  The source image belongs to the VisDrone benchmark dataset. Consult the
+  dataset terms and citation requirements before redistributing the image or
+  derived media.
+
+`social-card.png` derives from:
 
   "Marathon Runners.jpg"
   by Chris Brown
@@ -10,17 +24,20 @@ Media attribution
   https://creativecommons.org/licenses/by/2.0/
 
   Changes: cropped, resized, annotated with YOLF person detections, and
-  composed into the documentation banner and social card. The YOLF detection
-  overlays and social-card layout are original to this repository.
+  composed into the social card. The YOLF detection overlay and social-card
+  layout are original to this repository.
 
 `yolf-demo.gif` derives from:
 
-  "Parking lot Talstation Tulfes 2023-09-24 01.jpg"
-  by Leonhard Lenz
-  Source: https://commons.wikimedia.org/wiki/File:Parking_lot_Talstation_Tulfes_2023-09-24_01.jpg
-  License: CC0 1.0 Universal (public domain dedication)
-  https://creativecommons.org/publicdomain/zero/1.0/
+  VisDrone2019-DET test image
+  0000337_01000_d_0000038.jpg
+  Dataset: VisDrone
+  Source: https://github.com/VisDrone/VisDrone-Dataset
 
-  Changes: cropped, resized, annotated with YOLF vehicle detections, and
-  composed into the pipeline animation. The animation and layout are original
-  to this repository.
+  Changes: resized, annotated with YOLF detections, and composed into the
+  pipeline animation. The animation and layout are original to this
+  repository.
+
+  The source image belongs to the VisDrone benchmark dataset. Consult the
+  dataset terms and citation requirements before redistributing the image or
+  derived media.

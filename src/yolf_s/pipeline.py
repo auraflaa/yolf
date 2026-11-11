@@ -201,7 +201,7 @@ def run_pipeline(
             json_data, cfg, 'global_nms_threshold', 'fusion_iou_threshold',
             default=0.4, explicit=request_keys,
         ))
-        gnms_mode = str(cfg.get('gnms_mode', 'gaussian')).lower()
+        gnms_mode = str(cfg.get('gnms_mode', 'centrality')).lower()
         class_aware = bool(str(cfg.get('class_aware', True)).lower() in ('1', 'true', 'yes'))
         confidence = float(coalesce(
             json_data, cfg, 'confidence', default=0.25, explicit=request_keys
@@ -316,11 +316,13 @@ def run_pipeline(
         # -------------------------------------------------------------------
         t0 = time.perf_counter()
         nms_inputs = direct + refine + unrouted + dyn_cands
-        kept, suppressed = utils.global_nms(
+        kept, suppressed, fusion_details = utils.global_nms(
             nms_inputs, iou_threshold=global_nms_thresh,
-            centrality_weight=fusion_weight, class_aware=class_aware
+            centrality_weight=fusion_weight, class_aware=class_aware,
+            return_details=True,
         )
         kept = [c for c in kept if c['score'] >= confidence]
+        final_ids = {id(c) for c in kept}
         nms_time = time.perf_counter() - t0
         bounding_boxes = utils.to_output(kept)
         total_latency = time.perf_counter() - pipeline_start
@@ -387,13 +389,52 @@ def run_pipeline(
         }
 
         if diagnostics:
+            detail_by_index = {int(d['index']): d for d in fusion_details}
+            candidate_diagnostics = []
+            for index, candidate in enumerate(nms_inputs):
+                detail = detail_by_index.get(index, {})
+                candidate_diagnostics.append({
+                    'index': index,
+                    'bbox': [round(float(value), 2) for value in candidate['bbox']],
+                    'label': candidate['label'],
+                    'score': round(float(candidate['score']), 4),
+                    'centrality': round(float(candidate['centrality']), 4),
+                    'stage': candidate.get('stage'),
+                    'source_id': candidate.get('source_id'),
+                    'source_window': (
+                        list(candidate['source_window'])
+                        if candidate.get('source_window') is not None
+                        else None
+                    ),
+                    'route': candidate.get('route'),
+                    'kept': bool(detail.get('kept', False)),
+                    'final': id(candidate) in final_ids,
+                    'rank': detail.get('rank'),
+                    'suppressed_by': detail.get('suppressed_by'),
+                    'iou_with_winner': detail.get('iou_with_winner'),
+                })
             out['diagnostics'] = {
                 'tiles': [{'id': t['id'], 'window': list(t['window']),
                            'radius': round(radii[t['id']][1], 4) if t['id'] in radii else None} for t in tiles],
                 'dynamic_crops': [list(w) for w in windows],
+                'dynamic_tiles': [
+                    {'id': f'd{index}', 'window': list(window)}
+                    for index, window in enumerate(windows)
+                ],
                 'routing': [{'bbox': c['bbox'], 'score': round(c['score'], 4), 'source_id': c['source_id'],
                              'route': c['route'], 'relevant_tiles': c.get('relevant_tiles'),
                              'crop_id': c.get('crop_id')} for c in static_cands],
+                'candidates': candidate_diagnostics,
+                'fusion': {
+                    'mode': 'centrality_nms',
+                    'iou_threshold': round(float(global_nms_thresh), 4),
+                    'centrality_weight': round(float(fusion_weight), 4),
+                    'class_aware': bool(class_aware),
+                    'inputs': len(nms_inputs),
+                    'nms_kept': sum(1 for d in fusion_details if d['kept']),
+                    'suppressed': sum(1 for d in fusion_details if not d['kept']),
+                    'final': len(kept),
+                },
                 'final': [{'bbox': c['bbox'], 'label': c['label'], 'score': c['score'],
                            'centrality': round(c['centrality'], 4), 'stage': c['stage'],
                            'source_id': c['source_id']} for c in kept],

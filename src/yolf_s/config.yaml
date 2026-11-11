@@ -21,22 +21,21 @@ ocl: tile                  # Operation calculation level: 'tile' (tile-level) or
 
 # Dynamic Crop Selection & Zoom Filtering
 dynamic: true              # Enable dynamic object-focused refinement pass
-dynamic_select: uncertain  # Dynamic window placement policy: 'uncertain', 'score', or 'density'
+dynamic_select: uncertain  # Dynamic window placement policy: 'uncertain', 'score', 'density', or 'frs'
 zoom_filter: true          # Scale-aware filter: drop truncated edge artifacts & oversized objects from zoom crops
 zoom_max_box: 160          # Max dimension (px) in image space for detections kept from zoom crops
 edge_px: 2                 # Edge boundary clipping margin (px) to reject truncated objects
 
 # Geometry-Aware NMS & Fusion
-fusion_centrality_weight: 0.5  # Centrality rank weight w_cent in: rank = score * ((1 - w) + w * clip(centrality, 0, 1))
+fusion_centrality_weight: 0.5  # Centrality rank weight: rank = score * ((1 - w) + w * clip(centrality, 0, 1.5))
 global_nms_threshold: 0.4      # IoU threshold for global NMS suppression
-gnms_mode: gaussian            # 'gaussian', 'corridor', 'projection', 'projection_soft', 'distance'
+gnms_mode: centrality          # 'centrality', 'projection', or 'gaussian'
 class_aware: true              # Whether NMS runs per-class (true) or class-agnostic (false)
 
 # Kernel Hyperparameters
 sigma_scale: 0.25   # gaussian: sigma = sigma_scale * tile_dim (2-sigma ellipse inscribed in tile)
-tau_scale: 0.3333   # projection_soft: tau = tau_scale * tile circumradius
-beta: 0.5           # corridor / projection: scale exponent
-s_min: 0.05         # corridor / projection: scale floor
+beta: 0.5           # projection: scale exponent
+s_min: 0.05         # projection: scale floor
 lambda_pe: 1.0      # projection: penalty scaling
 
 # Model & Detection Thresholds

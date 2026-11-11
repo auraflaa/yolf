@@ -37,6 +37,7 @@ from yolf.common.onnx_backend import (
     _class_aware_nms,
     _decode_yolo_output,
     _letterbox,
+    _metadata_flag,
     _parse_names,
     _xywh_to_xyxy,
 )
@@ -167,6 +168,66 @@ class TestEdgeDecoding(unittest.TestCase):
             detections[0][0]["box"], [304.0, 304.0, 336.0, 336.0]
         )
 
+    def test_decode_standard_two_class_bnc_output(self):
+        # A standard two-class head has 4 + 2 = 6 channels.  It must not be
+        # mistaken for an end-to-end [N, 6] head just because of that width.
+        output = np.zeros((1, 8400, 6), dtype=np.float32)
+        output[0, 0] = [320.0, 320.0, 32.0, 32.0, 0.10, 0.90]
+        detections = _decode_yolo_output(
+            output,
+            conf_threshold=0.25,
+            iou_threshold=0.45,
+            original_shapes=[(480, 640)],
+            ratios=[1.0],
+            pads=[(0.0, 0.0)],
+            class_names={0: "vehicle", 1: "pedestrian"},
+            max_det=300,
+        )
+        self.assertEqual(len(detections[0]), 1)
+        self.assertEqual(detections[0][0]["class_id"], 1)
+        self.assertEqual(detections[0][0]["label"], "pedestrian")
+        np.testing.assert_allclose(
+            detections[0][0]["box"], [304.0, 304.0, 336.0, 336.0]
+        )
+
+    def test_decode_standard_two_class_bcn_output(self):
+        output = np.zeros((1, 6, 8400), dtype=np.float32)
+        output[0, :4, 0] = [320.0, 320.0, 32.0, 32.0]
+        output[0, 4, 0] = 0.10
+        output[0, 5, 0] = 0.90
+        detections = _decode_yolo_output(
+            output,
+            conf_threshold=0.25,
+            iou_threshold=0.45,
+            original_shapes=[(480, 640)],
+            ratios=[1.0],
+            pads=[(0.0, 0.0)],
+            class_names={0: "vehicle", 1: "pedestrian"},
+            max_det=300,
+        )
+        self.assertEqual(len(detections[0]), 1)
+        self.assertEqual(detections[0][0]["class_id"], 1)
+
+    def test_decode_two_class_output_with_metadata_hint(self):
+        output = np.zeros((1, 1, 6), dtype=np.float32)
+        output[0, 0] = [320.0, 320.0, 32.0, 32.0, 0.10, 0.90]
+        detections = _decode_yolo_output(
+            output,
+            conf_threshold=0.25,
+            iou_threshold=0.45,
+            original_shapes=[(480, 640)],
+            ratios=[1.0],
+            pads=[(0.0, 0.0)],
+            class_names={0: "vehicle", 1: "pedestrian"},
+            max_det=300,
+            end2end_hint=False,
+        )
+        self.assertEqual(len(detections[0]), 1)
+        self.assertEqual(detections[0][0]["class_id"], 1)
+        np.testing.assert_allclose(
+            detections[0][0]["box"], [304.0, 304.0, 336.0, 336.0]
+        )
+
     def test_decode_end2end_output(self):
         output = np.zeros((1, 1, 6), dtype=np.float32)
         output[0, 0] = [10.0, 20.0, 30.0, 40.0, 0.8, 2.0]
@@ -185,6 +246,12 @@ class TestEdgeDecoding(unittest.TestCase):
     def test_parse_names(self):
         self.assertEqual(_parse_names("{0: 'person', 1: 'car'}"), {0: "person", 1: "car"})
         self.assertEqual(_parse_names(["person", "car"]), {0: "person", 1: "car"})
+
+    def test_metadata_flag(self):
+        self.assertIs(_metadata_flag({"end2end": "true"}, "end2end"), True)
+        self.assertIs(_metadata_flag({"end2end": "False"}, "end2end"), False)
+        self.assertIs(_metadata_flag({"end2end": "0"}, "end2end"), False)
+        self.assertIsNone(_metadata_flag({}, "end2end"))
 
 
 class _FakeGraphOptimizationLevel:

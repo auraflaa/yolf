@@ -62,7 +62,6 @@ PARAM_TYPES: Dict[str, type] = {
     "fusion": str,
     "fusion_centrality_weight": float,
     "sigma_scale": float,
-    "tau_scale": float,
     "beta": float,
     "s_min": float,
     "lambda_pe": float,
@@ -252,20 +251,20 @@ def add_hyperparameter_args(parser):
                         help="Weight w in rank = score * ((1-w) + w*centrality) (default: 0.5)")
     parser.add_argument("--centrality-mode", "--gnms-mode", dest="gnms_mode",
                         choices=[
-                            "gaussian", "centrality", "corridor", "co",
-                            "projection", "pe", "corridor_raw", "projection_raw",
-                            "projection_soft", "distance",
+                            "centrality", "projection", "gaussian",
+                            # Legacy spellings remain accepted and canonicalise
+                            # to one of the three public kernels.
+                            "co", "pe", "corridor", "corridor_raw",
+                            "projection_raw", "projection_soft", "distance",
                         ],
                         default=None,
-                        help="Centrality kernel (default: gaussian; aliases: centrality, co, pe)")
+                        help="Centrality kernel (default: centrality; aliases: co, pe)")
     parser.add_argument("--sigma-scale", type=float, default=None,
                         help="Gaussian sigma scale for the gaussian kernel (default: 0.25)")
-    parser.add_argument("--tau-scale", type=float, default=None,
-                        help="Sigmoid temperature for projection_soft (default: 0.3333)")
     parser.add_argument("--beta", type=float, default=None,
-                        help="Scale exponent for corridor/projection (default: 0.5)")
+                        help="Scale exponent for projection (default: 0.5)")
     parser.add_argument("--s-min", type=float, default=None,
-                        help="Scale floor for corridor/projection (default: 0.05)")
+                        help="Scale floor for projection (default: 0.05)")
     parser.add_argument("--lambda-pe", type=float, default=None,
                         help="Projection penalty scaling for projection kernels (default: 1.0)")
     parser.add_argument("--preset", default=None,
@@ -324,7 +323,8 @@ def add_hyperparameter_args(parser):
                         help="Enable YOLF-S dynamic refinement (default: enabled)")
     parser.add_argument("--no-dynamic", dest="dynamic", action="store_false", default=None,
                         help="Disable YOLF-S dynamic refinement")
-    parser.add_argument("--dynamic-select", choices=["uncertain", "cover", "score", "frs"],
+    parser.add_argument("--dynamic-select",
+                        choices=["uncertain", "cover", "density", "score", "frs"],
                         default=None,
                         help="YOLF-S dynamic window policy (default: uncertain)")
     parser.add_argument("--class-aware", dest="class_aware", action="store_true", default=None,

@@ -70,10 +70,16 @@ yolf env
 
 ### Branching Conventions
 
-Create a topic branch from `main`:
+`dev` is the integration branch. Create topic branches from the latest `dev`
+and open pull requests against `dev`:
+
 ```bash
+git checkout dev
+git pull upstream dev
 git checkout -b <type>/<short-description>
 ```
+
+`main` is the stable branch and only receives tested merges from `dev`.
 
 Common prefixes:
 - `fix/` — Bug fixes (e.g. `fix/torchvision-score-precision`)
@@ -150,7 +156,8 @@ mkdocs build --strict
    ```bash
    git push origin <type>/<short-description>
    ```
-2. Open a Pull Request against `auraflaa/yolf:main`.
+2. Open a Pull Request against `auraflaa/yolf:dev`. Do not target `main`
+   directly; maintainers merge `dev` into `main` after testing.
 3. Complete all sections of the [Pull Request Template](file:///c:/Users/priya/OneDrive/Desktop/Projects/YOLF-You-Look-Only-Focused/.github/pull_request_template.md).
 4. Verify that CI test and lint checks pass.
 

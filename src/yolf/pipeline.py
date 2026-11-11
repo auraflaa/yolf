@@ -32,6 +32,7 @@ import requests
 import yaml
 
 from yolf.common.logger import Logger
+from yolf.common.spatial import grid_windows, target_window
 from yolf import utils
 from yolf.predictor import Predictor, Dataset
 from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError
@@ -149,7 +150,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             if k not in json_data or json_data[k] is None:
                 json_data[k] = v
 
-        gnms_mode = str(json_data.get('gnms_mode', os.getenv('GNMS_MODE', 'gaussian'))).lower()
+        gnms_mode = str(json_data.get('gnms_mode', os.getenv('GNMS_MODE', 'centrality'))).lower()
 
         if dataset_instance is None:
             model_override = json_data.get('model_name')
@@ -348,10 +349,6 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         else:
             grid_size = (max(1, math.ceil(width / win_size_x)), max(1, math.ceil(height / win_size_y)))
 
-        patch_width = width // grid_size[0]
-        patch_height = height // grid_size[1]
-        x_range, y_range = grid_size
-
         # ``grid: false`` is an ablation knob: skip the native-resolution
         # coverage grid and let targeted refinement windows be the only tiles.
         # The full-image discovery pass still covers large objects.
@@ -359,24 +356,14 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             json_data.get('grid', merged_cfg.get('grid', True)), default=True
         )
         stage_metrics['grid'] = use_grid
-        if not use_grid:
-            x_range = y_range = 0
-
-        # Expand each coverage window by the requested overlap so objects that
-        # straddle a tile boundary are seen whole by at least one tile.
-        span_x = win_size_x * (1.0 + overlap)
-        span_y = win_size_y * (1.0 + overlap)
-
-        for j in range(y_range):
-            for i in range(x_range):
-                cx = int((i + 0.5) * patch_width)
-                cy = int((j + 0.5) * patch_height)
-
-                x1 = max(0, int(cx - span_x / 2))
-                y1 = max(0, int(cy - span_y / 2))
-                x2 = min(width, int(cx + span_x / 2))
-                y2 = min(height, int(cy + span_y / 2))
-                slide_window.append((x1, y1, x2, y2))
+        if use_grid:
+            # The helper expands each cell by ``overlap`` and grows the window
+            # to the cell size for explicit grid counts.
+            slide_window.extend(
+                grid_windows(
+                    width, height, grid_size, win_size_x, win_size_y, overlap
+                )
+            )
                 
         # Dynamic targeted tile placement (Layer 2)
         enable_zoom = json_data.get('enable_zoom', True)
@@ -478,12 +465,9 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             cx = (tx1 + tx2) / 2
             cy = (ty1 + ty2) / 2
             
-            x1 = max(0, int(cx - target_tile / 2))
-            y1 = max(0, int(cy - target_tile / 2))
-            x2 = min(width, int(cx + target_tile / 2))
-            y2 = min(height, int(cy + target_tile / 2))
-            
-            slide_window.append((x1, y1, x2, y2))
+            slide_window.append(
+                target_window(cx, cy, target_tile, width, height)
+            )
             n2_budget -= 1
 
             if ocl == 'tile':

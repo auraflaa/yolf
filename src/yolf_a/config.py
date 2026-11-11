@@ -49,7 +49,6 @@ class Config(_BaseConfig):
         'global_nms_threshold': 'GLOBAL_NMS_THRESHOLD',
         'gnms_mode': 'GNMS_MODE',
         'sigma_scale': 'GNMS_SIGMA_SCALE',
-        'tau_scale': 'GNMS_TAU_SCALE',
         'beta': 'GNMS_BETA',
         's_min': 'GNMS_S_MIN',
         'lambda_pe': 'GNMS_LAMBDA',

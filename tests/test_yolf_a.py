@@ -38,7 +38,12 @@ class TestYOLFAFramework(unittest.TestCase):
         """Verify YOLF-A default hyperparameters."""
         self.assertEqual(DEFAULT_A_CONFIG["variant"], "a")
         self.assertTrue(DEFAULT_A_CONFIG["refinement_first"])
-        self.assertEqual(DEFAULT_A_CONFIG["gnms_mode"], "gaussian")
+        self.assertTrue(DEFAULT_A_CONFIG["residual_coverage"])
+        self.assertEqual(DEFAULT_A_CONFIG["gnms_mode"], "centrality")
+        self.assertEqual(DEFAULT_A_CONFIG["ocl"], "image")
+        self.assertEqual(DEFAULT_A_CONFIG["overlap"], 0.0)
+        self.assertEqual(DEFAULT_A_CONFIG["fusion"], "centrality_nms")
+        self.assertEqual(DEFAULT_A_CONFIG["zoom_max_box"], 160.0)
 
     def test_yolf_a_initialization_modes(self):
         """YOLFA can be created via YOLFA() or YOLF(variant='a')."""

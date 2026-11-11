@@ -63,6 +63,14 @@ class DropFragmentsTests(unittest.TestCase):
         kept, n = utils.drop_fragments([fused_base, frag], [self.BASE], 0.7, 160)
         self.assertEqual((kept, n), ([fused_base], 1))
 
+    def test_anchor_matched_after_multi_pixel_shift(self):
+        # Fusion can clip or average the base box by several pixels.  The
+        # anchor match must use overlap, not coordinate equality.
+        fused_base = box(106, 102, 78, 198, 0.8)
+        frag = box(110, 104, 68, 88, 0.7)
+        kept, n = utils.drop_fragments([fused_base, frag], [self.BASE], 0.7, 160)
+        self.assertEqual((kept, n), ([fused_base], 1))
+
 
 class FragmentOriginsTests(unittest.TestCase):
     def test_counts_by_origin(self):
