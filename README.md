@@ -1,11 +1,6 @@
 <div align="center">
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-wordmark-dark.svg">
-    <img src="docs/assets/logo-wordmark.svg" alt="YOLF — You Look Only Focused" width="420">
-  </picture>
-</p>
+# YOLF — You Look Only Focused
 
 **Adaptive Small-Object Detection for High-Resolution Imagery**
 
