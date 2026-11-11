@@ -12,18 +12,35 @@ keywords:
   - small object detection
   - adaptive inference
   - adaptive tiling
+  - sliced inference
   - high-resolution imagery
   - large image inference
   - aerial imagery
   - satellite imagery
   - remote sensing
+  - surveillance
+  - uav
+  - drone
+  - maritime
   - computer vision
   - deep learning
+  - machine learning
   - yolo
+  - yolov8
   - ultralytics
   - pytorch
+  - huggingface
   - centrality nms
   - edge ai
+  - edge computing
   - onnx runtime
   - tensorrt
   - openvino
+  - jetson
+  - rknn
+  - coreml
+  - directml
+  - python
+  - image processing
+  - benchmarking
+  - reproducibility
