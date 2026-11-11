@@ -1,4 +1,4 @@
-﻿---
+---
 title: Repository guide
 description: "A guide to the YOLF repository: Python package, CLI, REST server, Docker images, documentation, benchmarks, tests, and detector adaptation."
 ---

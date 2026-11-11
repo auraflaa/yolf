@@ -1,21 +1,52 @@
 ---
 title: "FAQ"
-description: "Frequently asked questions about YOLF variants, training-free inference, supported detectors, hardware, performance, and outputs."
+description: "Frequently asked questions about YOLF installation, detectors, variants, hardware, server, Docker, outputs, updates, and contributions."
 ---
 
-# Frequently Asked Questions (FAQ)
+# Frequently Asked Questions
 
-### How is YOLF different from uniform sliding windows?
-Uniform tiling scans every region at the same resolution. YOLF keeps a coverage grid for safety but adds **evidence-driven zoom windows**, **Centrality NMS**, and **fragment suppression**, so fine-grained work is concentrated where discovery found candidates.
+### What is YOLF?
 
-### How is YOLF different from fixed overlapping tiles?
-Fixed tiling has one resolution and one allocation policy. YOLF provides adaptive multi-layer allocation, zero retraining requirements, and modern PyTorch / Ultralytics integration.
+YOLF is a training-free inference layer for high-resolution imagery. It wraps a
+frozen detector and changes where that detector looks, adding adaptive focus
+around dense, uncertain, or small-object regions while keeping a coverage
+safety net and a global fusion step.
 
-### What is the difference between Base YOLF and YOLF-S?
-- **Base YOLF** is the standard balanced approach for multi-scale imagery where small and large objects coexist.
-- **YOLF-S** is a specialized small-object domain variant for satellite/aerial imagery where all objects are tiny ($< 16\text{ px}$) and skipping the base pass avoids downsampling collapse.
+### Do I need to retrain my detector?
+
+No. YOLF does not modify the detector's weights or architecture. It only
+changes the context and resolution at which the detector is evaluated.
+
+### Which package extra should I install?
+
+- `pip install yolf` — core CLI, configuration, and evaluation surface without
+  the detector stack.
+- `pip install "yolf[detect]"` — detector inference.
+- `pip install "yolf[server]"` — REST server.
+- `pip install "yolf[detect,server]"` — both.
+- `pip install "yolf[docs]"` or `"yolf[dev]"` — documentation or development
+  tooling.
+
+### Which Python versions are supported?
+
+Python 3.9 through 3.13 are supported. CI covers the oldest supported release
+and current Python versions.
+
+### Does YOLF work on CPU?
+
+Yes. CPU is a first-class fallback and is often the right choice for small
+batches, development, and CI. The `auto` device policy selects an accelerator
+only when one is available.
+
+### Which devices and runtimes are supported?
+
+CUDA, ROCm, Apple MPS, Intel XPU, Intel OpenVINO, Windows DirectML/Qualcomm,
+and CPU. ONNX Runtime providers, TensorRT engines, and Rockchip RKNN are
+available through the edge backend path. See [Hardware acceleration](guide/hardware.md)
+and [Edge deployment](guide/edge-deployment.md).
 
 ### Does YOLF work with any object detector?
+
 YOLF's orchestration is model-agnostic, but a detector is only truly integrated
 when its **local tile post-processing** is handled correctly. YOLO NMS, DETR
 query selection, segmentation mask NMS, and custom heads behave differently.
@@ -25,7 +56,77 @@ coverage geometry, centrality, routing, and global GNMS. See [Adapting YOLF to
 a detector](guide/adapting-detectors.md).
 
 ### Can I use my own NMS or an end-to-end detector?
-Yes. Keep your local suppression or selection inside the detector adapter,
-then let global GNMS resolve cross-tile duplicates. Avoid applying the same
+
+Yes. Keep your local suppression or selection inside the detector adapter, then
+let global GNMS resolve cross-tile duplicates. Avoid applying the same
 suppression twice with conflicting thresholds. See the [adaptation
 recipes](guide/adapting-detectors.md#recipes-by-detector-type).
+
+### What is the difference between Base YOLF, YOLF-A, and YOLF-S?
+
+- **Base YOLF** is the balanced general-purpose profile for mixed-scale scenes.
+- **YOLF-A** prioritizes targeted refinement before residual coverage, for
+  crowded scenes.
+- **YOLF-S** starts from a static grid and tile-level routing, for dedicated
+  small-object domains such as aerial and satellite imagery.
+
+All three share the same public API and deployment surfaces.
+
+### How do I run the REST server?
+
+```bash
+pip install "yolf[detect,server]"
+yolf serve --host 0.0.0.0 --port 8000 --device cuda
+```
+
+The server exposes prediction, health, runtime information, and metrics
+endpoints. See [CLI: serve](cli.md) and the [server API](api.md#http-rest-server-api-precedence-hierarchy).
+
+### How do I run YOLF in Docker?
+
+```bash
+docker pull auraflaa/yolf:0.0.1
+docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:0.0.1
+```
+
+The repository also contains CPU, CUDA, and ROCm Dockerfiles plus a Compose
+file. See [Installation](installation.md) and [Quickstart](quickstart.md#3-modality-2-containerized-docker-server-volume-weights).
+
+### Where are model weights stored?
+
+YOLF resolves checkpoints from local paths, `YOLF_WEIGHTS_DIR`, `./weights`,
+`~/.cache/yolf/weights`, or recognized Ultralytics model names. The package
+does not bundle weights.
+
+### What does `predict()` return?
+
+A `DetectionResult` with boxes, scores, labels, class IDs, metadata, timings,
+and analytics helpers such as `to_dict()`, `to_coco()`, `to_pandas()`, `plot()`,
+and `save()`. See [Python API](api.md#class-detectionresult).
+
+### How do I update YOLF?
+
+```bash
+yolf update --check
+yolf update --yes
+```
+
+For production, pin an exact version and roll out a new image or environment.
+See [Updating YOLF](updating.md).
+
+### Does YOLF send telemetry?
+
+The package does not send image, model, or inference telemetry. The update
+check contacts PyPI only for version metadata and stores a local timestamp
+cache. See [Security policy](security.md) and [Updating](updating.md).
+
+### How do I contribute?
+
+Work on `dev`; open pull requests against `dev`. Maintainers promote tested
+changes to `main`. See [Contributing](contributing.md).
+
+### Where do I report a bug or security issue?
+
+Use the GitHub issue templates for bugs and feature requests. Report security
+issues privately through the repository Security tab or the contact in the
+[security policy](security.md).

@@ -63,6 +63,33 @@ user under gunicorn (one worker, threads) and honor `YOLF_SERVER_PORT`.
 
 ---
 
+## Model Files and Supply Chain
+
+- Load checkpoints only from trusted sources. PyTorch `.pt` files use pickle
+  serialization and must be treated as executable content.
+- Prefer ONNX, TensorRT, OpenVINO, or RKNN exports for deployment when the
+  export pipeline is trusted.
+- Verify checksums or artifact provenance for downloaded weights in CI and
+  production.
+- Keep model weights outside the container image and mount them read-only.
+
+## Dependencies and Updates
+
+- Pin production versions and update deliberately.
+- Install optional runtimes only from official indexes or the matching vendor
+  wheel.
+- Run `pip-audit` or the equivalent dependency scanner in CI if your
+  organization requires it.
+- Do not run `yolf update` inside an immutable container; build a new image
+  from the release tag.
+
+## Data Handling and Privacy
+
+YOLF does not send inference images, model outputs, or telemetry to a remote
+service. The update check contacts PyPI for version metadata only and caches a
+timestamp locally. Server requests remain in the deployment unless you
+explicitly enable remote image URLs or external logging sinks.
+
 ## Production Deployment Security Best Practices
 
 When operating the YOLF inference server (`yolf serve`) in production environments:

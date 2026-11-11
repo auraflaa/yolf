@@ -126,3 +126,66 @@ records = result.to_dict()          # box + bbox + score + label + class_id + ar
 
 See [Outputs and telemetry](api.md#class-detectionresult) for the full result
 schema.
+
+## Use a preset
+
+```python
+from yolf import YOLF
+
+detector = YOLF("yolov8x.pt", preset="campaign_v3")
+result = detector.predict("scene.jpg")
+```
+
+```bash
+yolf predict scene.jpg --preset campaign_v3
+```
+
+Presets provide reproducible starting points. Explicit API, CLI, or request
+values still win. See [Named presets](https://github.com/auraflaa/yolf#named-presets).
+
+## Run the server
+
+```bash
+pip install "yolf[detect,server]"
+yolf serve --host 0.0.0.0 --port 8000 --device cuda
+```
+
+```bash
+curl -X POST http://127.0.0.1:8000/predict \
+  -H "Content-Type: application/json" \
+  -d '{"image_base64": "..."}'
+```
+
+Set `YOLF_SERVER_API_KEY` to require authentication, and review the
+[server security controls](security.md#built-in-server-security-controls).
+
+## Run in Docker
+
+```bash
+docker pull auraflaa/yolf:0.0.1
+docker run -d \
+  -p 5000:5000 \
+  -v /path/to/weights:/app/weights \
+  -e YOLF_MODEL=yolov8x.pt \
+  -e YOLF_DEVICE=cpu \
+  auraflaa/yolf:0.0.1
+```
+
+Use `docker/Dockerfile.gpu` or `docker/Dockerfile.rocm` for accelerator
+builds, and `docker/docker-compose.yml` for a multi-service layout.
+
+## Inspect diagnostics
+
+```bash
+yolf predict scene.jpg --variant s --diagnostics --json > capture.json
+```
+
+The capture contains the per-tile candidates and the global fusion trace. It
+is also the input used by `scripts/media/make_assets.py` to rebuild the demo
+without re-running inference.
+
+## Custom detector
+
+YOLF's orchestration is detector-independent; the adapter owns local decode and
+suppression. For a new head, NMS, or set-prediction model, see
+[Adapting detectors](guide/adapting-detectors.md).

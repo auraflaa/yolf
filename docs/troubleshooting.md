@@ -72,6 +72,26 @@ description: "Fix common YOLF installation, dependency, device, OpenVINO, Direct
 - Ensure PyTorch >= 2.0.0 is installed (`pip install torch torchvision`).
 - If an unsupported MPS kernel is encountered, YOLF falls back safely to CPU.
 
+### Intel XPU Not Available
+- **Symptom**: `torch.xpu.is_available()` is `False` or `--device xpu` falls back to CPU.
+- **Cause**: The installed PyTorch wheel has no XPU backend, or the Intel driver / Level Zero runtime is missing.
+- **Fix**: Install an XPU-enabled PyTorch build in an isolated environment, update the Intel GPU driver, and verify with `yolf env`. On integrated Arc GPUs, benchmark CPU vs XPU; small tile batches can be faster on CPU. See [Hardware acceleration](guide/hardware.md).
+
+### Docker Container Starts Without a Model
+- **Symptom**: The server starts but reports a missing checkpoint, or the weights volume is empty.
+- **Cause**: The model name is not resolvable and no weights were mounted.
+- **Fix**: Mount a writable weights directory at `/app/weights`, set `YOLF_MODEL` to a local filename or recognized Ultralytics name, and allow the first start to download the checkpoint. See [Quickstart](quickstart.md#3-modality-2-containerized-docker-server-volume-weights).
+
+### Docs Build Fails
+- **Symptom**: `mkdocs build --strict` reports a missing page or broken navigation entry.
+- **Cause**: A Markdown file was moved or a new page was not added to `mkdocs.yml`.
+- **Fix**: Add the page to the `nav` section, verify relative links, and rerun `mkdocs build --strict`. Install the docs extra with `pip install "yolf[docs]"`.
+
+### Package and CLI Versions Disagree
+- **Symptom**: `yolf --version` does not match `pip show yolf`.
+- **Cause**: Multiple installations, an editable checkout, or a different interpreter owns the `yolf` executable.
+- **Fix**: Run `python -m yolf --version` with the intended interpreter, check `which yolf` / `Get-Command yolf`, and reinstall with `python -m pip install --force-reinstall yolf`.
+
 ### Docker Image Reports Version `0.0.1` Instead of the Release Tag
 - **Symptom**: A locally built image reports `0.0.1` even though the checkout is newer.
 - **Cause**: The build had no Git metadata (`.dockerignore` excludes `.git`) and no version argument, so setuptools-scm used its `0.0.1` fallback.

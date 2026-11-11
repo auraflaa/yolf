@@ -1,42 +1,162 @@
 ---
 title: "Cheat sheet"
-description: "Copy-paste YOLF snippets and the most-used hyperparameters, presets, variants, and hardware device strings."
+description: "Copy-paste YOLF snippets for the Python API, CLI, server, Docker, configuration, outputs, devices, and diagnostics."
 ---
 
-# YOLF Cheatsheet & Parameter Reference
+# YOLF Cheatsheet
 
-## Quick API Usage
+## Install
+
+```bash
+pip install yolf                      # core CLI/config/evaluation
+pip install "yolf[detect]"            # detector inference
+pip install "yolf[server]"            # REST server
+pip install "yolf[detect,server]"     # both
+pip install "yolf[dev,docs]"          # development + documentation
+```
+
+## Python API
 
 ```python
 from yolf import YOLF, YOLFA, YOLFS, detect
 
-# 1. Base YOLF (Standard Multi-scale)
+# Base, A, and S profiles share the same interface.
 model = YOLF("yolov8x.pt", device="cuda", confidence=0.25)
-res = model.predict("aerial.jpg")
+result = model.predict("aerial.jpg")
 
-# 2. YOLF-A (Aggressive Refinement for Crowds)
-model = YOLFA("yolov8x.pt")
-res = model.predict("crowd.jpg")
+# One-line helper (constructs a detector for the call).
+result = detect("image.jpg", model="yolov8n.pt", variant="s")
 
-# 3. YOLF-S (Small-Object Domain Variant)
-model = YOLFS("yolov8x.pt")
-res = model.predict("satellite.tif")
+print(result.count)
+result.save("annotated.jpg")
 ```
 
-## Parameter Guide
+## CLI
 
-| Parameter | Default | Description |
+```bash
+yolf predict image.jpg --output annotated.jpg
+yolf predict image.jpg --json > result.json
+yolf serve --host 0.0.0.0 --port 8000
+yolf env
+yolf docs
+yolf update --check
+```
+
+## REST server
+
+```bash
+pip install "yolf[detect,server]"
+yolf serve --host 0.0.0.0 --port 8000 --device cuda
+```
+
+```bash
+curl -X POST http://127.0.0.1:8000/predict \
+  -H "Content-Type: application/json" \
+  -d '{"image_base64": "...", "confidence": 0.2}'
+```
+
+Add `YOLF_SERVER_API_KEY` or `--api-key` to require bearer authentication.
+See the [server API](api.md#http-rest-server-api-precedence-hierarchy).
+
+## Docker
+
+```bash
+docker pull auraflaa/yolf:0.0.1
+
+docker run -d \
+  -p 5000:5000 \
+  -v /path/to/weights:/app/weights \
+  -e YOLF_MODEL=yolov8x.pt \
+  -e YOLF_DEVICE=cpu \
+  --name yolf \
+  auraflaa/yolf:0.0.1
+```
+
+Build CPU, CUDA, or ROCm variants from `docker/Dockerfile.cpu`,
+`docker/Dockerfile.gpu`, and `docker/Dockerfile.rocm`.
+
+## Variants and presets
+
+```python
+base = YOLF("yolov8x.pt", variant="base")
+aggressive = YOLFA("yolov8x.pt")
+small = YOLFS("yolov8x.pt")
+
+paper = YOLF("yolov8x.pt", preset="campaign_v3")
+fast = YOLF("yolov8x.pt", preset="fast")
+```
+
+## Common parameters
+
+| Parameter | Default | Purpose |
 |---|---|---|
-| `confidence` | `0.25` | Minimum prediction confidence threshold. |
-| `iou_threshold` | `0.4` | Detector NMS IoU threshold (per-patch candidate suppression). |
-| `base_pass_iou` | `0.25` | NMS IoU for the global base pass. |
-| `base_pass_conf` | `0.05` | Discovery confidence; low-score priors seed zoom only. |
-| `global_nms_threshold` | `0.4` | Fusion/global NMS IoU threshold (alias `fusion_iou_threshold`). |
-| `grid_size` | `640` | Coverage grid native slice size in pixels. |
-| `tile_size` | `640` | YOLF-S static tile size; `cell` uses grid-cell dimensions. |
-| `zoom_size` | `320` | High-resolution uncertainty zoom window size. |
-| `overlap` | `0.2` | Overlap between adjacent grid tiles (alias `overlap_ratio`). |
-| `alpha_c` | `1.0` | Weighting coefficient for tile-local centrality scoring. |
-| `centrality_mode` | `"centrality"` | Centrality kernel: `centrality`, `projection`, or `gaussian`. Legacy aliases (`distance`, `co*`, `corridor*`, `pe*`) remain accepted. |
-| `fragment_contain` | `0.8` | Suppresses fused boxes contained >= 80% inside trusted base boxes. |
-| `base_trust_px` | `160` | Minimum bounding box dimension (px) to qualify as a trusted base box. |
+| `confidence` | `0.25` | Final confidence threshold. |
+| `iou_threshold` | `0.4` (API) / `0.45` (YAML) | Detector NMS IoU. |
+| `base_pass_iou` | `0.25` | Discovery-pass NMS IoU. |
+| `base_pass_conf` | `0.05` | Discovery confidence. |
+| `global_nms_threshold` | `0.4` | Global fusion IoU. |
+| `fusion_centrality_weight` | `0.5` | Centrality weight in the fusion rank. |
+| `grid_size` | `640` | Coverage tile size in pixels. |
+| `target_tile_size` | `320` | Dynamic crop size in pixels. |
+| `max_targets` | `6` | Maximum dynamic crops. |
+| `overlap` | `0.2` base / `0.0` A/S | Tile overlap. |
+| `centrality_mode` | `"centrality"` | `centrality`, `projection`, or `gaussian`. |
+| `base_trust_px` | `160` | Size above which base boxes receive elevated trust. |
+| `fragment_contain` | `0.8` base / off A/S | Fragment containment threshold. |
+| `frs` | `true` | Foveated Redundancy Suppression. |
+| `diagnostics` | `false` | Emit candidate/fusion trace. |
+
+Full tables: [README hyperparameters](https://github.com/auraflaa/yolf#hyperparameters)
+and [CLI reference](cli.md).
+
+## Devices
+
+```bash
+yolf env
+yolf predict image.jpg --device cpu
+yolf predict image.jpg --device cuda
+yolf predict image.jpg --device mps
+yolf predict image.jpg --device xpu
+yolf predict image.jpg --device openvino
+yolf predict image.jpg --device intel:gpu
+```
+
+See [Hardware acceleration](guide/hardware.md) and [Edge deployment](guide/edge-deployment.md).
+
+## Outputs
+
+```python
+result.boxes
+result.scores
+result.labels
+result.to_dict()
+result.to_coco()
+result.to_pandas()      # requires the bench extra
+result.plot()
+result.save("annotated.jpg")
+```
+
+## Diagnostics and media
+
+```bash
+yolf predict scene.jpg --variant s --diagnostics --json > capture.json
+python scripts/media/make_assets.py gif \
+  --image scene.jpg --detections capture.json \
+  --output docs/assets/yolf-demo.gif
+```
+
+Diagnostics include the candidate/fusion trace used by the media generator.
+
+## Custom detectors
+
+YOLF's core is detector-agnostic; local tile decode/NMS belongs in the adapter.
+See [Adapting detectors](guide/adapting-detectors.md).
+
+## Documentation
+
+- [Installation](installation.md)
+- [Quickstart](quickstart.md)
+- [Architecture](architecture.md)
+- [API](api.md)
+- [CLI](cli.md)
+- [Troubleshooting](troubleshooting.md)

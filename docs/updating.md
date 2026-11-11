@@ -86,6 +86,47 @@ the new release tag and roll it out through your normal deployment process.
 The Docker image and PyPI package are released from the same Git tag, so their
 versions always match.
 
+## Docker updates
+
+Containers are immutable by design. Pull the new release tag and recreate the
+service rather than running `yolf update` inside the container:
+
+```bash
+docker pull auraflaa/yolf:0.2.0
+docker compose up -d
+```
+
+Keep the weights volume outside the container so model checkpoints survive the
+recreate.
+
+## Source checkout updates
+
+For an editable checkout, pull the branch and reinstall the editable package:
+
+```bash
+git switch dev
+git pull
+python -m pip install -e ".[detect,server,dev]"
+```
+
+Run the test suite after updating:
+
+```bash
+python -m pytest tests benchmarks/tests -q
+```
+
+## Troubleshooting updates
+
+- `yolf update` refuses in CI: pass `--yes` or update in the deployment
+  pipeline.
+- The reported version is `0.0.1`: the checkout has no Git metadata. Use a
+  tagged checkout or pass `--build-arg YOLF_BUILD_VERSION=<version>` when
+  building Docker images.
+- The version check is cached: delete the platform cache file or set
+  `YOLF_UPDATE_CHECK=0` to disable it.
+- A pinned environment is intentionally behind: update the pin, rebuild, and
+  roll out normally.
+
 ## Release relationship
 
 `yolf update` follows published PyPI releases. Maintainers cut releases from a
