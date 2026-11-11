@@ -12,30 +12,30 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Regenerate the YOLF banner and demo GIF from an image plus detections.
+"""Generate the documentation banner and demo GIF from one image.
 
-The media is generated from the same detection schema the rest of the
-repository uses.  Pass a YOLF ``--json`` envelope, a ``dets`` list, or a plain
-list of detections.  If no detections file is supplied, the script runs YOLF on
-the image with ``yolov8x.pt`` and uses that result.
+The script runs YOLF-S once, then uses the actual pipeline diagnostics for the
+visualisation:
+
+* ``diagnostics.tiles`` gives the coverage tiles that were evaluated.
+* ``diagnostics.dynamic_crops`` gives the refinement crops that were evaluated.
+* the final detections are the fused YOLF output.
+
+The banner automatically selects the horizontal strip with the highest
+detection coverage.  The GIF walks through the real YOLF-S stages; it does not
+invent focus windows or a synthetic grid.
 
 Examples:
-    # Banner from an existing detection file
-    python scripts/media/make_assets.py banner \
-        --image banner-source.jpg \
-        --detections predictions.json \
-        --labels person \
-        --output docs/assets/yolf-banner.jpg
+    # One command: banner and GIF in docs/assets/
+    python scripts/media/make_assets.py both --image scene.jpg
 
-    # Demo GIF, letting YOLF detect the vehicles first
-    python scripts/media/make_assets.py gif \
-        --image parking-lot.jpg \
-        --labels car,truck,bus \
-        --output docs/assets/yolf-demo.gif
+    # Individual outputs
+    python scripts/media/make_assets.py banner --image scene.jpg
+    python scripts/media/make_assets.py gif --image scene.jpg
 
-The banner defaults to 3000x771 and the GIF to 900x506.  Both use a
-center-cover crop, so the source image is never stretched.  Use
-``--crop-y``/``--crop-height`` for the banner when a specific strip is needed.
+If ``--detections`` is supplied, the file may also contain a ``diagnostics``
+object from YOLF.  Without diagnostics, the GIF falls back to a labelled
+overview but the banner still uses the supplied boxes.
 """
 
 from __future__ import annotations
@@ -52,8 +52,8 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_BANNER = ROOT / "docs" / "assets" / "yolf-banner.jpg"
 DEFAULT_GIF = ROOT / "docs" / "assets" / "yolf-demo.gif"
+DEFAULT_BOTH_DIR = ROOT / "docs" / "assets"
 
-Point = Tuple[float, float]
 Box = Tuple[float, float, float, float]
 
 
@@ -96,18 +96,18 @@ def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.I
     return ImageFont.load_default()
 
 
-def _image_path(path: Path) -> Image.Image:
+def _image(path: Path) -> Image.Image:
     try:
         return Image.open(path).convert("RGB")
     except OSError as exc:
         raise SystemExit(f"cannot read image {path}: {exc}") from exc
 
 
-def _load_json(path: Path) -> Any:
+def _json(path: Path) -> Any:
     try:
         return json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise SystemExit(f"cannot read detections {path}: {exc}") from exc
+        raise SystemExit(f"cannot read detection file {path}: {exc}") from exc
 
 
 def _raw_detections(payload: Any) -> Sequence[dict[str, Any]]:
@@ -134,13 +134,12 @@ def _coerce_box(item: dict[str, Any]) -> Box | None:
     return None
 
 
-def load_detections(
-    path: Path,
+def _detections_from_payload(
+    payload: Any,
     *,
     labels: set[str],
     min_score: float,
 ) -> List[Detection]:
-    payload = _load_json(path)
     detections: List[Detection] = []
     for item in _raw_detections(payload):
         if not isinstance(item, dict):
@@ -164,44 +163,82 @@ def load_detections(
     return detections
 
 
+def load_media(
+    path: Path,
+    *,
+    labels: set[str],
+    min_score: float,
+) -> Tuple[List[Detection], dict[str, Any]]:
+    payload = _json(path)
+    diagnostics = (
+        payload.get("diagnostics")
+        if isinstance(payload, dict) and isinstance(payload.get("diagnostics"), dict)
+        else {}
+    )
+    return (
+        _detections_from_payload(payload, labels=labels, min_score=min_score),
+        diagnostics,
+    )
+
+
 def detect_with_yolf(
-    image_path: Path,
+    image: Path,
     *,
     model: str,
+    variant: str,
     device: str | None,
     confidence: float,
     labels: set[str],
     min_score: float,
-) -> List[Detection]:
+) -> Tuple[List[Detection], dict[str, Any]]:
     try:
         from yolf import YOLF
     except ImportError as exc:
         raise SystemExit(
             'YOLF is not installed. Run `pip install -e ".[detect]"` or pass '
-            "--detections with a precomputed JSON file."
+            "--detections with a YOLF JSON file."
         ) from exc
 
     result = YOLF(
         model=model,
+        variant=variant,
         device=device,
         confidence=confidence,
-    ).predict(str(image_path))
-    detections: List[Detection] = []
-    for item in result.to_dict():
-        label = str(item.get("label", ""))
-        if labels and label.lower() not in labels:
-            continue
-        score = float(item.get("score", 0.0))
-        if score < min_score:
-            continue
-        box = _coerce_box(item)
-        if box is None:
-            continue
-        x1, y1, x2, y2 = box
-        if x2 <= x1 or y2 <= y1:
-            continue
-        detections.append(Detection(label=label, score=score, box=box))
-    return detections
+        diagnostics=True,
+    ).predict(str(image))
+    detections = _detections_from_payload(
+        result.to_dict(),
+        labels=labels,
+        min_score=min_score,
+    )
+    diagnostics = result.metadata.get("diagnostics") or {}
+    return detections, diagnostics
+
+
+def _media_data(args: argparse.Namespace) -> Tuple[List[Detection], dict[str, Any]]:
+    labels = parse_labels(args.labels)
+    if args.detections:
+        detections, diagnostics = load_media(
+            args.detections,
+            labels=labels,
+            min_score=args.min_score,
+        )
+        if args.diagnostics:
+            diagnostics = _json(args.diagnostics)
+    else:
+        detections, diagnostics = detect_with_yolf(
+            args.image,
+            model=args.model,
+            variant=args.variant,
+            device=args.device,
+            confidence=args.confidence,
+            labels=labels,
+            min_score=args.min_score,
+        )
+    detections = dedupe(detections)
+    if not detections:
+        raise SystemExit("no detections matched the requested labels/score")
+    return detections, diagnostics
 
 
 def _iou(left: Box, right: Box) -> float:
@@ -217,12 +254,7 @@ def _iou(left: Box, right: Box) -> float:
 
 
 def dedupe(detections: Iterable[Detection], threshold: float = 0.7) -> List[Detection]:
-    """Keep the highest-scoring box for each overlapping object.
-
-    Media overlays should show one box per object.  Detector class labels can
-    disagree on the same vehicle (``car`` vs ``truck``), so deduplication is
-    deliberately class-agnostic here even though the evaluator is not.
-    """
+    """Keep one box per overlapping object, regardless of detector class."""
     kept: List[Detection] = []
     for detection in sorted(detections, key=lambda item: item.score, reverse=True):
         if all(_iou(detection.box, other.box) < threshold for other in kept):
@@ -230,11 +262,8 @@ def dedupe(detections: Iterable[Detection], threshold: float = 0.7) -> List[Dete
     return kept
 
 
-def _fit(
-    source: Image.Image,
-    size: Tuple[int, int],
-) -> Tuple[Image.Image, float, float, float]:
-    """Center-cover the source and return scale plus crop offsets."""
+def _fit(source: Image.Image, size: Tuple[int, int]) -> Tuple[Image.Image, float, float, float]:
+    """Center-cover an image and return the scale and crop offsets."""
     width, height = size
     scale = max(width / source.width, height / source.height)
     resized = source.resize(
@@ -246,27 +275,13 @@ def _fit(
     return resized.crop((left, top, left + width, top + height)), scale, left, top
 
 
-def _crop_for_banner(
-    source: Image.Image,
-    crop_y: int | None,
-    crop_height: int | None,
-) -> Tuple[Image.Image, int]:
-    if crop_y is None and crop_height is None:
-        return source, 0
-    y0 = max(0, int(crop_y or 0))
-    height = int(crop_height or source.height)
-    if y0 >= source.height:
-        raise SystemExit("--crop-y is outside the image")
-    return source.crop((0, y0, source.width, min(source.height, y0 + height))), y0
-
-
 def _map_box(
     box: Box,
     *,
     scale: float,
     left: float,
     top: float,
-    offset_y: int = 0,
+    offset_y: int,
     size: Tuple[int, int],
 ) -> Box | None:
     x1, y1, x2, y2 = box
@@ -286,6 +301,44 @@ def _map_box(
     if clamped[2] <= clamped[0] or clamped[3] <= clamped[1]:
         return None
     return clamped
+
+
+def _best_banner_crop(
+    source: Image.Image,
+    detections: Sequence[Detection],
+    *,
+    width: int,
+    height: int,
+) -> Tuple[Image.Image, int]:
+    """Pick the horizontal strip with the most detection coverage."""
+    target_height = min(
+        source.height,
+        max(1, round(source.width * height / width)),
+    )
+    if target_height >= source.height:
+        return source, 0
+    if not detections:
+        top = (source.height - target_height) // 2
+        return source.crop((0, top, source.width, top + target_height)), top
+
+    best_top = 0
+    best_score = -1.0
+    for detection in detections:
+        centre = (detection.box[1] + detection.box[3]) / 2.0
+        top = int(round(centre - target_height / 2.0))
+        top = max(0, min(source.height - target_height, top))
+        score = sum(
+            item.score
+            for item in detections
+            if top <= (item.box[1] + item.box[3]) / 2.0 <= top + target_height
+        )
+        if score > best_score:
+            best_score = score
+            best_top = top
+    return (
+        source.crop((0, best_top, source.width, best_top + target_height)),
+        best_top,
+    )
 
 
 def _draw_boxes(
@@ -310,35 +363,33 @@ def _draw_boxes(
             offset_y=offset_y,
             size=size,
         )
-        if box is None:
-            continue
-        draw.rectangle(box, outline=color, width=thickness)
-        count += 1
+        if box is not None:
+            draw.rectangle(box, outline=color, width=thickness)
+            count += 1
     return count
 
 
-def build_banner(args: argparse.Namespace) -> None:
-    source = _image_path(args.image)
-    if args.detections:
-        detections = load_detections(
-            args.detections,
-            labels=parse_labels(args.labels),
-            min_score=args.min_score,
-        )
+def build_banner_data(
+    args: argparse.Namespace,
+    detections: Sequence[Detection],
+    diagnostics: dict[str, Any],
+) -> None:
+    del diagnostics
+    source = _image(args.image)
+    if args.crop_y is not None or args.crop_height is not None:
+        y0 = max(0, int(args.crop_y or 0))
+        crop_height = int(args.crop_height or source.height)
+        if y0 >= source.height:
+            raise SystemExit("--crop-y is outside the image")
+        crop = source.crop((0, y0, source.width, min(source.height, y0 + crop_height)))
     else:
-        detections = detect_with_yolf(
-            args.image,
-            model=args.model,
-            device=args.device,
-            confidence=args.confidence,
-            labels=parse_labels(args.labels),
-            min_score=args.min_score,
+        crop, y0 = _best_banner_crop(
+            source,
+            detections,
+            width=args.width,
+            height=args.height,
         )
-    detections = dedupe(detections)
-    if not detections:
-        raise SystemExit("no detections matched the requested labels/score")
 
-    crop, offset_y = _crop_for_banner(source, args.crop_y, args.crop_height)
     size = (args.width, args.height)
     fitted, scale, left, top = _fit(crop, size)
     draw = ImageDraw.Draw(fitted)
@@ -348,7 +399,7 @@ def build_banner(args: argparse.Namespace) -> None:
         scale=scale,
         left=left,
         top=top,
-        offset_y=offset_y,
+        offset_y=y0,
         size=size,
         color=parse_color(args.box_color),
         thickness=args.thickness,
@@ -358,7 +409,7 @@ def build_banner(args: argparse.Namespace) -> None:
         fitted.save(args.output, quality=args.quality, optimize=True)
     else:
         fitted.save(args.output, optimize=True)
-    print(f"wrote {args.output} ({count} boxes, {size[0]}x{size[1]})")
+    print(f"wrote {args.output} ({count} boxes, {size[0]}x{size[1]}, crop-y={y0})")
 
 
 def _badge(
@@ -383,47 +434,74 @@ def _badge(
     draw.text((left + 28, top + 33), subtitle, font=subtitle_font, fill=(170, 180, 194))
 
 
-def _smoothstep(value: float) -> float:
-    value = max(0.0, min(1.0, value))
-    return value * value * (3.0 - 2.0 * value)
+def _windows_from_diagnostics(
+    diagnostics: dict[str, Any],
+) -> Tuple[List[Box], List[Box]]:
+    """Return (coverage tiles, dynamic crops) from YOLF diagnostics."""
+    grid: List[Box] = []
+    dynamic: List[Box] = []
+
+    def add_windows(raw: Any, target: List[Box]) -> None:
+        if not isinstance(raw, list):
+            return
+        for item in raw:
+            if isinstance(item, dict):
+                window = item.get("window") or item.get("bbox")
+            else:
+                window = item
+            if isinstance(window, (list, tuple)) and len(window) == 4:
+                target.append(tuple(float(value) for value in window))  # type: ignore[arg-type]
+
+    add_windows(diagnostics.get("tiles"), grid)
+    if not grid:
+        add_windows(diagnostics.get("grid_tiles"), grid)
+    add_windows(diagnostics.get("dynamic_crops"), dynamic)
+    if not dynamic:
+        add_windows(diagnostics.get("dynamic_windows"), dynamic)
+    return grid, dynamic
 
 
-def _focus_window(
-    box: Box,
+def _mapped_windows(
+    windows: Sequence[Box],
     *,
+    scale: float,
+    left: float,
+    top: float,
     size: Tuple[int, int],
-    window: Tuple[int, int],
-) -> Tuple[int, int, int, int]:
-    x1, y1, x2, y2 = box
-    centre_x = (x1 + x2) / 2.0
-    centre_y = (y1 + y2) / 2.0
-    width, height = window
-    left = max(4, min(size[0] - width - 4, int(centre_x - width / 2)))
-    top = max(4, min(size[1] - height - 4, int(centre_y - height / 2)))
-    return left, top, left + width, top + height
+) -> List[Box]:
+    mapped = []
+    for window in windows:
+        box = _map_box(window, scale=scale, left=left, top=top, offset_y=0, size=size)
+        if box is not None:
+            mapped.append(box)
+    return mapped
 
 
-def build_gif(args: argparse.Namespace) -> None:
-    source = _image_path(args.image)
-    if args.detections:
-        detections = load_detections(
-            args.detections,
-            labels=parse_labels(args.labels),
-            min_score=args.min_score,
-        )
-    else:
-        detections = detect_with_yolf(
-            args.image,
-            model=args.model,
-            device=args.device,
-            confidence=args.confidence,
-            labels=parse_labels(args.labels),
-            min_score=args.min_score,
-        )
-    detections = dedupe(detections)
-    if not detections:
-        raise SystemExit("no detections matched the requested labels/score")
+def _contains(window: Box, box: Box) -> bool:
+    centre_x = (box[0] + box[2]) / 2.0
+    centre_y = (box[1] + box[3]) / 2.0
+    return window[0] <= centre_x <= window[2] and window[1] <= centre_y <= window[3]
 
+
+def _draw_window(
+    draw: ImageDraw.ImageDraw,
+    window: Box,
+    *,
+    color: Tuple[int, int, int],
+    width: int,
+    fill: Tuple[int, int, int, int] | None = None,
+) -> None:
+    if fill is not None:
+        draw.rectangle(window, fill=fill)
+    draw.rectangle(window, outline=color, width=width)
+
+
+def build_gif_data(
+    args: argparse.Namespace,
+    detections: Sequence[Detection],
+    diagnostics: dict[str, Any],
+) -> None:
+    source = _image(args.image)
     size = (args.width, args.height)
     base, scale, left, top = _fit(source, size)
     mapped: List[Tuple[Box, Detection]] = []
@@ -433,6 +511,7 @@ def build_gif(args: argparse.Namespace) -> None:
             scale=scale,
             left=left,
             top=top,
+            offset_y=0,
             size=size,
         )
         if box is not None:
@@ -440,20 +519,30 @@ def build_gif(args: argparse.Namespace) -> None:
     if not mapped:
         raise SystemExit("no detections fall inside the output frame")
 
-    mapped.sort(key=lambda item: item[1].score, reverse=True)
-    dynamic = mapped[: max(0, args.dynamic_count)]
-    static = mapped[len(dynamic) :]
-    dynamic_boxes = [box for box, _ in dynamic]
-    static_boxes = [box for box, _ in static]
+    grid_windows, dynamic_windows = _windows_from_diagnostics(diagnostics)
+    grid_windows = _mapped_windows(
+        grid_windows, scale=scale, left=left, top=top, size=size
+    )
+    dynamic_windows = _mapped_windows(
+        dynamic_windows, scale=scale, left=left, top=top, size=size
+    )
+    if not grid_windows and not dynamic_windows:
+        print(
+            "warning: no YOLF diagnostics found; building a labelled overview "
+            "without real tile geometry",
+            flush=True,
+        )
+        dynamic_windows = [
+            _fallback_window(box, size=size) for box, _ in mapped[: args.dynamic_count]
+        ]
 
     blue = parse_color(args.box_color)
     green = parse_color(args.static_color)
     light_blue = tuple(min(255, value + 70) for value in blue)
+    light_green = tuple(min(255, value + 50) for value in green)
     title_font = _font(max(12, round(args.width / 56)), bold=True)
     subtitle_font = _font(max(10, round(args.width / 69)))
     box_width = max(2, args.thickness)
-    focus_width = max(90, int(args.width * 0.17))
-    focus_height = max(65, int(args.height * 0.22))
     fps = max(1, args.fps)
     duration = max(10, 1000 // fps)
 
@@ -481,112 +570,111 @@ def build_gif(args: argparse.Namespace) -> None:
         frames.append(frame)
 
     revealed: set[int] = set()
-    previous_window = _focus_window(
-        (args.width / 2, args.height / 2, args.width / 2, args.height / 2),
-        size=size,
-        window=(focus_width, focus_height),
-    )
-    for index, box in enumerate(dynamic_boxes):
-        target = _focus_window(box, size=size, window=(focus_width, focus_height))
-        for step in range(5):
-            amount = _smoothstep((step + 1) / 5.0)
+    boxes = [box for box, _ in mapped]
+
+    def stage(
+        windows: Sequence[Box],
+        *,
+        accent: Tuple[int, int, int],
+        title: str,
+        subtitle: str,
+        faint: Tuple[int, int, int],
+        reveal_color: Tuple[int, int, int],
+    ) -> None:
+        nonlocal revealed
+        if not windows:
+            return
+        for window in windows:
+            new_here = [
+                index
+                for index, box in enumerate(boxes)
+                if index not in revealed and _contains(window, box)
+            ]
+            for _ in range(5):
+                frame = base.copy()
+                draw = ImageDraw.Draw(frame, "RGBA")
+                for other in windows:
+                    draw.rectangle(other, outline=faint, width=1)
+                _draw_window(
+                    draw,
+                    window,
+                    color=accent,
+                    width=2,
+                    fill=(*accent, 24),
+                )
+                badge(draw, accent, title, subtitle)
+                for index in revealed:
+                    draw.rectangle(boxes[index], outline=reveal_color, width=box_width)
+                for index in new_here:
+                    draw.rectangle(
+                        boxes[index], outline=reveal_color, width=box_width + 1
+                    )
+                frames.append(frame)
+            revealed.update(new_here)
+        for _ in range(10):
             frame = base.copy()
             draw = ImageDraw.Draw(frame)
-            badge(draw, blue, "DYNAMIC FOCUS", "zoom around high-confidence priors")
-            for revealed_index in revealed:
-                draw.rectangle(dynamic_boxes[revealed_index], outline=blue, width=box_width)
-            window = tuple(
-                int(round(previous_window[pos] + (target[pos] - previous_window[pos]) * amount))
-                for pos in range(4)
-            )
-            draw.rectangle(window, outline=light_blue, width=2)
+            for other in windows:
+                draw.rectangle(other, outline=faint, width=1)
+            badge(draw, accent, title, subtitle)
+            for index in revealed:
+                draw.rectangle(boxes[index], outline=reveal_color, width=box_width)
             frames.append(frame)
-        revealed.add(index)
-        previous_window = target
-        for _ in range(3):
-            frame = base.copy()
-            draw = ImageDraw.Draw(frame)
-            badge(draw, blue, "DYNAMIC FOCUS", "zoom around high-confidence priors")
-            for revealed_index in revealed:
-                draw.rectangle(dynamic_boxes[revealed_index], outline=blue, width=box_width)
-            draw.rectangle(previous_window, outline=light_blue, width=2)
-            frames.append(frame)
+
+    # YOLF-S evaluates the static grid first and then spends dynamic crops.
+    if args.variant == "s":
+        stage(
+            grid_windows,
+            accent=green,
+            title="STATIC COVERAGE",
+            subtitle="YOLF coverage tiles",
+            faint=light_green,
+            reveal_color=green,
+        )
+        stage(
+            dynamic_windows,
+            accent=blue,
+            title="DYNAMIC CROPS",
+            subtitle="YOLF refinement windows",
+            faint=light_blue,
+            reveal_color=blue,
+        )
+    else:
+        stage(
+            dynamic_windows,
+            accent=blue,
+            title="DYNAMIC CROPS",
+            subtitle="YOLF refinement windows",
+            faint=light_blue,
+            reveal_color=blue,
+        )
+        stage(
+            grid_windows,
+            accent=green,
+            title="STATIC COVERAGE",
+            subtitle="YOLF coverage tiles",
+            faint=light_green,
+            reveal_color=green,
+        )
+
+    # Reveal any fused box that did not fall inside a reported window.
+    for index in range(len(boxes)):
+        if index not in revealed:
+            revealed.add(index)
 
     for _ in range(8):
-        frame = base.copy()
-        draw = ImageDraw.Draw(frame)
-        badge(draw, blue, "DYNAMIC FOCUS", "primary detections resolved")
-        for box in dynamic_boxes:
-            draw.rectangle(box, outline=blue, width=box_width)
-        frames.append(frame)
-
-    cols, rows = 5, 3
-    cell_width, cell_height = args.width / cols, args.height / rows
-    cells = []
-    for row in range(rows):
-        order = range(cols) if row % 2 == 0 else range(cols - 1, -1, -1)
-        for col in order:
-            cells.append((col, row))
-
-    revealed_static: set[int] = set()
-    for col, row in cells:
-        x1, y1 = col * cell_width, row * cell_height
-        x2, y2 = x1 + cell_width, y1 + cell_height
-        new_here = []
-        for index, box in enumerate(static_boxes):
-            centre_x = (box[0] + box[2]) / 2.0
-            centre_y = (box[1] + box[3]) / 2.0
-            if x1 <= centre_x <= x2 and y1 <= centre_y <= y2:
-                new_here.append(index)
-        for _ in range(3):
-            frame = base.copy()
-            overlay = Image.new("RGBA", size, (0, 0, 0, 0))
-            overlay_draw = ImageDraw.Draw(overlay)
-            for index in range(1, cols):
-                overlay_draw.line(
-                    [(index * cell_width, 0), (index * cell_width, args.height)],
-                    fill=(255, 255, 255, 28),
-                    width=1,
-                )
-            for index in range(1, rows):
-                overlay_draw.line(
-                    [(0, index * cell_height), (args.width, index * cell_height)],
-                    fill=(255, 255, 255, 28),
-                    width=1,
-                )
-            overlay_draw.rectangle(
-                [x1, y1, x2, y2],
-                fill=(34, 197, 94, 22),
-                outline=(255, 255, 255, 120),
-                width=2,
-            )
-            frame = Image.alpha_composite(frame.convert("RGBA"), overlay).convert("RGB")
-            draw = ImageDraw.Draw(frame)
-            badge(draw, green, "STATIC COVERAGE", "native-resolution grid sweep")
-            for box in dynamic_boxes:
-                draw.rectangle(box, outline=blue, width=box_width)
-            for index in revealed_static:
-                draw.rectangle(static_boxes[index], outline=green, width=box_width)
-            for index in new_here:
-                draw.rectangle(static_boxes[index], outline=green, width=box_width + 1)
-            frames.append(frame)
-        revealed_static.update(new_here)
-
-    for _ in range(8):
-        frame = base.copy()
-        draw = ImageDraw.Draw(frame)
-        badge(draw, green, "STATIC COVERAGE", "remaining detections resolved")
-        for box in dynamic_boxes:
-            draw.rectangle(box, outline=blue, width=box_width)
-        for box in static_boxes:
-            draw.rectangle(box, outline=green, width=box_width)
-        frames.append(frame)
-
-    for _ in range(22):
         frame = base.copy()
         draw = ImageDraw.Draw(frame)
         badge(draw, blue, "FUSION", "a clean detection set")
-        for box in dynamic_boxes + static_boxes:
+        for box in boxes:
+            draw.rectangle(box, outline=blue, width=box_width)
+        frames.append(frame)
+
+    for _ in range(30):
+        frame = base.copy()
+        draw = ImageDraw.Draw(frame)
+        badge(draw, blue, "FUSION", "a clean detection set")
+        for box in boxes:
             draw.rectangle(box, outline=blue, width=box_width)
         frames.append(frame)
 
@@ -604,20 +692,67 @@ def build_gif(args: argparse.Namespace) -> None:
         optimize=True,
     )
     print(
-        f"wrote {args.output} ({len(frames)} frames, {len(dynamic_boxes)} dynamic, "
-        f"{len(static_boxes)} static, {size[0]}x{size[1]})"
+        f"wrote {args.output} ({len(frames)} frames, "
+        f"{len(grid_windows)} coverage tiles, {len(dynamic_windows)} dynamic crops, "
+        f"{len(boxes)} detections, {size[0]}x{size[1]})"
     )
 
 
-def _common(parser: argparse.ArgumentParser, *, default_output: Path) -> None:
+def _fallback_window(box: Box, *, size: Tuple[int, int]) -> Box:
+    width = max(90, int(size[0] * 0.17))
+    height = max(65, int(size[1] * 0.22))
+    centre_x = (box[0] + box[2]) / 2.0
+    centre_y = (box[1] + box[3]) / 2.0
+    left = max(4, min(size[0] - width - 4, int(centre_x - width / 2)))
+    top = max(4, min(size[1] - height - 4, int(centre_y - height / 2)))
+    return left, top, left + width, top + height
+
+
+def build_banner(args: argparse.Namespace) -> None:
+    detections, diagnostics = _media_data(args)
+    build_banner_data(args, detections, diagnostics)
+
+
+def build_gif(args: argparse.Namespace) -> None:
+    detections, diagnostics = _media_data(args)
+    build_gif_data(args, detections, diagnostics)
+
+
+def build_both(args: argparse.Namespace) -> None:
+    detections, diagnostics = _media_data(args)
+    outdir = args.output
+    banner_args = argparse.Namespace(**vars(args))
+    banner_args.output = outdir / "yolf-banner.jpg"
+    banner_args.width = 3000
+    banner_args.height = 771
+    banner_args.crop_y = None
+    banner_args.crop_height = None
+    banner_args.quality = 94
+    banner_args.box_color = "#2CC6D9"
+    build_banner_data(banner_args, detections, diagnostics)
+
+    gif_args = argparse.Namespace(**vars(args))
+    gif_args.output = outdir / "yolf-demo.gif"
+    gif_args.width = 900
+    gif_args.height = 506
+    gif_args.fps = 20
+    gif_args.dynamic_count = 6
+    gif_args.box_color = "#2563EB"
+    gif_args.static_color = "#22C55E"
+    build_gif_data(gif_args, detections, diagnostics)
+
+
+def _common(parser: argparse.ArgumentParser, *, default_output: Path, output_help: str) -> None:
     parser.add_argument("--image", type=Path, required=True, help="Source image")
     parser.add_argument("--detections", type=Path, default=None, help="Detection JSON")
-    parser.add_argument("--output", type=Path, default=default_output, help="Output path")
+    parser.add_argument("--diagnostics", type=Path, default=None, help="YOLF diagnostics JSON")
+    parser.add_argument("--output", type=Path, default=default_output, help=output_help)
     parser.add_argument("--labels", default="", help="Comma-separated labels; empty = all")
     parser.add_argument("--min-score", type=float, default=0.0)
     parser.add_argument("--box-color", default="#2563EB")
     parser.add_argument("--thickness", type=int, default=3)
     parser.add_argument("--model", default="yolov8x.pt", help="Model used when --detections is absent")
+    parser.add_argument("--variant", choices=["base", "a", "s"], default="s")
     parser.add_argument("--device", default=None, help="Device used when --detections is absent")
     parser.add_argument("--confidence", type=float, default=0.25)
 
@@ -625,12 +760,16 @@ def _common(parser: argparse.ArgumentParser, *, default_output: Path) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python scripts/media/make_assets.py",
-        description="Regenerate the YOLF banner or demo GIF.",
+        description="Generate the YOLF banner and demo GIF from one image.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     banner = subparsers.add_parser("banner", help="Build the wide documentation banner")
-    _common(banner, default_output=DEFAULT_BANNER)
+    _common(
+        banner,
+        default_output=DEFAULT_BANNER,
+        output_help="Banner output path",
+    )
     banner.add_argument("--width", type=int, default=3000)
     banner.add_argument("--height", type=int, default=771)
     banner.add_argument("--crop-y", type=int, default=None)
@@ -639,19 +778,36 @@ def build_parser() -> argparse.ArgumentParser:
     banner.set_defaults(handler=build_banner, box_color="#2CC6D9")
 
     gif = subparsers.add_parser("gif", help="Build the animated pipeline demo")
-    _common(gif, default_output=DEFAULT_GIF)
+    _common(
+        gif,
+        default_output=DEFAULT_GIF,
+        output_help="GIF output path",
+    )
     gif.add_argument("--width", type=int, default=900)
     gif.add_argument("--height", type=int, default=506)
     gif.add_argument("--fps", type=int, default=20)
     gif.add_argument("--dynamic-count", type=int, default=6)
     gif.add_argument("--static-color", default="#22C55E")
-    gif.set_defaults(handler=build_gif)
+    gif.set_defaults(handler=build_gif, box_color="#2563EB")
+
+    both = subparsers.add_parser(
+        "both",
+        help="Build both banner and demo from one YOLF run",
+    )
+    _common(
+        both,
+        default_output=DEFAULT_BOTH_DIR,
+        output_help="Output directory for yolf-banner.jpg and yolf-demo.gif",
+    )
+    both.set_defaults(handler=build_both)
 
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "both":
+        args.output.mkdir(parents=True, exist_ok=True)
     args.handler(args)
     return 0
 
