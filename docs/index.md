@@ -1,127 +1,141 @@
 ﻿---
-title: Training-free adaptive small-object detection
-description: YOLF (You Look Only Focused) wraps a frozen detector and changes where it looks, so small objects in high-resolution aerial, satellite, maritime, and surveillance imagery survive inference. pip install yolf.
+title: Repository guide
+description: "A guide to the YOLF repository: Python package, CLI, REST server, Docker images, documentation, benchmarks, tests, and detector adaptation."
 ---
 
 <p align="center">
-  <img src="assets/logo-wordmark.svg#only-light" alt="YOLF" width="100%" style="max-width:380px">
-  <img src="assets/logo-wordmark-dark.svg#only-dark" alt="YOLF" width="100%" style="max-width:380px">
+  <img src="assets/logo-wordmark.svg#only-light" alt="YOLF — You Look Only Focused" width="100%" style="max-width:420px">
+  <img src="assets/logo-wordmark-dark.svg#only-dark" alt="YOLF — You Look Only Focused" width="100%" style="max-width:420px">
 </p>
 
-<h1 align="center">Small objects, without retraining.</h1>
+<h1 align="center">A focused inference layer for high-resolution imagery.</h1>
 
-<p align="center"><b>YOLF changes where a detector looks, not what it learned.</b></p>
+<p align="center"><b>Keep the detector. Change where it looks.</b></p>
 
 <p align="center">
-  <img src="assets/yolf-demo.gif" alt="YOLF pipeline on a VisDrone aerial street scene: a sliding active window, dynamic refinement crops, static coverage tiles, and fusion" width="100%" style="max-width:720px">
+  <img src="assets/yolf-banner.jpg" alt="YOLF detections on a VisDrone street scene" width="100%" style="max-width:900px">
 </p>
 
-High-resolution images break fixed-resolution detectors. A car, boat, or person can be only a handful of pixels wide after a 4K or 12K frame is squeezed into a 640 × 640 network input. Uniform sliding windows recover some of that detail, but they waste compute on empty background and cut objects across tile boundaries.
+<p align="center"><sub>YOLF on high-resolution imagery. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="assets/ATTRIBUTION.txt">Media attribution</a>.</sub></p>
 
-**YOLF (You Look Only Focused)** wraps an existing frozen detector in an adaptive inference loop. It discovers candidates at full-image scale, evaluates a coverage grid, spends extra resolution on uncertain or dense regions, then fuses every detection with geometry-aware NMS.
+YOLF is a training-free inference layer for frozen object detectors. It keeps
+the detector and its learned weights, and changes where that detector is
+applied so high-resolution imagery remains workable. The repository ships the
+Python package, CLI, REST server, Docker images, documentation, tests,
+benchmarks, and the tooling used to build the published media.
 
-```python
-from yolf import YOLF
-
-detector = YOLF(model="yolov8x.pt", device="cuda")
-results = detector.predict("high_resolution_image.jpg")
-
-results.save("annotated.jpg")
-print(results.count, results.small_object_ratio, results.latency_ms)
-```
-
-## What you can do with it
+## Start here
 
 <div class="grid cards" markdown>
 
-- **Aerial and satellite imagery**
+- **Use the Python package**
 
-    Find vehicles, buildings, vessels, and infrastructure without retraining a domain-specific model. Start with the [YOLF-S preset](yolf_s_spec.md).
+    Install the detector stack, run inference from Python, and export the
+    results your application already uses.
 
-    `yolf predict scene.tif --variant s`
+    [Installation](installation.md) · [Quickstart](quickstart.md) · [API](api.md)
 
-- **Maritime and port monitoring**
+- **Run the REST server**
 
-    Separate boats from docks, cranes, and shoreline clutter with scale-aware zoom filtering and fragment suppression.
+    Start a standalone inference service with health, info, metrics, and
+    prediction endpoints.
 
-    `yolf predict harbour.jpg --zoom-filter`
+    [CLI: serve](cli.md) · [Server API](api.md#http-rest-server-api-precedence-hierarchy)
 
-- **Surveillance and inspection**
+- **Deploy with Docker**
 
-    Bring small distant targets into the detector's effective resolution while keeping the full frame in context.
+    Use the published CPU image or build the CPU, CUDA, or ROCm variants from
+    the included Dockerfiles and Compose file.
 
-    `yolf predict frame.jpg --target-select uncertain`
+    [Docker guide](quickstart.md#3-modality-2-containerized-docker-server-volume-weights) · [Installation](installation.md)
 
-- **Mixed-scale scenes**
+- **Work on the source**
 
-    Keep large foreground objects and tiny background targets in one pass with base YOLF's balanced coverage grid.
+    Browse the package layout, run the test suite, reproduce benchmarks, or
+    adapt the detector layer.
 
-    `yolf predict mixed.jpg --variant base`
+    [Contributing](contributing.md) · [Adapting detectors](guide/adapting-detectors.md)
 
 </div>
 
-<p align="center">
-  <img src="assets/yolf-banner.jpg" alt="YOLF detections at a VisDrone intersection with cars, pedestrians, and a tricycle" width="100%">
-</p>
+## Repository map
 
-<p align="center"><sub>YOLF detections at a VisDrone intersection: cars, pedestrians, and a tricycle. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. Detections by YOLF with YOLO26s. <a href="assets/ATTRIBUTION.txt">Media attribution</a>.</sub></p>
-
-## Why YOLF
-
-| | |
+| Path | What lives there |
 |---|---|
-| **Training-free** | Works with frozen Ultralytics YOLO/RT-DETR, Torchvision, Hugging Face, and custom PyTorch detectors. No labels, fine-tuning, or new heads. |
-| **Model-agnostic core** | Coverage, routing, centrality, and global GNMS are detector-independent. The adapter owns local decode/NMS, so custom heads can be integrated without rewriting YOLF. |
-| **Adaptive, not uniform** | Discovery priors decide which regions deserve expensive 320 px zoom crops. The coarse coverage grid still guarantees no silent gaps. |
-| **Boundary-aware fusion** | Centrality NMS, grid-edge dropping, and fragment containment handle the partial boxes that tiling creates. |
-| **Honest telemetry** | Counts, confidence statistics, COCO size buckets, density per megapixel, tiles, zoom crops, pixels processed, and latency on every result. |
-| **Deploy anywhere** | Python API, CLI, REST server, CPU/CUDA/ROCm/MPS/XPU/OpenVINO/DirectML, ONNX Runtime, TensorRT, Rockchip RKNN, and Docker images. |
+| `src/yolf/` | Core package: public Python API, CLI, configuration, server, device selection, base pipeline, and shared fusion utilities. |
+| `src/yolf_a/` | Aggressive refinement package and configuration. |
+| `src/yolf_s/` | Static-first package and configuration for small-object domains. |
+| `tests/` | Unit and integration tests for the package surface, pipelines, adapters, server, and configuration. |
+| `benchmarks/` | Benchmark runner, protocol files, plugins, and result tooling. |
+| `docker/` | CPU, CUDA, and ROCm Dockerfiles plus the Compose file and WSGI entry point. |
+| `docs/` | MkDocs Material site, guides, API reference, hardware notes, and media assets. |
+| `scripts/media/` | Developer tooling for the banner, demo GIF, and stored detection captures. |
+| `.github/` | CI, documentation deployment, release workflow, issue forms, and the PR template. |
 
-## Three variants, one interface
+## Run it
 
-<div class="grid cards" markdown>
-
-- **Base YOLF**
-
-    Balanced discovery + coverage grid + uncertainty-driven zoom + Centrality NMS. The default for general mixed-scale imagery.
-
-    [Base YOLF guide](quickstart.md)
-
-- **YOLF-A**
-
-    Refinement-first allocation for crowded scenes, followed by adaptive residual coverage filling.
-
-    [YOLF-A quickstart](quickstart.md)
-
-- **YOLF-S**
-
-    Full static grid, tile-level radius routing, dynamic zoom, and one shared NMS pass for dedicated small-object domains.
-
-    [YOLF-S specification](yolf_s_spec.md)
-
-</div>
-
-## Install and run
-
-=== "pip"
+=== "Python package"
 
     ```bash
     pip install "yolf[detect]"
     ```
 
-=== "Server"
+    ```python
+    from yolf import YOLF
+
+    detector = YOLF(model="yolov8x.pt", device="cuda")
+    result = detector.predict("high_resolution_image.jpg")
+    result.save("annotated.jpg")
+    ```
+
+    The core package is import-light. `[detect]` adds the detector stack;
+    `[server]` adds the REST service; `[docs]` and `[dev]` add documentation and
+    development tooling.
+
+=== "CLI"
+
+    ```bash
+    yolf predict image.jpg --output annotated.jpg
+    yolf predict image.jpg --json
+    yolf serve --host 0.0.0.0 --port 8000
+    yolf env
+    ```
+
+    Use `yolf help` for the layered command reference, and `yolf docs` to open
+    the documentation or a specific topic.
+
+=== "REST server"
 
     ```bash
     pip install "yolf[detect,server]"
-    yolf serve --port 8000 --device cuda
+    yolf serve --host 0.0.0.0 --port 8000 --device cuda
     ```
+
+    The server exposes a small operational surface for inference, health,
+    runtime information, and metrics. Server startup arguments provide
+    deployment defaults; request payloads can override the relevant inference
+    parameters. See the [server guide](api.md#http-rest-server-api-precedence-hierarchy)
+    for authentication, input modes, and security controls.
 
 === "Docker"
 
     ```bash
     docker pull auraflaa/yolf:0.0.1
-    docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:0.0.1
+
+    docker run -d \
+      -p 5000:5000 \
+      -v /path/to/weights:/app/weights \
+      -e YOLF_MODEL=yolov8x.pt \
+      -e YOLF_DEVICE=cpu \
+      --name yolf \
+      auraflaa/yolf:0.0.1
     ```
+
+    The CPU image is published on Docker Hub. The repository also contains
+    `docker/Dockerfile.gpu`, `docker/Dockerfile.rocm`, and
+    `docker/docker-compose.yml` for NVIDIA and AMD deployments. Mount a weights
+    directory to keep checkpoints outside the container and set the server API
+    key when the service is exposed beyond localhost.
 
 === "From source"
 
@@ -129,69 +143,82 @@ print(results.count, results.small_object_ratio, results.latency_ms)
     git clone https://github.com/auraflaa/yolf.git
     cd yolf
     pip install -e ".[detect,server,dev]"
+    python -m pytest tests benchmarks/tests -q
     ```
 
-The core package is import-light; `pip install yolf` gives you the CLI, configuration system, and evaluation library without PyTorch. The detector stack is the `[detect]` extra.
+    Run `mkdocs serve` for the documentation site, or `mkdocs build --strict`
+    before submitting documentation changes.
 
-## How it works
+## Package and deployment surfaces
 
-| Stage | What happens | Why it matters |
-|---|---|---|
-| **1. Discovery** | One full-image detector pass at a low discovery confidence. | Finds large objects and seeds refinement without paying fine-grained cost everywhere. |
-| **2. Coverage** | Native-resolution tiles, optionally overlapping. | Guarantees the whole image is inspected. |
-| **3. Refinement** | Up to `max_targets` 320 px zoom crops around uncertain or dense priors. | Recovers small objects that disappear at full-image scale. |
-| **4. Fusion** | Centrality NMS + grid-edge dropping + fragment containment. | Resolves duplicates and boxes cut by tile boundaries. |
+| Surface | Purpose |
+|---|---|
+| **Python package** | Import `YOLF`, `YOLFA`, `YOLFS`, or the one-line `detect` helper. Works with local files, NumPy arrays, and PIL images. |
+| **CLI** | Run predictions, launch the server, inspect devices, and open documentation from one entry point. |
+| **REST server** | Serve predictions over HTTP with startup configuration, request overrides, authentication, rate limits, and input controls. |
+| **Docker** | Run the CPU server from Docker Hub or build CPU/CUDA/ROCm images from the repository. |
+| **Docs site** | MkDocs Material pages for installation, API, CLI, hardware, deployment, benchmarks, errors, and detector adaptation. |
+| **Benchmarks** | Protocol-driven evaluation harness and result ledger for reproducible comparisons. |
 
-[Read the architecture guide →](architecture.md){ .md-button }
+## Direction and approach
 
-## Explore the docs
+YOLF is built around a small set of responsibilities:
+
+- **Frozen detector, new context.** The detector remains the source of object
+  predictions; YOLF controls the context and resolution at which it is asked.
+- **Adaptive focus.** Dense, uncertain, or small-object regions receive more
+  attention than uniform background.
+- **Coverage as a safety net.** A coarse pass keeps the whole image accounted
+  for, so adaptive focus does not become blind spot generation.
+- **Global reconciliation.** Predictions from multiple views are reconciled in
+  one global step rather than trusted tile-by-tile.
+- **Adapter boundary.** Model loading, local decode, and local suppression stay
+  behind an adapter boundary. YOLF's orchestration, coverage, and global fusion
+  remain detector-independent.
+
+For the detailed pipeline, see [How YOLF works](architecture.md). For detector
+integration, see [Adapting YOLF to a detector](guide/adapting-detectors.md).
+
+## Documentation map
 
 <div class="grid cards" markdown>
 
 - **Getting started**
 
-    Install, run your first image, and learn the CLI in five minutes.
+    Installation, first prediction, CLI, and the quickstart paths for Python,
+    server, and Docker.
 
     [Installation](installation.md) · [Quickstart](quickstart.md) · [CLI](cli.md)
 
-- **Hyperparameters**
+- **User guide**
 
-    Every threshold, tiling knob, fusion mode, preset, and per-variant default.
+    The pipeline overview, operating profiles, hardware support, and
+    detector-adaptation guide.
 
-    [Cheat sheet](cheatsheet.md) · [API reference](api.md)
+    [Architecture](architecture.md) · [Hardware](guide/hardware.md) · [Adapting detectors](guide/adapting-detectors.md)
 
-- **Hardware**
+- **Reference**
 
-    CUDA, ROCm, Apple MPS, Intel XPU, OpenVINO, Qualcomm DirectML, ONNX
-    Runtime, TensorRT, Rockchip RKNN, and CPU.
+    API classes, configuration precedence, hyperparameters, error codes, and
+    troubleshooting.
 
-    [Hardware matrix](guide/hardware.md) · [Troubleshooting](troubleshooting.md)
+    [API](api.md) · [Cheat sheet](cheatsheet.md) · [Errors](errors.md)
 
-- **Benchmarks**
+- **Project**
 
-    Protocols, provenance, result ledgers, and reproducibility caveats.
+    Contribution workflow, release process, security policy, and the dev/main
+    branch model.
 
-    [Benchmarking](benchmarking.md) · [Errors](errors.md)
+    [Contributing](contributing.md) · [Releasing](releasing.md) · [Security](security.md)
 
 </div>
 
-## Works with
+## Contributing
 
-| Detector family | Examples |
-|---|---|
-| **Ultralytics** | YOLOv5, YOLOv8, YOLOv9, YOLOv10, YOLO11, YOLO-World, RT-DETR |
-| **Torchvision** | Faster R-CNN, RetinaNet, SSD/SSDlite, FCOS |
-| **Hugging Face** | DETR, Deformable DETR, YOLOS |
-| **Custom** | Any `torch.nn.Module` detection model or YOLF `BaseDetectionModel` |
-
-YOLF does not bundle weights. It resolves local checkpoints, `YOLF_WEIGHTS_DIR`, `./weights`, `~/.cache/yolf/weights`, or recognized Ultralytics names.
-
-Local tile suppression is model-specific. If your detector's head, NMS, or
-query selection differs from the shipped adapters, clone the repository and
-adapt that layer while keeping YOLF's coverage geometry, centrality, routing,
-and global GNMS. See [Adapting YOLF to a detector](guide/adapting-detectors.md)
-for the keep/replace map, adapter contract, recipes, and validation checklist.
+Development happens on `dev`. Open pull requests against `dev`; maintainers
+promote tested changes to `main`. See [Contributing](contributing.md) for the
+full workflow, coding standards, and test requirements.
 
 ---
 
-<sub>YOLF's pipeline on a VisDrone aerial street scene: a sliding active window reveals dynamic refinement crops and static coverage tiles, then fusion highlights the actual NMS/GNMS-suppressed duplicates. Detections and animation by YOLF with YOLO26s. Illustration only — not a literal inference replay. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. YOLF is released under the Apache-2.0 License.</sub>
+<sub>YOLF is released under the Apache-2.0 License. Media attribution lives in <a href="assets/ATTRIBUTION.txt">docs/assets/ATTRIBUTION.txt</a>.</sub>
