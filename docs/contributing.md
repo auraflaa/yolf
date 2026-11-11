@@ -158,7 +158,7 @@ mkdocs build --strict
    ```
 2. Open a Pull Request against `auraflaa/yolf:dev`. Do not target `main`
    directly; maintainers merge `dev` into `main` after testing.
-3. Complete all sections of the [Pull Request Template](file:///c:/Users/priya/OneDrive/Desktop/Projects/YOLF-You-Look-Only-Focused/.github/pull_request_template.md).
+3. Complete all sections of the [Pull Request Template](https://github.com/auraflaa/yolf/blob/dev/.github/pull_request_template.md).
 4. Verify that CI test and lint checks pass.
 
 ---
