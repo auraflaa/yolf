@@ -25,8 +25,8 @@ The kernels describe *what the score measures*, not a version number:
 - ``distance``       -- plain normalized distance from the tile center
 
 The short family names ``centrality``, ``co``, and ``pe`` are accepted as
-friendly aliases. Versioned research spellings are intentionally not part of
-the public naming.
+friendly aliases. Legacy research version spellings are accepted so frozen
+benchmark protocols and external configurations remain runnable.
 """
 
 from typing import Tuple
@@ -50,6 +50,13 @@ CENTRALITY_ALIASES = {
     # Descriptive historical names for the plain distance kernel.
     "original": "distance",
     "base": "distance",
+    # Legacy research version spellings used by frozen protocols and configs.
+    "co_v1": "corridor_raw",
+    "co_v2": "corridor",
+    "co_v4": "gaussian",
+    "pe_v1": "projection_raw",
+    "pe_v2": "projection",
+    "pe_v4": "projection_soft",
 }
 
 

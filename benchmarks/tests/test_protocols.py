@@ -69,6 +69,21 @@ class TestFrozenProtocols(unittest.TestCase):
         self.assertIsNone(template["model"])
         self.assertIsNone(template["preset"])
 
+    def test_legacy_kernel_names_remain_runnable(self):
+        # Frozen protocols keep their original gnms_mode values so their
+        # SHA-256 does not change. The runtime must still canonicalise them.
+        from yolf.common.centrality import canonical_centrality_mode
+
+        self.assertEqual(
+            canonical_centrality_mode(self.protocol["gnms_mode"]),
+            "projection",
+        )
+        template = protocols.load_protocol("template-development")
+        self.assertEqual(
+            canonical_centrality_mode(template["gnms_mode"]),
+            "gaussian",
+        )
+
     def test_defaults_map_cli_destinations(self):
         defaults = protocols.protocol_defaults(self.protocol)
         self.assertEqual(defaults["dataset"], "visdrone")
