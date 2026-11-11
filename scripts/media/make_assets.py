@@ -544,11 +544,13 @@ def build_gif_data(
     box_width = max(2, args.thickness)
     fps = max(1, args.fps)
     duration = max(10, 1000 // fps)
-    intro_hold = 24
-    stage_intro = 12
-    step_hold = 16
-    stage_hold = 24
-    fusion_hold = 60
+    intro_hold = 14
+    dynamic_reveal = 4
+    dynamic_hold = 4
+    static_reveal = 3
+    static_hold = 3
+    stage_hold = 10
+    fusion_hold = 30
 
     frames: List[Image.Image] = []
 
@@ -584,48 +586,67 @@ def build_gif_data(
         subtitle: str,
         faint: Tuple[int, int, int],
         reveal_color: Tuple[int, int, int],
+        reveal_frames: int,
+        hold_frames: int,
     ) -> None:
         nonlocal revealed
         if not windows:
             return
-        for _ in range(stage_intro):
-            frame = base.copy()
-            draw = ImageDraw.Draw(frame)
-            for other in windows:
-                draw.rectangle(other, outline=faint, width=1)
-            badge(draw, accent, title, subtitle)
+
+        def draw_introduced(draw: ImageDraw.ImageDraw, active: Box | None = None) -> None:
+            for introduced in shown:
+                if introduced is active:
+                    _draw_window(draw, introduced, color=accent, width=2)
+                else:
+                    draw.rectangle(introduced, outline=faint, width=1)
             for index in revealed:
                 draw.rectangle(boxes[index], outline=reveal_color, width=box_width)
-            frames.append(frame)
+
+        shown: List[Box] = []
         for window in windows:
+            shown.append(window)
             new_here = [
                 index
                 for index, box in enumerate(boxes)
                 if index not in revealed and _contains(window, box)
             ]
-            for _ in range(step_hold):
+
+            # One new detection per beat; cap the beats so dense scenes stay
+            # readable without turning the loop into a minute-long clip.
+            beats = max(reveal_frames, min(8, len(new_here)))
+            batches: List[List[int]] = [[] for _ in range(beats)]
+            if new_here:
+                for position, index in enumerate(new_here[:beats]):
+                    batches[position].append(index)
+                for index in new_here[beats:]:
+                    batches[-1].append(index)
+
+            for batch in batches:
+                revealed.update(batch)
                 frame = base.copy()
-                draw = ImageDraw.Draw(frame, "RGBA")
-                for other in windows:
-                    draw.rectangle(other, outline=faint, width=1)
-                _draw_window(draw, window, color=accent, width=2)
-                badge(draw, accent, title, subtitle)
-                for index in revealed:
-                    draw.rectangle(boxes[index], outline=reveal_color, width=box_width)
-                for index in new_here:
+                draw = ImageDraw.Draw(frame)
+                draw_introduced(draw, active=window)
+                for index in batch:
                     draw.rectangle(
-                        boxes[index], outline=reveal_color, width=box_width + 1
+                        boxes[index],
+                        outline=reveal_color,
+                        width=box_width + 1,
                     )
+                badge(draw, accent, title, subtitle)
                 frames.append(frame)
-            revealed.update(new_here)
+
+            for _ in range(hold_frames):
+                frame = base.copy()
+                draw = ImageDraw.Draw(frame)
+                draw_introduced(draw, active=window)
+                badge(draw, accent, title, subtitle)
+                frames.append(frame)
+
         for _ in range(stage_hold):
             frame = base.copy()
             draw = ImageDraw.Draw(frame)
-            for other in windows:
-                draw.rectangle(other, outline=faint, width=1)
+            draw_introduced(draw)
             badge(draw, accent, title, subtitle)
-            for index in revealed:
-                draw.rectangle(boxes[index], outline=reveal_color, width=box_width)
             frames.append(frame)
 
     # Keep the demo readable: refine first, then show the coverage grid.
@@ -636,6 +657,8 @@ def build_gif_data(
         subtitle="YOLF refinement windows",
         faint=boundary,
         reveal_color=blue,
+        reveal_frames=dynamic_reveal,
+        hold_frames=dynamic_hold,
     )
     stage(
         grid_windows,
@@ -644,6 +667,8 @@ def build_gif_data(
         subtitle="YOLF coverage tiles",
         faint=boundary,
         reveal_color=green,
+        reveal_frames=static_reveal,
+        hold_frames=static_hold,
     )
 
     # Reveal any fused box that did not fall inside a reported window.
