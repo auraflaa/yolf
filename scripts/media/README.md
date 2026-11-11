@@ -30,8 +30,8 @@ This runs YOLF-S once and writes:
 - `docs/assets/yolf-demo.gif` at `900x506`
 
 The banner automatically selects the horizontal strip with the highest
-detection coverage. The GIF walks through the actual YOLF-S static coverage
-tiles, the actual dynamic crops, and the final fused detections. No counts or
+detection coverage. The GIF walks through the actual YOLF-S dynamic refinement
+crops, the static coverage tiles, and the final fused detections. No counts or
 metric text is drawn in the overlay.
 
 Defaults:
