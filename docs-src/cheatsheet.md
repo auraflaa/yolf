@@ -142,7 +142,7 @@ result.save("annotated.jpg")
 yolf predict scene.jpg --variant s --diagnostics --json > capture.json
 python scripts/media/make_assets.py gif \
   --image scene.jpg --detections capture.json \
-  --output docs/assets/yolf-demo.gif
+  --output docs-src/assets/yolf-demo.gif
 ```
 
 Diagnostics include the candidate/fusion trace used by the media generator.

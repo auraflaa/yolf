@@ -21,13 +21,13 @@ YOLF JSON file, the detection stack is not needed.
 ```bash
 python scripts/media/make_assets.py both \
   --image path/to/scene.jpg \
-  --output docs/assets
+  --output docs-src/assets
 ```
 
 This runs YOLF-S once and writes:
 
-- `docs/assets/yolf-banner.jpg` at `3000x771`
-- `docs/assets/yolf-demo.gif` at `900x506`
+- `docs-src/assets/yolf-banner.jpg` at `3000x771`
+- `docs-src/assets/yolf-demo.gif` at `900x506`
 
 The banner automatically selects the horizontal strip with the highest
 detection coverage. The GIF walks through the actual YOLF-S dynamic refinement
@@ -54,12 +54,12 @@ Override with `--model`, `--device`, `--confidence`, `--variant`, `--labels`,
 # Banner only
 python scripts/media/make_assets.py banner \
   --image path/to/scene.jpg \
-  --output docs/assets/yolf-banner.jpg
+  --output docs-src/assets/yolf-banner.jpg
 
 # Demo GIF only
 python scripts/media/make_assets.py gif \
   --image path/to/scene.jpg \
-  --output docs/assets/yolf-demo.gif
+  --output docs-src/assets/yolf-demo.gif
 ```
 
 Banner-specific controls:
@@ -82,13 +82,13 @@ The tracked VisDrone assets use the cyan palette from the reference cut:
 ```bash
 python scripts/media/make_assets.py banner \
   --image data/visdrone/test/images/0000320_00900_d_0000008.jpg \
-  --output docs/assets/yolf-banner.jpg \
+  --output docs-src/assets/yolf-banner.jpg \
   --variant s --model yolo26s.pt --device cpu \
   --box-color "#00E5FF" --width 3000 --height 771
 
 python scripts/media/make_assets.py gif \
   --image data/visdrone/test/images/0000337_01000_d_0000038.jpg \
-  --output docs/assets/yolf-demo.gif \
+  --output docs-src/assets/yolf-demo.gif \
   --variant s --model yolo26s.pt --device cpu \
   --box-color "#00E5FF" --slide-frames 5
 ```
@@ -128,7 +128,7 @@ python scripts/media/make_assets.py capture \
 python scripts/media/make_assets.py gif \
   --image data/visdrone/test/images/0000337_01000_d_0000038.jpg \
   --detections build/visdrone-0000337.json \
-  --output docs/assets/yolf-demo.gif \
+  --output docs-src/assets/yolf-demo.gif \
   --box-color "#00E5FF" --slide-frames 5
 ```
 
@@ -145,7 +145,7 @@ yolf predict path/to/image.jpg --json > predictions.json
 
 The tracked outputs are:
 
-- `docs/assets/yolf-banner.jpg`
-- `docs/assets/yolf-demo.gif`
+- `docs-src/assets/yolf-banner.jpg`
+- `docs-src/assets/yolf-demo.gif`
 
-Media attribution lives in `docs/assets/ATTRIBUTION.txt`.
+Media attribution lives in `docs-src/assets/ATTRIBUTION.txt`.

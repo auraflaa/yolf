@@ -38,7 +38,7 @@ Examples:
     python scripts/media/make_assets.py gif --image scene.jpg \
         --detections scene-capture.json
 
-    # One command: banner and GIF in docs/assets/
+    # One command: banner and GIF in docs-src/assets/
     python scripts/media/make_assets.py both --image scene.jpg
 
     # Individual outputs
@@ -63,9 +63,9 @@ from typing import Any, Iterable, List, Sequence, Tuple
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_BANNER = ROOT / "docs" / "assets" / "yolf-banner.jpg"
-DEFAULT_GIF = ROOT / "docs" / "assets" / "yolf-demo.gif"
-DEFAULT_BOTH_DIR = ROOT / "docs" / "assets"
+DEFAULT_BANNER = ROOT / "docs-src" / "assets" / "yolf-banner.jpg"
+DEFAULT_GIF = ROOT / "docs-src" / "assets" / "yolf-demo.gif"
+DEFAULT_BOTH_DIR = ROOT / "docs-src" / "assets"
 
 Box = Tuple[float, float, float, float]
 

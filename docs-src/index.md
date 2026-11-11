@@ -68,7 +68,8 @@ benchmarks, and the tooling used to build the published media.
 | `tests/` | Unit and integration tests for the package surface, pipelines, adapters, server, and configuration. |
 | `benchmarks/` | Benchmark runner, protocol files, plugins, and result tooling. |
 | `docker/` | CPU, CUDA, and ROCm Dockerfiles plus the Compose file and WSGI entry point. |
-| `docs/` | MkDocs Material site, guides, API reference, hardware notes, and media assets. |
+| `docs-src/` | MkDocs source: guides, API reference, hardware notes, and media assets. |
+| `docs/` | Generated static GitHub Pages site served from the `/docs` folder. |
 | `scripts/media/` | Developer tooling for the banner, demo GIF, and stored detection captures. |
 | `.github/` | CI, documentation deployment, release workflow, issue forms, and the PR template. |
 
