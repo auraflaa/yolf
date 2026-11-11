@@ -1,5 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
-  <path d="M24 12H12v12M76 12h12v12M24 88H12V76M76 88h12V76" stroke="#0B0F14" stroke-width="6" stroke-linecap="round"/>
-  <rect x="34" y="34" width="32" height="32" rx="5" stroke="#0B0F14" stroke-width="5"/>
-  <rect x="42" y="42" width="16" height="16" rx="2" fill="#0B0F14"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" fill="none">
+  <g fill="#141413">
+    <!-- 4 Outer Corner Focus Brackets (8..92 outer bounds, 11..89 inner walls, 3px stroke) -->
+    <path d="M8 8h25v3H11v22H8V8z" />
+    <path d="M67 8h25v25h-3V11H67V8z" />
+    <path d="M8 67h3v22h22v3H8V67z" />
+    <path d="M89 67h3v25H67v-3h22V67z" />
+
+    <!-- Top-Right Hollow Target Box:
+         x = 77.5..85 (Exact 4.0px gap from x=89 inner bracket wall)
+         y = 15..22.5 (Exact 4.0px gap from y=11 inner bracket wall) -->
+    <path fill-rule="evenodd" d="M77.5 15H85v7.5h-7.5V15zm2 2v3.5h3.5V17h-3.5z" />
+
+    <!-- Full-Size Symmetrical Sliced Y (Centered on x=50, 13.5px width, slope = ±1.75) -->
+    <!-- 1. Left Antenna (x=25..38.5 at y=24, long 20.1px vertical V-drop, parallel -1.75 slice) -->
+    <polygon points="25,24 38.5,24 48.75,41.94 42,53.75" />
+
+    <!-- 2. Right Antenna & Central Ribbon (x=61.5..75 at y=24 -> Full flat top, clear of target box) -->
+    <polygon points="61.5,24 75,24 43.25,79.56 43.25,55.94" />
+
+    <!-- 3. Bottom-Right Stem Base (Parallel -1.75 slice, flush at x=56.75 and y=80) -->
+    <polygon points="56.75,60.31 56.75,80 45.5,80" />
+  </g>
 </svg>

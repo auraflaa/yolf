@@ -1,9 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 120" fill="none">
-  <g transform="translate(10,10)">
-    <path d="M24 4H4v20M76 4h20v20M24 96H4V76M76 96h20V76" stroke="#0B0F14" stroke-width="6" stroke-linecap="round"/>
-    <rect x="28" y="28" width="44" height="44" rx="6" stroke="#0B0F14" stroke-width="6"/>
-    <rect x="39" y="39" width="22" height="22" rx="3" fill="#0B0F14"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 120" width="480" height="120" fill="none">
+  <g fill="#141413">
+    <!-- Scaled & Aligned Icon -->
+    <g transform="translate(22, 6) scale(0.82)">
+      <path d="M8 8h25v3H11v22H8V8z" />
+      <path d="M67 8h25v25h-3V11H67V8z" />
+      <path d="M8 67h3v22h22v3H8V67z" />
+      <path d="M89 67h3v25H67v-3h22V67z" />
+      <path fill-rule="evenodd" d="M77.5 15H85v7.5h-7.5V15zm2 2v3.5h3.5V17h-3.5z" />
+      <polygon points="25,24 38.5,24 48.75,41.94 42,53.75" />
+      <polygon points="61.5,24 75,24 43.25,79.56 43.25,55.94" />
+      <polygon points="56.75,60.31 56.75,80 45.5,80" />
+    </g>
+
+    <!-- Custom Geometric Vector Wordmark: "YOLF" (y=21..73, 52px Cap Height) -->
+    <!-- Y -->
+    <polygon points="124,21 138.5,21 149,38.5 141.8,50.5" />
+    <polygon points="161.5,21 176,21 143.5,73 143.5,51.5" />
+    <polygon points="156.5,55.5 156.5,73 145.5,73" />
+
+    <!-- O -->
+    <path fill-rule="evenodd" d="M210,20 C226.5,20 238,31.2 238,47 C238,62.8 226.5,74 210,74 C193.5,74 182,62.8 182,47 C182,31.2 193.5,20 210,20 Z M210,32 C201.2,32 195.5,38.1 195.5,47 C195.5,55.9 201.2,62 210,62 C218.8,62 224.5,55.9 224.5,47 C224.5,38.1 218.8,32 210,32 Z" />
+
+    <!-- L -->
+    <path d="M250,21 H263.5 V61.5 H291 V73 H250 V21 Z" />
+
+    <!-- F -->
+    <path d="M303,21 H347 V32.5 H316.5 V42.5 H342 V53.5 H316.5 V73 H303 V21 Z" />
+
+    <!-- Tracked Technical Sub-Caption -->
+    <text x="30" y="107" font-family="&#39;JetBrains Mono&#39;, &#39;SF Mono&#39;, &#39;Fira Code&#39;, ui-monospace, Menlo, Consolas, monospace" font-size="14.5" font-weight="600" letter-spacing="3.1" fill="#141413">YOU LOOK ONLY FOCUSED</text>
   </g>
-  <text x="130" y="66" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="50" font-weight="700" letter-spacing="-1.2" fill="#0B0F14">YOLF</text>
-  <text x="132" y="95" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" letter-spacing="2.4" fill="#0B0F14">ADAPTIVE SMALL-OBJECT DETECTION</text>
 </svg>
