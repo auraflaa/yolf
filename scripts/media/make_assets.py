@@ -538,8 +538,7 @@ def build_gif_data(
 
     blue = parse_color(args.box_color)
     green = parse_color(args.static_color)
-    light_blue = tuple(min(255, value + 70) for value in blue)
-    light_green = tuple(min(255, value + 50) for value in green)
+    boundary = (190, 198, 210)
     title_font = _font(max(12, round(args.width / 56)), bold=True)
     subtitle_font = _font(max(10, round(args.width / 69)))
     box_width = max(2, args.thickness)
@@ -595,13 +594,7 @@ def build_gif_data(
                 draw = ImageDraw.Draw(frame, "RGBA")
                 for other in windows:
                     draw.rectangle(other, outline=faint, width=1)
-                _draw_window(
-                    draw,
-                    window,
-                    color=accent,
-                    width=2,
-                    fill=(*accent, 24),
-                )
+                _draw_window(draw, window, color=accent, width=2)
                 badge(draw, accent, title, subtitle)
                 for index in revealed:
                     draw.rectangle(boxes[index], outline=reveal_color, width=box_width)
@@ -621,41 +614,23 @@ def build_gif_data(
                 draw.rectangle(boxes[index], outline=reveal_color, width=box_width)
             frames.append(frame)
 
-    # YOLF-S evaluates the static grid first and then spends dynamic crops.
-    if args.variant == "s":
-        stage(
-            grid_windows,
-            accent=green,
-            title="STATIC COVERAGE",
-            subtitle="YOLF coverage tiles",
-            faint=light_green,
-            reveal_color=green,
-        )
-        stage(
-            dynamic_windows,
-            accent=blue,
-            title="DYNAMIC CROPS",
-            subtitle="YOLF refinement windows",
-            faint=light_blue,
-            reveal_color=blue,
-        )
-    else:
-        stage(
-            dynamic_windows,
-            accent=blue,
-            title="DYNAMIC CROPS",
-            subtitle="YOLF refinement windows",
-            faint=light_blue,
-            reveal_color=blue,
-        )
-        stage(
-            grid_windows,
-            accent=green,
-            title="STATIC COVERAGE",
-            subtitle="YOLF coverage tiles",
-            faint=light_green,
-            reveal_color=green,
-        )
+    # Keep the demo readable: refine first, then show the coverage grid.
+    stage(
+        dynamic_windows,
+        accent=blue,
+        title="DYNAMIC CROPS",
+        subtitle="YOLF refinement windows",
+        faint=boundary,
+        reveal_color=blue,
+    )
+    stage(
+        grid_windows,
+        accent=green,
+        title="STATIC COVERAGE",
+        subtitle="YOLF coverage tiles",
+        faint=boundary,
+        reveal_color=green,
+    )
 
     # Reveal any fused box that did not fall inside a reported window.
     for index in range(len(boxes)):
