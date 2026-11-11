@@ -4,8 +4,8 @@ description: "A guide to the YOLF repository: Python package, CLI, REST server, 
 ---
 
 <p align="center">
-  <img src="assets/logo-wordmark.svg#only-light" alt="YOLF — You Look Only Focused" width="100%" style="display:block;margin:0 auto;max-width:380px">
-  <img src="assets/logo-wordmark-dark.svg#only-dark" alt="YOLF — You Look Only Focused" width="100%" style="display:block;margin:0 auto;max-width:380px">
+  <img src="assets/logo-wordmark.svg#only-light" alt="YOLF - You Look Only Focused" width="100%" style="max-width:380px">
+  <img src="assets/logo-wordmark-dark.svg#only-dark" alt="YOLF - You Look Only Focused" width="100%" style="max-width:380px">
 </p>
 
 <h1 align="center">A focused inference layer for high-resolution imagery.</h1>
