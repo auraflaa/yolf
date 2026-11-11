@@ -23,7 +23,7 @@ import yaml
 import torch
 import numpy as np
 import logging
-from typing import List, Tuple, Any
+from typing import List, Tuple
 
 from yolf.common.logger import Logger
 from yolf.common.device import DEFAULT_DEVICE

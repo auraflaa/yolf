@@ -20,11 +20,6 @@ from typing import Dict
 
 from yolf.config import Config as _BaseConfig
 
-DEBUG_OUTPUT = False
-TEST_RUNNER = False
-queueHandler = None
-
-
 class Config(_BaseConfig):
     """Manage YOLF-S hyperparameters with layered overrides."""
 
@@ -66,4 +61,4 @@ class Config(_BaseConfig):
     EXTRA_SERVER_KEYS = 'all'
 
 
-__all__ = ['Config', 'DEBUG_OUTPUT', 'TEST_RUNNER']
+__all__ = ['Config']

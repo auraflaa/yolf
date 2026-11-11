@@ -38,12 +38,6 @@ from yolf.errors import MissingDependencyError
 from yolf.params import canonical_name, normalize_params
 from yolf.presets import resolve_preset
 
-DEBUG_OUTPUT = False
-TEST_RUNNER = False
-
-queueHandler = None
-
-
 class Config:
     """Manage hyperparameters for the standard YOLF pipeline."""
 
@@ -173,4 +167,4 @@ class Config:
         return base
 
 
-__all__ = ['Config', 'DEBUG_OUTPUT', 'TEST_RUNNER']
+__all__ = ['Config']

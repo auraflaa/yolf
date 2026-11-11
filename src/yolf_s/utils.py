@@ -19,7 +19,6 @@ Mathematical functions for Static Grid generation, Effective Radius routing,
 Dynamic Zoom window placement, Scale-Aware Zoom filtering, and Centrality NMS.
 """
 
-import os
 import math
 import numpy as np
 from typing import List, Tuple, Dict, Any, Optional
