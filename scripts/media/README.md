@@ -31,8 +31,9 @@ This runs YOLF-S once and writes:
 
 The banner automatically selects the horizontal strip with the highest
 detection coverage. The GIF walks through the actual YOLF-S dynamic refinement
-crops, the static coverage tiles, and the final fused detections. No counts or
-metric text is drawn in the overlay.
+crops, the static coverage tiles, and the final fused detections. Tiles appear
+only when they become active, and their detections are revealed one beat at a
+time. No counts or metric text is drawn in the overlay.
 
 Defaults:
 
