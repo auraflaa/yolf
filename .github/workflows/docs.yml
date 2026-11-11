@@ -2,7 +2,9 @@ name: docs
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -36,7 +38,10 @@ jobs:
           path: site
   deploy:
     needs: build
-    if: github.repository == 'auraflaa/yolf'
+    if: >-
+      github.repository == 'auraflaa/yolf' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
