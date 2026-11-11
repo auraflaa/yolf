@@ -12,12 +12,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import os
-import io
 import base64
+import io
+import os
 import urllib.request
-import numpy as np
+
 import cv2
+import numpy as np
 from PIL import Image, ImageFile
 
 from yolf.errors import InvalidImageError
@@ -99,7 +100,7 @@ def load_image(image_input):
                     code="BASE64_DECODE_FAILED",
                     details={"error": str(err)},
                     remediation="Verify base64 payload encoding and MIME prefix.",
-                )
+                ) from err
 
         # URL
         if trimmed.startswith("http://") or trimmed.startswith("https://"):
@@ -123,7 +124,7 @@ def load_image(image_input):
                     code="URL_FETCH_FAILED",
                     details={"url": trimmed, "error": str(err)},
                     remediation="Verify network connection and URL accessibility.",
-                )
+                ) from err
 
         # Local File Path
         if os.path.exists(trimmed):

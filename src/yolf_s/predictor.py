@@ -18,18 +18,19 @@ YOLF-S Predictor
 Ultralytics YOLO backend with fail-fast model loading guards and native BGR passing.
 """
 
-import os
-import yaml
-import torch
-import numpy as np
 import logging
+import os
 from typing import List, Tuple
 
-from yolf.common.logger import Logger
+import numpy as np
+import torch
+import yaml
+
 from yolf.common.device import DEFAULT_DEVICE
-from yolf.common.weights import download_weight_file, get_openvino_export_path
+from yolf.common.logger import Logger
 from yolf.common.model_guards import raise_load_failure
-from yolf.common.runtime import effective_dataset_files, max_batch, chunked
+from yolf.common.runtime import chunked, effective_dataset_files, max_batch
+from yolf.common.weights import download_weight_file, get_openvino_export_path
 from yolf.evaluation.labels import canonical_label
 
 
@@ -38,14 +39,14 @@ class Dataset:
 
     def __init__(self, dname: str, model_path: str, device: str = None):
         self.dname = dname
-        
+
         # Load dataset config
         base_dir = os.path.dirname(os.path.abspath(__file__))
         data_config_path = os.path.join(base_dir, 'data', dname)
         if not os.path.exists(data_config_path):
             raise FileNotFoundError(f"Dataset config not found at: {data_config_path}")
-            
-        with open(data_config_path, 'r') as f:
+
+        with open(data_config_path) as f:
             self.data = yaml.safe_load(f)
 
         self.include = [canonical_label(n) for n in self.data.get('include', [])]
@@ -151,7 +152,7 @@ class Predictor:
         cls.num_workers = num_workers
         base_dir = os.path.dirname(os.path.abspath(__file__))
         config_path = os.path.join(base_dir, 'config.yaml')
-        with open(config_path, 'r') as f:
+        with open(config_path) as f:
             cfg = yaml.safe_load(f)
 
         active_model = model_name or cfg.get('model', 'yolov8x.pt')

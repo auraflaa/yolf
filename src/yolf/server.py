@@ -58,7 +58,7 @@ import numpy as np
 from flask import Flask, Response, jsonify, request
 
 from yolf import __version__
-from yolf.api import SCHEMA_VERSION, DetectionResult, YOLF
+from yolf.api import SCHEMA_VERSION, YOLF, DetectionResult
 from yolf.common.device import get_device_info
 from yolf.common.logger import get_logger, log_inference_summary, log_server_request
 from yolf.common.weights import resolve_model_weights
@@ -201,12 +201,9 @@ class ServerMetrics:
             "# HELP yolf_server_info Build and runtime information.",
             "# TYPE yolf_server_info gauge",
             (
-                'yolf_server_info{version="%s",variant="%s",device="%s"} 1'
-                % (
-                    _metric_label(__version__),
-                    _metric_label(self.variant),
-                    _metric_label(self.device),
-                )
+                f'yolf_server_info{{version="{_metric_label(__version__)}",'
+                f'variant="{_metric_label(self.variant)}",'
+                f'device="{_metric_label(self.device)}"}} 1'
             ),
             "# HELP yolf_server_uptime_seconds Seconds since server startup.",
             "# TYPE yolf_server_uptime_seconds gauge",
@@ -216,13 +213,9 @@ class ServerMetrics:
         ]
         for (method, endpoint, status), count in sorted(requests.items()):
             lines.append(
-                'yolf_server_requests_total{method="%s",endpoint="%s",status="%s"} %d'
-                % (
-                    _metric_label(method),
-                    _metric_label(endpoint),
-                    _metric_label(status),
-                    count,
-                )
+                f'yolf_server_requests_total{{method="{_metric_label(method)}",'
+                f'endpoint="{_metric_label(endpoint)}",'
+                f'status="{_metric_label(status)}"}} {count}'
             )
         lines.extend(
             [
@@ -537,7 +530,7 @@ def _source_from_mapping(
                 ),
             )
         return _validate_local_path(mapping["image_path"], input_dir), (
-            "path(%s)" % _safe_log_value(mapping["image_path"])
+            f"path({_safe_log_value(mapping['image_path'])})"
         )
 
     url_value = mapping.get("image_url") or mapping.get("url")
@@ -554,7 +547,7 @@ def _source_from_mapping(
                 ),
             )
         validated = _validate_remote_url(url_value, allowed_hosts)
-        return validated, "url(%s)" % _safe_log_value(validated)
+        return validated, f"url({_safe_log_value(validated)})"
 
     raw_data = (
         mapping.get("image_base64")
@@ -977,7 +970,7 @@ def create_app(
             file_obj = request.files.get("file") or request.files.get("image")
             if file_obj is not None:
                 filename = _safe_log_value(file_obj.filename or "upload")
-                source_desc = "multipart_file(%s)" % filename
+                source_desc = f"multipart_file({filename})"
                 source = _decode_image_bytes(
                     file_obj.read(),
                     max_pixels=app.config["YOLF_MAX_IMAGE_PIXELS"],
@@ -1036,7 +1029,7 @@ def create_app(
                 or content_type == "application/octet-stream"
                 or data
             ):
-                source_desc = "raw_bytes(%d bytes)" % len(data)
+                source_desc = f"raw_bytes({len(data)} bytes)"
                 source = _decode_image_bytes(
                     data,
                     max_pixels=app.config["YOLF_MAX_IMAGE_PIXELS"],

@@ -1,6 +1,7 @@
 import numpy as np
-from .matching import match_detections
+
 from .ap import compute_ap
+from .matching import match_detections
 
 
 def classify_size(bbox_xywh, image_size=None):

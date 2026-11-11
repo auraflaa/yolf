@@ -234,7 +234,7 @@ class TestPackageAPI(unittest.TestCase):
         self.assertEqual(len(detector.history), 1)
 
         # Run second image
-        res2 = detector.predict(dummy_img)
+        detector.predict(dummy_img)
         self.assertEqual(len(detector.history), 2)
 
         # Check aggregated analytics across runs

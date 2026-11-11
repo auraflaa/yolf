@@ -38,6 +38,7 @@ from yolf.errors import MissingDependencyError
 from yolf.params import canonical_name, normalize_params
 from yolf.presets import resolve_preset
 
+
 class Config:
     """Manage hyperparameters for the standard YOLF pipeline."""
 
@@ -103,7 +104,7 @@ class Config:
                 details={"path": self.config_path, "error": str(exc)},
                 remediation='Install it with: pip install "yolf" (PyYAML is a core dependency).',
             ) from exc
-        with open(self.config_path, 'r', encoding='utf-8') as handle:
+        with open(self.config_path, encoding='utf-8') as handle:
             return yaml.safe_load(handle) or {}
 
     @property

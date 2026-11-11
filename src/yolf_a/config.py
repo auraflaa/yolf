@@ -24,6 +24,7 @@ from typing import Dict
 
 from yolf.config import Config as _BaseConfig
 
+
 class Config(_BaseConfig):
     """Manage YOLF-A hyperparameters with layered overrides."""
 

@@ -22,13 +22,14 @@ Validates YOLF-A's unique mechanisms:
 """
 
 import unittest
+
 import numpy as np
 
 try:
-    from yolf.api import YOLF, YOLFA, DetectionResult, DEFAULT_A_CONFIG
+    from yolf.api import DEFAULT_A_CONFIG, YOLF, YOLFA, DetectionResult
     from yolf.common.models import MockDetectionModel
 except ImportError:
-    from yolf.api import YOLF, YOLFA, DetectionResult, DEFAULT_A_CONFIG
+    from yolf.api import DEFAULT_A_CONFIG, YOLF, YOLFA, DetectionResult
     from yolf.common.models import MockDetectionModel
 
 

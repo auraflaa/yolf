@@ -20,18 +20,20 @@ hardware configuration using the model-agnostic ultralytics library.
 """
 
 import os
-import cv2
 import time
-import yaml
+from typing import List
+
+import cv2
 import torch
-from yolf.common.logger import Logger
+import yaml
+
 from yolf.common.device import DEFAULT_DEVICE
-from yolf.common.weights import download_weight_file, get_openvino_export_path
-from yolf.common.runtime import effective_dataset_files, max_batch, chunked
+from yolf.common.logger import Logger
 from yolf.common.model_guards import raise_load_failure
+from yolf.common.runtime import chunked, effective_dataset_files, max_batch
+from yolf.common.weights import download_weight_file, get_openvino_export_path
 from yolf.errors import ModelLoadError
 from yolf.evaluation.labels import canonical_label
-from typing import List
 
 
 class Dataset:
@@ -42,7 +44,7 @@ class Dataset:
         self.dname = dataset
         self.names = [canonical_label(n) for n in names]
         self.include = [canonical_label(n) for n in (include or names)]
-        
+
         # Select device
         device_str = device if device is not None else DEFAULT_DEVICE
         if isinstance(device_str, str) and device_str.startswith("intel:"):
@@ -61,6 +63,7 @@ class Dataset:
 
         # Load model using Ultralytics (initially on CPU/PyTorch)
         import logging
+
         from ultralytics.utils import LOGGER
         LOGGER.setLevel(logging.WARNING)
         from ultralytics import YOLO
@@ -88,19 +91,19 @@ class Dataset:
                 self.model_path = ov_path
         else:
             self.model.to(self.device)
-        
+
         # Merge class names from the model if available
         if hasattr(self.model, 'names') and self.model.names:
             self.names = [canonical_label(self.model.names[i]) for i in sorted(self.model.names.keys())]
             if include is None:
                 self.include = self.names[:]
-        
+
         Logger.info(f"{self.dname} loaded successfully using ultralytics.")
-    
+
     def predict(self, image, conf=0.65, iou=0.25, patch_no=None):
         """
         Run inference on a single image patch.
-        
+
         Returns:
             detections : list[torch.Tensor] Containing a single tensor of shape (N, 6).
             ratio      : float              Uniform letterbox scale factor (1.0 for ultralytics).
@@ -112,7 +115,7 @@ class Dataset:
     def predict_batch(self, images, conf=0.65, iou=0.25):
         """
         Run inference on a batch of image tiles in a single forward pass.
-        
+
         Returns:
             detections_list : list[torch.Tensor] One tensor (N, 6) per image [x1, y1, x2, y2, conf, cls].
             ratios          : list[float]        All 1.0 (scaling handled internally).
@@ -154,17 +157,17 @@ class Predictor:
     datasets = {}
     input_size = 640
     num_workers = 4
-    
+
     class __Predictor:
         def __init__(self):
             self.name = 'Predictor'
         def __str__(self):
             return repr(self)
-        
+
     def __init__(self):
         if not Predictor.instance:
             Predictor.instance = Predictor.__Predictor()
-              
+
     def __getattr__(self, name):
         return getattr(self.instance, name)
 
@@ -180,7 +183,7 @@ class Predictor:
         base_dir = os.path.dirname(os.path.abspath(__file__))
         config_path = os.path.join(base_dir, 'config.yaml')
 
-        with open(config_path, mode='r') as f:
+        with open(config_path) as f:
             config = yaml.safe_load(f)
             os.environ['DEBUG'] = str(config.get('debug', False))
             data_files = effective_dataset_files(config)
@@ -188,13 +191,13 @@ class Predictor:
         Predictor.datasets = {}
         try:
             device_to_use = device if device is not None else DEFAULT_DEVICE
-            
+
             for filename in data_files:
                 if not filename.endswith(".yaml"):
                     continue
 
                 yaml_path = os.path.join(base_dir, 'data', filename)
-                with open(yaml_path, mode='r') as f:
+                with open(yaml_path) as f:
                     dataset_config = yaml.safe_load(f)
 
                 if model_name is not None:
@@ -208,7 +211,7 @@ class Predictor:
                     model_path = os.path.normpath(os.path.join(base_dir, model_path))
 
                 dataset_name = filename.split('/')[-1].split('.')[0]
-                
+
                 Predictor.datasets[dataset_name] = Dataset(
                     dataset=dataset_name,
                     model_path=model_path,
@@ -217,7 +220,7 @@ class Predictor:
                     device=device_to_use
                 )
                 Logger.info(f"Loaded dataset: {dataset_name}")
-            
+
             # Dynamic batch warmup for CUDA speedups
             image_path = os.path.join(base_dir, 'image_jumper.jpg')
             if os.path.exists(image_path):
@@ -228,7 +231,7 @@ class Predictor:
                         Predictor.datasets[dataset].predict_batch([image_jump] * b)
                 end = time.time()
                 Logger.info(f'Warming up predictors with file [{image_path}] in {end - start:.2f} sec')
-                
+
         except Exception as ex:
             Predictor.instance = None
             Logger.critical(f'Exception during initialization: {ex}')

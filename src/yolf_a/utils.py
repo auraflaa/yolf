@@ -12,17 +12,19 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import math
 import os
 import threading
-import numpy as np
 import time
-import math
 from collections import defaultdict
-from itertools import combinations as comb
 from functools import reduce
+from itertools import combinations as comb
+
+import numpy as np
 
 from yolf.common.centrality import canonical_centrality_mode
 from yolf.common.logger import Logger
+
 
 def _debug_enabled() -> bool:
     return str(os.getenv('DEBUG', 'False')).strip().lower() in ('1', 'true', 'yes', 'on')
@@ -66,7 +68,7 @@ def nms(dets, thresh, sort_by_centrality=False):
     suppressed_centralities = []
     while order.size > 0:
         i = order[0]
-        
+
         # Calculate overlap of box i with all other remaining boxes
         xx1 = np.maximum(x1[i], x1[order[1:]])
         yy1 = np.maximum(y1[i], y1[order[1:]])
@@ -79,13 +81,15 @@ def nms(dets, thresh, sort_by_centrality=False):
         ovr = inter / (areas[i] + areas[order[1:]] - inter)
 
         conflict_inds = np.where(ovr > thresh)[0]
-        
+
         if conflict_inds.size > 0:
             group_indices = np.concatenate(([i], order[conflict_inds + 1]))
             winner = group_indices[np.argmax(centrality[group_indices])]
             keep.append(winner)
             losers = [idx for idx in group_indices if idx != winner]
-            suppressed_centralities.extend([round(float(centrality[l]), 4) for l in losers])
+            suppressed_centralities.extend(
+                [round(float(centrality[idx]), 4) for idx in losers]
+            )
             order = np.delete(order, np.concatenate(([0], conflict_inds + 1)))
         else:
             keep.append(i)
@@ -138,7 +142,7 @@ def eliminate_overlapping_pred_patches(dets, patch_no):
             b_new = map_patch_pred_frame_pred(b, width, height)
             b_new.extend([conf_score, centrality])
             rem_preds.add(tuple(b_new))
-            
+
     for c in comb(range(num_of_bboxes), 2):
         i, j = c
         bboxes = dets[[i, j]]
@@ -172,15 +176,15 @@ def eliminate_overlapping_pred_patches(dets, patch_no):
         else:
             rem_preds.add(tuple(b1_new))
             rem_preds.add(tuple(b2_new))
-        
+
     overlapping_preds_out = []
     for pred in overlapping_preds:
         overlapping_preds_out.append(list(pred))
-    
+
     rem_preds_out = []
     for pred in rem_preds:
         rem_preds_out.append(list(pred))
-    
+
     return overlapping_preds_out, rem_preds_out
 
 
@@ -316,7 +320,7 @@ def filter_groupings_v1(groupings):
     for g in data.keys():
         visited.append(g)
         groups_with_common_elements = list(filter(lambda group_idx: data[group_idx] & data[g] if (group_idx != g) and (group_idx not in visited) else False, data.keys()))
-        
+
         new_group = reduce(lambda x, y: x | y, map(lambda idx: data[idx], [g, *groups_with_common_elements]))
         new_group_idx += 1
         fixed_data[new_group_idx] = new_group
@@ -402,7 +406,7 @@ def merge_patch_predictions(bounding_boxes, label, image, global_nms_threshold=0
         overlapping_preds.extend(overlapping_pred)
         rem_preds.extend(rem_pred)
     print(f"Separated boxes into over, rem in {time.time() - start:.4f} seconds")
-    
+
     sort_key = 5 if sort_by_centrality else 4
     overlapping_preds = sorted(overlapping_preds, key=lambda x: x[sort_key], reverse=True) # sort in descending order
     rem_preds = sorted(rem_preds, key=lambda x: x[sort_key], reverse=True)
@@ -425,7 +429,7 @@ def merge_patch_predictions(bounding_boxes, label, image, global_nms_threshold=0
     rem_preds = np.array(rem_preds)
     rem_preds = np.delete(rem_preds, remove_idxs, axis=0)
     print(f"Fixing rem_preds in {time.time() - start:.4f} seconds")
-    
+
     # Remove redundant overlapping predictions
     all_suppressed_centralities = []
     if len(overlapping_preds):
@@ -482,10 +486,10 @@ def merge_patch_predictions(bounding_boxes, label, image, global_nms_threshold=0
                      int(final_bbox[2]) - int(final_bbox[0]),
                      int(final_bbox[3]) - int(final_bbox[1])],
             'label': label,
-            'score': '{}'.format(final_bbox[4])
+            'score': f'{final_bbox[4]}'
         }
         final_bboxes_after_nms_list.append(bbox_json)
-    
+
     return final_bboxes_after_nms_list, all_suppressed_centralities
 
 
@@ -794,7 +798,7 @@ def fuse_centrality_nms(bounding_boxes, label, iou_threshold=0.4, centrality_wei
     for r in kept:
         x1, y1, x2, y2 = int(r[0]), int(r[1]), int(r[2]), int(r[3])
         out.append({'bbox': [x1, y1, x2 - x1, y2 - y1], 'label': label,
-                    'score': '{}'.format(r[4])})
+                    'score': f'{r[4]}'})
     return out, suppressed
 
 

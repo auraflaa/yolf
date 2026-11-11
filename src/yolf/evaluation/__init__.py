@@ -1,10 +1,10 @@
+from .ap import compute_ap, compute_map, evaluate_ap
 from .iou import box_iou, box_iou_matrix
-from .matching import match_detections
-from .ap import compute_ap, evaluate_ap, compute_map
-from .pr_curve import compute_pr_curve
-from .size_metrics import classify_size, compute_ap_by_size
-from .report import EvalReport
 from .labels import canonical_label, canonicalize
+from .matching import match_detections
+from .pr_curve import compute_pr_curve
+from .report import EvalReport
+from .size_metrics import classify_size, compute_ap_by_size
 
 __all__ = [
     "box_iou",

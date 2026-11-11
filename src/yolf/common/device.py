@@ -328,7 +328,7 @@ def _resolve_directml_device(device_str: str) -> str:
     return "privateuseone:0"
 
 
-def to_torch_device(device: str) -> Optional["torch.device"]:
+def to_torch_device(device: str) -> Optional[torch.device]:
     """Convert a YOLF device string to a ``torch.device`` when possible.
 
     ``intel:*`` devices execute through OpenVINO rather than PyTorch, so they

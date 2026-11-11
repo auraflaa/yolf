@@ -25,14 +25,15 @@ Validates Base YOLF's unique mechanisms:
 """
 
 import unittest
+from unittest.mock import MagicMock, patch
+
 import numpy as np
-from unittest.mock import patch, MagicMock
 
 try:
-    from yolf.api import YOLF, DetectionResult, DEFAULT_BASE_CONFIG
+    from yolf.api import DEFAULT_BASE_CONFIG, YOLF, DetectionResult
     from yolf.common.models import MockDetectionModel
 except ImportError:
-    from yolf.api import YOLF, DetectionResult, DEFAULT_BASE_CONFIG
+    from yolf.api import DEFAULT_BASE_CONFIG, YOLF, DetectionResult
     from yolf.common.models import MockDetectionModel
 
 

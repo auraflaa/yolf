@@ -21,23 +21,24 @@ Completion (Residual Integral Filling) for leftover spatial gaps.
 Supports local paths, URLs, and Base64-encoded image input formats.
 """
 
-import os
-import cv2
-import time
-import math
-import traceback
-import numpy as np
-import torch
 import base64
+import math
+import os
+import time
+import traceback
+
+import cv2
+import numpy as np
 import requests
+import torch
 import yaml
 
 from yolf.common.logger import Logger
 from yolf.common.spatial import residual_windows, target_window
-from yolf_a import utils
-from yolf_a.predictor import Predictor, Dataset
 from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError
 from yolf.params import coalesce, to_bool
+from yolf_a import utils
+from yolf_a.predictor import Dataset, Predictor
 
 
 def load_image(json_data):
@@ -65,7 +66,7 @@ def load_image(json_data):
                 details={"path": image_path},
                 remediation="Verify that the file is a readable JPEG/PNG/TIFF image.",
             )
-    
+
     # 2. Base64 encoded string
     for key in ['image_base64', 'image']:
         if key in json_data and json_data[key]:
@@ -82,7 +83,7 @@ def load_image(json_data):
                         return img, "base64_upload"
                 except Exception:
                     pass
-                    
+
     # 3. URL
     if 'image_url' in json_data and json_data['image_url']:
         url = json_data['image_url']
@@ -121,7 +122,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         image, image_identifier = load_image(json_data)
         height, width, _ = image.shape
         decode_time = round(time.perf_counter() - t_decode_start, 4)
-        
+
         # --- PIPELINE START ---
         pipeline_start = time.perf_counter()
         # Read-only alias: avoids copying 100+ MP images (P5789 OOM regression).
@@ -147,7 +148,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                     if not os.path.exists(yaml_path):
                         data_files = os.listdir(os.path.join(base_dir, 'data'))
                         yaml_path = os.path.join(base_dir, 'data', [f for f in data_files if f.endswith('.yaml')][0])
-                    with open(yaml_path, mode='r') as f:
+                    with open(yaml_path) as f:
                         dataset_config = yaml.safe_load(f)
                     ref_device = getattr(list(Predictor.datasets.values())[0], 'device', None) if Predictor.datasets else None
                     Predictor.datasets[cache_key] = Dataset(
@@ -211,16 +212,16 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             'tile_alpha_list': [],
             'suppressed_centrality_list': []
         }
-        
+
         ocl = json_data.get('ocl', merged_cfg.get('ocl', 'image'))
-        
+
         # --- GLOBAL DISCOVERY (BASE PASS) ---
         t0 = time.perf_counter()
         base_detections = []
         detections, ratio, dwdh = dataset_instance.predict(
             masked, conf=base_pass_conf, iou=base_pass_iou
         )
-        
+
         for det in detections:
             det = det.detach().cpu().numpy()
             if det.shape == (0,):
@@ -230,20 +231,20 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                 bbox -= np.array(dwdh * 2)
                 bbox /= ratio
                 bbox = bbox.round().astype(np.int32).tolist()
-                
+
                 bclass_label = dataset_instance.label(int(bclass))
                 if bclass_label == 'p':
                     bclass_label = 'person'
-                    
+
                 if bclass_label not in dataset_instance.include:
                     continue
-                
+
                 base_detections.append({
                     'label': bclass_label,
                     'score': float(score),
                     'orig_bbox': [bbox[0], bbox[1], bbox[2], bbox[3]]
                 })
-        
+
         # Sort target queue by centrality if enabled, otherwise by score
         sort_by_centrality = json_data.get('sort_by_centrality', merged_cfg.get('sort_by_centrality', False))
         if sort_by_centrality:
@@ -259,19 +260,19 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             target_queue = sorted(base_detections, key=lambda x: x['centrality'], reverse=True)
         else:
             target_queue = sorted(base_detections, key=lambda x: x['score'], reverse=True)
-        
+
         # Density-Aware Tiling Pre-calculations
         min_tile_dim = Predictor.input_size
         ALPHA_C = float(json_data.get('alpha_c', merged_cfg.get('alpha_c', 1.0)))
         manual_alpha = json_data.get('alpha', merged_cfg.get('alpha'))
         manual_radius = json_data.get('radius', merged_cfg.get('radius'))
-        
+
         for obj in target_queue:
             x1, y1, x2, y2 = obj['orig_bbox']
             obj['cx'] = (x1 + x2) / 2.0
             obj['cy'] = (y1 + y2) / 2.0
             obj['obj_scale'] = max(x2 - x1, y2 - y1) / min_tile_dim
-            
+
         stage_metrics['base_pass'] = round(time.perf_counter() - t0, 4)
         stage_metrics['base_pass_pixels'] = int(Predictor.input_size) ** 2
 
@@ -283,7 +284,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         slide_window = []
         batch_im_id_list = []
         batch_im_name_list = []
-        batch_img_bytes_list = []    
+        batch_img_bytes_list = []
 
         image_copy = masked.copy() if utils._debug_enabled() else masked
 
@@ -367,12 +368,12 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         stage_metrics['base_pass_conf'] = round(base_pass_conf, 4)
         stage_metrics['frs'] = frs_enabled
         stage_metrics['frs_dynamic'] = frs_dynamic
-        
+
         if manual_alpha is not None and str(manual_alpha).lower() != 'auto':
             global_alpha = float(manual_alpha)
         else:
             global_alpha = ALPHA_C * math.log10(10 + len(target_queue))
-            
+
         if manual_radius is not None and str(manual_radius).lower() != 'auto':
             global_radius = float(manual_radius)
         else:
@@ -385,7 +386,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         if ocl == 'image':
             stage_metrics['tile_alpha_list'].append(round(global_alpha, 4))
             stage_metrics['tile_radius_list'].append(round(global_radius, 4))
-        
+
         # Targeted zoom tile size (defaults to 320 px)
         target_tile = json_data.get('target_tile_size', merged_cfg.get('target_tile_size'))
         try:
@@ -432,7 +433,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             tx1, ty1, tx2, ty2 = target['orig_bbox']
             cx = (tx1 + tx2) / 2
             cy = (ty1 + ty2) / 2
-            
+
             x1, y1, x2, y2 = target_window(
                 cx, cy, target_tile, width, height
             )
@@ -489,12 +490,12 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         for (x1, y1, x2, y2) in slide_window:
             img_crop = masked[y1:y2, x1:x2, :]
             batch_im_id_list.append(indx)
-            batch_im_name_list.append('frame_{}'.format(indx))
+            batch_im_name_list.append(f'frame_{indx}')
             batch_img_bytes_list.append(img_crop)
             indx += 1
-            
+
         stage_metrics['tile_prep'] = round(time.perf_counter() - t1, 4)
-        
+
         # --- BATCH INFERENCE ---
         inf_start = time.perf_counter()
         detections_list, ratios_list, dwdhs_list = dataset_instance.predict_batch(batch_img_bytes_list, conf=confidence, iou=threshold)
@@ -508,7 +509,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         zoom_dropped = 0
 
         tile_predictions = []
-        for batch_im_id, batch_im_name, batch_win_pos, detections, ratio, dwdh in zip(
+        for batch_im_id, _batch_im_name, batch_win_pos, detections, ratio, dwdh in zip(
             batch_im_id_list, batch_im_name_list, slide_window, detections_list, ratios_list, dwdhs_list
         ):
             frame_def = {
@@ -528,7 +529,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                     bclass_label = dataset_instance.label(int(bclass))
                     if bclass_label == 'p':
                         bclass_label = 'person'
-                        
+
                     if bclass_label not in dataset_instance.include:
                         continue
 
@@ -547,11 +548,11 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                         'bbox': xywh,
                         'centrality': centrality
                     }
-                    bbox_list.append(boundbox)  
-            
+                    bbox_list.append(boundbox)
+
             frame_def['bounding_boxes'] = bbox_list
             tile_predictions.append(frame_def)
-            
+
         # Inject ALL Base Pass objects with scale-aware trust
         base_pass_keepers = []
         tile_dim = Predictor.input_size
@@ -575,14 +576,14 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                 'bbox': [x1, y1, bw, bh],
                 'centrality': centrality
             })
-        
+
         if base_pass_keepers:
             tile_predictions.append({
                 'frame_id': 'base_pass_all',
                 'frame_pos': [0, 0, width, height],
                 'bounding_boxes': base_pass_keepers
             })
-        
+
         stage_metrics['layer1_grid'] = 0.0
         stage_metrics['layer2_grid'] = 0.0
         stage_metrics['grid_tiles'] = max(0, len(slide_window) - n_targeted)
@@ -594,9 +595,9 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         ))
         stage_metrics['zoom_dropped'] = zoom_dropped
         stage_metrics['base_pass_inference'] = 1
-        
+
         del batch_img_bytes_list
-        
+
         # Merge patch predictions using Centrality NMS (or legacy GNMS)
         start1 = time.perf_counter()
         fusion_mode = str(json_data.get('fusion', merged_cfg.get('fusion', 'centrality_nms'))).lower()
@@ -622,19 +623,17 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                 )
             bounding_boxes.extend(merged)
             all_suppressed_centralities.extend(suppressed_c)
-            
+
         bounding_boxes = [box for box in bounding_boxes if float(box['score']) >= confidence]
         stage_metrics['suppressed_centrality_list'] = [round(c, 4) for c in all_suppressed_centralities]
         stage_metrics['patch_merging'] = round(time.perf_counter() - start1, 4)
 
         img_basename = os.path.basename(str(image_identifier or 'memory_image.jpg'))
-        Logger.info('YOLF Merging predictions of file [{}] in {:.2f} sec'.format(
-            img_basename, time.perf_counter() - start1)
-        )        
-        Logger.info('YOLF successfully predicted file [{}] in {:.2f} sec'.format(
-            img_basename, time.perf_counter() - pipeline_start)
+        Logger.info(f'YOLF Merging predictions of file [{img_basename}] in {time.perf_counter() - start1:.2f} sec'
         )
-        
+        Logger.info(f'YOLF successfully predicted file [{img_basename}] in {time.perf_counter() - pipeline_start:.2f} sec'
+        )
+
         json_data_out = {
             'predicted': image_identifier,
             'predict_time': round(time.perf_counter() - pipeline_start, 4),
@@ -666,7 +665,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         ) from ke
     except Exception as ex:
         traceback.print_exc()
-        Logger.critical('exception in pipeline execution : {}'.format(ex))
+        Logger.critical(f'exception in pipeline execution : {ex}')
         raise InferenceError(
             f'YOLF-A inference failed: {ex}',
             code='PIPELINE_INFERENCE_FAILED',

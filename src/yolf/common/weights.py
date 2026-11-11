@@ -28,12 +28,12 @@ Weight Lookup Priority:
   6. Automatic download from official Ultralytics release assets into weights directory.
 """
 
-import os
 import logging
+import os
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any, Optional, Union
-import urllib.request
-import urllib.error
 
 logger = logging.getLogger("yolf.weights")
 

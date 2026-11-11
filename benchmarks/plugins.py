@@ -186,7 +186,7 @@ def load_plugin(value: str) -> LoadedPlugin:
     if hasattr(module, factory_name):
         factory = getattr(module, factory_name)
     elif factory_name == "create_method" and hasattr(module, "METHOD"):
-        factory = getattr(module, "METHOD")
+        factory = module.METHOD
         factory_name = "METHOD"
     else:
         raise PluginError(

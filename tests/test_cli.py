@@ -12,14 +12,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import unittest
-from unittest.mock import patch
-from io import StringIO
 import json
-import sys
 import os
+import sys
 import tempfile
 import types
+import unittest
+from io import StringIO
+from unittest.mock import patch
 
 # Ensure repo root and src/ are in sys.path for direct or discovered execution
 _repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -160,9 +160,9 @@ class TestCLI(unittest.TestCase):
     def test_cli_extract_hyperparameters(self):
         """Verify extract_hyperparameters extracts only specified CLI flags."""
         try:
-            from yolf.server import extract_hyperparameters, add_hyperparameter_args
+            from yolf.server import add_hyperparameter_args, extract_hyperparameters
         except ImportError:
-            from yolf.server import extract_hyperparameters, add_hyperparameter_args
+            from yolf.server import add_hyperparameter_args, extract_hyperparameters
         import argparse
 
         parser = argparse.ArgumentParser()

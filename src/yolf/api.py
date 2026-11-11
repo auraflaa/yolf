@@ -44,6 +44,12 @@ import numpy as np
 import torch
 
 from yolf.common.backends import resolve_backend_plan
+from yolf.common.centrality import (
+    CENTRALITY_MODES as VALID_GNMS_MODES,
+)
+from yolf.common.centrality import (
+    canonical_centrality_mode,
+)
 from yolf.common.device import select_device
 from yolf.common.image_loader import load_image
 from yolf.common.logger import get_logger
@@ -62,10 +68,6 @@ from yolf.errors import (
     ModelLoadError,
     ModelNotFoundError,
     YOLFError,
-)
-from yolf.common.centrality import (
-    CENTRALITY_MODES as VALID_GNMS_MODES,
-    canonical_centrality_mode,
 )
 from yolf.params import normalize_params
 from yolf.presets import resolve_preset
@@ -690,7 +692,7 @@ class DetectionResult:
             f"latency: {self.latency_ms:.1f}ms, fps: {self.fps:.1f}>"
         )
 
-    def validate(self) -> "DetectionResult":
+    def validate(self) -> DetectionResult:
         """Validate array shapes and finite coordinates.
 
         Returns ``self`` so the method can be used inline.  Raises

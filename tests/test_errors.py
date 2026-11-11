@@ -22,24 +22,25 @@ and CLI error code handling.
 import io
 import sys
 import unittest
-import numpy as np
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
-from yolf.errors import (
-    YOLFError,
-    InvalidImageError,
-    ConfigurationError,
-    ModelNotFoundError,
-    ModelLoadError,
-    InferenceError,
-    HardwareDeviceError,
-    ServerRuntimeError,
-)
+import numpy as np
+
+from yolf.api import YOLF, detect
+from yolf.cli import main as cli_main
 from yolf.common.image_loader import load_image
 from yolf.common.models import MockDetectionModel
-from yolf.api import YOLF, detect
+from yolf.errors import (
+    ConfigurationError,
+    HardwareDeviceError,
+    InferenceError,
+    InvalidImageError,
+    ModelLoadError,
+    ModelNotFoundError,
+    ServerRuntimeError,
+    YOLFError,
+)
 from yolf.server import create_app
-from yolf.cli import main as cli_main
 
 
 class TestErrorHandling(unittest.TestCase):

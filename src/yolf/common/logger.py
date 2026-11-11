@@ -24,12 +24,12 @@ Features:
   - Structured helpers for request logging, model lifecycle, and telemetry.
 """
 
-import os
-import sys
 import logging
 import logging.handlers
+import os
+import sys
 import traceback
-from typing import Optional, Dict, Any, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 from yolf.common.log_paths import get_log_file
 
@@ -114,8 +114,8 @@ def log_exception(e: Exception, title: str = "Unhandled Exception") -> None:
     reason = f"{title}: {e}"
     Logger.critical(reason.rstrip())
     for line in stack:
-        for l in filter(None, line.split('\n')):
-            Logger.critical(l)
+        for line_text in filter(None, line.split("\n")):
+            Logger.critical(line_text)
 
 
 def log_server_request(

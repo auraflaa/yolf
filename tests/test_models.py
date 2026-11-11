@@ -22,37 +22,38 @@ and multi-framework detection support (YOLO, RT-DETR, Torchvision, HF, Callables
 import sys
 import types
 import unittest
+from unittest.mock import MagicMock, patch
+
 import numpy as np
 import torch
 import torch.nn as nn
-from unittest.mock import MagicMock, patch
 
 try:
+    from yolf.common.exceptions import ConfigurationError, ModelLoadError
     from yolf.common.models import (
         BaseDetectionModel,
-        UltralyticsModelAdapter,
-        HuggingFaceModelAdapter,
-        TorchvisionDetectionAdapter,
         CallableDetectionAdapter,
+        HuggingFaceModelAdapter,
         MockDetectionModel,
+        TorchvisionDetectionAdapter,
+        UltralyticsModelAdapter,
+        _cpu_nms_on_xpu,
         create_model_adapter,
         normalize_detection_output,
-        _cpu_nms_on_xpu,
     )
-    from yolf.common.exceptions import ConfigurationError, ModelLoadError
 except ImportError:
+    from yolf.common.exceptions import ConfigurationError, ModelLoadError
     from yolf.common.models import (
         BaseDetectionModel,
-        UltralyticsModelAdapter,
-        HuggingFaceModelAdapter,
-        TorchvisionDetectionAdapter,
         CallableDetectionAdapter,
+        HuggingFaceModelAdapter,
         MockDetectionModel,
+        TorchvisionDetectionAdapter,
+        UltralyticsModelAdapter,
+        _cpu_nms_on_xpu,
         create_model_adapter,
         normalize_detection_output,
-        _cpu_nms_on_xpu,
     )
-    from yolf.common.exceptions import ConfigurationError, ModelLoadError
 
 
 class TestModelAdapters(unittest.TestCase):

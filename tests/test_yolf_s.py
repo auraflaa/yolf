@@ -20,11 +20,17 @@ Validates stage-by-stage execution, routing mathematics, zoom filtering, and Cen
 import math
 import unittest
 from unittest import mock
+
 import numpy as np
+
 try:
     import torch
 except ImportError:
     torch = None
+
+from yolf.api import DEFAULT_S_CONFIG
+from yolf_s import pipeline, utils
+from yolf_s.config import Config
 
 
 class _FakeTensor:
@@ -39,11 +45,6 @@ class _FakeTensor:
 
     def numpy(self):
         return self._arr
-
-
-from yolf.api import DEFAULT_S_CONFIG
-from yolf_s import utils, pipeline
-from yolf_s.config import Config
 
 
 class MockDataset:

@@ -1,5 +1,5 @@
-import os
 import json
+import os
 
 # 60-class xView class names (YOLO class index 0..59)
 XVIEW_CLASS_NAMES = [
@@ -65,13 +65,13 @@ class VisDroneDataset:
                 txt_path = os.path.join(ann_dir, filename)
                 img_name = filename.replace(".txt", ".jpg")
                 img_path = os.path.join(img_dir, img_name)
-                
+
                 # We want to match the images that exist on disk
                 if not os.path.exists(img_path):
                     continue
 
                 objects = []
-                with open(txt_path, "r") as f:
+                with open(txt_path) as f:
                     for line in f:
                         line = line.strip()
                         if not line:
@@ -130,19 +130,19 @@ class DOTADataset:
         for filename in os.listdir(ann_dir):
             if filename.endswith(".txt"):
                 txt_path = os.path.join(ann_dir, filename)
-                
+
                 # Check for possible image extensions (png, jpg)
                 img_name = filename.replace(".txt", ".png")
                 img_path = os.path.join(img_dir, img_name)
                 if not os.path.exists(img_path):
                     img_name = filename.replace(".txt", ".jpg")
                     img_path = os.path.join(img_dir, img_name)
-                
+
                 if not os.path.exists(img_path):
                     continue
 
                 objects = []
-                with open(txt_path, "r") as f:
+                with open(txt_path) as f:
                     for line in f:
                         line = line.strip()
                         if not line or line.startswith("imagesource:") or line.startswith("gsd:"):
@@ -188,7 +188,7 @@ class XViewDataset:
         if not os.path.exists(geojson_path):
             return gt
 
-        with open(geojson_path, "r") as f:
+        with open(geojson_path) as f:
             data = json.load(f)
 
         for feature in data.get("features", []):
@@ -257,7 +257,7 @@ class TinyPersonDataset:
         if not json_file:
             return gt
 
-        with open(json_file, "r") as f:
+        with open(json_file) as f:
             data = json.load(f)
 
         images = {img["id"]: img["file_name"] for img in data.get("images", [])}
@@ -275,7 +275,7 @@ class TinyPersonDataset:
                 continue
 
             img_name = images[img_id]
-            
+
             # Verify image exists
             img_path = os.path.join(img_dir, img_name)
             if not os.path.exists(img_path):

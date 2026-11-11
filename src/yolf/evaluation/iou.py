@@ -24,7 +24,7 @@ def box_iou(box1, box2):
 
 def box_iou_matrix(boxes_a, boxes_b):
     """Compute pairwise IoU matrix between two sets of boxes [x1, y1, x2, y2].
-    
+
     boxes_a: np.ndarray of shape (N, 4)
     boxes_b: np.ndarray of shape (M, 4)
     Returns: np.ndarray of shape (N, M)

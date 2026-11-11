@@ -1,10 +1,10 @@
-import sys
 import os
+import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from yolf.evaluation.iou import box_iou as calculate_iou
 from yolf.evaluation.ap import evaluate_ap
+from yolf.evaluation.iou import box_iou as calculate_iou
 
 
 class EvaluationTest(unittest.TestCase):

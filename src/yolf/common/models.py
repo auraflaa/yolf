@@ -27,21 +27,18 @@ All adapters normalize predictions into a unified schema:
   {"box": [x1, y1, x2, y2], "score": float, "label": str, "class_id": int}
 """
 
-import os
 import inspect
+import os
 from contextlib import contextmanager, nullcontext
-from typing import List, Dict, Any, Union, Optional, Tuple, Callable
 from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+
 import numpy as np
 import torch
 import torch.nn as nn
 
 from yolf.common.backends import normalize_backend, resolve_backend_plan
 from yolf.common.device import select_device, to_torch_device
-from yolf.common.weights import (
-    resolve_model_weights,
-    get_openvino_export_path,
-)
 from yolf.common.exceptions import (
     ConfigurationError,
     HardwareDeviceError,
@@ -51,6 +48,10 @@ from yolf.common.exceptions import (
     ModelNotFoundError,
 )
 from yolf.common.logger import get_logger
+from yolf.common.weights import (
+    get_openvino_export_path,
+    resolve_model_weights,
+)
 
 logger = get_logger("yolf.models")
 
@@ -360,6 +361,7 @@ class UltralyticsModelAdapter(BaseDetectionModel):
     def _init_from_path(self, path: str):
         try:
             import logging as py_logging
+
             from ultralytics.utils import LOGGER as ULTRALYTICS_LOGGER
             ULTRALYTICS_LOGGER.setLevel(py_logging.WARNING)
         except Exception:
@@ -729,7 +731,7 @@ class TorchvisionDetectionAdapter(BaseDetectionModel):
                 f"Unknown Torchvision detection model '{clean_name}'.",
                 code="UNKNOWN_TORCHVISION_MODEL",
                 details={"model": clean_name, "available_sample": available[:8]},
-                remediation=f"Choose a valid model such as 'fasterrcnn_resnet50_fpn' or 'ssdlite320_mobilenet_v3_large'.",
+                remediation="Choose a valid model such as 'fasterrcnn_resnet50_fpn' or 'ssdlite320_mobilenet_v3_large'.",
             )
 
         model_fn = getattr(tv_detection, clean_name)

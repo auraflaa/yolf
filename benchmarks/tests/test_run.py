@@ -480,7 +480,7 @@ class TestBenchmarkCli(unittest.TestCase):
         status="development",
     ):
         groundtruth = groundtruth or _perfect_groundtruth(2)
-        for image, boxes in groundtruth.items():
+        for image, _boxes in groundtruth.items():
             (self.images_dir / image).write_bytes(image.encode("utf-8"))
         _write_json(self.gt_path, groundtruth, bom=True)
         predictions = _perfect_predictions(groundtruth)
