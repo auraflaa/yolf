@@ -44,14 +44,10 @@ import numpy as np
 import torch
 
 from yolf.common.backends import resolve_backend_plan
-from yolf.common.device import DEFAULT_DEVICE, select_device
+from yolf.common.device import select_device
 from yolf.common.image_loader import load_image
 from yolf.common.logger import get_logger
-from yolf.common.models import (
-    BaseDetectionModel,
-    MockDetectionModel,
-    create_model_adapter,
-)
+from yolf.common.models import BaseDetectionModel, create_model_adapter
 from yolf.common.weights import (
     download_model_weights,
     get_weights_dir,
@@ -68,7 +64,6 @@ from yolf.errors import (
     YOLFError,
 )
 from yolf.common.centrality import (
-    CENTRALITY_ALIASES as GNMS_MODE_ALIASES,
     CENTRALITY_MODES as VALID_GNMS_MODES,
     canonical_centrality_mode,
 )

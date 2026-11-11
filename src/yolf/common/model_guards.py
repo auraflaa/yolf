@@ -30,14 +30,3 @@ def raise_load_failure(requested_model, resolved_path, cause) -> NoReturn:
         "run the exact declared model or not run at all."
     )
     raise RuntimeError(msg) from (cause if isinstance(cause, BaseException) else None)
-
-
-def fail_load(requested_model, resolved_path, cause=None):
-    """Compatibility alias for raise_load_failure."""
-    if cause is None:
-        raise RuntimeError(
-            f"Failed to load requested model weight {requested_model!r} "
-            f"(resolved {resolved_path!r}). Refusing to fall back to a "
-            "different checkpoint."
-        )
-    return raise_load_failure(requested_model, resolved_path, cause)

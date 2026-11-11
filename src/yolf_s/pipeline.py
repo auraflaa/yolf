@@ -28,7 +28,6 @@ Implements the 6-stage pipeline:
 import os
 import cv2
 import time
-import math
 import base64
 import requests
 import traceback
@@ -36,20 +35,12 @@ import numpy as np
 from typing import Dict, Any, Tuple, List, Optional
 import torch
 
-try:
-    from yolf.common.logger import Logger
-    from yolf_s.config import Config
-    from yolf_s import utils
-    from yolf_s.predictor import Predictor, Dataset
-    from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError
-    from yolf.params import coalesce, to_bool
-except ImportError:
-    from yolf.common.logger import Logger
-    from yolf_s.config import Config
-    from yolf_s import utils
-    from yolf_s.predictor import Predictor, Dataset
-    from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError
-    from yolf.params import coalesce, to_bool
+from yolf.common.logger import Logger
+from yolf_s.config import Config
+from yolf_s import utils
+from yolf_s.predictor import Predictor, Dataset
+from yolf.errors import InferenceError, InvalidImageError, YOLFError
+from yolf.params import coalesce, to_bool
 
 
 def load_image(json_data: Dict[str, Any]) -> Tuple[np.ndarray, str]:
