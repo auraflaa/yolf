@@ -107,11 +107,11 @@ Examples:
 1. **PEP 8 Compliance**: Follow standard Python conventions. Keep code readable, modular, and clean.
 2. **Type Annotations**: Use Python standard type hints (`typing.List`, `Dict`, `Optional`, `Union`, `Tuple`, `Callable`).
 3. **Docstrings & Comments**: Add descriptive docstrings (Google or Sphinx style) to all public classes, functions, and methods.
-4. **Structured Logging**: Use the framework's centralized logger (`from common.logger import get_logger`) rather than `print()` statements. Use standard log levels: `DEBUG`, `INFO`, `WARNING`, `ERROR`.
-5. **Robust Error Handling**: Domain exceptions should inherit from `YOLFError` (see `src/common/exceptions.py`), providing an explicit error code, detailed context, and actionable remediation advice.
+4. **Structured Logging**: Use the framework's centralized logger (`from yolf.common.logger import get_logger`) rather than `print()` statements. Use standard log levels: `DEBUG`, `INFO`, `WARNING`, `ERROR`.
+5. **Robust Error Handling**: Domain exceptions should inherit from `YOLFError` (see `src/yolf/errors.py`), providing an explicit error code, detailed context, and actionable remediation advice.
 6. **Task Validation**: If introducing or modifying model adapters, ensure non-detection models (e.g. image classifiers, segmenters) are validated upfront with prominent logging and a clean `ConfigurationError`.
 7. **Privacy & Integrity**:
-   - **No proprietary formulas or internal research notes**: The public repository and documentation serve as developer guides (modeled like Synapse and SAHI). Do not commit code-level novelty formulas, internal research transcripts, or proprietary ablation notes.
+   - **No proprietary formulas or internal research notes**: The public repository and documentation serve as developer guides. Do not commit code-level novelty formulas, internal research transcripts, or proprietary ablation notes.
    - **No falsified benchmarks**: Any performance or latency numbers presented must be reproducible, substantiated, and verified against genuine test sets.
 
 ---

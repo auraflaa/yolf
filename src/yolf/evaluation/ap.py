@@ -76,7 +76,6 @@ def evaluate_ap(predictions, groundtruths, iou_threshold=0.5):
     tp_arr = np.array(result["tp"], dtype=np.float64)
     tp_total = np.sum(tp_arr)
     fp_total = np.sum(result["fp"])
-    fn_total = result["num_gt"] - tp_total
 
     precision = tp_total / (tp_total + fp_total) if (tp_total + fp_total) > 0 else 0.0
     recall = tp_total / result["num_gt"] if result["num_gt"] > 0 else 0.0
