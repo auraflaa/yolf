@@ -664,6 +664,56 @@ class DetectionResult:
             "pixel_amplification": self.pixel_amplification,
         }
 
+    @property
+    def variant(self) -> Optional[str]:
+        """Pipeline variant that produced this result."""
+        return self.metadata.get("variant")
+
+    @property
+    def model(self) -> Optional[str]:
+        """Model identifier recorded for this run."""
+        return self.metadata.get("model")
+
+    @property
+    def device(self) -> Optional[str]:
+        """Execution device recorded for this run."""
+        return self.metadata.get("device")
+
+    @property
+    def backend(self) -> Optional[str]:
+        """Inference backend recorded for this run."""
+        return self.metadata.get("backend")
+
+    @property
+    def provider(self) -> Optional[str]:
+        """ONNX Runtime provider recorded for this run, when applicable."""
+        return self.metadata.get("provider")
+
+    @property
+    def image_id(self) -> Optional[str]:
+        """Image identifier recorded for this run."""
+        return self.metadata.get("image_id")
+
+    @property
+    def schema_version(self) -> Optional[str]:
+        """Detection dictionary schema version."""
+        return self.metadata.get("schema_version")
+
+    @property
+    def diagnostics(self) -> Any:
+        """Per-run candidate/fusion diagnostics, when enabled."""
+        return self.metadata.get("diagnostics")
+
+    @property
+    def class_names(self) -> List[str]:
+        """Class-name list recorded for this run."""
+        return list(self.metadata.get("class_names") or [])
+
+    @property
+    def config(self) -> Dict[str, Any]:
+        """Resolved configuration used for this run."""
+        return dict(self.metadata.get("config") or {})
+
     def __len__(self) -> int:
         return self.count
 
@@ -1299,6 +1349,32 @@ class YOLF:
             cfg["preset"] = self.preset
         return cfg
 
+    @property
+    def class_names(self) -> List[str]:
+        """Return the detector's resolved class-name list."""
+        return list(self._dataset_bridge.names)
+
+    @property
+    def metadata(self) -> Dict[str, Any]:
+        """Return a JSON-friendly snapshot of the detector and its configuration.
+
+        The result exposes the same information as direct attributes and in
+        ``DetectionResult.metadata`` for every individual run.
+        """
+        model_path = getattr(self.model_adapter, "model_path", None)
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "model": str(self.raw_model),
+            "model_path": str(model_path) if model_path is not None else None,
+            "variant": self.variant,
+            "device": self.device,
+            "backend": self.backend,
+            "provider": self.provider,
+            "preset": self.preset,
+            "class_names": self.class_names,
+            "config": self.get_config(),
+        }
+
     def _resolve_run_config(self, overrides: Dict[str, Any]) -> Dict[str, Any]:
         """Merge per-call overrides over the correct variant defaults.
 
@@ -1533,6 +1609,8 @@ class YOLF:
                 "global_nms_threshold": payload["global_nms_threshold"],
                 "base_pass_iou": payload["base_pass_iou"],
                 "base_pass_conf": payload.get("base_pass_conf"),
+                "class_names": list(self._dataset_bridge.names),
+                "config": dict(config),
                 "schema_version": SCHEMA_VERSION,
             },
             source_image=img

@@ -548,6 +548,8 @@ YOLF(
 | `predict(source, **overrides)` | Run inference; returns `DetectionResult` |
 | `__call__(source, **overrides)` | Alias for `predict` |
 | `get_config()` | Return the API-level resolved configuration |
+| `metadata` | Detector snapshot: model, resolved path, variant, device, backend, provider, preset, class names, and config |
+| `class_names` | Resolved detector class-name list |
 | `get_analytics()` | All-time aggregate counts/latency/FPS, independent of the bounded history |
 | `reset_analytics()` | Clear history, counters, and last result |
 | `last_result`, `last_run_stats`, `history` | Telemetry state; `history` retains up to `max_history` runs |
@@ -574,6 +576,8 @@ YOLF(
 | `tiles_evaluated`, `zoom_crops`, `total_patches` | Tile telemetry |
 | `pixels_processed`, `pixel_amplification` | Pixels passed through the detector vs original image pixels |
 | `analytics` | Dictionary of all numeric telemetry |
+| `metadata` | Run metadata: model, variant, device, backend, provider, image ID, schema version, class names, config, diagnostics |
+| `variant`, `model`, `device`, `backend`, `provider`, `image_id`, `schema_version`, `class_names`, `config`, `diagnostics` | Convenience accessors for the same run metadata |
 
 | Method | Description |
 |---|---|

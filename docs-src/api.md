@@ -51,6 +51,10 @@ boundary. `max_history` caps the per-run telemetry list (default `1000`);
   Callable alias for `predict`.
 - **`get_config() -> Dict[str, Any]`**:
   Returns the active hyperparameter configuration dictionary.
+- **`metadata -> Dict[str, Any]`**:
+  Returns a JSON-friendly snapshot containing `model`, `model_path`, `variant`, `device`, `backend`, `provider`, `preset`, `class_names`, and `config`.
+- **`class_names -> List[str]`**:
+  Returns the detector's resolved class-name list.
 - **`get_analytics() -> Dict[str, Any]`**:
   Computes aggregated post-run numeric telemetry across all processed images:
   - `total_images`: Total frames processed.
@@ -126,6 +130,8 @@ All statistics are computed post-run and exposed as direct object attributes:
 | `result.pixels_processed` | `int` | Total cumulative pixels processed across all patches. |
 | `result.pixel_amplification` | `float` | Ratio of evaluated pixels to original image pixels. |
 | `result.analytics` | `Dict[str, Any]` | Dictionary exporting all above numeric variables in a single object. |
+| `result.metadata` | `Dict[str, Any]` | Run metadata: model, variant, device, backend, provider, image ID, schema version, class names, config, diagnostics. |
+| `result.variant`, `model`, `device`, `backend`, `provider`, `image_id`, `schema_version`, `class_names`, `config`, `diagnostics` | various | Convenience accessors for the same run metadata. |
 
 ### Export & Visualization Methods
 - **`result.to_dict() -> List[Dict[str, Any]]`**:

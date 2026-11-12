@@ -275,6 +275,33 @@ class TestPackageAPI(unittest.TestCase):
         detector.reset_analytics()
         self.assertEqual(detector.get_analytics()["total_images"], 0)
 
+    def test_detector_and_result_metadata_surface(self):
+        """Detector and result objects expose run metadata without private state."""
+        from yolf.common.models import MockDetectionModel
+
+        model = MockDetectionModel(
+            mock_boxes=[{"box": [10, 10, 30, 30], "score": 0.9, "label": "target", "class_id": 0}],
+            device="cpu",
+        )
+        detector = YOLF(model=model, variant="base", device="cpu", enable_zoom=False)
+        metadata = detector.metadata
+        self.assertEqual(metadata["model"], str(model))
+        self.assertEqual(metadata["variant"], "base")
+        self.assertEqual(metadata["device"], "cpu")
+        self.assertEqual(metadata["backend"], "mock")
+        self.assertIsNone(metadata["provider"])
+        self.assertIn("config", metadata)
+        self.assertTrue(detector.class_names)
+
+        result = detector.predict(np.zeros((640, 640, 3), dtype=np.uint8))
+        self.assertEqual(result.variant, "base")
+        self.assertEqual(result.model, str(model))
+        self.assertEqual(result.device, "cpu")
+        self.assertEqual(result.backend, "mock")
+        self.assertEqual(result.schema_version, "1.0")
+        self.assertEqual(result.class_names, metadata["class_names"])
+        self.assertEqual(result.config["confidence"], detector.confidence)
+
     def test_predict_variant_override_dispatches_pipeline(self):
         """A per-call variant override selects the pipeline, not the instance."""
         from yolf.common.models import MockDetectionModel

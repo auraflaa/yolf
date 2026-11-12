@@ -2066,6 +2066,10 @@ boundary. <code>max_history</code> caps the per-run telemetry list (default <cod
   Callable alias for <code>predict</code>.</li>
 <li><strong><code>get_config() -&gt; Dict[str, Any]</code></strong>:
   Returns the active hyperparameter configuration dictionary.</li>
+<li><strong><code>metadata -&gt; Dict[str, Any]</code></strong>:
+  Returns a JSON-friendly snapshot containing <code>model</code>, <code>model_path</code>, <code>variant</code>, <code>device</code>, <code>backend</code>, <code>provider</code>, <code>preset</code>, <code>class_names</code>, and <code>config</code>.</li>
+<li><strong><code>class_names -&gt; List[str]</code></strong>:
+  Returns the detector's resolved class-name list.</li>
 <li><strong><code>get_analytics() -&gt; Dict[str, Any]</code></strong>:
   Computes aggregated post-run numeric telemetry across all processed images:</li>
 <li><code>total_images</code>: Total frames processed.</li>
@@ -2231,6 +2235,16 @@ boundary. <code>max_history</code> caps the per-run telemetry list (default <cod
 <td><code>result.analytics</code></td>
 <td><code>Dict[str, Any]</code></td>
 <td>Dictionary exporting all above numeric variables in a single object.</td>
+</tr>
+<tr>
+<td><code>result.metadata</code></td>
+<td><code>Dict[str, Any]</code></td>
+<td>Run metadata: model, variant, device, backend, provider, image ID, schema version, class names, config, diagnostics.</td>
+</tr>
+<tr>
+<td><code>result.variant</code>, <code>model</code>, <code>device</code>, <code>backend</code>, <code>provider</code>, <code>image_id</code>, <code>schema_version</code>, <code>class_names</code>, <code>config</code>, <code>diagnostics</code></td>
+<td>various</td>
+<td>Convenience accessors for the same run metadata.</td>
 </tr>
 </tbody>
 </table>
