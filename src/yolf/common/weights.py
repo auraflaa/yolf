@@ -28,12 +28,13 @@ Weight Lookup Priority:
   6. Automatic download from official Ultralytics release assets into weights directory.
 """
 
+import hashlib
 import logging
 import os
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any, Optional, Union
+from typing import Any, Dict, Optional, Union
 
 logger = logging.getLogger("yolf.weights")
 
@@ -50,6 +51,54 @@ KNOWN_YOLO_PREFIXES = (
     "rtdetr", "yolo_world", "yolov8x-world", "yolov8s-world",
     "yolov8m-world", "yolov8l-world"
 )
+
+# Known official release asset SHA-256 checksums
+KNOWN_CHECKPOINT_SHA256: Dict[str, str] = {
+    "yolov8x.pt": "3df4ada6b4dad6d657868f2fdf7faecfb34dcfccf3a25c4b82079064718524c8",
+    "yolo26s.pt": "646f8bc3fe0a656803d95c294f7852321748cb29d13466a1af8862e2db384a1b",
+}
+
+
+def compute_file_sha256(path: Union[str, Path], chunk_size: int = 1024 * 1024) -> str:
+    """Compute the SHA-256 hex digest for a file."""
+    p = Path(path)
+    if not p.is_file():
+        raise FileNotFoundError(f"Checkpoint file not found for checksum computation: {p}")
+    hasher = hashlib.sha256()
+    with open(p, "rb") as f:
+        while True:
+            chunk = f.read(chunk_size)
+            if not chunk:
+                break
+            hasher.update(chunk)
+    return hasher.hexdigest().lower()
+
+
+def verify_checkpoint_checksum(
+    path: Union[str, Path],
+    expected_sha256: Optional[str] = None,
+    raise_on_mismatch: bool = True,
+) -> bool:
+    """
+    Verify the SHA-256 checksum of a checkpoint file against expected or known manifest hash.
+
+    If expected_sha256 is not provided and the filename is in KNOWN_CHECKPOINT_SHA256,
+    the known manifest hash is used. If no hash is known or provided, returns True.
+    """
+    p = Path(path)
+    filename = p.name
+    expected = (expected_sha256 or KNOWN_CHECKPOINT_SHA256.get(filename, "")).lower().strip()
+    if not expected:
+        return True
+
+    actual = compute_file_sha256(p)
+    if actual != expected:
+        msg = f"Checksum mismatch for '{filename}': expected {expected}, got {actual}"
+        logger.error(msg)
+        if raise_on_mismatch:
+            raise ValueError(msg)
+        return False
+    return True
 
 
 def get_weights_dir(custom_dir: Optional[Union[str, Path]] = None) -> Path:
@@ -102,6 +151,8 @@ def download_model_weights(
     model_name: str,
     dest_dir: Optional[Union[str, Path]] = None,
     timeout: int = 60,
+    expected_sha256: Optional[str] = None,
+    verify_checksum: bool = True,
 ) -> Path:
     """
     Download official model weights into the designated weights directory.
@@ -110,6 +161,9 @@ def download_model_weights(
         model_name: Name of the checkpoint (e.g. 'yolov8n.pt', 'yolo11x.pt').
         dest_dir: Target directory (defaults to `get_weights_dir()`).
         timeout: Network timeout in seconds.
+        expected_sha256: Optional expected SHA-256 hash. If omitted, KNOWN_CHECKPOINT_SHA256
+            is checked when available.
+        verify_checksum: If True, validates SHA-256 before finalizing the download.
 
     Returns:
         Path to the downloaded checkpoint file.
@@ -132,6 +186,8 @@ def download_model_weights(
         res = attempt_download_asset(filename)
         res_path = Path(res)
         if res_path.is_file() and res_path.stat().st_size > 0:
+            if verify_checksum:
+                verify_checkpoint_checksum(res_path, expected_sha256=expected_sha256, raise_on_mismatch=True)
             # If downloaded into a different location, copy into target_dir and clean up cwd duplicate
             if res_path.resolve() != target_path.resolve():
                 import shutil
@@ -174,8 +230,10 @@ def download_model_weights(
                             if int(percent) % 25 == 0:
                                 logger.debug(f"Downloading {filename}: {percent:.0f}% ({bytes_downloaded / 1e6:.1f}MB)")
 
-                # Move temp file to final destination
+                # Move temp file to final destination after checksum validation
                 if temp_path.stat().st_size > 0:
+                    if verify_checksum:
+                        verify_checkpoint_checksum(temp_path, expected_sha256=expected_sha256, raise_on_mismatch=True)
                     if target_path.exists():
                         target_path.unlink()
                     temp_path.rename(target_path)
@@ -203,6 +261,7 @@ def resolve_model_weights(
     model: Any,
     weights_dir: Optional[Union[str, Path]] = None,
     auto_download: bool = True,
+    expected_sha256: Optional[str] = None,
 ) -> Any:
     """
     Resolve model weights checking existing paths and instances first, then
@@ -287,7 +346,10 @@ def resolve_model_weights(
     # 8. Not found locally: Auto-download from official repository if recognized YOLO model
     if auto_download and is_yolo_model_name(filename):
         try:
-            downloaded = download_model_weights(filename, dest_dir=target_weights_dir)
+            if expected_sha256 is not None:
+                downloaded = download_model_weights(filename, dest_dir=target_weights_dir, expected_sha256=expected_sha256)
+            else:
+                downloaded = download_model_weights(filename, dest_dir=target_weights_dir)
             return str(downloaded.resolve())
         except Exception as e:
             logger.warning(f"Could not auto-download model weights for '{filename}': {e}")

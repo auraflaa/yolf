@@ -14,7 +14,6 @@
 
 import math
 import os
-import threading
 import time
 from collections import defaultdict
 from functools import reduce
@@ -206,34 +205,6 @@ def get_iou(bboxes):
     return ovr
 
 
-def get_iou_threading(bboxes, idx, ious):
-    x1 = bboxes[:, 0]
-    y1 = bboxes[:, 1]
-    x2 = bboxes[:, 2]
-    y2 = bboxes[:, 3]
-    areas = (x2 - x1 + 1) * (y2 - y1 + 1)
-    xx1 = np.maximum(x1[0], x1[1])
-    yy1 = np.maximum(y1[0], y1[1])
-    xx2 = np.minimum(x2[0], x2[1])
-    yy2 = np.minimum(y2[0], y2[1])
-
-    w = np.maximum(0.0, xx2 - xx1 + 1)
-    h = np.maximum(0.0, yy2 - yy1 + 1)
-    inter = w * h
-    ovr = inter / (areas[0] + areas[1] - inter)
-    ious[idx] = ovr
-
-
-def threading_fun(dets, combinations, idx, ious):
-    ious_ = []
-    for _, c in enumerate(combinations):
-        i, j = c
-        bboxes = dets[[i, j], :]
-        iou = get_iou(bboxes)
-        ious_.append(iou)
-    ious[idx] = ious_
-
-
 def get_groupings(dets):
     threshold = 0.09
     groupings = []
@@ -244,34 +215,6 @@ def get_groupings(dets):
         iou = get_iou(bboxes)
         if iou > threshold:
             groupings.append(c)
-
-    return groupings
-
-
-def get_groupings_threading(dets):
-    num_of_threads = 4
-    groupings = []
-    num_of_bboxes = dets.shape[0]
-    combinations = np.array(list(comb(range(num_of_bboxes), 2)))
-    combinations_ = np.array_split(combinations, num_of_threads)
-    threads = [None] * num_of_threads
-    ious = [None] * num_of_threads
-    idx = -1
-    for comb_array in combinations_:
-        idx += 1
-        threads[idx] = threading.Thread(target = threading_fun, args=(dets, comb_array, idx, ious,))
-        threads[idx].start()
-
-    for i in range(num_of_threads):
-        threads[i].join()
-
-    ious_final = []
-    for i in ious:
-        ious_final.extend(i)
-
-    for idx, iou in enumerate(ious_final):
-        if iou > 0.5:
-            groupings.append(combinations[idx])
 
     return groupings
 
@@ -405,7 +348,8 @@ def merge_patch_predictions(bounding_boxes, label, image, global_nms_threshold=0
         overlapping_pred, rem_pred = eliminate_overlapping_pred_patches(dets, p_num)
         overlapping_preds.extend(overlapping_pred)
         rem_preds.extend(rem_pred)
-    print(f"Separated boxes into over, rem in {time.time() - start:.4f} seconds")
+    if _debug_enabled():
+        print(f"Separated boxes into over, rem in {time.time() - start:.4f} seconds")
 
     sort_key = 5 if sort_by_centrality else 4
     overlapping_preds = sorted(overlapping_preds, key=lambda x: x[sort_key], reverse=True) # sort in descending order
@@ -428,7 +372,8 @@ def merge_patch_predictions(bounding_boxes, label, image, global_nms_threshold=0
             continue
     rem_preds = np.array(rem_preds)
     rem_preds = np.delete(rem_preds, remove_idxs, axis=0)
-    print(f"Fixing rem_preds in {time.time() - start:.4f} seconds")
+    if _debug_enabled():
+        print(f"Fixing rem_preds in {time.time() - start:.4f} seconds")
 
     # Remove redundant overlapping predictions
     all_suppressed_centralities = []
@@ -502,30 +447,18 @@ def is_smaller_box_contained(target_box, other_box):
     smaller_x1, smaller_y1, smaller_x2, smaller_y2 = target_box[:4]
     pixel_diff_threshold = 2
     if _debug_enabled():
-        print("\n")
-        print(f"Larger: {other_box}")
-        print(f"Smaller: {target_box}")
+        print(f"\nLarger: {other_box}\nSmaller: {target_box}")
         print(f"{larger_x1 - smaller_x1=}")
-        print(f"{smaller_x1 - larger_x2=}")
-        print(f"{larger_x1 - smaller_x2=}")
         print(f"{smaller_x2 - larger_x2=}")
         print(f"{larger_y1 - smaller_y1=}")
-        print(f"{smaller_y1 - larger_y2=}")
-        print(f"{larger_y1 - smaller_y2=}")
         print(f"{smaller_y2 - larger_y2=}")
 
-    conditions = [
-        (larger_x1 - smaller_x1) <= pixel_diff_threshold,
-        (smaller_x1 - larger_x2) <= pixel_diff_threshold,
-        (larger_x1 - smaller_x2) <= pixel_diff_threshold,
-        (smaller_x2 - larger_x2) <= pixel_diff_threshold,
-        (larger_y1 - smaller_y1) <= pixel_diff_threshold,
-        (smaller_y1 - larger_y2) <= pixel_diff_threshold,
-        (larger_y1 - smaller_y2) <= pixel_diff_threshold,
-        (smaller_y2 - larger_y2) <= pixel_diff_threshold
-    ]
-
-    return all(conditions)
+    return (
+        (larger_x1 - smaller_x1) <= pixel_diff_threshold
+        and (smaller_x2 - larger_x2) <= pixel_diff_threshold
+        and (larger_y1 - smaller_y1) <= pixel_diff_threshold
+        and (smaller_y2 - larger_y2) <= pixel_diff_threshold
+    )
 
 
 def is_box_contained_within_other_boxes(box, other_boxes):

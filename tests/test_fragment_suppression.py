@@ -86,5 +86,86 @@ class FragmentOriginsTests(unittest.TestCase):
         self.assertEqual(c, {"grid_edge": 1, "grid_inner": 1, "zoom": 1, "base": 0, "unmatched": 0})
 
 
+class IsSmallerBoxContainedTests(unittest.TestCase):
+    """Verify geometric box containment and equivalence between simplified and legacy conditions."""
+
+    def test_strictly_contained(self):
+        larger = [100, 100, 200, 200]
+        smaller = [120, 120, 180, 180]
+        self.assertTrue(utils.is_smaller_box_contained(smaller, larger))
+
+    def test_within_pixel_tolerance(self):
+        larger = [100, 100, 200, 200]
+        # Extending by 2 pixels (<= threshold 2) should be accepted
+        within_tolerance = [98, 98, 202, 202]
+        self.assertTrue(utils.is_smaller_box_contained(within_tolerance, larger))
+
+        # Extending by 3 pixels (> threshold 2) should be rejected
+        exceeding_tolerance = [97, 100, 200, 200]
+        self.assertFalse(utils.is_smaller_box_contained(exceeding_tolerance, larger))
+
+    def test_disjoint_and_partial_boxes(self):
+        larger = [100, 100, 200, 200]
+        disjoint = [300, 300, 400, 400]
+        partial = [150, 150, 250, 250]
+        self.assertFalse(utils.is_smaller_box_contained(disjoint, larger))
+        self.assertFalse(utils.is_smaller_box_contained(partial, larger))
+
+    def test_equivalence_with_legacy_eight_conditions(self):
+        """Verify that the 4-boundary logic strictly matches the 8-condition array across synthetic pairs."""
+        import random
+
+        def legacy_condition(target_box, other_box):
+            larger_x1, larger_y1, larger_x2, larger_y2 = other_box[:4]
+            smaller_x1, smaller_y1, smaller_x2, smaller_y2 = target_box[:4]
+            pixel_diff_threshold = 2
+            conditions = [
+                (larger_x1 - smaller_x1) <= pixel_diff_threshold,
+                (smaller_x1 - larger_x2) <= pixel_diff_threshold,
+                (larger_x1 - smaller_x2) <= pixel_diff_threshold,
+                (smaller_x2 - larger_x2) <= pixel_diff_threshold,
+                (larger_y1 - smaller_y1) <= pixel_diff_threshold,
+                (smaller_y1 - larger_y2) <= pixel_diff_threshold,
+                (larger_y1 - smaller_y2) <= pixel_diff_threshold,
+                (smaller_y2 - larger_y2) <= pixel_diff_threshold,
+            ]
+            return all(conditions)
+
+        rng = random.Random(42)
+        for _ in range(5000):
+            # Generate random larger box (x1 < x2, y1 < y2)
+            lx1 = rng.uniform(50, 500)
+            ly1 = rng.uniform(50, 500)
+            lx2 = lx1 + rng.uniform(50, 300)
+            ly2 = ly1 + rng.uniform(50, 300)
+            larger = [lx1, ly1, lx2, ly2]
+
+            # Mode 1: synthetic sub-box
+            if rng.random() < 0.5:
+                sx1 = lx1 + rng.uniform(-5, 30)
+                sy1 = ly1 + rng.uniform(-5, 30)
+                sx2 = lx2 - rng.uniform(-5, 30)
+                sy2 = ly2 - rng.uniform(-5, 30)
+                if sx1 < sx2 and sy1 < sy2:
+                    smaller = [sx1, sy1, sx2, sy2]
+                else:
+                    smaller = [lx1 + 5, ly1 + 5, lx2 - 5, ly2 - 5]
+            else:
+                # Mode 2: arbitrary box
+                sx1 = rng.uniform(0, 800)
+                sy1 = rng.uniform(0, 800)
+                sx2 = sx1 + rng.uniform(10, 200)
+                sy2 = sy1 + rng.uniform(10, 200)
+                smaller = [sx1, sy1, sx2, sy2]
+
+            actual = utils.is_smaller_box_contained(smaller, larger)
+            expected = legacy_condition(smaller, larger)
+            self.assertEqual(
+                actual,
+                expected,
+                f"Mismatch for smaller={smaller}, larger={larger}: got {actual}, expected {expected}",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()

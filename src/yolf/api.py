@@ -1066,6 +1066,11 @@ class YOLF:
         backend_options: Runtime-specific keyword arguments such as
             ``provider_options``, ``session_options``, ``class_names``, or
             ``max_det``.
+        max_history: Maximum number of run-telemetry entries retained for
+            :meth:`get_analytics`. Default: ``1000``. Use ``None`` for an
+            unbounded list or ``0`` to disable history.
+        retain_source_image: Keep the decoded source image on the result so
+            ``result.plot()`` works without an explicit image. Default: ``True``.
 
     Additional keyword arguments (``max_targets``, ``fusion``, ``frs``,
     ``routing``, ...) are validated where known and forwarded to the selected
@@ -1098,6 +1103,8 @@ class YOLF:
         base_pass_iou: Optional[float] = None,
         base_pass_conf: Optional[float] = None,
         global_nms_threshold: Optional[float] = None,
+        max_history: Optional[int] = 1000,
+        retain_source_image: bool = True,
         **kwargs,
     ):
         self.variant = str(variant).lower().strip()
@@ -1256,7 +1263,25 @@ class YOLF:
 
         self.last_result: Optional[DetectionResult] = None
         self.last_run_stats: Optional[Dict[str, Any]] = None
+        if max_history is None:
+            self.max_history: Optional[int] = None
+        else:
+            try:
+                self.max_history = max(0, int(max_history))
+            except (TypeError, ValueError) as exc:
+                raise ConfigurationError(
+                    f"max_history must be a non-negative integer or None, got {max_history!r}.",
+                    code="INVALID_HISTORY_LIMIT",
+                    details={"max_history": max_history},
+                ) from exc
+        self._retain_source_image = _as_bool(
+            retain_source_image, "retain_source_image"
+        )
         self.history: List[Dict[str, Any]] = []
+        self._analytics_total_images = 0
+        self._analytics_total_detections = 0
+        self._analytics_total_small_objects = 0
+        self._analytics_latency_sum_ms = 0.0
 
     def get_config(self) -> Dict[str, Any]:
         """Return the active canonical hyperparameters."""
@@ -1510,7 +1535,16 @@ class YOLF:
                 "base_pass_conf": payload.get("base_pass_conf"),
                 "schema_version": SCHEMA_VERSION,
             },
-            source_image=img,
+            source_image=img
+            if (
+                self._retain_source_image
+                if overrides.get("retain_source_image") is None
+                else _as_bool(
+                    overrides.get("retain_source_image"),
+                    "retain_source_image",
+                )
+            )
+            else None,
         )
         diagnostics = raw_output.get("diagnostics")
         if diagnostics is not None:
@@ -1519,12 +1553,20 @@ class YOLF:
 
         self.last_result = result
         self.last_run_stats = result.analytics
-        self.history.append(result.analytics)
+        self._analytics_total_images += 1
+        self._analytics_total_detections += result.count
+        self._analytics_total_small_objects += result.small_objects
+        self._analytics_latency_sum_ms += result.latency_ms
+        if self.max_history != 0:
+            self.history.append(result.analytics)
+            if self.max_history is not None and len(self.history) > self.max_history:
+                del self.history[0 : len(self.history) - self.max_history]
         return result
 
     def get_analytics(self) -> Dict[str, Any]:
         """Compute aggregate post-run statistics across processed images."""
-        if not self.history:
+        total_runs = self._analytics_total_images
+        if total_runs == 0:
             return {
                 "total_images": 0,
                 "total_detections": 0,
@@ -1535,11 +1577,9 @@ class YOLF:
                 "average_detections_per_image": 0.0,
             }
 
-        total_runs = len(self.history)
-        total_dets = sum(h.get("count", 0) for h in self.history)
-        total_small = sum(h.get("small_objects", 0) for h in self.history)
-        latencies = [h.get("latency_ms", 0.0) for h in self.history]
-        avg_lat = round(float(np.mean(latencies)), 2) if latencies else 0.0
+        total_dets = self._analytics_total_detections
+        total_small = self._analytics_total_small_objects
+        avg_lat = round(self._analytics_latency_sum_ms / total_runs, 2)
         avg_fps = (
             round(1000.0 / max(avg_lat, 1e-3), 2) if avg_lat > 0 else 0.0
         )
@@ -1556,8 +1596,12 @@ class YOLF:
         }
 
     def reset_analytics(self) -> None:
-        """Reset the historical run-telemetry buffer."""
+        """Reset the historical run-telemetry buffer and aggregate counters."""
         self.history.clear()
+        self._analytics_total_images = 0
+        self._analytics_total_detections = 0
+        self._analytics_total_small_objects = 0
+        self._analytics_latency_sum_ms = 0.0
         self.last_result = None
         self.last_run_stats = None
 

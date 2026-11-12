@@ -35,7 +35,7 @@ except ImportError:
         _raw_detection_box_xyxy,
     )
 
-from yolf.errors import ConfigurationError
+from yolf.errors import ConfigurationError, InvalidImageError
 
 
 class TestPackageAPI(unittest.TestCase):
@@ -247,6 +247,33 @@ class TestPackageAPI(unittest.TestCase):
         detector.reset_analytics()
         self.assertEqual(len(detector.history), 0)
         self.assertIsNone(detector.last_result)
+
+    def test_history_is_bounded_but_analytics_are_cumulative(self):
+        """Capping history must not reset the all-time aggregate counters."""
+        from yolf.common.models import MockDetectionModel
+
+        model = MockDetectionModel(
+            mock_boxes=[{"box": [10, 10, 30, 30], "score": 0.9, "label": "target", "class_id": 0}]
+        )
+        detector = YOLF(
+            model=model,
+            variant="base",
+            device="cpu",
+            enable_zoom=False,
+            max_history=1,
+            retain_source_image=False,
+        )
+        dummy_img = np.zeros((640, 640, 3), dtype=np.uint8)
+        result = detector.predict(dummy_img)
+        detector.predict(dummy_img)
+
+        self.assertEqual(len(detector.history), 1)
+        self.assertEqual(detector.get_analytics()["total_images"], 2)
+        with self.assertRaises(InvalidImageError):
+            result.plot()
+
+        detector.reset_analytics()
+        self.assertEqual(detector.get_analytics()["total_images"], 0)
 
     def test_predict_variant_override_dispatches_pipeline(self):
         """A per-call variant override selects the pipeline, not the instance."""

@@ -522,6 +522,8 @@ YOLF(
     base_pass_iou=None,
     base_pass_conf=None,
     global_nms_threshold=None,
+    max_history=1000,
+    retain_source_image=True,
     **kwargs,
 )
 ```
@@ -534,6 +536,8 @@ YOLF(
 - `backend`: `auto`, `ultralytics`, `onnxruntime`, `tensorrt`, `openvino`, or `rknn` (plus the ONNX Runtime aliases `coreml`, `directml`, and `qnn`).
 - `provider`: ONNX Runtime execution provider (`cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, or `rocm`).
 - `backend_options`: runtime-specific keyword arguments such as `provider_options`, `session_options`, `class_names`, or `max_det`.
+- `max_history`: number of per-run telemetry entries kept in `history`; default `1000`. Use `None` for unbounded history or `0` to disable it.
+- `retain_source_image`: keep the decoded image on the result for `result.plot()`; set `False` in long-running services.
 
 `YOLFA(model, *, preset=None, **kwargs)` and `YOLFS(model, *, preset=None, **kwargs)` force their variant.
 
@@ -544,9 +548,9 @@ YOLF(
 | `predict(source, **overrides)` | Run inference; returns `DetectionResult` |
 | `__call__(source, **overrides)` | Alias for `predict` |
 | `get_config()` | Return the API-level resolved configuration |
-| `get_analytics()` | Aggregate historical counts/latency/FPS |
-| `reset_analytics()` | Clear history and last result |
-| `last_result`, `last_run_stats`, `history` | Telemetry state |
+| `get_analytics()` | All-time aggregate counts/latency/FPS, independent of the bounded history |
+| `reset_analytics()` | Clear history, counters, and last result |
+| `last_result`, `last_run_stats`, `history` | Telemetry state; `history` retains up to `max_history` runs |
 | `variant`, `device`, `confidence`, `iou_threshold`, `base_pass_conf`, `base_pass_iou`, `global_nms_threshold`, `grid_size`, `target_tile_size`, `overlap`, `gnms_mode`, `frs`, `routing` | Resolved attributes |
 
 `get_config()` returns the resolved public configuration. Raw pipeline YAML may add internal-only keys outside this view; use the hyperparameter table for the documented defaults.

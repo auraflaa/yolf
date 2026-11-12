@@ -2056,7 +2056,8 @@ evaluation IoU. Use <code>global_nms_threshold</code> (or its alias
 <code>fusion_iou_threshold</code>) for centrality fusion, <code>base_pass_iou</code> for the global
 discovery pass, and <code>base_pass_conf</code> for the low-confidence discovery seed.
 <code>threshold</code> is accepted as a legacy alias for <code>iou_threshold</code> at the API
-boundary.</p>
+boundary. <code>max_history</code> caps the per-run telemetry list (default <code>1000</code>);
+<code>retain_source_image=False</code> avoids keeping the decoded image on the result.</p>
 <h3 id="detector-methods">Detector Methods<a class="headerlink" href="#detector-methods" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>predict(source, **overrides) -&gt; DetectionResult</code></strong>:
@@ -2075,13 +2076,13 @@ boundary.</p>
 <li><code>average_fps</code>: Mean inferred throughput.</li>
 <li><code>average_detections_per_image</code>: Mean object density.</li>
 <li><strong><code>reset_analytics()</code></strong>:
-  Clears historical telemetry buffers.</li>
+  Clears history, aggregate counters, and the last result.</li>
 </ul>
 <h3 id="detector-attributes-post-run-state">Detector Attributes (Post-Run State)<a class="headerlink" href="#detector-attributes-post-run-state" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>detector.last_result</code></strong>: The <code>DetectionResult</code> instance returned by the most recent inference pass.</li>
 <li><strong><code>detector.last_run_stats</code></strong>: Pure numeric telemetry dictionary (<code>result.analytics</code>) from the most recent run.</li>
-<li><strong><code>detector.history</code></strong>: Sequential list of numeric telemetry dictionaries for batch profiling.</li>
+<li><strong><code>detector.history</code></strong>: List of the most recent per-run telemetry dictionaries. It retains up to <code>max_history</code> entries (default <code>1000</code>); pass <code>max_history=None</code> for unbounded history or <code>0</code> to disable it. <code>get_analytics()</code> uses separate cumulative counters, so it still covers every processed image when history is capped or disabled.</li>
 </ul>
 <hr />
 <h2 id="variant-subclasses">Variant Subclasses<a class="headerlink" href="#variant-subclasses" title="Permanent link">&para;</a></h2>

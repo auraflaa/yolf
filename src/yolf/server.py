@@ -60,6 +60,7 @@ from flask import Flask, Response, jsonify, request
 from yolf import __version__
 from yolf.api import SCHEMA_VERSION, YOLF, DetectionResult
 from yolf.common.device import get_device_info
+from yolf.common.image_loader import fetch_remote_image
 from yolf.common.logger import get_logger, log_inference_summary, log_server_request
 from yolf.common.weights import resolve_model_weights
 from yolf.errors import (
@@ -514,6 +515,7 @@ def _source_from_mapping(
     input_dir: Optional[str],
     allowed_hosts: Iterable[str],
     max_pixels: int,
+    max_upload_bytes: int = 50 * 1024 * 1024,
 ) -> Tuple[Optional[Any], str]:
     """Extract an image source from JSON/form fields with security guards."""
     if mapping.get("image_path"):
@@ -546,8 +548,33 @@ def _source_from_mapping(
                     "See docs-src/security.md (Built-in Server Security Controls)."
                 ),
             )
-        validated = _validate_remote_url(url_value, allowed_hosts)
-        return validated, f"url({_safe_log_value(validated)})"
+        try:
+            bgr_img, _, _ = fetch_remote_image(
+                url_value,
+                allowed_hosts=allowed_hosts,
+                timeout=30.0,
+                max_bytes=max_upload_bytes,
+                max_pixels=max_pixels,
+            )
+        except InvalidImageError as exc:
+            if exc.code in ("URL_HOST_NOT_ALLOWED", "URL_SCHEME_NOT_ALLOWED"):
+                raise ServerRuntimeError(
+                    exc.message,
+                    code=exc.code,
+                    details=exc.details,
+                    status_code=403,
+                    remediation=exc.remediation
+                    or "Use a public host or upload image bytes.",
+                ) from exc
+            if exc.code == "IMAGE_TOO_LARGE":
+                raise ServerRuntimeError(
+                    exc.message,
+                    code=exc.code,
+                    details=exc.details,
+                    status_code=413,
+                ) from exc
+            raise
+        return bgr_img, f"url({_safe_log_value(url_value)})"
 
     raw_data = (
         mapping.get("image_base64")
@@ -673,6 +700,7 @@ def create_app(
 
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = max(0, int(max_upload_bytes))
+    app.config["YOLF_MAX_UPLOAD_BYTES"] = app.config["MAX_CONTENT_LENGTH"]
     app.config["YOLF_MAX_IMAGE_PIXELS"] = max(0, int(max_image_pixels))
     app.config["YOLF_ALLOW_LOCAL_PATHS"] = bool(allow_local_paths)
     app.config["YOLF_ALLOW_REMOTE_IMAGES"] = bool(allow_remote_images)
@@ -698,6 +726,10 @@ def create_app(
         device=eff_device,
         backend=eff_backend,
         provider=eff_provider,
+        # Aggregate counters keep /info analytics; per-run history is unnecessary
+        # in the server and would grow with request volume.
+        max_history=0,
+        retain_source_image=False,
         **init_kwargs,
     )
 
@@ -986,6 +1018,7 @@ def create_app(
                     input_dir=app.config["YOLF_SERVER_INPUT_DIR"],
                     allowed_hosts=app.config["YOLF_ALLOWED_HOSTS"],
                     max_pixels=app.config["YOLF_MAX_IMAGE_PIXELS"],
+                    max_upload_bytes=app.config["YOLF_MAX_UPLOAD_BYTES"],
                 )
 
         # 3. JSON body.
@@ -1017,6 +1050,7 @@ def create_app(
                 input_dir=app.config["YOLF_SERVER_INPUT_DIR"],
                 allowed_hosts=app.config["YOLF_ALLOWED_HOSTS"],
                 max_pixels=app.config["YOLF_MAX_IMAGE_PIXELS"],
+                max_upload_bytes=app.config["YOLF_MAX_UPLOAD_BYTES"],
             )
             effective_params.update(_api_params(json_data))
 

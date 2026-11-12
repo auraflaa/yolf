@@ -94,6 +94,17 @@ class TestYOLFServerEndpoints(unittest.TestCase):
         self.assertEqual(data["backend"], "mock")
         self.assertIsNone(data["provider"])
 
+    def test_info_analytics_tracks_requests_without_history(self):
+        """Server analytics stay cumulative even when per-run history is disabled."""
+        payload = {
+            "image_base64": base64.b64encode(_jpeg_bytes()).decode("ascii"),
+            "enable_zoom": False,
+        }
+        self.client.post("/predict", json=payload)
+        data = self.client.get("/info").get_json()
+        self.assertGreaterEqual(data["server_analytics"]["total_images"], 1)
+        self.assertGreaterEqual(data["server_analytics"]["total_detections"], 1)
+
     def test_metrics_endpoint(self):
         """GET /metrics exposes Prometheus text-format counters."""
         resp = self.client.get("/metrics")

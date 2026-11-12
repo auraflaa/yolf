@@ -40,7 +40,8 @@ evaluation IoU. Use `global_nms_threshold` (or its alias
 `fusion_iou_threshold`) for centrality fusion, `base_pass_iou` for the global
 discovery pass, and `base_pass_conf` for the low-confidence discovery seed.
 `threshold` is accepted as a legacy alias for `iou_threshold` at the API
-boundary.
+boundary. `max_history` caps the per-run telemetry list (default `1000`);
+`retain_source_image=False` avoids keeping the decoded image on the result.
 
 ### Detector Methods
 
@@ -60,13 +61,13 @@ boundary.
   - `average_fps`: Mean inferred throughput.
   - `average_detections_per_image`: Mean object density.
 - **`reset_analytics()`**:
-  Clears historical telemetry buffers.
+  Clears history, aggregate counters, and the last result.
 
 ### Detector Attributes (Post-Run State)
 
 - **`detector.last_result`**: The `DetectionResult` instance returned by the most recent inference pass.
 - **`detector.last_run_stats`**: Pure numeric telemetry dictionary (`result.analytics`) from the most recent run.
-- **`detector.history`**: Sequential list of numeric telemetry dictionaries for batch profiling.
+- **`detector.history`**: List of the most recent per-run telemetry dictionaries. It retains up to `max_history` entries (default `1000`); pass `max_history=None` for unbounded history or `0` to disable it. `get_analytics()` uses separate cumulative counters, so it still covers every processed image when history is capped or disabled.
 
 ---
 

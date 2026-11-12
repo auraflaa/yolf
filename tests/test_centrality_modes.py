@@ -96,6 +96,57 @@ class CentralityModesTest(unittest.TestCase):
         self.assertEqual(len(kept), 1)
         self.assertAlmostEqual(kept[0][4], 0.95)
 
+    def test_corner_bounding_box(self):
+        """Boxes located at the tile corners have low centrality and do not error."""
+        tile_pos = [0, 0, 640, 640]
+        corner_box = [0, 0, 20, 20]  # top-left corner
+        for mode in ("centrality", "projection", "gaussian"):
+            c = yolf_calculate_centrality(corner_box, tile_pos, 0.9, mode, {})
+            self.assertTrue(math.isfinite(c), f"Centrality for {mode} must be finite")
+            self.assertGreaterEqual(c, -0.05, f"Corner centrality for {mode} should be near 0")
+            self.assertLess(c, 0.2, f"Corner centrality for {mode} should be low")
+
+    def test_zero_area_box_at_center(self):
+        """Zero-area / point box placed at the tile center evaluates safely."""
+        tile_pos = [0, 0, 640, 640]
+        point_box = [320, 320, 320, 320]
+        c_cent = yolf_calculate_centrality(point_box, tile_pos, 0.8, "centrality", {})
+        self.assertAlmostEqual(c_cent, 1.0, places=4)
+        c_proj = yolf_calculate_centrality(point_box, tile_pos, 0.8, "projection", {})
+        self.assertAlmostEqual(c_proj, 1.0, places=4)
+        c_gauss = yolf_calculate_centrality(point_box, tile_pos, 0.8, "gaussian", {})
+        self.assertAlmostEqual(c_gauss, 0.0, places=4)
+
+    def test_oversized_box_boundary(self):
+        """Oversized box spanning beyond the tile boundary evaluates safely without crash."""
+        tile_pos = [0, 0, 640, 640]
+        huge_box = [-200, -200, 840, 840]
+        for mode in ("centrality", "projection", "gaussian"):
+            c = yolf_calculate_centrality(huge_box, tile_pos, 0.75, mode, {})
+            self.assertTrue(math.isfinite(c), f"Oversized box centrality for {mode} must be finite")
+
+    def test_modes_invariants_across_diverse_boxes(self):
+        """All centrality modes produce finite float values without crashing across diverse geometries."""
+        tile_pos = [0, 0, 640, 640]
+        test_boxes = [
+            [0, 0, 10, 10],            # top-left corner
+            [630, 0, 640, 10],          # top-right corner
+            [0, 630, 10, 640],          # bottom-left corner
+            [630, 630, 640, 640],       # bottom-right corner
+            [270, 270, 370, 370],       # perfectly centered
+            [319, 319, 321, 321],       # tiny centered box
+            [10, 300, 630, 340],        # thin horizontal strip
+            [300, 10, 340, 630],        # thin vertical strip
+            [-50, -50, 690, 690],       # oversized box
+        ]
+        for box in test_boxes:
+            for mode in ("centrality", "projection", "gaussian"):
+                val = yolf_calculate_centrality(box, tile_pos, 0.8, mode, {})
+                self.assertTrue(
+                    math.isfinite(val),
+                    f"Mode {mode} returned non-finite value {val} for box {box}",
+                )
+
     def test_public_modes(self):
         self.assertEqual(canonical_centrality_mode('centrality'), 'centrality')
         self.assertEqual(canonical_centrality_mode('projection'), 'projection')

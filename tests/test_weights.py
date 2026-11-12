@@ -29,18 +29,22 @@ from unittest.mock import MagicMock, patch
 try:
     from yolf.common.models import MockDetectionModel
     from yolf.common.weights import (
+        compute_file_sha256,
         download_model_weights,
         get_weights_dir,
         is_yolo_model_name,
         resolve_model_weights,
+        verify_checkpoint_checksum,
     )
 except ImportError:
     from yolf.common.models import MockDetectionModel
     from yolf.common.weights import (
+        compute_file_sha256,
         download_model_weights,
         get_weights_dir,
         is_yolo_model_name,
         resolve_model_weights,
+        verify_checkpoint_checksum,
     )
 
 
@@ -140,6 +144,35 @@ class TestWeightsManagement(unittest.TestCase):
             resolved = resolve_model_weights(test_model_name, weights_dir=self.weights_path, auto_download=True)
             mock_download.assert_called_once_with(test_model_name, dest_dir=self.weights_path.resolve())
             self.assertEqual(resolved, str(target_file.resolve()))
+
+    def test_compute_file_sha256(self):
+        """Verify sha256 calculation matches expected digest."""
+        test_file = self.weights_path / "test_file.bin"
+        test_file.write_bytes(b"hello yolf checksum test")
+        import hashlib
+        expected = hashlib.sha256(b"hello yolf checksum test").hexdigest().lower()
+        self.assertEqual(compute_file_sha256(test_file), expected)
+
+    def test_verify_checkpoint_checksum(self):
+        """Verify checksum matching and mismatch handling."""
+        test_file = self.weights_path / "dummy.pt"
+        test_file.write_bytes(b"weights_content")
+        import hashlib
+        correct_hash = hashlib.sha256(b"weights_content").hexdigest()
+        wrong_hash = "0" * 64
+
+        # Correct hash passes
+        self.assertTrue(verify_checkpoint_checksum(test_file, expected_sha256=correct_hash))
+
+        # Unknown file with no expected hash passes
+        self.assertTrue(verify_checkpoint_checksum(test_file, expected_sha256=None))
+
+        # Wrong hash raises ValueError when raise_on_mismatch=True
+        with self.assertRaises(ValueError):
+            verify_checkpoint_checksum(test_file, expected_sha256=wrong_hash, raise_on_mismatch=True)
+
+        # Wrong hash returns False when raise_on_mismatch=False
+        self.assertFalse(verify_checkpoint_checksum(test_file, expected_sha256=wrong_hash, raise_on_mismatch=False))
 
 
 
