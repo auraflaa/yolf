@@ -31,7 +31,7 @@
 </p>
 
 <p align="center">
-  <sub>YOLF detections at a VisDrone intersection: cars, pedestrians, and a tricycle. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. Detections by YOLF with YOLO26s. <a href="docs/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
+  <sub>YOLF detections at a VisDrone intersection: cars, pedestrians, and a tricycle. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. Detections by YOLF with <strong>YOLO26s</strong>. <a href="docs/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
 </p>
 
 ---
@@ -56,7 +56,7 @@ YOLF does **not** retrain or modify the detector weights. It changes *where* and
 </p>
 
 <p align="center">
-  <sub>YOLF's pipeline on a VisDrone aerial street scene: a sliding active window reveals dynamic refinement crops and static coverage tiles, then fusion highlights the actual NMS/GNMS-suppressed duplicates. Detections and animation by YOLF with YOLO26s. Illustration only — not a literal inference replay. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="docs/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
+  <sub>YOLF's pipeline on a VisDrone aerial street scene: a sliding active window reveals dynamic refinement crops and static coverage tiles, then fusion highlights the actual NMS/GNMS-suppressed duplicates. Detections and animation by YOLF with <strong>YOLO26s</strong>. Illustration only — not a literal inference replay. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="docs/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
 </p>
 
 ---
