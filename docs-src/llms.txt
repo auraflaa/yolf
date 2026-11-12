@@ -1,6 +1,6 @@
 # YOLF
 
-> YOLF (You Look Only Focused) is a training-free adaptive small-object detection framework for high-resolution aerial, satellite, maritime, and surveillance imagery. It wraps a frozen detector, adds a coverage grid and targeted zoom refinement, and fuses detections with geometry-aware NMS.
+> YOLF (You Only Look Focused) is a training-free adaptive small-object detection framework for high-resolution aerial, satellite, maritime, and surveillance imagery. It wraps a frozen detector, adds a coverage grid and targeted zoom refinement, and fuses detections with geometry-aware NMS.
 
 - Docs: https://auraflaa.github.io/yolf/
 - Source: https://github.com/auraflaa/yolf

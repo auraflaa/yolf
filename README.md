@@ -1,6 +1,6 @@
 <div align="center">
 
-# YOLF — You Look Only Focused
+# YOLF — You Only Look Focused
 
 **Adaptive Small-Object Detection for High-Resolution Imagery**
 
@@ -40,7 +40,7 @@
 
 Standard object detectors are trained on fixed input resolutions such as 640 × 640. On high-resolution aerial, satellite, surveillance, or maritime imagery, small and distant objects lose the pixels they need to be recognized. Uniform sliding-window inference wastes compute on empty background and frequently cuts targets across tile boundaries.
 
-**YOLF (You Look Only Focused)** is a training-free adaptive inference framework that wraps an existing frozen detector:
+**YOLF (You Only Look Focused)** is a training-free adaptive inference framework that wraps an existing frozen detector:
 
 - **Global discovery** finds candidate objects at full-image scale.
 - **A coverage grid** guarantees that no part of the image is skipped.

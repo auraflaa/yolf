@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use YOLF in your research, please cite it as below."
-title: "YOLF: You Look Only Focused — Training-Free Adaptive Small-Object Detection"
+title: "YOLF: You Only Look Focused — Training-Free Adaptive Small-Object Detection"
 type: software
 authors:
   - family-names: Authors

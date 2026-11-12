@@ -5,7 +5,7 @@ description: "The YOLF inference pipeline: global discovery, native-resolution c
 
 # System Architecture & Pipeline Guide
 
-This guide provides a functional overview of the **YOLF (You Look Only Focused)** inference pipeline, its core stages, and operational presets.
+This guide provides a functional overview of the **YOLF (You Only Look Focused)** inference pipeline, its core stages, and operational presets.
 
 ---
 

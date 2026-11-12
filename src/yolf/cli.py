@@ -289,7 +289,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="yolf",
         parents=[common],
-        description=f"""YOLF | You Look Only Focused (v{__version__})
+        description=f"""YOLF | You Only Look Focused (v{__version__})
 Training-free adaptive small-object detection for high-resolution imagery.
 
 Models     Ultralytics YOLO/RT-DETR, Torchvision, Hugging Face, custom PyTorch

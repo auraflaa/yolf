@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""YOLF: You Look Only Focused.
+"""YOLF: You Only Look Focused.
 
 Training-free adaptive small-object detection for high-resolution imagery.
 

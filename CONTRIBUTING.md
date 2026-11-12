@@ -1,6 +1,6 @@
 # Contributing to YOLF
 
-Thank you for your interest in contributing to **YOLF (You Look Only Focused)**! YOLF is an open-source, training-free adaptive inference framework for small-object detection on high-resolution imagery.
+Thank you for your interest in contributing to **YOLF (You Only Look Focused)**! YOLF is an open-source, training-free adaptive inference framework for small-object detection on high-resolution imagery.
 
 We welcome contributions of all types: bug fixes, performance optimizations, support for new hardware accelerators and model frameworks, documentation improvements, and algorithmic refinements.
 

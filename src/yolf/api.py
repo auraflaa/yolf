@@ -1030,7 +1030,7 @@ def _raw_detection_box_xyxy(det: Dict[str, Any]) -> Optional[List[float]]:
 
 
 class YOLF:
-    """YOLF: You Look Only Focused.
+    """YOLF: You Only Look Focused.
 
     High-level adaptive small-object detector.
 
