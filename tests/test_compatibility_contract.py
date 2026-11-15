@@ -206,6 +206,44 @@ class BackendContractTests(unittest.TestCase):
         ):
             self.assertIn(provider, ORT_PROVIDER_ALIASES)
 
+    def test_documented_device_strings_are_recognized(self):
+        from yolf.common.device import (
+            DIRECTML_DEVICE_ALIASES,
+            OPENVINO_DEVICE_ALIASES,
+            ROCM_DEVICE_ALIASES,
+        )
+
+        known = (
+            set(OPENVINO_DEVICE_ALIASES)
+            | set(ROCM_DEVICE_ALIASES)
+            | set(DIRECTML_DEVICE_ALIASES)
+            | {"cuda", "cuda:0", "mps", "xpu", "xpu:0", "cpu"}
+        )
+        for device in (
+            "cuda",
+            "cuda:0",
+            "rocm",
+            "hip",
+            "amd",
+            "mps",
+            "xpu",
+            "xpu:0",
+            "openvino",
+            "intel:gpu",
+            "intel:cpu",
+            "dml",
+            "directml",
+            "qualcomm",
+            "adreno",
+            "privateuseone:0",
+            "cpu",
+        ):
+            self.assertTrue(
+                device in known
+                or device.startswith(("cuda:", "xpu:", "privateuseone:")),
+                device,
+            )
+
     def test_device_diagnostics_expose_documented_keys(self):
         try:
             from yolf.common.device import get_device_info

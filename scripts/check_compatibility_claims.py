@@ -86,6 +86,25 @@ DOCUMENTED_PROVIDERS = (
     "qnn",
     "rocm",
 )
+DOCUMENTED_DEVICES = (
+    "cuda",
+    "cuda:0",
+    "rocm",
+    "hip",
+    "amd",
+    "mps",
+    "xpu",
+    "xpu:0",
+    "openvino",
+    "intel:gpu",
+    "intel:cpu",
+    "dml",
+    "directml",
+    "qualcomm",
+    "adreno",
+    "privateuseone:0",
+    "cpu",
+)
 DOCUMENTED_ROUTES = ("/predict", "/health", "/info", "/metrics")
 
 failures: List[str] = []
@@ -191,6 +210,27 @@ def _check_backends_and_providers() -> None:
         )
 
 
+def _check_devices() -> None:
+    from yolf.common.device import (
+        DIRECTML_DEVICE_ALIASES,
+        OPENVINO_DEVICE_ALIASES,
+        ROCM_DEVICE_ALIASES,
+    )
+
+    known = (
+        set(OPENVINO_DEVICE_ALIASES)
+        | set(ROCM_DEVICE_ALIASES)
+        | set(DIRECTML_DEVICE_ALIASES)
+        | {"cuda", "cuda:0", "mps", "xpu", "xpu:0", "cpu"}
+    )
+    for device in DOCUMENTED_DEVICES:
+        check(
+            device in known
+            or device.startswith(("cuda:", "xpu:", "privateuseone:")),
+            f"documented device string is not recognized: {device}",
+        )
+
+
 def _check_package_data() -> None:
     for package in ("yolf", "yolf_a", "yolf_s"):
         base = ROOT / "src" / package
@@ -243,6 +283,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     _check_public_api()
     _check_cli()
     _check_backends_and_providers()
+    _check_devices()
     _check_package_data()
     _check_server_routes()
 
