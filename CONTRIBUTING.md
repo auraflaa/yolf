@@ -127,21 +127,32 @@ Examples:
 Before opening a pull request, run the test suite locally to verify that all tests pass:
 
 ```bash
-# Run all unit tests
-python -m unittest discover -s tests -p "test_*.py"
+# Full suite
+python -m pytest -q
 
-# Run a specific test module
-python -m unittest tests/test_models.py
-python -m unittest tests/test_server.py
-python -m unittest tests/test_errors.py
+# One layer: unit, integration, system, or contract
+python -m pytest -q tests/unit
+python -m pytest -q tests/integration
+python -m pytest -q tests/system
+python -m pytest -q tests/contract
+
+# One module
+python -m pytest -q tests/integration/test_server.py
 ```
 
 ### Adding New Tests
 
-Every new feature, bug fix, or model adapter must be accompanied by unit tests in the `tests/` directory:
-- Test adapters with mock modules and varying output structures.
-- Test error conditions and verify that domain exceptions (`InvalidImageError`, `ConfigurationError`, etc.) are raised with actionable messages.
-- Test server endpoints using Flask's test client (`app.test_client()`).
+Every new feature, bug fix, or model adapter must be accompanied by tests in the
+layer that matches its scope. See [`tests/README.md`](tests/README.md) for the
+layer definitions:
+- Unit tests cover pure helpers such as geometry, fusion, adapters, and weights.
+- Integration tests cover the public API, CLI, REST server, and error reporting.
+- System tests cover end-to-end Base, A, and S pipeline behavior.
+- Contract tests cover packaging, Docker, compatibility claims, and release tools.
+
+Test adapters with mock modules and varying output structures, test error
+conditions with actionable messages, and use Flask's test client
+(`app.test_client()`) for endpoints.
 
 ---
 
@@ -183,7 +194,7 @@ The build must pass with **0 errors and 0 warnings**.
 
 ### Pre-Submission Checklist
 
-- [ ] All unit tests pass locally (`python -m unittest discover -s tests -p "test_*.py"`).
+- [ ] All tests pass locally (`python -m pytest -q`).
 - [ ] Documentation builds with zero errors or warnings (`mkdocs build --strict`).
 - [ ] No binary weight files (`*.pt`, `*.onnx`, `*.engine`) or large media files committed.
 - [ ] No machine-specific paths, credentials, or sensitive tokens.

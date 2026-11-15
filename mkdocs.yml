@@ -112,11 +112,10 @@ markdown_extensions:
 
 extra:
   version: 0.0.1
+  # Set to "released" after the first PyPI and Docker Hub publication to hide
+  # the site-wide pre-release banner.
+  release_status: pre
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/auraflaa/yolf
-    - icon: fontawesome/brands/python
-      link: https://pypi.org/project/yolf/
-    - icon: fontawesome/brands/docker
-      link: https://hub.docker.com/r/auraflaa/yolf
 

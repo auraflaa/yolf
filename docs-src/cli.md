@@ -240,7 +240,6 @@ yolf --docs [TOPIC]
 | `variants` | Variant Guide | `https://auraflaa.github.io/yolf/variants/` |
 | `custom_models` | Custom Model Guide | `https://auraflaa.github.io/yolf/guide/custom-models/` |
 | `runtime` | Runtime Support | `https://auraflaa.github.io/yolf/guide/backend-validation/` |
-| `security` | Security & Vulnerability Policy | `https://auraflaa.github.io/yolf/security/` |
 | `faq` | Frequently Asked Questions | `https://auraflaa.github.io/yolf/faq/` |
 | `troubleshooting` | Troubleshooting Guide | `https://auraflaa.github.io/yolf/troubleshooting/` |
 | `installation` | Installation & Environments | `https://auraflaa.github.io/yolf/installation/` |

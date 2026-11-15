@@ -78,8 +78,6 @@ keywords = [
     "machine-learning",
     "inference",
     "image-processing",
-    "benchmarking",
-    "reproducibility",
 ]
 
 # Deliberately minimal: these are enough for ``import yolf``, the evaluation
@@ -153,7 +151,8 @@ Documentation = "https://auraflaa.github.io/yolf/"
 Repository = "https://github.com/auraflaa/yolf.git"
 Issues = "https://github.com/auraflaa/yolf/issues"
 Changelog = "https://github.com/auraflaa/yolf/releases"
-Benchmarking = "https://auraflaa.github.io/yolf/benchmarking/"
+"Custom Models" = "https://auraflaa.github.io/yolf/guide/custom-models/"
+"Runtime Support" = "https://auraflaa.github.io/yolf/guide/backend-validation/"
 "Edge Deployment" = "https://auraflaa.github.io/yolf/guide/edge-deployment/"
 
 [tool.setuptools_scm]
@@ -180,7 +179,7 @@ yolf_a = ["*.yaml", "*.yml", "data/*.yaml", "py.typed"]
 yolf_s = ["*.yaml", "*.yml", "data/*.yaml", "py.typed"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "benchmarks/tests"]
+testpaths = ["tests"]
 pythonpath = ["src", "."]
 addopts = "-ra"
 

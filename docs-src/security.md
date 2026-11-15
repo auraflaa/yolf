@@ -7,12 +7,14 @@ description: "Report security vulnerabilities in YOLF and understand the server 
 
 ## Supported Versions
 
-Security updates are applied to active releases:
+Security updates are applied to the active development branch and to the
+current published release line once releases are available:
 
 | Version | Supported |
 |---|---|
-| 0.1.x | :white_check_mark: Active |
-| < 0.1 | :x: End of Life |
+| `main` / pre-release | Active development; security fixes on a best-effort basis |
+| Current published minor line | Supported after publication |
+| Older releases | Upgrade to the current line |
 
 ---
 

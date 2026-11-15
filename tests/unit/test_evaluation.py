@@ -1,8 +1,5 @@
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 from yolf.evaluation.ap import compute_map, evaluate_ap
 from yolf.evaluation.iou import box_iou as calculate_iou
 from yolf.evaluation.size_metrics import compute_ap_by_size

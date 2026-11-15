@@ -2,12 +2,14 @@
 
 ## Supported Versions
 
-Security updates are applied to the active major/minor release stream:
+Security updates are applied to the active development branch and to the
+current published release line once releases are available:
 
-| Version | Supported          |
+| Version | Supported |
 | ------- | ------------------ |
-| 0.1.x   | :white_check_mark: |
-| < 0.1   | :x:                |
+| `main` / pre-release | Active development; security fixes on a best-effort basis |
+| Current published minor line | Supported after publication |
+| Older releases | Upgrade to the current line |
 
 ---
 

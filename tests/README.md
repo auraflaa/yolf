@@ -5,8 +5,8 @@ matches their scope rather than adding another top-level module.
 
 | Folder | Scope |
 |---|---|
-| `tests/unit/` | Pure helpers: geometry, fusion, IoU, matching, evaluation, device selection, adapters, configuration, weights, and errors. |
-| `tests/integration/` | Public API, CLI, and REST server wiring, with mocked models and runtimes. |
+| `tests/unit/` | Pure helpers: geometry, fusion, IoU, matching, evaluation, device selection, adapters, configuration, and weights. |
+| `tests/integration/` | Public API, CLI, REST server wiring, and error-reporting behavior, with mocked models and runtimes. |
 | `tests/system/` | End-to-end Base, A, and S pipeline behavior with the mock detector. |
 | `tests/contract/` | Packaging, compatibility claims, Docker/release contracts, and the core-only package surface. |
 
