@@ -145,6 +145,9 @@ There is no `yolf[cuda]`, `yolf[rocm]`, or `yolf[xpu]` extra because those
 runtimes come from the PyTorch build. OpenVINO, ONNX Runtime, DirectML, and
 Hugging Face are YOLF extras because they add optional Python packages.
 
+Official runtime setup, conversion, and provider documentation is linked from
+[Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/#runtime-references).
+
 Calling `YOLF(...)` without the detector extra raises `MissingDependencyError` with the exact install command instead of an import traceback.
 
 ---

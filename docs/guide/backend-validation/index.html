@@ -1213,6 +1213,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#runtime-references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Runtime references
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Runtime references">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#other-engines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Other engines
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1352,6 +1380,34 @@
       
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#runtime-references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Runtime references
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Runtime references">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#other-engines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Other engines
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1502,6 +1558,76 @@ passes, include the report so other users can see the working configuration.</p>
 <p>Runtime choice is independent of the YOLF variant. See
 <a href="../hardware/">Hardware acceleration</a> for device strings and fallback behavior,
 and <a href="../custom-models/">Custom models</a> for the adapter boundary.</p>
+<h2 id="runtime-references">Runtime references<a class="headerlink" href="#runtime-references" title="Permanent link">&para;</a></h2>
+<p>YOLF owns tiling, zoom, and fusion. The detector library and the runtime own
+model loading, preprocessing, decode, and local post-processing. Use the
+upstream documentation for installation, model conversion, provider options,
+quantization, and profiling.</p>
+<table>
+<thead>
+<tr>
+<th>Runtime</th>
+<th>YOLF selection</th>
+<th>Upstream documentation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ONNX Runtime</td>
+<td><code>backend="onnxruntime"</code> with <code>provider=</code></td>
+<td><a href="https://onnxruntime.ai/docs/execution-providers/">Execution providers</a></td>
+</tr>
+<tr>
+<td>TensorRT</td>
+<td><code>backend="tensorrt"</code> with a serialized <code>.engine</code></td>
+<td><a href="https://docs.nvidia.com/deeplearning/tensorrt/latest/index.html">TensorRT Developer Guide</a></td>
+</tr>
+<tr>
+<td>Intel OpenVINO</td>
+<td><code>backend="openvino"</code> with <code>device="intel:cpu"</code> or <code>intel:gpu</code></td>
+<td><a href="https://docs.openvino.ai/">OpenVINO documentation</a></td>
+</tr>
+<tr>
+<td>Rockchip RKNN</td>
+<td><code>backend="rknn"</code> with an <code>.rknn</code> model</td>
+<td><a href="https://github.com/airockchip/rknn-toolkit2">RKNN Toolkit2</a></td>
+</tr>
+<tr>
+<td>Apple Core ML</td>
+<td>ONNX Runtime <code>coreml</code> provider</td>
+<td><a href="https://onnxruntime.ai/docs/execution-providers/CoreML-ExecutionProvider.html">Core ML execution provider</a></td>
+</tr>
+<tr>
+<td>Windows DirectML</td>
+<td><code>torch-directml</code> or ONNX Runtime <code>dml</code> provider</td>
+<td><a href="https://learn.microsoft.com/en-us/windows/ai/directml/pytorch-windows">PyTorch with DirectML</a> · <a href="https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html">DirectML execution provider</a></td>
+</tr>
+<tr>
+<td>Qualcomm QNN</td>
+<td>ONNX Runtime <code>qnn</code> provider</td>
+<td><a href="https://onnxruntime.ai/docs/execution-providers/QNN-ExecutionProvider.html">QNN execution provider</a></td>
+</tr>
+</tbody>
+</table>
+<p>Microsoft lists DirectML as in sustained engineering and has moved new feature
+work to Windows ML. The existing DirectML path remains supported; validate it
+on your Windows build before production. See the
+<a href="https://learn.microsoft.com/en-us/windows/ai/directml/dml">DirectML overview</a>.</p>
+<h3 id="other-engines">Other engines<a class="headerlink" href="#other-engines" title="Permanent link">&para;</a></h3>
+<p>These projects are high-performance alternatives, but YOLF has no adapter for
+them. Use them directly, behind a custom adapter, or as an external service.
+They are not part of the support matrix above.</p>
+<ul>
+<li><a href="https://github.com/Tencent/ncnn/wiki">NCNN</a></li>
+<li><a href="https://mnn-docs.readthedocs.io/en/latest/">MNN</a></li>
+<li><a href="https://tvm.apache.org/docs/">Apache TVM</a></li>
+<li><a href="https://tengine.readthedocs.io/">Tengine</a></li>
+<li><a href="https://www.paddlepaddle.org.cn/lite">Paddle Lite</a></li>
+<li><a href="https://docs.nvidia.com/metropolis/deepstream/dev-guide/">NVIDIA DeepStream</a></li>
+<li><a href="https://github.com/nndeploy/nndeploy">nndeploy</a></li>
+</ul>
+<p>Engine references adapted from
+<a href="https://github.com/coderonion/awesome-yolo-object-detection#high-performance-inference-engine">awesome-yolo-object-detection</a>.</p>
 
 
 

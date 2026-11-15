@@ -81,3 +81,42 @@ passes, include the report so other users can see the working configuration.
 Runtime choice is independent of the YOLF variant. See
 [Hardware acceleration](hardware.md) for device strings and fallback behavior,
 and [Custom models](custom-models.md) for the adapter boundary.
+
+## Runtime references
+
+YOLF owns tiling, zoom, and fusion. The detector library and the runtime own
+model loading, preprocessing, decode, and local post-processing. Use the
+upstream documentation for installation, model conversion, provider options,
+quantization, and profiling.
+
+| Runtime | YOLF selection | Upstream documentation |
+|---|---|---|
+| ONNX Runtime | `backend="onnxruntime"` with `provider=` | [Execution providers](https://onnxruntime.ai/docs/execution-providers/) |
+| TensorRT | `backend="tensorrt"` with a serialized `.engine` | [TensorRT Developer Guide](https://docs.nvidia.com/deeplearning/tensorrt/latest/index.html) |
+| Intel OpenVINO | `backend="openvino"` with `device="intel:cpu"` or `intel:gpu` | [OpenVINO documentation](https://docs.openvino.ai/) |
+| Rockchip RKNN | `backend="rknn"` with an `.rknn` model | [RKNN Toolkit2](https://github.com/airockchip/rknn-toolkit2) |
+| Apple Core ML | ONNX Runtime `coreml` provider | [Core ML execution provider](https://onnxruntime.ai/docs/execution-providers/CoreML-ExecutionProvider.html) |
+| Windows DirectML | `torch-directml` or ONNX Runtime `dml` provider | [PyTorch with DirectML](https://learn.microsoft.com/en-us/windows/ai/directml/pytorch-windows) · [DirectML execution provider](https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html) |
+| Qualcomm QNN | ONNX Runtime `qnn` provider | [QNN execution provider](https://onnxruntime.ai/docs/execution-providers/QNN-ExecutionProvider.html) |
+
+Microsoft lists DirectML as in sustained engineering and has moved new feature
+work to Windows ML. The existing DirectML path remains supported; validate it
+on your Windows build before production. See the
+[DirectML overview](https://learn.microsoft.com/en-us/windows/ai/directml/dml).
+
+### Other engines
+
+These projects are high-performance alternatives, but YOLF has no adapter for
+them. Use them directly, behind a custom adapter, or as an external service.
+They are not part of the support matrix above.
+
+- [NCNN](https://github.com/Tencent/ncnn/wiki)
+- [MNN](https://mnn-docs.readthedocs.io/en/latest/)
+- [Apache TVM](https://tvm.apache.org/docs/)
+- [Tengine](https://tengine.readthedocs.io/)
+- [Paddle Lite](https://www.paddlepaddle.org.cn/lite)
+- [NVIDIA DeepStream](https://docs.nvidia.com/metropolis/deepstream/dev-guide/)
+- [nndeploy](https://github.com/nndeploy/nndeploy)
+
+Engine references adapted from
+[awesome-yolo-object-detection](https://github.com/coderonion/awesome-yolo-object-detection#high-performance-inference-engine).

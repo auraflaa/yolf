@@ -17,6 +17,7 @@
 - Hardware: https://auraflaa.github.io/yolf/guide/hardware/
 - Edge deployment: https://auraflaa.github.io/yolf/guide/edge-deployment/
 - Runtime support: https://auraflaa.github.io/yolf/guide/backend-validation/
+- Runtime references: https://auraflaa.github.io/yolf/guide/backend-validation/#runtime-references
 
 Key concepts:
 - Three variants: Base YOLF (`YOLF`), YOLF-A (`YOLFA`), YOLF-S (`YOLFS`).
