@@ -104,6 +104,12 @@ All three share the same API, detector adapters, and output schema. See
 YOLF does not retrain or modify detector weights. It changes where and at what
 resolution the detector runs.
 
+<p align="center">
+  <img src="assets/yolf-demo.gif" alt="Animated YOLF pipeline on a VisDrone aerial street scene: a sliding active window, dynamic refinement crops, static coverage tiles, and fusion" width="100%" style="max-width:880px" loading="lazy" decoding="async">
+</p>
+
+<p align="center"><sub>YOLF-S on a VisDrone scene: static coverage tiles, dynamic refinement crops, and the final fused detections. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; see <a href="assets/ATTRIBUTION.txt">media attribution</a>.</sub></p>
+
 ## Runtime support
 
 **CPU** and **OpenVINO CPU** are supported today. CUDA, ROCm, MPS, XPU,
