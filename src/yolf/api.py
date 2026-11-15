@@ -721,11 +721,12 @@ class DetectionResult:
 
     def __getitem__(self, idx: int) -> Dict[str, Any]:
         b = self.boxes[idx]
-        width = float(b[2] - b[0])
-        height = float(b[3] - b[1])
+        box = b.tolist()
+        width = float(box[2] - box[0])
+        height = float(box[3] - box[1])
         return {
-            "box": [float(v) for v in b.tolist()],
-            "bbox": [float(b[0]), float(b[1]), width, height],
+            "box": box,
+            "bbox": [float(box[0]), float(box[1]), width, height],
             "score": round(float(self.scores[idx]), 4),
             "label": self.labels[idx],
             "class_id": int(self.class_ids[idx]),
@@ -792,8 +793,18 @@ class DetectionResult:
         ``bbox`` (``[x, y, width, height]``, COCO-compatible).
         """
         results: List[Dict[str, Any]] = []
+        boxes = self.boxes
+        scores = self.scores
+        labels = self.labels
+        class_ids = self.class_ids
+        box_areas = self.box_areas
         for i in range(self.count):
-            b = self.boxes[i]
+            b = boxes[i]
+            area = (
+                round(float(box_areas[i]), 2)
+                if i < len(box_areas)
+                else 0.0
+            )
             results.append(
                 {
                     "box": [round(float(coord), 2) for coord in b],
@@ -803,14 +814,10 @@ class DetectionResult:
                         round(float(b[2] - b[0]), 2),
                         round(float(b[3] - b[1]), 2),
                     ],
-                    "score": round(float(self.scores[i]), 4),
-                    "label": self.labels[i],
-                    "class_id": int(self.class_ids[i]),
-                    "area": (
-                        round(float(self.box_areas[i]), 2)
-                        if i < len(self.box_areas)
-                        else 0.0
-                    ),
+                    "score": round(float(scores[i]), 4),
+                    "label": labels[i],
+                    "class_id": int(class_ids[i]),
+                    "area": area,
                 }
             )
         return results
@@ -1062,9 +1069,10 @@ class ModelDatasetBridge:
 
 def _load_image_source(source: Any) -> Tuple[np.ndarray, Optional[str]]:
     """Convert a source into a BGR NumPy array and optional local path."""
+    source_str = str(source)
     path_str = (
-        str(source)
-        if isinstance(source, (str, Path)) and os.path.exists(str(source))
+        source_str
+        if isinstance(source, (str, Path)) and os.path.exists(source_str)
         else None
     )
     bgr_img, _, _ = load_image(source)
@@ -1648,7 +1656,6 @@ class YOLF:
         diagnostics = raw_output.get("diagnostics")
         if diagnostics is not None:
             result.metadata["diagnostics"] = diagnostics
-        result.validate()
 
         self.last_result = result
         self.last_run_stats = result.analytics

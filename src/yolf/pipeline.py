@@ -196,6 +196,8 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
 
         # Parse discovery results.  Convert each detection tensor once and
         # round the whole box array instead of allocating per box.
+        include = dataset_instance.include
+        label_fn = dataset_instance.label
         offset = np.asarray(dwdh, dtype=np.float64).reshape(-1)
         if offset.size == 2:
             offset = np.concatenate((offset, offset))
@@ -206,11 +208,11 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                 continue
             boxes = np.round((arr[:, :4] - offset) / ratio).astype(np.int32)
             for bbox, bclass, score in zip(boxes, arr[:, 5], arr[:, 4]):
-                bclass_label = dataset_instance.label(int(bclass))
+                bclass_label = label_fn(int(bclass))
                 if bclass_label == 'p':
                     bclass_label = 'person'
 
-                if bclass_label not in dataset_instance.include:
+                if bclass_label not in include:
                     continue
 
                 base_detections.append({
@@ -222,9 +224,9 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         # Sort target queue by centrality if enabled, otherwise by score
         sort_by_centrality = json_data.get('sort_by_centrality', merged_cfg.get('sort_by_centrality', False))
         if sort_by_centrality:
+            tile_dim = Predictor.input_size
             for obj in base_detections:
                 x1, y1, x2, y2 = obj['orig_bbox']
-                tile_dim = Predictor.input_size
                 bw, bh = x2 - x1, y2 - y1
                 if bw > tile_dim or bh > tile_dim:
                     obj['centrality'] = 1.1
@@ -502,6 +504,10 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                 'frame_pos': batch_win_pos,
             }
             bbox_list = []
+            if detections.shape[0] == 0:
+                frame_def['bounding_boxes'] = bbox_list
+                tile_predictions.append(frame_def)
+                continue
             det = detections.detach().cpu().numpy()
             if det.shape[0] > 0:
                 tile_offset = np.asarray(dwdh, dtype=np.float64).reshape(-1)

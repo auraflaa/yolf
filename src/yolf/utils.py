@@ -89,7 +89,7 @@ def nms(dets, thresh, sort_by_centrality=False):
             group_indices = np.concatenate(([i], order[conflict_inds + 1]))
             winner = group_indices[np.argmax(centrality[group_indices])]
             keep.append(winner)
-            losers = [idx for idx in group_indices if idx != winner]
+            losers = group_indices[group_indices != winner]
             suppressed_centralities.extend(
                 [round(float(centrality[idx]), 4) for idx in losers]
             )
@@ -117,7 +117,7 @@ def filter_other_objects(bounding_boxes, label):
             bbox = bbox_data["bbox"]
             x, y, w, h = bbox
             curr_label = bbox_data["label"]
-            if curr_label not in [label]:
+            if curr_label != label:
                 continue
             conf_score = bbox_data["score"]
             centrality = bbox_data.get("centrality", 0.0)
@@ -365,12 +365,13 @@ def merge_patch_predictions(bounding_boxes, label, image, global_nms_threshold=0
         print(*enumerate(rem_preds), sep='\n')
 
     # Remove non-overlapping predictions from overlapping predictions
+    overlapping_set = {tuple(pred) for pred in overlapping_preds}
     remove_idxs = []
     idx = -1
     start = time.time()
     for pred in rem_preds:
         idx += 1
-        if pred in overlapping_preds:
+        if tuple(pred) in overlapping_set:
             remove_idxs.append(idx)
         else:
             continue
@@ -697,10 +698,12 @@ def select_uncertain_windows(candidates, width, height, tile, budget, min_count=
 
     while len(windows) < budget and remaining.any():
         best, best_mask = None, None
+        best_count = -1
         for i in np.flatnonzero(remaining):
             mask = covered(clip_window(pts[i, 0], pts[i, 1]))
-            if best_mask is None or mask.sum() > best_mask.sum():
-                best, best_mask = i, mask
+            count = int(mask.sum())
+            if count > best_count:
+                best, best_mask, best_count = i, mask, count
         if best_mask is None or best_mask.sum() < max(1, int(min_count)):
             break
         win = clip_window(*pts[best_mask].mean(axis=0))
