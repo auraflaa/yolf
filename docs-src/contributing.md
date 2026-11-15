@@ -122,15 +122,19 @@ Before submitting changes, ensure all unit tests pass:
 
 ```bash
 # Full test suite
-python -m unittest discover -s tests -p "test_*.py"
+python -m pytest -q
 
-# Specific test modules
-python -m unittest tests/test_models.py
-python -m unittest tests/test_server.py
-python -m unittest tests/test_errors.py
+# By layer
+python -m pytest -q tests/unit
+python -m pytest -q tests/integration
+python -m pytest -q tests/system
+python -m pytest -q tests/contract
 ```
 
-All new features and bug fixes must include corresponding unit tests in `tests/`.
+All new features and bug fixes must include corresponding tests in the layer
+that matches their scope: unit for helpers, integration for API/CLI/server
+wiring, system for end-to-end pipeline behavior, and contract for packaging,
+compatibility, and release checks.
 
 ---
 

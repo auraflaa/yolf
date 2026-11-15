@@ -43,7 +43,7 @@ from yolf.params import (
 )
 from yolf.presets import PRESETS, list_presets, resolve_preset
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC_ROOT = os.path.join(PROJECT_ROOT, "src")
 
 

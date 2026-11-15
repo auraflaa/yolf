@@ -76,7 +76,7 @@ jobs:
         run: ruff check src tests --select E9,F63,F7,F82
 
       - name: Run unit test suite
-        run: python -m unittest discover -s tests -p "test_*.py" -v
+        run: python -m pytest -q tests
 
       - name: Run benchmark harness tests
         run: python -m unittest discover -s benchmarks/tests -t . -p "test_*.py" -v
@@ -93,7 +93,7 @@ jobs:
       - name: Verify README compatibility claims
         run: |
           python scripts/check_compatibility_claims.py
-          python -m unittest tests.test_compatibility_contract -v
+          python -m unittest tests.contract.test_compatibility_contract -v
 
       - name: Detector import smoke test
         run: |
@@ -279,7 +279,7 @@ jobs:
           mkdir -p wheel-check
           cp -r tests wheel-check/tests
           cd wheel-check
-          ../full-env/bin/python -m unittest discover -s tests -p "test_*.py" -v
+          ../full-env/bin/python -m pytest -q tests
 
       - name: Generate SHA256 checksums
         run: |

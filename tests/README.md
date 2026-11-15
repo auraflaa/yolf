@@ -1,45 +1,42 @@
-# Test Suite (`tests/`)
+# Test Suite
 
-Unit and integration tests for the public API, pipelines, CLI, server, device
-selection, evaluation metrics, and packaging.
+Tests are grouped by the layer they exercise. Put new tests in the folder that
+matches their scope rather than adding another top-level module.
 
-## Test Modules
+| Folder | Scope |
+|---|---|
+| `tests/unit/` | Pure helpers: geometry, fusion, IoU, matching, evaluation, device selection, adapters, configuration, weights, and errors. |
+| `tests/integration/` | Public API, CLI, and REST server wiring, with mocked models and runtimes. |
+| `tests/system/` | End-to-end Base, A, and S pipeline behavior with the mock detector. |
+| `tests/contract/` | Packaging, compatibility claims, Docker/release contracts, and the core-only package surface. |
 
-| Test file | Area | Coverage |
-| :--- | :--- | :--- |
-| `test_api.py` | Public API | Entry points, argument handling, and result shape. |
-| `test_centrality_modes.py` | Centrality kernels | Gaussian, projection, centrality, and legacy alias behavior. |
-| `test_spatial.py` | Window geometry | Boundary zoom shifts, grid-count coverage, and residual deduplication. |
-| `test_fusion.py` | Legacy fusion | Final NMS honors `sort_by_centrality`. |
-| `test_cli.py` | CLI | Commands, device flags, JSON envelope, quiet mode, and error remediation. |
-| `test_config_overrides.py` | Configuration | Precedence between defaults, files, presets, and explicit parameters. |
-| `test_core_package.py` | Core package | Lazy imports, version metadata, parameters, presets, and error hierarchy. |
-| `test_device.py` | Device selection | Auto resolution, CPU fallback, OpenVINO GPU guards, and explicit devices. |
-| `test_errors.py` | Error handling | Canonical exceptions, status codes, remediation fields, and serialization. |
-| `test_evaluation.py` | Evaluation | COCO AP (AP50, AP50:95), matching, and size-stratified metrics. |
-| `test_fragment_suppression.py` | Fragment filtering | Inner-edge touches, fragment origins, and duplicate suppression. |
-| `test_iou.py` | IoU | Box intersection, union, IoU matrices, GIoU, and CIoU. |
-| `test_matching.py` | Matching | Hungarian and greedy bipartite ground-truth matching. |
-| `test_models.py` | Model adapters | Weight resolution, adapter loading, and export error wrapping. |
-| `test_server.py` | HTTP server | Health, prediction, authentication, rate limiting, and error responses. |
-| `test_weights.py` | Weight management | Download, cache reuse, path guards, and missing-weight errors. |
-| `test_yolf_a.py` | Aggressive variant | Dense-scene routing and variant-A pipeline behavior. |
-| `test_yolf_base.py` | Base pipeline | Base pass, zoom refinement, filtering, and fusion. |
-| `test_yolf_s.py` | Small-object variant | Static grid, zoom crops, effective radius, and centrality NMS. |
-
-## Running the Tests
+## Running
 
 ```bash
-# Full unit suite
-python -m unittest discover -s tests -p "test_*.py"
+# Full suite
+python -m pytest -q
+
+# One layer
+python -m pytest -q tests/unit
+python -m pytest -q tests/integration
+python -m pytest -q tests/system
+python -m pytest -q tests/contract
 
 # One module
-python -m unittest tests.test_cli -v
+python -m pytest -q tests/integration/test_server.py
+```
 
-# Benchmark harness tests
-python -m unittest discover -s benchmarks/tests -p "test_*.py"
+The repository root and `src/` are on `pythonpath` through `pyproject.toml`.
+Tests that need a specific workspace path derive it from `__file__`.
+
+## Benchmark harness
+
+The maintainer-only benchmark harness has its own suite under
+`benchmarks/tests/`. It is not part of the user-facing test suite:
+
+```bash
+python -m unittest discover -s benchmarks/tests -t . -p "test_*.py" -v
 ```
 
 The CPU runtime lifecycle (weight download, library inference, CLI, OpenVINO
-export, and server) is covered separately by
-`scripts/ci_cpu_integration.py`.
+export, and server) is covered separately by `scripts/ci_cpu_integration.py`.

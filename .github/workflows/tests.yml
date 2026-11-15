@@ -61,11 +61,11 @@ jobs:
         run: python -m compileall -q src tests
 
       - name: Core package tests
-        run: python -m unittest tests.test_core_package -v
+        run: python -m unittest tests.contract.test_core_package -v
 
       - name: Public compatibility contract
         run: |
-          python -m unittest tests.test_compatibility_contract -v
+          python -m unittest tests.contract.test_compatibility_contract -v
           python scripts/check_compatibility_claims.py
 
       - name: CLI smoke tests
@@ -213,7 +213,7 @@ jobs:
       - name: Verify compatibility claims
         run: |
           python scripts/check_compatibility_claims.py
-          python -m unittest tests.test_compatibility_contract -v
+          python -m unittest tests.contract.test_compatibility_contract -v
 
   # ---------------------------------------------------------------------------
   # Full test suite with the detection stack and server extras.
@@ -279,7 +279,7 @@ jobs:
         run: ruff check src tests --select E9,F63,F7,F82
 
       - name: Run unit test suite
-        run: python -m unittest discover -s tests -p "test_*.py" -v
+        run: python -m pytest -q tests
 
       - name: CLI smoke tests
         run: |
@@ -565,7 +565,7 @@ jobs:
           mkdir -p wheel-check
           cp -r tests wheel-check/tests
           cd wheel-check
-          ../wheel-env/bin/python -m unittest tests.test_core_package -v
+          ../wheel-env/bin/python -m unittest tests.contract.test_core_package -v
 
       - name: Install and smoke-test the sdist
         run: |
@@ -636,7 +636,7 @@ jobs:
           mkdir -p wheel-check
           cp -r tests wheel-check/tests
           cd wheel-check
-          python -m unittest discover -s tests -p "test_*.py" -v
+          python -m pytest -q tests
 
   # ---------------------------------------------------------------------------
   # Validate the CPU container definition end-to-end (build + package smoke).
