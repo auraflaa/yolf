@@ -151,20 +151,22 @@ Documentation = "https://auraflaa.github.io/yolf/"
 Repository = "https://github.com/auraflaa/yolf.git"
 Issues = "https://github.com/auraflaa/yolf/issues"
 Changelog = "https://github.com/auraflaa/yolf/releases"
+PyPI = "https://pypi.org/project/yolf/"
+Docker = "https://hub.docker.com/r/auraflaa/yolf"
 "Custom Models" = "https://auraflaa.github.io/yolf/guide/custom-models/"
 "Runtime Support" = "https://auraflaa.github.io/yolf/guide/backend-validation/"
 "Edge Deployment" = "https://auraflaa.github.io/yolf/guide/edge-deployment/"
 
 [tool.setuptools_scm]
 # The Git release tag is the single source of truth for the package version:
-# ``v0.0.1`` -> ``0.0.1``.  Commits after a tag get a PEP 440 development
-# version (for example ``0.0.2.dev3``) and local version segments are omitted
+# ``v0.1.0`` -> ``0.1.0``.  Commits after a tag get a PEP 440 development
+# version (for example ``0.1.1.dev3``) and local version segments are omitted
 # so every build is accepted by PyPI.  ``fallback_version`` keeps source
 # archives and Docker builds that have no ``.git`` metadata deterministic;
 # the release workflow overrides it with the resolved tag through
 # ``SETUPTOOLS_SCM_PRETEND_VERSION``.
 version_file = "src/yolf/_version_scm.py"
-fallback_version = "0.0.1"
+fallback_version = "0.1.0"
 version_scheme = "guess-next-dev"
 local_scheme = "no-local-version"
 

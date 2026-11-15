@@ -21,7 +21,7 @@ versions without installing anything. The JSON form is stable for scripts:
 ```json
 {
   "current_version": "0.1.0",
-  "latest_version": "0.2.0",
+  "latest_version": "0.1.1",
   "update_available": true,
   "checked": true
 }
@@ -77,26 +77,23 @@ image, model, or telemetry data is sent. Override the path with `YOLF_UPDATE_CAC
 For long-lived deployments, pin an exact release and update deliberately:
 
 ```bash
-pip install "yolf==0.2.0"
+pip install "yolf==0.1.1"
 ```
 
-Container images will use the same release tag once published. Until then, build
-from the matching commit and roll out the rebuilt image through your normal
-deployment process. Do not run `yolf update` inside an immutable container.
+Container images use the same release tag. Build from the matching commit only
+when you are testing an unpublished checkout. Do not run `yolf update` inside an
+immutable container.
 
 ## Docker updates
 
-Containers are immutable by design. When images are published, pull the new
-release tag and recreate the service rather than running `yolf update` inside
-the container:
+Containers are immutable by design. Pull the new release tag and recreate the
+service rather than running `yolf update` inside the container:
 
 ```bash
-docker pull auraflaa/yolf:0.2.0
+docker pull auraflaa/yolf:0.1.1
 export YOLF_MODEL=yolo26s.pt
 docker compose -f docker/docker-compose.yml --profile cpu up -d
 ```
-
-Until then, rebuild from the pinned commit and recreate the service.
 
 Keep the weights volume outside the container so model checkpoints survive the
 recreate.
@@ -105,7 +102,7 @@ recreate.
 
 - `yolf update` refuses in CI: pass `--yes` or update in the deployment
   pipeline.
-- The reported version is `0.0.1`: the checkout has no Git metadata. Use a
+- The reported version is `0.1.0`: the checkout has no Git metadata. Use a
   tagged checkout or pass `--build-arg YOLF_BUILD_VERSION=<version>` when
   building Docker images.
 - The version check is cached: delete the platform cache file or set

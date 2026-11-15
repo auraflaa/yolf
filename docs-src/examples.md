@@ -161,7 +161,8 @@ Set `YOLF_SERVER_API_KEY` to require authentication, and review the
 
 ## Run in Docker
 
-No registry images are published yet. Build the CPU image from the repository:
+The Release workflow publishes versioned runtime images. To work from source,
+build the CPU image locally:
 
 ```bash
 docker build -f docker/Dockerfile.cpu -t yolf:cpu .

@@ -85,9 +85,10 @@ Deploy YOLF as an isolated microservice container with local model checkpoints a
 
 ### Build a runtime container
 
-No server images are published to a public registry yet. Build the runtime your
-host can execute from the included Dockerfiles. Every image requires
-`YOLF_MODEL`; there is no bundled or default checkpoint. The server downloads
+The Release workflow publishes a versioned image for each runtime. Before the
+first `v*` tag, build the runtime your host can execute from the included
+Dockerfiles. Every image requires `YOLF_MODEL`; there is no bundled or default
+checkpoint. The server downloads
 the requested checkpoint into `/app/weights` on first start.
 
 CPU (supported) — any x86_64 Docker host:
@@ -151,8 +152,8 @@ The AMD ROCm image builds from `docker/Dockerfile.rocm` and needs
 
 If the weights volume is empty, the server downloads the checkpoint named by
 `YOLF_MODEL` on first start and reuses the cached file afterwards. Set
-`YOLF_SERVER_API_KEY` to require bearer authentication. When images are
-published, tags will follow the same version as the package release.
+`YOLF_SERVER_API_KEY` to require bearer authentication. Release tags follow the
+same version as the package release.
 
 ### Multi-Variant Orchestration via Docker Compose
 

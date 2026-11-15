@@ -24,6 +24,7 @@ Examples:
     python scripts/release.py check 0.1.0
     python scripts/release.py tag 0.1.0 --push
     python scripts/release.py docker 0.1.0
+    python scripts/release.py docker 0.1.0 --runtime gpu
 """
 
 from __future__ import annotations
@@ -40,6 +41,13 @@ from packaging.version import InvalidVersion, Version
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_IMAGE = "auraflaa/yolf"
+DOCKERFILES = {
+    "cpu": "docker/Dockerfile.cpu",
+    "gpu": "docker/Dockerfile.gpu",
+    "rocm": "docker/Dockerfile.rocm",
+    "openvino": "docker/Dockerfile.openvino",
+    "xpu": "docker/Dockerfile.xpu",
+}
 
 
 def _run(command: list[str], *, capture: bool = False) -> subprocess.CompletedProcess:
@@ -136,10 +144,10 @@ def _tag(version: str, push: bool) -> int:
     return 0
 
 
-def _docker(version: str, image: str, gpu: bool) -> int:
+def _docker(version: str, image: str, runtime: str) -> int:
     version = _version(version)
-    dockerfile = "docker/Dockerfile.gpu" if gpu else "docker/Dockerfile.cpu"
-    tag = f"{image}:{version}-gpu" if gpu else f"{image}:{version}"
+    dockerfile = DOCKERFILES[runtime]
+    tag = f"{image}:{version}-{runtime}"
     command = [
         "docker",
         "build",
@@ -180,7 +188,7 @@ The tag is the release switch:
   python scripts/release.py tag 0.1.0 --push
 
 The GitHub Release workflow performs:
-  verify -> test -> build -> PyPI (optional) -> Docker (optional) -> GitHub Release
+  verify -> test -> build -> PyPI -> Docker -> GitHub Release
 """,
     )
     sub = parser.add_subparsers(dest="command", required=True)
@@ -197,7 +205,12 @@ The GitHub Release workflow performs:
     docker = sub.add_parser("docker", help="Build a release image locally.")
     docker.add_argument("version")
     docker.add_argument("--image", default=DEFAULT_IMAGE)
-    docker.add_argument("--gpu", action="store_true", help="Build the CUDA image.")
+    docker.add_argument(
+        "--runtime",
+        choices=sorted(DOCKERFILES),
+        default="cpu",
+        help="Server runtime to build (default: cpu).",
+    )
 
     return parser
 
@@ -214,7 +227,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         if args.command == "tag":
             return _tag(args.version, args.push)
         if args.command == "docker":
-            return _docker(args.version, args.image, args.gpu)
+            return _docker(args.version, args.image, args.runtime)
     except RuntimeError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

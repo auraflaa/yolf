@@ -87,7 +87,7 @@ description: "Fix common YOLF installation, dependency, device, OpenVINO, Direct
 - **Cause**: Multiple installations, an editable checkout, or a different interpreter owns the `yolf` executable.
 - **Fix**: Run `python -m yolf --version` with the intended interpreter, check `which yolf` / `Get-Command yolf`, and reinstall from the checkout with `python -m pip install --force-reinstall .`.
 
-### Docker Image Reports Version `0.0.1` Instead of the Release Tag
-- **Symptom**: A locally built image reports `0.0.1` even though the checkout is newer.
-- **Cause**: The build had no Git metadata (`.dockerignore` excludes `.git`) and no version argument, so setuptools-scm used its `0.0.1` fallback.
+### Docker Image Reports Version `0.1.0` Instead of the Release Tag
+- **Symptom**: A locally built image reports `0.1.0` even though the checkout is newer.
+- **Cause**: The build had no Git metadata (`.dockerignore` excludes `.git`) and no version argument, so setuptools-scm used its `0.1.0` fallback.
 - **Fix**: Build with `--build-arg YOLF_BUILD_VERSION=<version>`.

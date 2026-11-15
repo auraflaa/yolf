@@ -116,15 +116,24 @@ class ComposeContractTests(unittest.TestCase):
 
 
 class ReleaseWorkflowContractTests(unittest.TestCase):
-    def test_release_publishes_cpu_and_gpu_tags(self):
+    def test_release_publishes_all_runtime_tags(self):
         workflow = yaml.safe_load(
             (ROOT / ".github" / "workflows" / "release.yml").read_text(
                 encoding="utf-8"
             )
         )
         jobs = workflow["jobs"]
-        self.assertIn("publish-docker-cpu", jobs)
-        self.assertIn("publish-docker-gpu", jobs)
+        for job in (
+            "publish-docker-cpu",
+            "publish-docker-gpu",
+            "publish-docker-preview",
+        ):
+            self.assertIn(job, jobs)
+        preview = jobs["publish-docker-preview"]["strategy"]["matrix"]["include"]
+        self.assertEqual(
+            {entry["tag"] for entry in preview},
+            {"rocm", "openvino", "xpu"},
+        )
         text = (ROOT / ".github" / "workflows" / "release.yml").read_text(
             encoding="utf-8"
         )
@@ -133,8 +142,20 @@ class ReleaseWorkflowContractTests(unittest.TestCase):
             "${{ env.DOCKERHUB_IMAGE }}:cpu",
             "${{ env.DOCKERHUB_IMAGE }}:gpu",
             "${{ env.DOCKERHUB_IMAGE }}:cuda",
+            "${{ env.DOCKERHUB_IMAGE }}:${{ matrix.tag }}",
         ):
             self.assertIn(tag, text)
+
+    def test_release_is_tag_driven_and_defaults_to_docker(self):
+        text = (ROOT / ".github" / "workflows" / "release.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('tags:\n      - "v[0-9]+.[0-9]+.[0-9]+*"', text)
+        self.assertNotIn("types: [published]", text)
+        self.assertIn("vars.PUBLISH_DOCKER != 'false'", text)
+        self.assertIn("pypa/gh-action-pypi-publish@release/v1", text)
+        self.assertIn("id-token: write", text)
+        self.assertIn("YOLF_BUILD_VERSION=${{ needs.build.outputs.version }}", text)
 
     def test_tests_workflow_builds_gpu_image(self):
         text = (ROOT / ".github" / "workflows" / "tests.yml").read_text(

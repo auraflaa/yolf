@@ -5,8 +5,8 @@ FROM python:3.11-slim-bookworm
 
 # The release workflow passes the tag-derived version so the installed package
 # and OCI labels match the published PyPI release.  Outside the release
-# workflow the setuptools-scm fallback (0.0.1) applies.  See docs/releasing.md.
-ARG YOLF_BUILD_VERSION=0.0.1
+# workflow the setuptools-scm fallback (0.1.0) applies.  See docs-src/releasing.md.
+ARG YOLF_BUILD_VERSION=0.1.0
 
 LABEL maintainer="YOLF Authors"
 LABEL description="YOLF Adaptive High-Resolution Object Detection - CPU Inference Server"
@@ -64,7 +64,7 @@ VOLUME ["/app/weights"]
 EXPOSE 5000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
-    CMD curl -fsS "http://127.0.0.1:${YOLF_SERVER_PORT:-5000}/health" || exit 1
+    CMD curl -fsS "http://127.0.1.0:${YOLF_SERVER_PORT:-5000}/health" || exit 1
 
 # A single worker keeps the in-process model, metrics registry, and rate limiter
 # consistent.  Concurrency comes from threads instead.  Scale by running more

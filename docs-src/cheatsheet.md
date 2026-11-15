@@ -60,7 +60,7 @@ See the [server API](api.md#http-rest-server-api-precedence-hierarchy).
 
 ## Docker
 
-No registry images are published yet. Build the runtime you need:
+The Release workflow publishes versioned runtime images. To build locally:
 
 ```bash
 # CPU (supported)

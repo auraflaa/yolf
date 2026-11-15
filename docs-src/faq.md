@@ -84,8 +84,9 @@ endpoints. See [CLI: serve](cli.md) and the [server API](api.md#http-rest-server
 
 ### How do I run YOLF in Docker?
 
-No images are published to a registry yet. Build the runtime you need from the
-repository. `YOLF_MODEL` is required; there is no default checkpoint:
+The Release workflow publishes a versioned image for each runtime. Before the
+first `v*` tag, build the runtime you need from the repository. `YOLF_MODEL` is
+required; there is no default checkpoint:
 
 ```bash
 # CPU (supported)

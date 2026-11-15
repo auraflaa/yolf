@@ -121,7 +121,7 @@ localhost. See [CLI: serve](cli.md) and the [server API](api.md#http-rest-server
 ## 7. Docker Deployment
 
 ```bash
-docker pull auraflaa/yolf:0.0.1
+docker pull auraflaa/yolf:0.1.0
 
 docker run -d \
   -p 5000:5000 \
@@ -130,7 +130,7 @@ docker run -d \
   -e YOLF_MODEL=yolo26s.pt \
   -e YOLF_DEVICE=cpu \
   --name yolf-s \
-  auraflaa/yolf:0.0.1
+  auraflaa/yolf:0.1.0
 ```
 
 The repository includes CPU, CUDA, and ROCm Dockerfiles and a Compose file.

@@ -5,7 +5,9 @@
 <p align="center">
   <a href="https://github.com/auraflaa/yolf/actions/workflows/tests.yml"><img src="https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white" alt="CI"></a>
   <a href="https://auraflaa.github.io/yolf/"><img src="https://img.shields.io/badge/docs-GitHub_Pages-blue.svg" alt="Documentation"></a>
-  <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/badge/PyPI-yolf-3775A9?logo=pypi&logoColor=white" alt="PyPI"></a>
+  <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/pypi/v/yolf?style=flat-square&amp;label=pypi" alt="PyPI version"></a>
+  <a href="https://hub.docker.com/r/auraflaa/yolf"><img src="https://img.shields.io/docker/v/auraflaa/yolf?style=flat-square&amp;label=docker" alt="Docker image version"></a>
+  <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/badge/package-0.1.0-blue?style=flat-square" alt="Package version 0.1.0"></a>
   <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="Python 3.9+"></a>
   <a href="https://github.com/auraflaa/yolf/stargazers"><img src="https://img.shields.io/github/stars/auraflaa/yolf?style=flat-square" alt="GitHub stars"></a>
   <a href="https://github.com/auraflaa/yolf/forks"><img src="https://img.shields.io/github/forks/auraflaa/yolf?style=flat-square" alt="GitHub forks"></a>
@@ -212,10 +214,10 @@ curl -X POST http://127.0.0.1:8000/predict \
 
 ### Docker
 
-Docker server images are built from the included Dockerfiles. CPU and OpenVINO
-CPU are supported; CUDA, ROCm, OpenVINO GPU, and Intel XPU are preview. No
-registry images are published yet. Build commands, Compose profiles, and
-environment variables are in the Docker section below.
+Docker server images are published by the Release workflow for `v*` tags. CPU
+and OpenVINO CPU are supported; CUDA, ROCm, OpenVINO GPU, and Intel XPU are
+preview. Build commands, Compose profiles, and environment variables are in the
+Docker section below.
 
 ---
 
@@ -387,9 +389,10 @@ input limits, rate limits, and the full request/response schema are in the
 
 ## Docker
 
-Server images build from the included Dockerfiles. No images are published to a
-public registry yet, so build locally from this repository. CPU and OpenVINO
-CPU are supported; CUDA, ROCm, OpenVINO GPU, and Intel XPU are in preview.
+Server images are built by the Release workflow. Each `v*` tag publishes a
+versioned CPU image plus versioned runtime images for CUDA, ROCm, OpenVINO, and
+Intel XPU. CPU and OpenVINO CPU are supported; the other runtimes are in
+preview. You can also build any image locally from this repository.
 
 | Image | Runtime | Dockerfile | Build tag |
 |---|---|---|---|
@@ -398,6 +401,11 @@ CPU are supported; CUDA, ROCm, OpenVINO GPU, and Intel XPU are in preview.
 | ROCm | AMD ROCm | `docker/Dockerfile.rocm` | `yolf:rocm` |
 | OpenVINO | Intel CPU or GPU | `docker/Dockerfile.openvino` | `yolf:openvino` |
 | XPU | Intel Arc / Data Center GPU | `docker/Dockerfile.xpu` | `yolf:xpu` |
+
+CI publishes `<image>:0.1.0` for CPU, plus `<image>:cpu-0.1.0`,
+`<image>:gpu-0.1.0`, `<image>:rocm-0.1.0`, `<image>:openvino-0.1.0`, and
+`<image>:xpu-0.1.0`. Moving tags such as `:cpu`, `:gpu`, `:rocm`,
+`:openvino`, and `:xpu` point at the newest release for each runtime.
 
 Every image requires `YOLF_MODEL`. It downloads that checkpoint into
 `/app/weights` on first start; mount a weights directory to reuse it across

@@ -180,8 +180,8 @@ Releases to PyPI are handled automatically by GitHub Actions:
 1. **Tag Version**: The Git tag is the single source of truth for the package
    and Docker image version. See [Releasing & Versioning](https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md).
    ```bash
-   git tag -a v0.0.1 -m "YOLF 0.0.1"
-   git push origin v0.0.1
+   git tag -a v0.1.0 -m "YOLF 0.1.0"
+   git push origin v0.1.0
    ```
 2. **Release Workflow (`release.yml`)**:
    - Runs complete test suite on clean Python 3.11 environment.

@@ -11,7 +11,7 @@ publication is enabled) the Docker Hub image, so
 `pip install yolf==X.Y.Z` and `docker pull <image>:X.Y.Z` always refer to the
 same code.
 
-The first public release is **`v0.0.1`**.
+The first public release is **`v0.1.0`**.
 
 Releases are **not** published from commits, pushes, or pull requests. A
 release happens only when a maintainer pushes a `v*` tag, publishes a GitHub
@@ -22,13 +22,13 @@ and Docker.
 ## How the version is resolved
 
 The build uses [setuptools-scm](https://setuptools-scm.readthedocs.io/) with
-`fallback_version = "0.0.1"`:
+`fallback_version = "0.1.0"`:
 
 | Git state | Package version |
 |---|---|
-| Commit tagged `v0.0.1` | `0.0.1` |
-| Commit after `v0.0.1` | `0.0.2.devN` |
-| Source archive or Docker build with no `.git` | `0.0.1` fallback (overridden by the release workflow) |
+| Commit tagged `v0.1.0` | `0.1.0` |
+| Commit after `v0.1.0` | `0.1.1.devN` |
+| Source archive or Docker build with no `.git` | `0.1.0` fallback (overridden by the release workflow) |
 
 Local version segments such as `+g<hash>` are disabled so PyPI accepts every
 build. `src/yolf/_version.py` is only a fallback for an unbuilt source tree;
@@ -69,15 +69,21 @@ then runs:
   installs the wheel and sdist into clean environments.
 - **publish-pypi** — publishes to PyPI with Trusted Publishing (OIDC). No API
   token is stored in the repository.
-- **publish-docker-cpu** — optionally builds `docker/Dockerfile.cpu` with
+- **publish-docker-cpu** — builds `docker/Dockerfile.cpu` with
   `YOLF_BUILD_VERSION` set to the resolved version and pushes the CPU tags.
 - **publish-docker-gpu** — builds `docker/Dockerfile.gpu` with the same version
   and pushes the CUDA tags. The job asserts that CUDA is present and the server
-  imports; that is a build check, not a hardware smoke test. The CUDA tags
-  remain **in preview** until a published image passes the runtime check.
+  imports; that is a build check, not a hardware smoke test.
+- **publish-docker-preview** — builds `docker/Dockerfile.rocm`,
+  `docker/Dockerfile.openvino`, and `docker/Dockerfile.xpu` in parallel and
+  pushes their runtime tags. These runtimes remain **in preview** until a
+  published image passes a hardware runtime check.
 
-A tag push and a published GitHub Release both trigger the workflow. Production
-PyPI publishing is refused for manual runs that do not point at a `v*` tag.
+A `v*` tag push triggers the workflow; it also creates or updates the GitHub
+Release and attaches the built distributions. Production PyPI publishing is
+refused for manual runs that do not point at a `v*` tag. Docker publication is
+on by default for tag-triggered runs; set the repository variable
+`PUBLISH_DOCKER=false` to publish only the package.
 
 ## Manual release choices
 
@@ -103,61 +109,70 @@ Run manual publication jobs from the `v*` tag, not from a feature branch. The
 `release` environment can require reviewer approval before Docker and GitHub
 Release publication.
 
-For tag-triggered runs, Docker is opt-in through the repository variable
-`PUBLISH_DOCKER=true`. This keeps a package release independent from Docker Hub
-credentials and lets you publish the image only when you choose to.
+For tag-triggered runs, Docker publication is enabled by default. Set the
+repository variable `PUBLISH_DOCKER=false` only when you intentionally want a
+package-only release. Manual workflow runs use the `publish_docker` input
+instead.
 
 ## Docker Hub tags
 
-Only the CPU tags are published today. The GPU job is under review and
-testing; do not assume the CUDA tags are available.
+CPU and OpenVINO CPU are supported. CUDA, ROCm, OpenVINO GPU, and Intel XPU
+images are published for evaluation and remain **in preview**.
 
 | Tag | Runtime | Status | Meaning |
 |---|---|---|---|
-| `<image>:0.0.1` | CPU | **Published** | Immutable release tag (use this in production) |
-| `<image>:latest` | CPU | **Published** | Most recent CPU release |
-| `<image>:cpu` | CPU | **Published** | Most recent CPU release |
-| `<image>:cpu-0.0.1` | CPU | **Published** | Immutable CPU release tag |
-| `<image>:gpu` | CUDA | Preview | Most recent CUDA release |
-| `<image>:cuda` | CUDA | Preview | Alias for `:gpu` |
-| `<image>:gpu-0.0.1` | CUDA | Preview | Immutable CUDA release tag |
-| `<image>:cuda-0.0.1` | CUDA | Preview | Alias for `:gpu-0.0.1` |
+| `<image>:0.1.0` | CPU | Supported | Immutable CPU release tag (use this in production) |
+| `<image>:latest` | CPU | Supported | Most recent CPU release |
+| `<image>:cpu` | CPU | Supported | Most recent CPU release |
+| `<image>:cpu-0.1.0` | CPU | Supported | Immutable CPU release tag |
+| `<image>:gpu`, `<image>:cuda` | CUDA | Preview | Moving CUDA tags |
+| `<image>:gpu-0.1.0`, `<image>:cuda-0.1.0` | CUDA | Preview | Immutable CUDA tags |
+| `<image>:rocm` | AMD ROCm | Preview | Moving ROCm tag |
+| `<image>:rocm-0.1.0` | AMD ROCm | Preview | Immutable ROCm tag |
+| `<image>:openvino` | Intel OpenVINO | Preview | Moving OpenVINO tag |
+| `<image>:openvino-0.1.0` | Intel OpenVINO | Preview | Immutable OpenVINO tag |
+| `<image>:xpu` | Intel XPU | Preview | Moving XPU tag |
+| `<image>:xpu-0.1.0` | Intel XPU | Preview | Immutable XPU tag |
 
 The image name defaults to `auraflaa/yolf`. Set the `DOCKERHUB_IMAGE`
 repository variable to use another namespace, for example
 `my-org/yolf`. It must include a namespace (`<account>/<repository>`).
 
-Tag-triggered Docker publication is opt-in. Set the **repository variable**
-`PUBLISH_DOCKER=true` when you want a tag push to publish the image. Without it,
-the package and GitHub Release still publish and Docker is skipped. Manual
-workflow runs use the `publish_docker` input instead.
+Docker publication is enabled for tag-triggered releases. Set the
+**repository variable** `PUBLISH_DOCKER=false` when you need a package-only
+release. Manual workflow runs use the `publish_docker` input instead.
 
 Each published image is build-verified after the push: the workflow pulls it
 back, asserts `importlib.metadata.version("yolf")` and `yolf.__version__` equal
-the release version, and checks the `org.opencontainers.image.version` label.
-The CUDA image additionally asserts that its PyTorch build has
-`torch.version.cuda` set and that `yolf.server.create_app` imports. These checks
-prove the image is intact, not that CUDA inference has been validated on real
-hardware.
+the release version, checks the `org.opencontainers.image.version` label, and
+imports `yolf.server.create_app`. The CUDA image additionally asserts that its
+PyTorch build has `torch.version.cuda` set. These checks prove the image is
+intact, not that accelerator inference has been validated on real hardware.
 
 ```bash
-# CPU (published and supported)
+# CPU (supported)
 docker pull auraflaa/yolf:cpu
-docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:cpu
+docker run -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:/app/weights auraflaa/yolf:cpu
 
 # CUDA (in preview)
 docker pull auraflaa/yolf:gpu
-docker run --gpus all -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:gpu
+docker run --gpus all -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:/app/weights auraflaa/yolf:gpu
 ```
 
-Both images can be built from the tagged commit. Pass the same version argument
-so the installed package and OCI labels stay aligned with PyPI:
+All runtime images can be built from the tagged commit. Pass the same version
+argument so the installed package and OCI labels stay aligned with PyPI:
 
 ```bash
-docker build --build-arg YOLF_BUILD_VERSION=0.0.1 \
-  -t yolf:0.0.1-cpu -f docker/Dockerfile.cpu .
-docker build --build-arg YOLF_BUILD_VERSION=0.0.1 \
-  -t yolf:0.0.1-gpu -f docker/Dockerfile.gpu .
+docker build --build-arg YOLF_BUILD_VERSION=0.1.0 \
+  -t yolf:0.1.0-cpu -f docker/Dockerfile.cpu .
+docker build --build-arg YOLF_BUILD_VERSION=0.1.0 \
+  -t yolf:0.1.0-gpu -f docker/Dockerfile.gpu .
+docker build --build-arg YOLF_BUILD_VERSION=0.1.0 \
+  -t yolf:0.1.0-rocm -f docker/Dockerfile.rocm .
+docker build --build-arg YOLF_BUILD_VERSION=0.1.0 \
+  -t yolf:0.1.0-openvino -f docker/Dockerfile.openvino .
+docker build --build-arg YOLF_BUILD_VERSION=0.1.0 \
+  -t yolf:0.1.0-xpu -f docker/Dockerfile.xpu .
 ```
 
 The CUDA build can start on a CPU-only host with `-e YOLF_DEVICE=cpu`, but the
@@ -208,7 +223,8 @@ twine check --strict dist/*
 ```
 
 `python scripts/release.py docker 0.1.0` builds the CPU image locally without
-pushing it. Add `--gpu` for `docker/Dockerfile.gpu`.
+pushing it. Add `--runtime gpu`, `rocm`, `openvino`, or `xpu` for another
+server image.
 
 Install the resulting wheel into a clean environment and confirm that the
 imported version matches the installed metadata:
@@ -223,9 +239,9 @@ assert yolf.__version__ == version('yolf'); print(yolf.__version__)"
 | Symptom | Cause and fix |
 |---|---|
 | `Tag vX.Y.Z resolved to A.B.C` | The tag does not match the version setuptools-scm computed. Fetch tags (`git fetch --tags`) and re-tag the correct commit. |
-| Wheel version is `0.0.1` on a tag | The checkout was shallow. The workflow uses `fetch-depth: 0`; do the same in any mirror or fork. |
+| Wheel version is `0.1.0` on a tag | The checkout was shallow. The workflow uses `fetch-depth: 0`; do the same in any mirror or fork. |
 | `Docker Hub credentials are missing` | Add `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`; see [Docker Hub secrets](#docker-hub-secrets). |
-| Docker job skipped on a tag | Set repository variable `PUBLISH_DOCKER=true`, or run the workflow manually with `publish_docker`. |
+| Docker job skipped on a tag | Set repository variable `PUBLISH_DOCKER` to anything other than `false`, or run the workflow manually with `publish_docker`. |
 | Manual publish job skipped | Production manual runs must select a `v*` tag; `pypi_target` defaults to `none` and `dry_run` defaults to `true`. |
-| Docker image reports the fallback `0.0.1` | Pass `--build-arg YOLF_BUILD_VERSION=<version>` or let the release workflow supply it. |
-| PyPI rejects the version | Confirm the tag is PEP 440 (`v0.0.1`, `v0.0.2rc1`) and that no local `+` segment is present. |
+| Docker image reports the fallback `0.1.0` | Pass `--build-arg YOLF_BUILD_VERSION=<version>` or let the release workflow supply it. |
+| PyPI rejects the version | Confirm the tag is PEP 440 (`v0.1.0`, `v0.1.1rc1`) and that no local `+` segment is present. |

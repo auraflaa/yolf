@@ -115,8 +115,8 @@ for the full backend matrix, export commands, and device-specific notes.
 
 ## 3. Docker images
 
-No server images are published to a public registry yet. Build the runtime you
-need from the included Dockerfiles:
+The Release workflow publishes a versioned image for each runtime. Before the
+first `v*` tag, build the runtime you need from the included Dockerfiles:
 
 | Runtime | Dockerfile | Status |
 |---|---|---|
@@ -149,8 +149,8 @@ docker run --device=/dev/dri -p 5004:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:
 Every image requires `YOLF_MODEL`; there is no bundled or default checkpoint.
 The server downloads it into `/app/weights` on first start. See
 [Docker deployment](quickstart.md#3-modality-2-containerized-docker-server-volume-weights)
-for Compose profiles, ROCm details, and runtime-specific device flags. When
-images are published, tags will follow the same version as the package release.
+for Compose profiles, ROCm details, and runtime-specific device flags. Release
+tags follow the same version as the package release.
 
 ## 4. Verify Your Environment
 

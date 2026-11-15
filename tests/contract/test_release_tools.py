@@ -15,6 +15,7 @@
 """Small checks for the maintainer release helper."""
 
 import importlib.util
+import re
 import unittest
 from pathlib import Path
 
@@ -46,6 +47,39 @@ class TestReleaseHelper(unittest.TestCase):
         help_text = parser.format_help()
         for command in ("status", "check", "tag", "docker"):
             self.assertIn(command, help_text)
+
+    def test_release_version_is_consistent_across_metadata(self):
+        import yolf._version as version_module
+
+        version = version_module.__version__
+        pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        fallback = re.search(r'fallback_version = "([^"]+)"', pyproject)
+        self.assertIsNotNone(fallback)
+        self.assertEqual(fallback.group(1), version)
+
+        mkdocs = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+        site_version = re.search(r"^\s+version:\s*([^\s#]+)", mkdocs, re.MULTILINE)
+        self.assertIsNotNone(site_version)
+        self.assertEqual(site_version.group(1), version)
+
+        citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
+        citation_version = re.search(r"^version:\s*\"?([^\"\s]+)", citation, re.MULTILINE)
+        self.assertIsNotNone(citation_version)
+        self.assertEqual(citation_version.group(1), version)
+
+        docker_versions = set()
+        for dockerfile in sorted((ROOT / "docker").glob("Dockerfile.*")):
+            text = dockerfile.read_text(encoding="utf-8")
+            match = re.search(r"ARG YOLF_BUILD_VERSION=([^\s]+)", text)
+            self.assertIsNotNone(match, dockerfile)
+            docker_versions.add(match.group(1))
+        self.assertEqual(docker_versions, {version})
+
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn(f"package-{version}-blue", readme)
+        self.assertIn(f"<image>:{version}", readme)
+        self.assertIn("pypi/v/yolf", readme)
+        self.assertIn("docker/v/auraflaa/yolf", readme)
 
 
 if __name__ == "__main__":
