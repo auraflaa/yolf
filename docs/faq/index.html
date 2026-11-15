@@ -1594,8 +1594,13 @@ recipes</a>.</p>
 <p>The server exposes prediction, health, runtime information, and metrics
 endpoints. See <a href="../cli/">CLI: serve</a> and the <a href="../api/#http-rest-server-api-precedence-hierarchy">server API</a>.</p>
 <h3 id="how-do-i-run-yolf-in-docker">How do I run YOLF in Docker?<a class="headerlink" href="#how-do-i-run-yolf-in-docker" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:0.0.1
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>auraflaa/yolf:0.0.1
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># CPU</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:cpu
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>auraflaa/yolf:cpu
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1"># CUDA</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:gpu
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>docker<span class="w"> </span>run<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>auraflaa/yolf:gpu
 </code></pre></div>
 <p>The repository also contains CPU, CUDA, and ROCm Dockerfiles plus a Compose
 file. See <a href="../installation/">Installation</a> and <a href="../quickstart/#3-modality-2-containerized-docker-server-volume-weights">Quickstart</a>.</p>

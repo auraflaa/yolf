@@ -107,7 +107,7 @@ The core package is import-light and installs the CLI, configuration system, and
 pip install yolf
 ```
 
-Pin an exact release in production (`pip install "yolf==0.0.1"`). The package version is derived from the Git release tag, so PyPI and Docker tags always match. See [Releasing & Versioning](https://auraflaa.github.io/yolf/releasing/).
+Pin an exact release in production (`pip install "yolf==0.0.1"`). The package version is derived from the Git release tag, so PyPI versions and the CPU image's `:<version>` tag match exactly. CUDA images use `:gpu-<version>` and `:cuda-<version>` (plus `:gpu` / `:cuda`). See [Releasing & Versioning](https://auraflaa.github.io/yolf/releasing/).
 
 The detector stack is optional because it is large and platform-specific:
 
@@ -210,12 +210,24 @@ curl -X POST http://127.0.0.1:8000/predict \
 
 ### Docker
 
+CPU and CUDA images are published separately. Pull the runtime your host can actually execute:
+
+| Tag | Runtime | Host requirement |
+|---|---|---|
+| `auraflaa/yolf:0.0.1`, `:latest`, `:cpu`, `:cpu-0.0.1` | CPU | Any x86_64 Docker host |
+| `auraflaa/yolf:gpu`, `:cuda`, `:gpu-0.0.1`, `:cuda-0.0.1` | CUDA | NVIDIA GPU + NVIDIA Container Toolkit |
+
 ```bash
-docker pull auraflaa/yolf:0.0.1
-docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:0.0.1
+# CPU
+docker pull auraflaa/yolf:cpu
+docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:cpu
+
+# GPU (CUDA)
+docker pull auraflaa/yolf:gpu
+docker run --gpus all -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:gpu
 ```
 
-The container auto-downloads `YOLF_MODEL` into the weights volume on first start. See [Docker deployment](https://auraflaa.github.io/yolf/quickstart/#3-modality-2-containerized-docker-server-volume-weights) and [Docker Hub tags](https://auraflaa.github.io/yolf/releasing/#docker-hub-tags).
+The CUDA image defaults to `YOLF_DEVICE=cuda`. It can still start on a CPU-only host with `-e YOLF_DEVICE=cpu`, but the CPU tag is the smaller, correct choice there. Both images auto-download `YOLF_MODEL` into the weights volume on first start. See [Docker deployment](https://auraflaa.github.io/yolf/quickstart/#3-modality-2-containerized-docker-server-volume-weights) and [Docker Hub tags](https://auraflaa.github.io/yolf/releasing/#docker-hub-tags).
 
 ---
 
@@ -721,6 +733,14 @@ docker run --device=/dev/kfd --device=/dev/dri \
 ```
 
 `docker/Dockerfile.rocm` accepts `--build-arg ROCM_PYTORCH_IMAGE=...` so you can pin a ROCm/PyTorch tag. ROCm exposes the CUDA API; `YOLF_DEVICE=rocm` resolves to `cuda:0`.
+
+Compose uses explicit CPU and GPU profiles so the two base servers cannot fight
+over port `5000`:
+
+```bash
+docker compose -f docker/docker-compose.yml --profile cpu up -d
+docker compose -f docker/docker-compose.yml --profile gpu up -d
+```
 
 ### Environment
 

@@ -61,7 +61,9 @@ See the [server API](api.md#http-rest-server-api-precedence-hierarchy).
 ## Docker
 
 ```bash
-docker pull auraflaa/yolf:0.0.1
+# CPU
+docker pull auraflaa/yolf:cpu
+# CUDA: docker pull auraflaa/yolf:gpu
 
 docker run -d \
   -p 5000:5000 \
@@ -69,7 +71,7 @@ docker run -d \
   -e YOLF_MODEL=yolov8x.pt \
   -e YOLF_DEVICE=cpu \
   --name yolf \
-  auraflaa/yolf:0.0.1
+  auraflaa/yolf:cpu
 ```
 
 Build CPU, CUDA, or ROCm variants from `docker/Dockerfile.cpu`,

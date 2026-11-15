@@ -44,8 +44,8 @@ benchmarks, and the tooling used to build the published media.
 
 - **Deploy with Docker**
 
-    Use the published CPU image or build the CPU, CUDA, or ROCm variants from
-    the included Dockerfiles and Compose file.
+    Pull the published CPU or CUDA image, or build the CPU, CUDA, or ROCm
+    variants from the included Dockerfiles and Compose file.
 
     [Docker guide](quickstart.md#3-modality-2-containerized-docker-server-volume-weights) · [Installation](installation.md)
 
@@ -121,22 +121,24 @@ benchmarks, and the tooling used to build the published media.
 === "Docker"
 
     ```bash
-    docker pull auraflaa/yolf:0.0.1
+    # CPU
+    docker pull auraflaa/yolf:cpu
+    docker run -d -p 5000:5000 -v /path/to/weights:/app/weights \
+      -e YOLF_MODEL=yolov8x.pt -e YOLF_DEVICE=cpu \
+      --name yolf auraflaa/yolf:cpu
 
-    docker run -d \
-      -p 5000:5000 \
-      -v /path/to/weights:/app/weights \
-      -e YOLF_MODEL=yolov8x.pt \
-      -e YOLF_DEVICE=cpu \
-      --name yolf \
-      auraflaa/yolf:0.0.1
+    # CUDA
+    docker pull auraflaa/yolf:gpu
+    docker run -d --gpus all -p 5000:5000 -v /path/to/weights:/app/weights \
+      -e YOLF_MODEL=yolov8x.pt -e YOLF_DEVICE=cuda \
+      --name yolf-gpu auraflaa/yolf:gpu
     ```
 
-    The CPU image is published on Docker Hub. The repository also contains
-    `docker/Dockerfile.gpu`, `docker/Dockerfile.rocm`, and
-    `docker/docker-compose.yml` for NVIDIA and AMD deployments. Mount a weights
-    directory to keep checkpoints outside the container and set the server API
-    key when the service is exposed beyond localhost.
+    CPU and CUDA images are published on Docker Hub. The repository also
+    contains `docker/Dockerfile.rocm` and `docker/docker-compose.yml` for AMD
+    deployments. Mount a weights directory to keep checkpoints outside the
+    container and set the server API key when the service is exposed beyond
+    localhost.
 
 === "From source"
 
@@ -157,7 +159,7 @@ benchmarks, and the tooling used to build the published media.
 | **Python package** | Import `YOLF`, `YOLFA`, `YOLFS`, or the one-line `detect` helper. Works with local files, NumPy arrays, and PIL images. |
 | **CLI** | Run predictions, launch the server, inspect devices, and open documentation from one entry point. |
 | **REST server** | Serve predictions over HTTP with startup configuration, request overrides, authentication, rate limits, and input controls. |
-| **Docker** | Run the CPU server from Docker Hub or build CPU/CUDA/ROCm images from the repository. |
+| **Docker** | Pull the CPU or CUDA server from Docker Hub, or build CPU/CUDA/ROCm images from the repository. |
 | **Docs site** | MkDocs Material pages for installation, API, CLI, hardware, deployment, benchmarks, errors, and detector adaptation. |
 | **Benchmarks** | Protocol-driven evaluation harness and result ledger for reproducible comparisons. |
 

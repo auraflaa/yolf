@@ -1,7 +1,10 @@
 # ==============================================================================
-# YOLF GPU Docker Container (Modality 2: Containerized Server)
+# YOLF CUDA GPU Docker Container (Modality 2: Containerized Server)
 # ==============================================================================
-FROM pytorch/pytorch:2.2.0-cuda12.1-cudnn8-runtime
+# Pin/override the CUDA-enabled PyTorch base for a specific driver stack:
+#   docker build --build-arg PYTORCH_IMAGE=pytorch/pytorch:<tag> ...
+ARG PYTORCH_IMAGE=pytorch/pytorch:2.2.0-cuda12.1-cudnn8-runtime
+FROM ${PYTORCH_IMAGE}
 
 # Keep the installed package and OCI labels aligned with the release tag when
 # the image is built by the release workflow.  See docs/releasing.md.
@@ -25,7 +28,9 @@ ENV DEBIAN_FRONTEND=noninteractive \
     YOLF_VARIANT=base \
     YOLF_DEVICE=cuda \
     YOLF_SERVER_RATE_LIMIT=120 \
-    YOLF_LOG_TO_FILE=0
+    YOLF_LOG_TO_FILE=0 \
+    NVIDIA_VISIBLE_DEVICES=all \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility
 
 # OpenCV/OpenMP runtime libraries and curl for the health probe.
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -42,7 +47,18 @@ COPY pyproject.toml README.md LICENSE /app/
 COPY src/ /app/src/
 RUN python -m pip install --upgrade pip \
     && SETUPTOOLS_SCM_PRETEND_VERSION="${YOLF_BUILD_VERSION}" \
-       python -m pip install ".[detect,server]"
+       python -m pip install \
+       --extra-index-url https://download.pytorch.org/whl/cu121 \
+       ".[detect,server]" \
+    && python - <<'PY'
+import torch
+
+assert torch.version.cuda, (
+    "The GPU image must contain a CUDA-enabled PyTorch build; "
+    f"found torch {torch.__version__} with CUDA {torch.version.cuda!r}"
+)
+print("CUDA PyTorch build verified:", torch.__version__, "CUDA", torch.version.cuda)
+PY
 
 COPY docker/wsgi.py /app/wsgi.py
 
@@ -56,7 +72,7 @@ VOLUME ["/app/weights"]
 
 EXPOSE 5000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
     CMD curl -fsS "http://127.0.0.1:${YOLF_SERVER_PORT}/health" || exit 1
 
 # A single worker keeps the in-process model, metrics registry, and rate limiter

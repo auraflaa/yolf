@@ -490,10 +490,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#released-cpu-image-docker-hub" class="md-nav__link">
+  <a href="#released-cpu-and-cuda-images-docker-hub" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Released CPU Image (Docker Hub)
+        Released CPU and CUDA Images (Docker Hub)
       
     </span>
   </a>
@@ -501,10 +501,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#gpu-accelerated-container-nvidia-cuda-rocm" class="md-nav__link">
+  <a href="#build-the-gpu-container-locally" class="md-nav__link">
     <span class="md-ellipsis">
       
-        GPU Accelerated Container (NVIDIA CUDA / ROCm)
+        Build the GPU Container Locally
       
     </span>
   </a>
@@ -526,7 +526,7 @@
   <a href="#multi-variant-orchestration-via-docker-compose" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Multi-Variant Orchestration via Docker Compose:
+        Multi-Variant Orchestration via Docker Compose
       
     </span>
   </a>
@@ -1327,10 +1327,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#released-cpu-image-docker-hub" class="md-nav__link">
+  <a href="#released-cpu-and-cuda-images-docker-hub" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Released CPU Image (Docker Hub)
+        Released CPU and CUDA Images (Docker Hub)
       
     </span>
   </a>
@@ -1338,10 +1338,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#gpu-accelerated-container-nvidia-cuda-rocm" class="md-nav__link">
+  <a href="#build-the-gpu-container-locally" class="md-nav__link">
     <span class="md-ellipsis">
       
-        GPU Accelerated Container (NVIDIA CUDA / ROCm)
+        Build the GPU Container Locally
       
     </span>
   </a>
@@ -1363,7 +1363,7 @@
   <a href="#multi-variant-orchestration-via-docker-compose" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Multi-Variant Orchestration via Docker Compose:
+        Multi-Variant Orchestration via Docker Compose
       
     </span>
   </a>
@@ -1522,110 +1522,126 @@ detector construction raises <code>MissingDependencyError</code> with an install
 <hr />
 <h2 id="3-modality-2-containerized-docker-server-volume-weights">3. Modality 2: Containerized Docker Server (Volume Weights)<a class="headerlink" href="#3-modality-2-containerized-docker-server-volume-weights" title="Permanent link">&para;</a></h2>
 <p>Deploy YOLF as an isolated microservice container with local model checkpoints attached via volume mounts.</p>
-<h3 id="released-cpu-image-docker-hub">Released CPU Image (Docker Hub)<a class="headerlink" href="#released-cpu-image-docker-hub" title="Permanent link">&para;</a></h3>
-<p>The CPU server image is published on Docker Hub with the same version as the
-PyPI release. Pin an exact tag in production; <code>latest</code> tracks the newest
-release.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:0.0.1
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span>-v<span class="w"> </span>/path/to/local/weights:/app/weights<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_VARIANT</span><span class="o">=</span>s<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolov8n.pt<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_DEVICE</span><span class="o">=</span>cpu<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">  </span>--name<span class="w"> </span>yolf-cpu-server<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span>auraflaa/yolf:0.0.1
+<h3 id="released-cpu-and-cuda-images-docker-hub">Released CPU and CUDA Images (Docker Hub)<a class="headerlink" href="#released-cpu-and-cuda-images-docker-hub" title="Permanent link">&para;</a></h3>
+<p>CPU and CUDA server images are published on Docker Hub with the same version as
+the PyPI release. Pin an exact tag in production; <code>latest</code> tracks the newest
+CPU release.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># CPU — any x86_64 Docker host</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:cpu
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span>-v<span class="w"> </span>/path/to/local/weights:/app/weights<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_VARIANT</span><span class="o">=</span>s<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolov8n.pt<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_DEVICE</span><span class="o">=</span>cpu<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span>--name<span class="w"> </span>yolf-cpu-server<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">  </span>auraflaa/yolf:cpu
 </code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># CUDA — NVIDIA GPU + NVIDIA Container Toolkit</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:gpu
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">  </span>-v<span class="w"> </span>/path/to/local/weights:/app/weights<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_VARIANT</span><span class="o">=</span>base<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolov8x.pt<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_DEVICE</span><span class="o">=</span>cuda<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span>--name<span class="w"> </span>yolf-gpu-server<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span>auraflaa/yolf:gpu
+</code></pre></div>
+<p>Tags: <code>:0.0.1</code>, <code>:latest</code>, <code>:cpu</code>, <code>:cpu-0.0.1</code> are CPU; <code>:gpu</code>, <code>:cuda</code>,
+<code>:gpu-0.0.1</code>, <code>:cuda-0.0.1</code> are CUDA. The CUDA image can run on a CPU-only
+host with <code>-e YOLF_DEVICE=cpu</code>, but the CPU tag is the correct choice there.</p>
 <p>If the weights volume is empty, the server downloads <code>YOLF_MODEL</code> on first
 start and reuses the cached file afterwards. Set <code>YOLF_SERVER_API_KEY</code> to
 require bearer authentication. The available tags and the Docker Hub secret
 setup are documented in <a href="../releasing/#docker-hub-tags">Releasing &amp; Versioning</a>.</p>
-<h3 id="gpu-accelerated-container-nvidia-cuda-rocm">GPU Accelerated Container (NVIDIA CUDA / ROCm)<a class="headerlink" href="#gpu-accelerated-container-nvidia-cuda-rocm" title="Permanent link">&para;</a></h3>
-<p>The GPU image is built from source at the tagged commit. Pass the same version
-so the installed package and OCI labels stay aligned with PyPI:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Build image</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>docker<span class="w"> </span>build<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span>--build-arg<span class="w"> </span><span class="nv">YOLF_BUILD_VERSION</span><span class="o">=</span><span class="m">0</span>.0.1<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span>-t<span class="w"> </span>yolf:0.0.1-gpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.gpu<span class="w"> </span>.
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="c1"># Run container with volume-mounted model checkpoints</span>
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">  </span>-v<span class="w"> </span>/path/to/local/weights:/app/weights<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_VARIANT</span><span class="o">=</span>base<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolov8x.pt<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_DEVICE</span><span class="o">=</span>cuda<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">  </span>--name<span class="w"> </span>yolf-server<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">  </span>yolf:0.0.1-gpu
+<h3 id="build-the-gpu-container-locally">Build the GPU Container Locally<a class="headerlink" href="#build-the-gpu-container-locally" title="Permanent link">&para;</a></h3>
+<p>The CUDA image is also built from source at the tagged commit. Pass the same
+version so the installed package and OCI labels stay aligned with PyPI:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>docker<span class="w"> </span>build<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span>--build-arg<span class="w"> </span><span class="nv">YOLF_BUILD_VERSION</span><span class="o">=</span><span class="m">0</span>.0.1<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span>-t<span class="w"> </span>yolf:0.0.1-gpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.gpu<span class="w"> </span>.
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">  </span>-v<span class="w"> </span>/path/to/local/weights:/app/weights<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_VARIANT</span><span class="o">=</span>base<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolov8x.pt<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_DEVICE</span><span class="o">=</span>cuda<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">  </span>--name<span class="w"> </span>yolf-gpu-server<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">  </span>yolf:0.0.1-gpu
 </code></pre></div>
 <h3 id="build-the-cpu-container-locally">Build the CPU Container Locally<a class="headerlink" href="#build-the-cpu-container-locally" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>yolf:0.0.1-cpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.cpu<span class="w"> </span>.
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span>-v<span class="w"> </span>/path/to/local/weights:/app/weights<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_VARIANT</span><span class="o">=</span>s<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolov8n.pt<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_DEVICE</span><span class="o">=</span>cpu<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">  </span>--name<span class="w"> </span>yolf-cpu-server<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">  </span>yolf:0.0.1-cpu
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>yolf:0.0.1-cpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.cpu<span class="w"> </span>.
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">  </span>-v<span class="w"> </span>/path/to/local/weights:/app/weights<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_VARIANT</span><span class="o">=</span>s<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolov8n.pt<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_DEVICE</span><span class="o">=</span>cpu<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">  </span>--name<span class="w"> </span>yolf-cpu-server<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="w">  </span>yolf:0.0.1-cpu
 </code></pre></div>
-<h3 id="multi-variant-orchestration-via-docker-compose">Multi-Variant Orchestration via Docker Compose:<a class="headerlink" href="#multi-variant-orchestration-via-docker-compose" title="Permanent link">&para;</a></h3>
-<p>Spins up Base YOLF on port <code>5000</code>, YOLF-A on port <code>5001</code>, and YOLF-S on port <code>5002</code> with shared volume-mounted weights:
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>up<span class="w"> </span>-d
-</code></pre></div></p>
+<h3 id="multi-variant-orchestration-via-docker-compose">Multi-Variant Orchestration via Docker Compose<a class="headerlink" href="#multi-variant-orchestration-via-docker-compose" title="Permanent link">&para;</a></h3>
+<p>The CPU and GPU profiles are separate so the two base servers cannot bind the
+same host port:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>cpu<span class="w"> </span>up<span class="w"> </span>-d
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>gpu<span class="w"> </span>up<span class="w"> </span>-d
+</code></pre></div>
 <hr />
 <h2 id="4-modality-3-standalone-host-system-endpoint-server">4. Modality 3: Standalone Host System Endpoint Server<a class="headerlink" href="#4-modality-3-standalone-host-system-endpoint-server" title="Permanent link">&para;</a></h2>
 <p>Run YOLF directly as a service on your workstation or host system:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># Launch server via unified CLI</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--port<span class="w"> </span><span class="m">5000</span><span class="w"> </span>--model<span class="w"> </span>weights/yolov8x.pt<span class="w"> </span>--device<span class="w"> </span>cuda
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># Or run via Python module</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>python<span class="w"> </span>-m<span class="w"> </span>yolf.server<span class="w"> </span>--variant<span class="w"> </span>s<span class="w"> </span>--port<span class="w"> </span><span class="m">5000</span><span class="w"> </span>--model<span class="w"> </span>weights/yolov8x.pt
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Launch server via unified CLI</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--port<span class="w"> </span><span class="m">5000</span><span class="w"> </span>--model<span class="w"> </span>weights/yolov8x.pt<span class="w"> </span>--device<span class="w"> </span>cuda
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="c1"># Or run via Python module</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>python<span class="w"> </span>-m<span class="w"> </span>yolf.server<span class="w"> </span>--variant<span class="w"> </span>s<span class="w"> </span>--port<span class="w"> </span><span class="m">5000</span><span class="w"> </span>--model<span class="w"> </span>weights/yolov8x.pt
 </code></pre></div>
 <h3 id="rest-api-usage">REST API Usage:<a class="headerlink" href="#rest-api-usage" title="Permanent link">&para;</a></h3>
 <h4 id="health-diagnostics">Health &amp; Diagnostics<a class="headerlink" href="#health-diagnostics" title="Permanent link">&para;</a></h4>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Liveness probe</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>curl<span class="w"> </span>http://localhost:5000/health
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="c1"># Diagnostic info (GPU status, parameters, version)</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>curl<span class="w"> </span>http://localhost:5000/info
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># Liveness probe</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>curl<span class="w"> </span>http://localhost:5000/health
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="c1"># Diagnostic info (GPU status, parameters, version)</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>curl<span class="w"> </span>http://localhost:5000/info
 </code></pre></div>
 <h4 id="running-predictions">Running Predictions<a class="headerlink" href="#running-predictions" title="Permanent link">&para;</a></h4>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># 1. Multipart file upload:</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://localhost:5000/predict<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span>-F<span class="w"> </span><span class="s2">"file=@aerial.jpg"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">  </span>-F<span class="w"> </span><span class="s2">"confidence=0.3"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">  </span>-F<span class="w"> </span><span class="s2">"enable_zoom=true"</span>
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>
-<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="c1"># 2. JSON payload with image path (requires --allow-local-paths):</span>
-<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://localhost:5000/predict<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"image_path": "aerial.jpg", "confidence": 0.25, "grid_size": 640}'</span>
-<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>
-<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="c1"># 3. JSON payload with Base64:</span>
-<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://localhost:5000/predict<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a><span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a><span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"image_base64": "&lt;base64_string&gt;", "variant": "a"}'</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># 1. Multipart file upload:</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://localhost:5000/predict<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span>-F<span class="w"> </span><span class="s2">"file=@aerial.jpg"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">  </span>-F<span class="w"> </span><span class="s2">"confidence=0.3"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">  </span>-F<span class="w"> </span><span class="s2">"enable_zoom=true"</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="c1"># 2. JSON payload with image path (requires --allow-local-paths):</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://localhost:5000/predict<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"image_path": "aerial.jpg", "confidence": 0.25, "grid_size": 640}'</span>
+<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>
+<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="c1"># 3. JSON payload with Base64:</span>
+<a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://localhost:5000/predict<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a><span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a><span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"image_base64": "&lt;base64_string&gt;", "variant": "a"}'</span>
 </code></pre></div>
 <hr />
 <h2 id="5-cli-quick-commands">5. CLI Quick Commands<a class="headerlink" href="#5-cli-quick-commands" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># Run prediction and save annotated image</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>yolf<span class="w"> </span>predict<span class="w"> </span>aerial.jpg<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--conf<span class="w"> </span><span class="m">0</span>.25<span class="w"> </span>--output<span class="w"> </span>output.jpg
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="c1"># Print JSON detection output</span>
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>yolf<span class="w"> </span>predict<span class="w"> </span>aerial.jpg<span class="w"> </span>--variant<span class="w"> </span>s<span class="w"> </span>--json
-<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
-<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="c1"># Run without Layer 2 zoom refinement</span>
-<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>yolf<span class="w"> </span>predict<span class="w"> </span>aerial.jpg<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--no-zoom
-<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>
-<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="c1"># Explore help without reading a wall of flags</span>
-<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>yolf
-<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>yolf<span class="w"> </span><span class="nb">help</span><span class="w"> </span>detect
-<a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>
-<a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a><span class="c1"># Check for a newer release</span>
-<a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>yolf<span class="w"> </span>update<span class="w"> </span>--check
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># Run prediction and save annotated image</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>yolf<span class="w"> </span>predict<span class="w"> </span>aerial.jpg<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--conf<span class="w"> </span><span class="m">0</span>.25<span class="w"> </span>--output<span class="w"> </span>output.jpg
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="c1"># Print JSON detection output</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>yolf<span class="w"> </span>predict<span class="w"> </span>aerial.jpg<span class="w"> </span>--variant<span class="w"> </span>s<span class="w"> </span>--json
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="c1"># Run without Layer 2 zoom refinement</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>yolf<span class="w"> </span>predict<span class="w"> </span>aerial.jpg<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--no-zoom
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="c1"># Explore help without reading a wall of flags</span>
+<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>yolf
+<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>yolf<span class="w"> </span><span class="nb">help</span><span class="w"> </span>detect
+<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>
+<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a><span class="c1"># Check for a newer release</span>
+<a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>yolf<span class="w"> </span>update<span class="w"> </span>--check
 </code></pre></div>
 
 

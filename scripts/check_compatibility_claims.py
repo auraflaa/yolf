@@ -231,6 +231,20 @@ def _check_devices() -> None:
         )
 
 
+def _check_docker_claims(readme: str) -> None:
+    for tag in ("auraflaa/yolf:cpu", "auraflaa/yolf:gpu"):
+        check(tag in readme, f"README does not document Docker tag: {tag}")
+    for dockerfile in ("Dockerfile.cpu", "Dockerfile.gpu", "Dockerfile.rocm"):
+        check(
+            (ROOT / "docker" / dockerfile).is_file(),
+            f"documented Dockerfile is missing: {dockerfile}",
+        )
+    check(
+        "docker compose --profile gpu" in readme,
+        "README does not document the GPU Compose profile",
+    )
+
+
 def _check_package_data() -> None:
     for package in ("yolf", "yolf_a", "yolf_s"):
         base = ROOT / "src" / package
@@ -284,6 +298,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     _check_cli()
     _check_backends_and_providers()
     _check_devices()
+    _check_docker_claims(readme)
     _check_package_data()
     _check_server_routes()
 
@@ -296,7 +311,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     if not args.quiet:
         print(
             "Compatibility claims verified: Python, extras, API, CLI, "
-            "backends/providers, package data, and REST endpoints."
+            "backends/providers, devices, Docker, package data, and REST endpoints."
         )
     return 0
 

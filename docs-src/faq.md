@@ -85,8 +85,13 @@ endpoints. See [CLI: serve](cli.md) and the [server API](api.md#http-rest-server
 ### How do I run YOLF in Docker?
 
 ```bash
-docker pull auraflaa/yolf:0.0.1
-docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:0.0.1
+# CPU
+docker pull auraflaa/yolf:cpu
+docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:cpu
+
+# CUDA
+docker pull auraflaa/yolf:gpu
+docker run --gpus all -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:gpu
 ```
 
 The repository also contains CPU, CUDA, and ROCm Dockerfiles plus a Compose

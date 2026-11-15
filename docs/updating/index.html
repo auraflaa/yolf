@@ -1413,7 +1413,7 @@ versions always match.</p>
 <p>Containers are immutable by design. Pull the new release tag and recreate the
 service rather than running <code>yolf update</code> inside the container:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:0.2.0
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>cpu<span class="w"> </span>up<span class="w"> </span>-d
 </code></pre></div>
 <p>Keep the weights volume outside the container so model checkpoints survive the
 recreate.</p>

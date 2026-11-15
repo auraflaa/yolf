@@ -86,20 +86,27 @@ TensorRT on Jetson is supplied by JetPack. Rockchip RK3588/RK3588S boards use
 Rockchip's `rknn-toolkit-lite2` runtime. See [Edge deployment](guide/edge-deployment.md)
 for the full backend matrix, export commands, and device-specific notes.
 
-## 3. Docker Image (CPU Server)
+## 3. Docker Images (CPU and CUDA)
 
-The CPU server image is published on Docker Hub with the same version as the
-PyPI release. Pin an exact version in production:
+CPU and CUDA server images are published on Docker Hub with the same version as
+the PyPI release. Pin an exact version in production:
 
 ```bash
-docker pull auraflaa/yolf:0.0.1
-docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:0.0.1
+# CPU
+docker pull auraflaa/yolf:cpu
+docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:cpu
+
+# CUDA (NVIDIA GPU + NVIDIA Container Toolkit)
+docker pull auraflaa/yolf:gpu
+docker run --gpus all -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:gpu
 ```
 
-The container auto-downloads `YOLF_MODEL` into `/app/weights` on first start.
-See [Docker deployment](quickstart.md#3-modality-2-containerized-docker-server-volume-weights)
-for GPU and Compose variants, and [Releasing & Versioning](releasing.md#docker-hub-tags)
-for the full tag list.
+Tags `:0.0.1`, `:latest`, `:cpu`, and `:cpu-0.0.1` are CPU. Tags `:gpu`,
+`:cuda`, `:gpu-0.0.1`, and `:cuda-0.0.1` are CUDA. Both containers auto-download
+`YOLF_MODEL` into `/app/weights` on first start. See
+[Docker deployment](quickstart.md#3-modality-2-containerized-docker-server-volume-weights)
+for Compose variants and local builds, and
+[Releasing & Versioning](releasing.md#docker-hub-tags) for the full tag list.
 
 ## 4. Verify Your Environment
 

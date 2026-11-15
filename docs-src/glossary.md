@@ -51,7 +51,7 @@ server, Docker images, and media tooling.
 | **Package** | The installable `yolf` Python distribution and its public API. |
 | **CLI** | The `yolf` command with `predict`, `serve`, `env`, `docs`, `update`, and support commands. |
 | **REST server** | The HTTP service started by `yolf serve`, with prediction, health, info, and metrics endpoints. |
-| **Docker image** | The CPU image published on Docker Hub, or a CPU/CUDA/ROCm image built from `docker/`. |
+| **Docker image** | Published CPU and CUDA images on Docker Hub, or a CPU/CUDA/ROCm image built from `docker/`. |
 | **Backend** | The inference runtime, such as Ultralytics, ONNX Runtime, TensorRT, OpenVINO, or RKNN. |
 | **Provider** | An ONNX Runtime execution provider such as CPU, CUDA, TensorRT, OpenVINO, DirectML, CoreML, or QNN. |
 | **Device** | The execution target: CPU, CUDA/ROCm, MPS, XPU, OpenVINO, or DirectML. |

@@ -742,3 +742,98 @@ jobs:
           print("container /info model OK:", info["model"])
           PY
           docker rm -f yolf-ci > /dev/null
+
+  # ---------------------------------------------------------------------------
+  # Validate the CUDA container definition.  GitHub-hosted runners have no
+  # NVIDIA GPU, so this proves the image builds with a CUDA PyTorch runtime and
+  # that the server imports; actual GPU execution must run on a GPU runner.
+  # ---------------------------------------------------------------------------
+  docker-gpu:
+    name: "Docker GPU (CUDA) image"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build CUDA image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile.gpu
+          push: false
+          load: true
+          tags: yolf:gpu-test
+          cache-from: type=gha,scope=tests-docker-gpu
+          cache-to: type=gha,mode=max,scope=tests-docker-gpu
+
+      - name: GPU image smoke test
+        run: |
+          docker run --rm --entrypoint yolf yolf:gpu-test --version
+          docker run --rm --entrypoint yolf yolf:gpu-test --help
+          docker run --rm -i --entrypoint python yolf:gpu-test - <<'PY'
+          from importlib.metadata import version
+
+          import torch
+          import yolf
+          from yolf.server import create_app
+
+          assert torch.version.cuda, (
+              "GPU image must contain a CUDA PyTorch build, "
+              f"found {torch.__version__} with CUDA {torch.version.cuda!r}"
+          )
+          assert yolf.__version__ == version("yolf")
+          assert callable(create_app)
+          print("GPU image OK:", yolf.__version__, "CUDA", torch.version.cuda)
+          PY
+
+      - name: GPU image CPU-fallback server smoke test
+        run: |
+          # A CUDA build must still be importable/startable on a CPU-only host,
+          # even when the operator does not override the image default device.
+          docker run -d --name yolf-gpu-ci -p 5099:5000 \
+            -e YOLF_MODEL=yolov8n.pt \
+            yolf:gpu-test
+          healthy=""
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:5099/health -o health-gpu.json 2>/dev/null; then
+              healthy=1
+              break
+            fi
+            sleep 5
+          done
+          if [ -z "$healthy" ]; then
+            echo "GPU image CPU-fallback server never became healthy"
+            docker logs yolf-gpu-ci || true
+            docker rm -f yolf-gpu-ci || true
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json
+
+          health = json.load(open("health-gpu.json"))
+          assert health["status"] == "healthy", health
+          assert health["device"] == "cpu", health
+          print("GPU image CPU-fallback health OK:", health)
+          PY
+          # The weights volume was empty, so the CUDA image must have
+          # auto-downloaded the checkpoint on the CPU fallback path.
+          docker exec yolf-gpu-ci python -c "import pathlib; files = list(pathlib.Path('/app/weights').rglob('*.pt')); assert files, 'weights were not auto-downloaded'; print('GPU image download OK:', files)"
+          # A tiny raw image proves the inference path, not only health.
+          docker exec yolf-gpu-ci python -c "import cv2, numpy as np, pathlib; img = np.zeros((64, 64, 3), dtype=np.uint8); ok, enc = cv2.imencode('.jpg', img); assert ok; pathlib.Path('/tmp/smoke.jpg').write_bytes(enc.tobytes())"
+          docker exec yolf-gpu-ci curl -fsS -H "Content-Type: image/jpeg" --data-binary @/tmp/smoke.jpg http://127.0.0.1:5000/predict -o /tmp/predict-gpu.json
+          python3 - <<'PY'
+          import json
+
+          prediction = json.load(open("predict-gpu.json"))
+          assert prediction.get("status") == "success", prediction
+          assert prediction.get("total_detections", 0) >= 0, prediction
+          print("GPU image CPU-fallback predict OK:", prediction["total_detections"], "detections")
+          PY
+          docker rm -f yolf-gpu-ci > /dev/null

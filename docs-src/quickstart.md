@@ -83,14 +83,15 @@ res = detect("image.png", model="yolov8n.pt", variant="s", enable_zoom=True)
 
 Deploy YOLF as an isolated microservice container with local model checkpoints attached via volume mounts.
 
-### Released CPU Image (Docker Hub)
+### Released CPU and CUDA Images (Docker Hub)
 
-The CPU server image is published on Docker Hub with the same version as the
-PyPI release. Pin an exact tag in production; `latest` tracks the newest
-release.
+CPU and CUDA server images are published on Docker Hub with the same version as
+the PyPI release. Pin an exact tag in production; `latest` tracks the newest
+CPU release.
 
 ```bash
-docker pull auraflaa/yolf:0.0.1
+# CPU — any x86_64 Docker host
+docker pull auraflaa/yolf:cpu
 
 docker run -d \
   -p 5000:5000 \
@@ -99,33 +100,49 @@ docker run -d \
   -e YOLF_MODEL=yolov8n.pt \
   -e YOLF_DEVICE=cpu \
   --name yolf-cpu-server \
-  auraflaa/yolf:0.0.1
+  auraflaa/yolf:cpu
 ```
 
-If the weights volume is empty, the server downloads `YOLF_MODEL` on first
-start and reuses the cached file afterwards. Set `YOLF_SERVER_API_KEY` to
-require bearer authentication. The available tags and the Docker Hub secret
-setup are documented in [Releasing & Versioning](releasing.md#docker-hub-tags).
-
-### GPU Accelerated Container (NVIDIA CUDA / ROCm)
-
-The GPU image is built from source at the tagged commit. Pass the same version
-so the installed package and OCI labels stay aligned with PyPI:
-
 ```bash
-# Build image
-docker build \
-  --build-arg YOLF_BUILD_VERSION=0.0.1 \
-  -t yolf:0.0.1-gpu -f docker/Dockerfile.gpu .
+# CUDA — NVIDIA GPU + NVIDIA Container Toolkit
+docker pull auraflaa/yolf:gpu
 
-# Run container with volume-mounted model checkpoints
 docker run -d --gpus all \
   -p 5000:5000 \
   -v /path/to/local/weights:/app/weights \
   -e YOLF_VARIANT=base \
   -e YOLF_MODEL=yolov8x.pt \
   -e YOLF_DEVICE=cuda \
-  --name yolf-server \
+  --name yolf-gpu-server \
+  auraflaa/yolf:gpu
+```
+
+Tags: `:0.0.1`, `:latest`, `:cpu`, `:cpu-0.0.1` are CPU; `:gpu`, `:cuda`,
+`:gpu-0.0.1`, `:cuda-0.0.1` are CUDA. The CUDA image can run on a CPU-only
+host with `-e YOLF_DEVICE=cpu`, but the CPU tag is the correct choice there.
+
+If the weights volume is empty, the server downloads `YOLF_MODEL` on first
+start and reuses the cached file afterwards. Set `YOLF_SERVER_API_KEY` to
+require bearer authentication. The available tags and the Docker Hub secret
+setup are documented in [Releasing & Versioning](releasing.md#docker-hub-tags).
+
+### Build the GPU Container Locally
+
+The CUDA image is also built from source at the tagged commit. Pass the same
+version so the installed package and OCI labels stay aligned with PyPI:
+
+```bash
+docker build \
+  --build-arg YOLF_BUILD_VERSION=0.0.1 \
+  -t yolf:0.0.1-gpu -f docker/Dockerfile.gpu .
+
+docker run -d --gpus all \
+  -p 5000:5000 \
+  -v /path/to/local/weights:/app/weights \
+  -e YOLF_VARIANT=base \
+  -e YOLF_MODEL=yolov8x.pt \
+  -e YOLF_DEVICE=cuda \
+  --name yolf-gpu-server \
   yolf:0.0.1-gpu
 ```
 
@@ -144,10 +161,14 @@ docker run -d \
   yolf:0.0.1-cpu
 ```
 
-### Multi-Variant Orchestration via Docker Compose:
-Spins up Base YOLF on port `5000`, YOLF-A on port `5001`, and YOLF-S on port `5002` with shared volume-mounted weights:
+### Multi-Variant Orchestration via Docker Compose
+
+The CPU and GPU profiles are separate so the two base servers cannot bind the
+same host port:
+
 ```bash
-docker compose -f docker/docker-compose.yml up -d
+docker compose -f docker/docker-compose.yml --profile cpu up -d
+docker compose -f docker/docker-compose.yml --profile gpu up -d
 ```
 
 ---

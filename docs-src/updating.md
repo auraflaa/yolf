@@ -93,7 +93,7 @@ service rather than running `yolf update` inside the container:
 
 ```bash
 docker pull auraflaa/yolf:0.2.0
-docker compose up -d
+docker compose -f docker/docker-compose.yml --profile cpu up -d
 ```
 
 Keep the weights volume outside the container so model checkpoints survive the

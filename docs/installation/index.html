@@ -500,10 +500,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-docker-image-cpu-server" class="md-nav__link">
+  <a href="#3-docker-images-cpu-and-cuda" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Docker Image (CPU Server)
+        3. Docker Images (CPU and CUDA)
       
     </span>
   </a>
@@ -1320,10 +1320,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-docker-image-cpu-server" class="md-nav__link">
+  <a href="#3-docker-images-cpu-and-cuda" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Docker Image (CPU Server)
+        3. Docker Images (CPU and CUDA)
       
     </span>
   </a>
@@ -1429,16 +1429,23 @@ GPU extra.</p>
 <p>TensorRT on Jetson is supplied by JetPack. Rockchip RK3588/RK3588S boards use
 Rockchip's <code>rknn-toolkit-lite2</code> runtime. See <a href="../guide/edge-deployment/">Edge deployment</a>
 for the full backend matrix, export commands, and device-specific notes.</p>
-<h2 id="3-docker-image-cpu-server">3. Docker Image (CPU Server)<a class="headerlink" href="#3-docker-image-cpu-server" title="Permanent link">&para;</a></h2>
-<p>The CPU server image is published on Docker Hub with the same version as the
-PyPI release. Pin an exact version in production:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:0.0.1
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>auraflaa/yolf:0.0.1
+<h2 id="3-docker-images-cpu-and-cuda">3. Docker Images (CPU and CUDA)<a class="headerlink" href="#3-docker-images-cpu-and-cuda" title="Permanent link">&para;</a></h2>
+<p>CPU and CUDA server images are published on Docker Hub with the same version as
+the PyPI release. Pin an exact version in production:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># CPU</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:cpu
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>auraflaa/yolf:cpu
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="c1"># CUDA (NVIDIA GPU + NVIDIA Container Toolkit)</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:gpu
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>docker<span class="w"> </span>run<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>auraflaa/yolf:gpu
 </code></pre></div>
-<p>The container auto-downloads <code>YOLF_MODEL</code> into <code>/app/weights</code> on first start.
-See <a href="../quickstart/#3-modality-2-containerized-docker-server-volume-weights">Docker deployment</a>
-for GPU and Compose variants, and <a href="../releasing/#docker-hub-tags">Releasing &amp; Versioning</a>
-for the full tag list.</p>
+<p>Tags <code>:0.0.1</code>, <code>:latest</code>, <code>:cpu</code>, and <code>:cpu-0.0.1</code> are CPU. Tags <code>:gpu</code>,
+<code>:cuda</code>, <code>:gpu-0.0.1</code>, and <code>:cuda-0.0.1</code> are CUDA. Both containers auto-download
+<code>YOLF_MODEL</code> into <code>/app/weights</code> on first start. See
+<a href="../quickstart/#3-modality-2-containerized-docker-server-volume-weights">Docker deployment</a>
+for Compose variants and local builds, and
+<a href="../releasing/#docker-hub-tags">Releasing &amp; Versioning</a> for the full tag list.</p>
 <h2 id="4-verify-your-environment">4. Verify Your Environment<a class="headerlink" href="#4-verify-your-environment" title="Permanent link">&para;</a></h2>
 <p>Run the diagnostic command to check detected hardware:
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>yolf<span class="w"> </span>--env

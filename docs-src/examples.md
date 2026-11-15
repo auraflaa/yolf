@@ -162,13 +162,14 @@ Set `YOLF_SERVER_API_KEY` to require authentication, and review the
 ## Run in Docker
 
 ```bash
-docker pull auraflaa/yolf:0.0.1
+# CPU; use auraflaa/yolf:gpu with --gpus all for CUDA
+docker pull auraflaa/yolf:cpu
 docker run -d \
   -p 5000:5000 \
   -v /path/to/weights:/app/weights \
   -e YOLF_MODEL=yolov8x.pt \
   -e YOLF_DEVICE=cpu \
-  auraflaa/yolf:0.0.1
+  auraflaa/yolf:cpu
 ```
 
 Use `docker/Dockerfile.gpu` or `docker/Dockerfile.rocm` for accelerator
