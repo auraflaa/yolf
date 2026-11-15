@@ -8,11 +8,6 @@ description: "Check PyPI, upgrade the current environment, understand update cac
 YOLF ships an explicit update command instead of silently modifying an
 environment on import.
 
-!!! note "Pre-release"
-    YOLF is not on PyPI yet. Until the first release, `yolf update --check`
-    reports that no published version is available. Update a source checkout
-    with `git pull` and reinstall it.
-
 ## Check first
 
 ```bash
@@ -79,20 +74,15 @@ image, model, or telemetry data is sent. Override the path with `YOLF_UPDATE_CAC
 
 ## Production policy
 
-For long-lived deployments, pin an exact release and update deliberately. Once
-releases are published:
+For long-lived deployments, pin an exact release and update deliberately:
 
 ```bash
 pip install "yolf==0.2.0"
-docker pull auraflaa/yolf:0.2.0
 ```
 
-Until then, pin a Git commit or tag, build the container from that checkout, and
-roll out the rebuilt image through your normal deployment process. Do not run
-`yolf update` inside an immutable container.
-
-Published Docker images and PyPI packages will be released from the same Git
-tag, so their versions will match.
+Container images will use the same release tag once published. Until then, build
+from the matching commit and roll out the rebuilt image through your normal
+deployment process. Do not run `yolf update` inside an immutable container.
 
 ## Docker updates
 
@@ -110,15 +100,6 @@ Until then, rebuild from the pinned commit and recreate the service.
 
 Keep the weights volume outside the container so model checkpoints survive the
 recreate.
-
-## Source checkout updates
-
-For an editable checkout, pull the branch and reinstall the editable package:
-
-```bash
-git pull
-python -m pip install -e ".[detect,server]"
-```
 
 ## Troubleshooting updates
 

@@ -275,7 +275,7 @@ The OpenVINO path is Ultralytics-only. `"openvino"` selects the OpenVINO GPU
 when the GPU plugin is present and otherwise OpenVINO CPU; explicit
 `"intel:gpu"` requests raise `HardwareDeviceError` when no GPU plugin is
 available. It requires the OpenVINO extra
-(`pip install ".[openvino]"` from a source checkout). `.pt` checkpoints are
+(`pip install "yolf[openvino]"`). `.pt` checkpoints are
 exported to OpenVINO IR on first use and reloaded; export/reload failures raise
 instead of silently falling back to CPU.
 

@@ -58,7 +58,7 @@ _LAZY_EXPORTS: Dict[str, str] = {
 }
 
 _OPTIONAL_HINT = {
-    "yolf.api": 'pip install ".[detect]"',
+    "yolf.api": 'pip install "yolf[detect]"',
 }
 
 
@@ -69,15 +69,13 @@ def _load(name: str) -> Any:
     except MissingDependencyError:
         raise
     except ImportError as exc:  # pragma: no cover - depends on optional stack
-        hint = _OPTIONAL_HINT.get(module_name, 'pip install ".[detect]"')
+        hint = _OPTIONAL_HINT.get(module_name, 'pip install "yolf[detect]"')
         raise MissingDependencyError(
             f"'{name}' needs the optional detection stack, which is not installed.",
             code="MISSING_OPTIONAL_DEPENDENCY",
             details={"attribute": name, "module": module_name, "error": str(exc)},
             remediation=(
-                f"From the repository root run: {hint}. After the first PyPI "
-                'release use: pip install "yolf[detect]". Verify with '
-                "'yolf env', or read "
+                f"Install with: {hint}. Verify with 'yolf env', or read "
                 "https://auraflaa.github.io/yolf/installation/."
             ),
         ) from exc

@@ -8,7 +8,7 @@ description: "Fix common YOLF installation, dependency, device, OpenVINO, Direct
 ### Missing Optional Dependencies
 - **Symptom**: `MissingDependencyError [MISSING_OPTIONAL_DEPENDENCY]` when constructing a detector, starting the server, or importing an optional adapter.
 - **Cause**: The core package is import-light; detector/server stacks are extras.
-- **Fix**: From a source checkout, `pip install ".[detect]"` (detector) or `pip install ".[detect,server]"` (REST inference server). See [installation.md](installation.md).
+- **Fix**: Install `pip install "yolf[detect]"` (detector) or `pip install "yolf[detect,server]"` (REST inference server). See [installation.md](installation.md).
 
 ### OpenVINO First Use Is Slow (IR Export)
 - **Symptom**: The first `device="openvino"` / `"intel:gpu"` construction takes ~30–120 s and logs `OpenVINO IR not found ... exporting ...`.
@@ -23,7 +23,7 @@ description: "Fix common YOLF installation, dependency, device, OpenVINO, Direct
 ### OpenVINO Runtime Not Installed
 - **Symptom**: `HardwareDeviceError [OPENVINO_NOT_INSTALLED]` when selecting any `openvino` / `intel:*` device.
 - **Cause**: The optional OpenVINO runtime is not installed; YOLF refuses to silently run the request on PyTorch CPU.
-- **Fix**: From a source checkout, `pip install ".[openvino]"`, verify with `yolf env`, or select `--device cpu`. See [installation.md](installation.md).
+- **Fix**: `pip install "yolf[openvino]"`, verify with `yolf env`, or select `--device cpu`. See [installation.md](installation.md).
 
 ### OpenVINO Export Failed
 - **Symptom**: `ModelLoadError [OPENVINO_EXPORT_FAILED]` when selecting an `intel:*` device.

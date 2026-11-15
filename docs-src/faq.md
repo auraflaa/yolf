@@ -19,16 +19,11 @@ changes the context and resolution at which the detector is evaluated.
 
 ### Which package extra should I install?
 
-From a source checkout:
-
-- `pip install .` — core CLI, configuration, and evaluation surface without
+- `pip install yolf` — core CLI, configuration, and evaluation surface without
   the detector stack.
-- `pip install ".[detect]"` — detector inference.
-- `pip install ".[server]"` — Flask/gunicorn server dependencies only.
-- `pip install ".[detect,server]"` — REST inference server.
-
-Once the first release is published, replace `.[` with `"yolf[`, for example
-`pip install "yolf[detect]"`.
+- `pip install "yolf[detect]"` — detector inference.
+- `pip install "yolf[server]"` — Flask/gunicorn server dependencies only.
+- `pip install "yolf[detect,server]"` — REST inference server.
 
 ### Which Python versions are supported?
 
@@ -80,7 +75,7 @@ All three share the same public API and deployment surfaces.
 ### How do I run the REST server?
 
 ```bash
-pip install ".[detect,server]"
+pip install "yolf[detect,server]"
 yolf serve --model yolo26s.pt --host 0.0.0.0 --port 8000 --device cpu
 ```
 

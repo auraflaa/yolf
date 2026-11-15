@@ -5,8 +5,10 @@
 <p align="center">
   <a href="https://github.com/auraflaa/yolf/actions/workflows/tests.yml"><img src="https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white" alt="CI"></a>
   <a href="https://auraflaa.github.io/yolf/"><img src="https://img.shields.io/badge/docs-GitHub_Pages-blue.svg" alt="Documentation"></a>
-  <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/badge/status-pre--release-orange" alt="Pre-release"></a>
+  <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/badge/PyPI-yolf-3775A9?logo=pypi&logoColor=white" alt="PyPI"></a>
   <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="Python 3.9+"></a>
+  <a href="https://github.com/auraflaa/yolf/stargazers"><img src="https://img.shields.io/github/stars/auraflaa/yolf?style=flat-square" alt="GitHub stars"></a>
+  <a href="https://github.com/auraflaa/yolf/forks"><img src="https://img.shields.io/github/forks/auraflaa/yolf?style=flat-square" alt="GitHub forks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
 </p>
 
@@ -103,45 +105,35 @@ Zoom detections are filtered for truncated border fragments and oversized boxes 
 
 ## Installation
 
-YOLF is pre-release: it is not on PyPI yet. Install from a clone until the first
-published release:
-
 ```bash
-git clone https://github.com/auraflaa/yolf.git
-cd yolf
+# Core package: CLI, configuration, and evaluation library
+pip install yolf
 
 # Detector stack, Python API, and CLI inference
-pip install ".[detect]"
+pip install "yolf[detect]"
 
 # REST inference server
-pip install ".[detect,server]"
+pip install "yolf[detect,server]"
 ```
 
-The core package alone is import-light and installs the CLI, configuration
-system, and evaluation library with `pip install .`. The detector stack stays
-optional because it is large and platform-specific. Once the first release is
-published, the same extras will be available from PyPI, for example
-`pip install "yolf[detect]"`; package versions and container tags will derive
-from the same Git release tag.
+The core package is import-light. The detector stack stays optional because it
+is large and platform-specific. Package versions and container tags derive from
+the same Git release tag.
 
 ### Runtime installation
 
-From a clone, the extra names below use `.` — for example,
-`pip install ".[openvino]"`. After the first PyPI release, replace `.[` with
-`yolf[`.
-
 | Runtime | Install |
 |---|---|
-| Python API and CLI | `pip install ".[detect]"` |
-| REST server | `pip install ".[server]"` plus `".[detect]"` |
+| Python API and CLI | `pip install "yolf[detect]"` |
+| REST server | `pip install "yolf[server]"` plus `"yolf[detect]"` |
 | NVIDIA CUDA | Matching CUDA PyTorch build; no YOLF extra |
 | AMD ROCm | Matching ROCm PyTorch build; no YOLF extra |
 | Apple MPS | Standard PyTorch on macOS; no YOLF extra |
 | Intel XPU | Matching XPU PyTorch build; no YOLF extra |
-| Intel OpenVINO CPU/GPU | `pip install ".[openvino]"` |
-| ONNX Runtime | `pip install ".[onnx]"` plus the provider wheel you need |
-| Windows DirectML | `pip install ".[directml]"` |
-| Hugging Face detectors | `pip install ".[hf]"` |
+| Intel OpenVINO CPU/GPU | `pip install "yolf[openvino]"` |
+| ONNX Runtime | `pip install "yolf[onnx]"` plus the provider wheel you need |
+| Windows DirectML | `pip install "yolf[directml]"` |
+| Hugging Face detectors | `pip install "yolf[hf]"` |
 | TensorRT | JetPack or a matching TensorRT wheel; no YOLF extra |
 | Rockchip RKNN | `rknn-toolkit-lite2` from Rockchip; no YOLF extra |
 | Apple CoreML | macOS `onnxruntime`; no YOLF extra |
@@ -597,7 +589,7 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/xpu
 pip install torch torchvision
 
 # Windows DirectML (Qualcomm Adreno / DX12)
-pip install ".[directml]"
+pip install "yolf[directml]"
 ```
 
 Exact wheel URLs depend on your driver and PyTorch release; use the selector at <https://pytorch.org/get-started/locally/>.
@@ -658,21 +650,21 @@ in [`docs-src/releasing.md`](https://github.com/auraflaa/yolf/blob/main/docs-src
 
 | Symptom | Fix |
 |---|---|
-| `MissingDependencyError: yolf[detect]` | From a clone, `pip install ".[detect]"` |
+| `MissingDependencyError: yolf[detect]` | `pip install "yolf[detect]"` |
 | CUDA requested but not available | Install a CUDA PyTorch build or use `--device cpu`; auto-selection also works |
-| `OPENVINO_GPU_UNAVAILABLE` | Install the OpenVINO extra (`".[openvino]"`), update the Intel GPU driver, or use `--device intel:cpu` |
-| `ONNXRUNTIME_NOT_INSTALLED` | Install `".[onnx]"`; use an NVIDIA ONNX Runtime build on Jetson |
+| `OPENVINO_GPU_UNAVAILABLE` | Install the OpenVINO extra (`"yolf[openvino]"`), update the Intel GPU driver, or use `--device intel:cpu` |
+| `ONNXRUNTIME_NOT_INSTALLED` | Install `"yolf[onnx]"`; use an NVIDIA ONNX Runtime build on Jetson |
 | `ONNX_PROVIDER_UNAVAILABLE` | Install an ONNX Runtime wheel/build with the requested provider, or use `provider="cpu"` to diagnose |
 | `TENSORRT_NOT_INSTALLED` | Use the TensorRT runtime from JetPack, or install a matching TensorRT wheel |
 | `RKNN_NOT_INSTALLED` | Install `rknn-toolkit-lite2` on the RK3588/RK3588S board |
 | `ROCM_UNAVAILABLE` | Install a ROCm PyTorch build; verify with `rocminfo` and `yolf env` |
-| `DIRECTML_NOT_INSTALLED` / `QUALCOMM_GPU_UNAVAILABLE` | Windows + `".[directml]"`; update the Adreno driver |
+| `DIRECTML_NOT_INSTALLED` / `QUALCOMM_GPU_UNAVAILABLE` | Windows + `"yolf[directml]"`; update the Adreno driver |
 | `DEVICE_UNSUPPORTED` for Torchvision/HF | OpenVINO is Ultralytics-only; use CPU/CUDA/MPS/XPU/DirectML |
 | `to_pandas()` fails | `pip install pandas` |
 | Server rejects `image_path` / `image_url` | Enable `--allow-local-paths` / `--allow-remote-images` with the appropriate allowlists |
 | `TILE_BUDGET_TOO_SMALL` | Increase `--max-patch` or reduce the coverage grid |
 | JSON output includes progress bars | Upgrade to the current release; `--json` redirects backend stdout to stderr |
-| `yolf update` says "Could not check PyPI" | Expected before the first PyPI release; update a checkout with `git pull` and reinstall |
+| `yolf update` says "Could not check PyPI" | Verify network access; update manually with `python -m pip install --upgrade yolf` |
 | `yolf update` refuses in CI | Re-run with `--yes` for non-interactive upgrades, or update in the deployment pipeline |
 
 Error codes and remediation strings are documented in [Errors](https://auraflaa.github.io/yolf/errors/) and [Troubleshooting](https://auraflaa.github.io/yolf/troubleshooting/).

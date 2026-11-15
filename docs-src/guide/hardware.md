@@ -87,7 +87,7 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/xpu
 pip install torch torchvision
 
 # Windows DirectML (Qualcomm Adreno / DX12)
-pip install ".[directml]"
+pip install "yolf[directml]"
 ```
 
 Exact wheel URLs depend on your driver and PyTorch release. Use the selector at

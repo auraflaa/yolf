@@ -44,8 +44,6 @@ theme:
     - navigation.instant
     - navigation.tracking
     - navigation.sections
-    - navigation.tabs
-    - navigation.tabs.sticky
     - navigation.top
     - navigation.footer
     - search.suggest
@@ -112,10 +110,10 @@ markdown_extensions:
 
 extra:
   version: 0.0.1
-  # Set to "released" after the first PyPI and Docker Hub publication to hide
-  # the site-wide pre-release banner.
-  release_status: pre
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/auraflaa/yolf
+
+extra_css:
+  - assets/stylesheets/elements.css
 

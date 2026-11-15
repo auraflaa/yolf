@@ -35,6 +35,7 @@ import re
 import sys
 from pathlib import Path
 from typing import Iterable, List
+from urllib.parse import unquote, urlparse
 
 try:
     import tomllib
@@ -44,6 +45,20 @@ except ImportError:  # pragma: no cover - the compatibility CI job uses 3.11+
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
 PYPROJECT = ROOT / "pyproject.toml"
+DOCS_DIR = ROOT / "docs-src"
+SITE_URL = "https://auraflaa.github.io/yolf/"
+EXCLUDED_DOC_PAGES = {
+    "benchmarking.md",
+    "code_of_conduct.md",
+    "contributing.md",
+    "guide/adapting-detectors.md",
+    "releasing.md",
+    "security.md",
+    "yolf_s_spec.md",
+}
+DOC_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+DOC_REF_RE = re.compile(r"^\s*\[[^\]]+\]:\s*(\S+)", re.MULTILINE)
+SITE_LINK_RE = re.compile(r"https://auraflaa\.github\.io/yolf/([^\s)\"'<>#]*)")
 
 DOCUMENTED_EXTRAS = (
     "detect",
@@ -137,13 +152,9 @@ def _check_extras(project: dict, readme: str) -> None:
     extras = project.get("optional-dependencies", {})
     for extra in DOCUMENTED_EXTRAS:
         check(extra in extras, f"pyproject is missing documented extra: {extra}")
-        # Extras may be shown alone or combined, in either the source-checkout
-        # form (``pip install ".[detect,server]"``) or the post-release PyPI
-        # form (``pip install "yolf[detect,server]"``).
+        # Extras may be shown alone or combined: ``yolf[detect,server]``.
         documented = re.search(
             rf"yolf\[[^\]]*\b{re.escape(extra)}\b[^\]]*\]", readme
-        ) or re.search(
-            rf'pip install "\.\[[^\]]*\b{re.escape(extra)}\b[^\]]*\]"', readme
         )
         check(
             documented is not None,
@@ -251,6 +262,64 @@ def _check_docker_claims(readme: str) -> None:
         )
 
 
+def _docs_target(path: str) -> Path | None:
+    clean = unquote(path).strip("/")
+    if not clean:
+        return DOCS_DIR / "index.md"
+    if clean in EXCLUDED_DOC_PAGES:
+        return None
+    candidate = DOCS_DIR / clean
+    if candidate.suffix == ".md":
+        return candidate if candidate.is_file() else None
+    if candidate.is_dir():
+        index = candidate / "index.md"
+        return index if index.is_file() else None
+    markdown = DOCS_DIR / f"{clean}.md"
+    if markdown.is_file():
+        return markdown
+    return candidate if candidate.is_file() else None
+
+
+def _check_docs_links() -> None:
+    """Ensure published docs never link to an undefined page or asset."""
+    for source in sorted(DOCS_DIR.rglob("*.md")):
+        relative = source.relative_to(DOCS_DIR).as_posix()
+        if relative in EXCLUDED_DOC_PAGES:
+            continue
+        text = source.read_text(encoding="utf-8")
+        for raw in DOC_LINK_RE.findall(text) + DOC_REF_RE.findall(text):
+            raw = raw.strip("<>").rstrip(".,;:")
+            if not raw or raw.startswith(("#", "mailto:", "tel:", "data:")):
+                continue
+            if raw.startswith(SITE_URL):
+                target_path = raw[len(SITE_URL):].split("#", 1)[0]
+                if _docs_target(target_path) is None:
+                    check(False, f"{source}: undefined site link -> {raw}")
+                continue
+            parsed = urlparse(raw)
+            if parsed.scheme in {"http", "https", "javascript", "ftp"}:
+                continue
+            path = unquote(raw.split("#", 1)[0].split("?", 1)[0]).rstrip(".,;:")
+            if not path:
+                continue
+            target = (source.parent / path).resolve()
+            if target.is_file():
+                continue
+            if target.is_dir() and (target / "index.md").is_file():
+                continue
+            if path.endswith("/") and (target.with_suffix(".md")).is_file():
+                continue
+            check(False, f"{source}: undefined link -> {raw}")
+
+    for source in (README, DOCS_DIR / "llms.txt", ROOT / "CONTRIBUTING.md"):
+        if not source.is_file():
+            continue
+        text = source.read_text(encoding="utf-8")
+        for raw in SITE_LINK_RE.findall(text):
+            if _docs_target(raw.rstrip(".,;:)")) is None:
+                check(False, f"{source}: undefined site link -> {SITE_URL}{raw}")
+
+
 def _check_package_data() -> None:
     for package in ("yolf", "yolf_a", "yolf_s"):
         base = ROOT / "src" / package
@@ -305,6 +374,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     _check_backends_and_providers()
     _check_devices()
     _check_docker_claims(readme)
+    _check_docs_links()
     _check_package_data()
     _check_server_routes()
 
@@ -317,7 +387,8 @@ def main(argv: Iterable[str] | None = None) -> int:
     if not args.quiet:
         print(
             "Compatibility claims verified: Python, extras, API, CLI, "
-            "backends/providers, devices, Docker, package data, and REST endpoints."
+            "backends/providers, devices, Docker, docs links, package data, "
+            "and REST endpoints."
         )
     return 0
 

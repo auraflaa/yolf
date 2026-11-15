@@ -7,8 +7,7 @@ current published release line once releases are available:
 
 | Version | Supported |
 | ------- | ------------------ |
-| `main` / pre-release | Active development; security fixes on a best-effort basis |
-| Current published minor line | Supported after publication |
+| Current release line | Supported |
 | Older releases | Upgrade to the current line |
 
 ---

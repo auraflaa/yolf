@@ -114,8 +114,7 @@ def _load_detect():
             "The detection stack is not installed, so the CLI cannot load a model.",
             details={"error": str(exc)},
             remediation=(
-                "From the repository root run: pip install \".[detect]\" "
-                '(after the first PyPI release: pip install "yolf[detect]"). '
+                'Install it with: pip install "yolf[detect]". '
                 "Then verify with 'yolf env'. Docs: "
                 "https://auraflaa.github.io/yolf/installation/"
             ),
@@ -132,8 +131,7 @@ def _load_server():
             "The REST server dependencies are not installed.",
             details={"error": str(exc)},
             remediation=(
-                "From the repository root run: pip install \".[detect,server]\" "
-                '(after the first PyPI release: pip install "yolf[detect,server]"). '
+                'Install it with: pip install "yolf[detect,server]". '
                 "Verify with 'yolf env'. Docs: "
                 "https://auraflaa.github.io/yolf/installation/"
             ),

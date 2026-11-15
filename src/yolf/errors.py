@@ -267,10 +267,9 @@ class MissingDependencyError(YOLFError, ImportError):
             details=details,
             remediation=remediation
             or (
-                "From a source checkout install the matching extra, for example "
-                'pip install ".[detect]"; after the first PyPI release use '
-                'pip install "yolf[detect]". Run \'yolf env\' to see what is '
-                "already installed. Docs: "
+                'Install the matching extra, for example pip install '
+                '"yolf[detect]". Run \'yolf env\' to see what is already '
+                "installed. Docs: "
                 "https://auraflaa.github.io/yolf/installation/"
             ),
             status_code=500,

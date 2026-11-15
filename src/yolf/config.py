@@ -104,7 +104,7 @@ class Config:
                 details={"path": self.config_path, "error": str(exc)},
                 remediation=(
                     "Install it with 'pip install pyyaml', or reinstall the "
-                    "package from the repository root with 'pip install .'. "
+                    "package with 'pip install --upgrade yolf'. "
                     "Docs: https://auraflaa.github.io/yolf/installation/"
                 ),
             ) from exc

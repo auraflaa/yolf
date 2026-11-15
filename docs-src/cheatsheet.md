@@ -7,16 +7,12 @@ description: "Copy-paste YOLF snippets for the Python API, CLI, server, Docker, 
 
 ## Install
 
-From a repository clone:
-
 ```bash
-pip install .                        # core CLI/config/evaluation
-pip install ".[detect]"              # detector inference
-pip install ".[server]"              # Flask/gunicorn only
-pip install ".[detect,server]"       # REST inference server
+pip install yolf                         # core CLI/config/evaluation
+pip install "yolf[detect]"               # detector inference
+pip install "yolf[server]"               # Flask/gunicorn only
+pip install "yolf[detect,server]"        # REST inference server
 ```
-
-After the first PyPI release, replace `.[` with `"yolf[`.
 
 ## Python API
 
@@ -49,7 +45,7 @@ yolf update --check
 ## REST server
 
 ```bash
-pip install ".[detect,server]"
+pip install "yolf[detect,server]"
 yolf serve --model yolo26s.pt --host 0.0.0.0 --port 8000 --device cpu
 ```
 

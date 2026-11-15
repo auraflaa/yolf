@@ -4,8 +4,8 @@
 
 - Docs: https://auraflaa.github.io/yolf/
 - Source: https://github.com/auraflaa/yolf
-- Status: pre-release; not yet on PyPI or Docker Hub
-- Install from a clone: `pip install ".[detect]"`
+- Package: https://pypi.org/project/yolf/
+- Install: `pip install "yolf[detect]"`
 - Quickstart: https://auraflaa.github.io/yolf/quickstart/
 - Installation: https://auraflaa.github.io/yolf/installation/
 - Updating: https://auraflaa.github.io/yolf/updating/

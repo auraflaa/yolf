@@ -11,24 +11,18 @@ Get up and running with YOLF across its 3 distinct execution modalities.
 
 ## 1. Installation
 
-YOLF is pre-release and not on PyPI yet. Install from a clone:
-
 ```bash
-git clone https://github.com/auraflaa/yolf.git
-cd yolf
-pip install ".[detect]"
+pip install "yolf[detect]"
 ```
 
 Add the `server` extra for the REST service:
 
 ```bash
-pip install ".[detect,server]"
+pip install "yolf[detect,server]"
 ```
 
-The core package alone installs with `pip install .`: the CLI starts, but
+The core package alone installs with `pip install yolf`: the CLI starts, but
 detector construction raises `MissingDependencyError` with an install hint.
-Once the first release is published, the same extras will be available from
-PyPI, for example `pip install "yolf[detect]"`.
 
 Verify your installation and GPU acceleration compatibility:
 ```bash

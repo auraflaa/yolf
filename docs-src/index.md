@@ -26,15 +26,9 @@ It is model-agnostic and hardware-agnostic by design. Use your detector library
 for the model and its local post-processing; YOLF owns coverage, resolution,
 and global reconciliation.
 
-YOLF is pre-release and not on PyPI yet. Install from a clone:
-
 ```bash
-git clone https://github.com/auraflaa/yolf.git
-cd yolf
-pip install ".[detect]"
+pip install "yolf[detect]"
 ```
-
-The first public release will also ship as `pip install "yolf[detect]"`.
 
 ```python
 from yolf import YOLF

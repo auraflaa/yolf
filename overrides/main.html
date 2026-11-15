@@ -1,17 +1,9 @@
 {% extends "base.html" %}
 
 {#
-  This override is intentional. MkDocs alone cannot express a site-wide
-  announcement or Open Graph/Twitter/JSON-LD metadata, so keep this file when
-  customizing the theme. Set extra.release_status to "released" in mkdocs.yml
-  to hide the pre-release banner after the first public release.
+  This override is intentional. MkDocs alone cannot express Open Graph,
+  Twitter, or JSON-LD metadata, so keep this file when customizing the theme.
 #}
-
-{% block announce %}
-  {% if config.extra.release_status == "pre" %}
-  <span>Pre-release: YOLF is not on PyPI or Docker Hub yet. <a href="{{ config.site_url }}installation/">Install from source</a>.</span>
-  {% endif %}
-{% endblock %}
 
 {% block extrahead %}
   {% set title = page.meta.title if page and page.meta and page.meta.title else (page.title ~ " - " ~ config.site_name if page and page.title and not page.is_homepage else config.site_name) %}

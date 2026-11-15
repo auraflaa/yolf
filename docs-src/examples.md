@@ -146,7 +146,7 @@ win. See [Named presets](hyperparameters.md#named-presets).
 ## Run the server
 
 ```bash
-pip install ".[detect,server]"
+pip install "yolf[detect,server]"
 yolf serve --model yolo26s.pt --host 0.0.0.0 --port 8000 --device cpu
 ```
 

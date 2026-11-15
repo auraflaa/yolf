@@ -229,8 +229,8 @@ Releases are published to PyPI automatically through GitHub Actions ([`.github/w
 
 ## Reporting Issues
 
-- **Bug Reports**: Use our [Bug Report Template](.github/ISSUE_TEMPLATE/bug_report.md) and include output from `yolf env`, a minimal reproduction snippet, and full logs.
-- **Feature Requests**: Use our [Feature Request Template](.github/ISSUE_TEMPLATE/feature_request.md) describing the problem, proposed API, and alternatives.
+- **Bug Reports**: Use our [Bug Report Template](.github/ISSUE_TEMPLATE/bug_report.yml) and include output from `yolf env`, a minimal reproduction snippet, and full logs.
+- **Feature Requests**: Use our [Feature Request Template](.github/ISSUE_TEMPLATE/feature_request.yml) describing the problem, proposed API, and alternatives.
 - **Security Vulnerabilities**: Report security issues privately according to our [Security Policy](SECURITY.md). Do **not** open public issues for security concerns.
 
 Thank you for contributing to YOLF!
