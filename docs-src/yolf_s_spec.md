@@ -144,14 +144,14 @@ YOLF-S keeps the orchestration, routing, coverage, and global GNMS
 detector-independent. The local tile decode and suppression are not universal.
 If your detector uses a different head, NMS, or query-selection strategy, adapt
 the detector layer and keep the YOLF-S components. See [Adapting
-detectors](guide/adapting-detectors.md) for the keep/replace map and validation
+detectors](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md) for the keep/replace map and validation
 checklist.
 
 ---
 
 ## 9. Next Steps
 
-- [Adapting detectors](guide/adapting-detectors.md) — Replace the detector or local tile NMS while keeping global GNMS.
+- [Adapting detectors](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md) — Replace the detector or local tile NMS while keeping global GNMS.
 - [System Architecture](architecture.md) — High-level functional pipeline details.
 - [Python API Reference](api.md) — Full parameter and method documentation.
 - [Hardware Acceleration](guide/hardware.md) — Optimizing throughput across devices.

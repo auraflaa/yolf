@@ -21,12 +21,12 @@ pip install "yolf[dev,docs]"          # development + documentation
 from yolf import YOLF, YOLFA, YOLFS, detect
 
 # Base, A, and S profiles share the same interface.
-# "yolov8x.pt" is an example checkpoint.
-model = YOLF("yolov8x.pt", device="cpu", confidence=0.25)
+# "yolo26s.pt" is an example checkpoint.
+model = YOLF("yolo26s.pt", device="cpu", confidence=0.25)
 result = model.predict("aerial.jpg")
 
 # One-line helper (constructs a detector for the call).
-result = detect("image.jpg", model="yolov8n.pt", variant="s")
+result = detect("image.jpg", model="yolo26s.pt", variant="s")
 
 print(result.count)
 result.save("annotated.jpg")
@@ -62,32 +62,30 @@ See the [server API](api.md#http-rest-server-api-precedence-hierarchy).
 ## Docker
 
 ```bash
-# CPU (verified)
+# CPU (supported)
 docker pull auraflaa/yolf:cpu
-# CUDA (under review and testing)
+# CUDA (in preview)
 docker pull auraflaa/yolf:gpu
 
 docker run -d \
   -p 5000:5000 \
   -v /path/to/weights:/app/weights \
-  -e YOLF_MODEL=yolov8x.pt \
+  -e YOLF_MODEL=yolo26s.pt \
   -e YOLF_DEVICE=cpu \
   --name yolf \
   auraflaa/yolf:cpu
 ```
 
-The CPU image is verified. CUDA and ROCm remain under review and testing; the
+The CPU image is supported. CUDA and ROCm remain in preview; the
 repository includes the corresponding Dockerfiles.
 
 ## Variants and presets
 
 ```python
-base = YOLF("yolov8x.pt", variant="base")
-aggressive = YOLFA("yolov8x.pt")
-small = YOLFS("yolov8x.pt")
-
-paper = YOLF("yolov8x.pt", preset="campaign_v3")
-fast = YOLF("yolov8x.pt", preset="fast")
+base = YOLF("yolo26s.pt", variant="base")
+aggressive = YOLFA("yolo26s.pt")
+small = YOLFS("yolo26s.pt")
+fast = YOLF("yolo26s.pt", preset="fast")
 ```
 
 ## Common parameters
@@ -99,15 +97,14 @@ fast = YOLF("yolov8x.pt", preset="fast")
 | `base_pass_iou` | `0.25` | Discovery-pass NMS IoU. |
 | `base_pass_conf` | `0.05` | Discovery confidence. |
 | `global_nms_threshold` | `0.4` | Global fusion IoU. |
-| `fusion_centrality_weight` | `0.5` | Centrality weight in the fusion rank. |
+| `fusion_centrality_weight` | `0.5` | Spatial-trust weight in fusion ranking. |
 | `grid_size` | `640` | Coverage tile size in pixels. |
 | `target_tile_size` | `320` | Dynamic crop size in pixels. |
 | `max_targets` | `6` | Maximum dynamic crops. |
 | `overlap` | `0.2` base / `0.0` A/S | Tile overlap. |
-| `centrality_mode` | `"centrality"` | `centrality`, `projection`, or `gaussian`. |
 | `base_trust_px` | `160` | Size above which base boxes receive elevated trust. |
 | `fragment_contain` | `0.8` base / off A/S | Fragment containment threshold. |
-| `frs` | `true` | Foveated Redundancy Suppression. |
+| `frs` | `true` | Avoid redundant refinement windows in covered areas. |
 | `diagnostics` | `false` | Emit candidate/fusion trace. |
 
 Full tables: [README hyperparameters](https://github.com/auraflaa/yolf#hyperparameters)
@@ -115,23 +112,18 @@ and [CLI reference](cli.md).
 
 ## Devices
 
-!!! note "Accelerator status"
-    Only CPU and OpenVINO CPU are verified. CUDA, MPS, XPU, and OpenVINO GPU
-    are under review and testing. If you run one, open a
-    [Backend Validation Report](https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml).
-
 ```bash
 yolf env
 yolf predict image.jpg --device cpu
-yolf predict image.jpg --device cuda          # under review and testing
-yolf predict image.jpg --device mps           # under review and testing
-yolf predict image.jpg --device xpu           # under review and testing
-yolf predict image.jpg --device openvino      # CPU verified; GPU under review
-yolf predict image.jpg --device intel:gpu     # under review and testing
+yolf predict image.jpg --device cuda          # preview
+yolf predict image.jpg --device mps           # preview
+yolf predict image.jpg --device xpu           # preview
+yolf predict image.jpg --device intel:cpu     # supported
+yolf predict image.jpg --device intel:gpu     # preview
 ```
 
 See [Hardware acceleration](guide/hardware.md), [Edge deployment](guide/edge-deployment.md),
-and [Backend validation](guide/backend-validation.md).
+and [Runtime support](guide/backend-validation.md).
 
 ## Outputs
 
@@ -160,7 +152,7 @@ Diagnostics include the candidate/fusion trace used by the media generator.
 ## Custom detectors
 
 YOLF's core is detector-agnostic; local tile decode/NMS belongs in the adapter.
-See [Adapting detectors](guide/adapting-detectors.md).
+See [Adapting detectors](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md).
 
 ## Documentation
 

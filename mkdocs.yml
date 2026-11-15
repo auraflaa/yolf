@@ -9,6 +9,15 @@ copyright: YOLF is released under the Apache-2.0 License
 docs_dir: docs-src
 site_dir: docs
 
+exclude_docs: |
+  benchmarking.md
+  code_of_conduct.md
+  contributing.md
+  guide/adapting-detectors.md
+  releasing.md
+  security.md
+  yolf_s_spec.md
+
 hooks:
   - scripts/mkdocs_nojekyll.py
 
@@ -35,6 +44,8 @@ theme:
     - navigation.instant
     - navigation.tracking
     - navigation.sections
+    - navigation.tabs
+    - navigation.tabs.sticky
     - navigation.top
     - navigation.footer
     - search.suggest
@@ -45,32 +56,32 @@ theme:
 
 nav:
   - Home: index.md
-  - Getting started:
+  - Get started:
       - Installation: installation.md
       - Quickstart: quickstart.md
-      - Updating: updating.md
-      - CLI reference: cli.md
-      - Cheat sheet: cheatsheet.md
+  - Variants:
+      - Choose a variant: variants/index.md
+      - YOLF Base: variants/base.md
+      - YOLF-A: variants/a.md
+      - YOLF-S: variants/s.md
+  - Guides:
+      - How YOLF works: architecture.md
+      - Custom models: guide/custom-models.md
+      - Hyperparameters: hyperparameters.md
+      - Examples: examples.md
       - Hardware acceleration: guide/hardware.md
       - Edge deployment: guide/edge-deployment.md
-      - Backend validation: guide/backend-validation.md
-  - User guide:
-      - How YOLF works: architecture.md
-      - Hyperparameters: hyperparameters.md
-      - Adapting detectors: guide/adapting-detectors.md
-      - YOLF-S small-object preset: yolf_s_spec.md
-      - Reproducible benchmarks: benchmarking.md
+      - Updating: updating.md
+  - Reference:
+      - Python API: api.md
+      - CLI reference: cli.md
+      - Cheat sheet: cheatsheet.md
       - Error handling: errors.md
-  - Examples: examples.md
-  - API reference: api.md
-  - FAQ: faq.md
-  - Troubleshooting: troubleshooting.md
-  - Glossary: glossary.md
-  - Project:
-      - Contributing: contributing.md
-      - Releasing and versioning: releasing.md
-      - Code of conduct: code_of_conduct.md
-      - Security policy: security.md
+      - Glossary: glossary.md
+  - Help:
+      - Runtime support: guide/backend-validation.md
+      - FAQ: faq.md
+      - Troubleshooting: troubleshooting.md
 
 plugins:
   - search

@@ -13,23 +13,11 @@
          <lastmod>2026-11-15</lastmod>
     </url>
     <url>
-         <loc>https://auraflaa.github.io/yolf/benchmarking/</loc>
-         <lastmod>2026-11-15</lastmod>
-    </url>
-    <url>
          <loc>https://auraflaa.github.io/yolf/cheatsheet/</loc>
          <lastmod>2026-11-15</lastmod>
     </url>
     <url>
          <loc>https://auraflaa.github.io/yolf/cli/</loc>
-         <lastmod>2026-11-15</lastmod>
-    </url>
-    <url>
-         <loc>https://auraflaa.github.io/yolf/code_of_conduct/</loc>
-         <lastmod>2026-11-15</lastmod>
-    </url>
-    <url>
-         <loc>https://auraflaa.github.io/yolf/contributing/</loc>
          <lastmod>2026-11-15</lastmod>
     </url>
     <url>
@@ -61,14 +49,6 @@
          <lastmod>2026-11-15</lastmod>
     </url>
     <url>
-         <loc>https://auraflaa.github.io/yolf/releasing/</loc>
-         <lastmod>2026-11-15</lastmod>
-    </url>
-    <url>
-         <loc>https://auraflaa.github.io/yolf/security/</loc>
-         <lastmod>2026-11-15</lastmod>
-    </url>
-    <url>
          <loc>https://auraflaa.github.io/yolf/troubleshooting/</loc>
          <lastmod>2026-11-15</lastmod>
     </url>
@@ -77,15 +57,11 @@
          <lastmod>2026-11-15</lastmod>
     </url>
     <url>
-         <loc>https://auraflaa.github.io/yolf/yolf_s_spec/</loc>
-         <lastmod>2026-11-15</lastmod>
-    </url>
-    <url>
-         <loc>https://auraflaa.github.io/yolf/guide/adapting-detectors/</loc>
-         <lastmod>2026-11-15</lastmod>
-    </url>
-    <url>
          <loc>https://auraflaa.github.io/yolf/guide/backend-validation/</loc>
+         <lastmod>2026-11-15</lastmod>
+    </url>
+    <url>
+         <loc>https://auraflaa.github.io/yolf/guide/custom-models/</loc>
          <lastmod>2026-11-15</lastmod>
     </url>
     <url>
@@ -94,6 +70,22 @@
     </url>
     <url>
          <loc>https://auraflaa.github.io/yolf/guide/hardware/</loc>
+         <lastmod>2026-11-15</lastmod>
+    </url>
+    <url>
+         <loc>https://auraflaa.github.io/yolf/variants/</loc>
+         <lastmod>2026-11-15</lastmod>
+    </url>
+    <url>
+         <loc>https://auraflaa.github.io/yolf/variants/a/</loc>
+         <lastmod>2026-11-15</lastmod>
+    </url>
+    <url>
+         <loc>https://auraflaa.github.io/yolf/variants/base/</loc>
+         <lastmod>2026-11-15</lastmod>
+    </url>
+    <url>
+         <loc>https://auraflaa.github.io/yolf/variants/s/</loc>
          <lastmod>2026-11-15</lastmod>
     </url>
 </urlset>

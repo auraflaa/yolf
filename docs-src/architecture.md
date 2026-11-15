@@ -57,19 +57,17 @@ To prevent duplicate and fragmented detections:
 - **Border Filtering**: Drops partial detections cut off by the inner margins of zoom crops. Base YOLF additionally drops boxes cut by inner coverage-grid seams.
 - **Scale Verification**: Discards oversized boxes from zoom crops, ensuring large objects are handled by wider-context passes.
 
-### Stage 5: Global Fusion (Centrality NMS / GNMS)
+### Stage 5: Global Fusion
 Detections from all passes (global, tile, and zoom) are merged with a single
 global suppression pass:
-- Each candidate receives a centrality score from the `centrality`,
-  `projection`, or `gaussian` kernel.
-- `centrality_nms` ranks candidates by confidence weighted by centrality, then
-  suppresses cross-tile duplicates with the configured global IoU threshold.
-- The legacy `legacy_gnms` path is available for reproducing older runs.
-- Base-pass objects above `base_trust_px` keep their `1.1` trust sentinel so a
-  large object is not replaced by a high-scoring tile fragment.
+- Candidates are ranked by confidence and spatial trust.
+- Cross-tile duplicates are suppressed at the configured global IoU threshold.
+- The legacy path is available for reproducing older runs.
+- Base-pass objects above `base_trust_px` keep elevated trust so a large object
+  is not replaced by a high-scoring tile fragment.
 
 ### Stage 6: Fragment Containment
-Base YOLF applies a post-merging containment filter that removes minor sub-detections falling almost entirely inside larger, verified objects of the same class. YOLF-A and YOLF-S do not apply this filter.
+Base YOLF applies a post-merging containment filter that removes minor sub-detections falling almost entirely inside larger, trusted objects of the same class. YOLF-A and YOLF-S do not apply this filter.
 
 ---
 
@@ -90,21 +88,21 @@ Parameters can be adjusted in Python or via CLI arguments to fine-tune the pipel
 
 ## 5. Model-Agnostic Integration
 
-YOLF keeps the orchestration, coverage geometry, centrality, effective-radius
-routing, and global fusion detector-independent. The detector adapter and its
+YOLF keeps the orchestration, coverage geometry, spatial trust, tile routing,
+and global fusion detector-independent. The detector adapter and its
 **local tile suppression** are not universal: YOLO NMS, DETR query selection,
 segmentation mask NMS, and custom heads all behave differently.
 
 If your detector is not covered by the shipped adapters, clone the repository
 and adapt the adapter + local post-processing while keeping the global YOLF
-components. See [Adapting YOLF to a detector](guide/adapting-detectors.md) for
+components. See [Adapting YOLF to a detector](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md) for
 the keep/replace map, adapter contract, recipes, and validation checklist.
 
 ---
 
 ## 6. Next Steps
 
-- [Adapting detectors](guide/adapting-detectors.md) — Swap the detector and local tile inference without losing global GNMS.
+- [Adapting detectors](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md) — Swap the detector and local tile inference without losing global GNMS.
 - [Quickstart Guide](quickstart.md) — Get up and running in 5 minutes.
 - [Python API Reference](api.md) — Comprehensive SDK reference.
 - [CLI Reference](cli.md) — Command-line interface and flags.

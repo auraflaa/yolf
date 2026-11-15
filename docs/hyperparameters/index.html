@@ -6,17 +6,17 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Canonical YOLF parameter reference: thresholds, tiling, fusion, centrality kernels, routing, and precedence for the base, A, and S variants.">
+        <meta name="description" content="Canonical YOLF parameter reference: thresholds, tiling, fusion, routing, and precedence for the base, A, and S variants.">
       
       
       
         <link rel="canonical" href="https://auraflaa.github.io/yolf/hyperparameters/">
       
       
-        <link rel="prev" href="../architecture/">
+        <link rel="prev" href="../guide/custom-models/">
       
       
-        <link rel="next" href="../guide/adapting-detectors/">
+        <link rel="next" href="../examples/">
       
       
         
@@ -70,7 +70,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="YOLF">
   <meta property="og:title" content="Hyperparameters">
-  <meta property="og:description" content="Canonical YOLF parameter reference: thresholds, tiling, fusion, centrality kernels, routing, and precedence for the base, A, and S variants.">
+  <meta property="og:description" content="Canonical YOLF parameter reference: thresholds, tiling, fusion, routing, and precedence for the base, A, and S variants.">
   <meta property="og:url" content="https://auraflaa.github.io/yolf/hyperparameters/">
   <meta property="og:image" content="https://auraflaa.github.io/yolf/assets/social-card.png?v=6">
   <meta property="og:image:width" content="1200">
@@ -78,7 +78,7 @@
   <meta property="og:image:alt" content="YOLF: training-free adaptive small-object detection">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Hyperparameters">
-  <meta name="twitter:description" content="Canonical YOLF parameter reference: thresholds, tiling, fusion, centrality kernels, routing, and precedence for the base, A, and S variants.">
+  <meta name="twitter:description" content="Canonical YOLF parameter reference: thresholds, tiling, fusion, routing, and precedence for the base, A, and S variants.">
   <meta name="twitter:image" content="https://auraflaa.github.io/yolf/assets/social-card.png?v=6">
   
 
@@ -119,7 +119,7 @@
 
   
 
-<header class="md-header md-header--shadow" data-md-component="header">
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href=".." title="YOLF" class="md-header__button md-logo" aria-label="YOLF" data-md-component="logo">
       
@@ -235,13 +235,143 @@
     
   </nav>
   
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../installation/" class="md-tabs__link">
+          
+  
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../variants/" class="md-tabs__link">
+          
+  
+  
+  Variants
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../architecture/" class="md-tabs__link">
+          
+  
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/" class="md-tabs__link">
+          
+  
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../guide/backend-validation/" class="md-tabs__link">
+          
+  
+  
+  Help
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
 </header>
     
     <div class="md-container" data-md-component="container">
       
       
-        
-          
         
       
       <main class="md-main" data-md-component="main">
@@ -255,8 +385,10 @@
                     
 
 
+  
 
-<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
     <a href=".." title="YOLF" class="md-nav__button md-logo" aria-label="YOLF" data-md-component="logo">
       
@@ -318,26 +450,26 @@
     
     
       
-        
+      
         
       
     
     
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
         
           
-          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
             
   
   
   <span class="md-ellipsis">
     
   
-    Getting started
+    Get started
   
 
     
@@ -353,7 +485,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Getting started
+    Get started
   
 
           </label>
@@ -415,6 +547,65 @@
 
               
             
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variants
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Variants
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
               
                 
   
@@ -422,14 +613,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../updating/" class="md-nav__link">
+      <a href="../variants/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Updating
+    Choose a variant
   
 
     
@@ -450,14 +641,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../cli/" class="md-nav__link">
+      <a href="../variants/base/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    CLI reference
+    YOLF Base
   
 
     
@@ -478,14 +669,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../cheatsheet/" class="md-nav__link">
+      <a href="../variants/a/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Cheat sheet
+    YOLF-A
   
 
     
@@ -506,70 +697,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../guide/hardware/" class="md-nav__link">
+      <a href="../variants/s/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Hardware acceleration
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guide/edge-deployment/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Edge deployment
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guide/backend-validation/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Backend validation
+    YOLF-S
   
 
     
@@ -606,23 +741,26 @@
         
         
       
+      
+        
+      
     
     
     <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
         
           
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
             
   
   
   <span class="md-ellipsis">
     
   
-    User guide
+    Guides
   
 
     
@@ -633,12 +771,12 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             
   
-    User guide
+    Guides
   
 
           </label>
@@ -659,6 +797,34 @@
     
   
     How YOLF works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/custom-models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom models
   
 
     
@@ -772,17 +938,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#centrality-kernels" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Centrality kernels
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#radius-routing-and-yolf-s-controls" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -831,14 +986,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../guide/adapting-detectors/" class="md-nav__link">
+      <a href="../examples/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Adapting detectors
+    Examples
   
 
     
@@ -859,14 +1014,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../yolf_s_spec/" class="md-nav__link">
+      <a href="../guide/hardware/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    YOLF-S small-object preset
+    Hardware acceleration
   
 
     
@@ -887,14 +1042,185 @@
   
   
     <li class="md-nav__item">
-      <a href="../benchmarking/" class="md-nav__link">
+      <a href="../guide/edge-deployment/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Reproducible benchmarks
+    Edge deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../updating/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Updating
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheatsheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat sheet
   
 
     
@@ -936,123 +1262,8 @@
 
               
             
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../examples/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Examples
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../api/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    API reference
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../faq/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    FAQ
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../troubleshooting/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Troubleshooting
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
+              
+                
   
   
   
@@ -1077,6 +1288,14 @@
     </li>
   
 
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
     
       
       
@@ -1089,26 +1308,26 @@
     
     
       
-        
+      
         
       
     
     
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
   <span class="md-ellipsis">
     
   
-    Project
+    Help
   
 
     
@@ -1119,12 +1338,12 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_9">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
-    Project
+    Help
   
 
           </label>
@@ -1137,14 +1356,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../contributing/" class="md-nav__link">
+      <a href="../guide/backend-validation/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Contributing
+    Runtime support
   
 
     
@@ -1165,14 +1384,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../releasing/" class="md-nav__link">
+      <a href="../faq/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Releasing and versioning
+    FAQ
   
 
     
@@ -1193,42 +1412,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../code_of_conduct/" class="md-nav__link">
+      <a href="../troubleshooting/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Code of conduct
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../security/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Security policy
+    Troubleshooting
   
 
     
@@ -1302,17 +1493,6 @@
     <span class="md-ellipsis">
       
         Fusion and suppression
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#centrality-kernels" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Centrality kernels
       
     </span>
   </a>
@@ -1603,7 +1783,7 @@ CLI registers shared flags for both <code>predict</code> and <code>serve</code>.
 <td><code>0.5</code></td>
 <td><code>0.5</code></td>
 <td><code>0.5</code></td>
-<td>Rank weight: <code>score * ((1-w) + w*clip(centrality, 0, 1.5))</code></td>
+<td>How strongly spatial trust influences fusion ranking; higher values favor centrally located detections</td>
 </tr>
 <tr>
 <td><code>gnms_mode</code></td>
@@ -1611,7 +1791,7 @@ CLI registers shared flags for both <code>predict</code> and <code>serve</code>.
 <td><code>centrality</code></td>
 <td><code>centrality</code></td>
 <td><code>centrality</code></td>
-<td>Centrality kernel</td>
+<td>Fusion ranking mode; the default is recommended for most runs</td>
 </tr>
 <tr>
 <td><code>base_trust_px</code></td>
@@ -1619,15 +1799,7 @@ CLI registers shared flags for both <code>predict</code> and <code>serve</code>.
 <td><code>160</code></td>
 <td><code>160</code></td>
 <td>—</td>
-<td>Base detections above this side get centrality <code>1.1</code></td>
-</tr>
-<tr>
-<td><code>base_centrality_scale</code></td>
-<td><code>--base-centrality-scale</code></td>
-<td><code>0.5</code></td>
-<td><code>0.5</code></td>
-<td>—</td>
-<td>Centrality multiplier for smaller base boxes</td>
+<td>Base detections above this side receive elevated spatial trust</td>
 </tr>
 <tr>
 <td><code>grid_edge_drop</code></td>
@@ -1651,7 +1823,7 @@ CLI registers shared flags for both <code>predict</code> and <code>serve</code>.
 <td><code>true</code></td>
 <td><code>true</code></td>
 <td><code>true</code></td>
-<td>Foveated Redundancy Suppression</td>
+<td>Avoid redundant refinement windows in already-covered areas</td>
 </tr>
 <tr>
 <td><code>frs_dynamic</code></td>
@@ -1659,57 +1831,16 @@ CLI registers shared flags for both <code>predict</code> and <code>serve</code>.
 <td><code>true</code></td>
 <td><code>true</code></td>
 <td><code>true</code></td>
-<td>Dynamic FRS radius from object scale</td>
+<td>Adapt that suppression to object scale</td>
 </tr>
 </tbody>
 </table>
 <div class="admonition note">
 <p class="admonition-title">FRS is selection-dependent</p>
 <p>With the default <code>target_select="uncertain"</code> (base/A) or
-<code>dynamic_select="uncertain"</code> (S), the FRS radius branch is bypassed. FRS
-becomes active when you choose <code>target_select="score"</code> (base/A) or
-<code>dynamic_select="score"</code> / <code>"frs"</code> (S).</p>
+<code>dynamic_select="uncertain"</code> (S), FRS is bypassed. It becomes active with
+<code>target_select="score"</code> (base/A) or <code>dynamic_select="score"</code> / <code>"frs"</code> (S).</p>
 </div>
-<h2 id="centrality-kernels">Centrality kernels<a class="headerlink" href="#centrality-kernels" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Parameter</th>
-<th>CLI</th>
-<th>Default</th>
-<th>Used by</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>sigma_scale</code></td>
-<td><code>--sigma-scale</code></td>
-<td><code>0.25</code></td>
-<td>Gaussian kernel scale</td>
-</tr>
-<tr>
-<td><code>beta</code></td>
-<td><code>--beta</code></td>
-<td><code>0.5</code></td>
-<td><code>projection</code> scale exponent</td>
-</tr>
-<tr>
-<td><code>s_min</code></td>
-<td><code>--s-min</code></td>
-<td><code>0.05</code></td>
-<td><code>projection</code> scale floor</td>
-</tr>
-<tr>
-<td><code>lambda_pe</code></td>
-<td><code>--lambda-pe</code></td>
-<td><code>1.0</code></td>
-<td><code>projection</code> penalty; negative returns score</td>
-</tr>
-</tbody>
-</table>
-<p>Valid kernels: <code>centrality</code> (default), <code>projection</code>, and <code>gaussian</code>. Legacy
-spellings (<code>distance</code>, <code>co*</code>, <code>corridor*</code>, <code>pe*</code>, <code>projection_raw</code>,
-<code>projection_soft</code>) remain accepted; corridor aliases resolve to <code>projection</code>.</p>
 <h2 id="radius-routing-and-yolf-s-controls">Radius, routing, and YOLF-S controls<a class="headerlink" href="#radius-routing-and-yolf-s-controls" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1724,44 +1855,12 @@ spellings (<code>distance</code>, <code>co*</code>, <code>corridor*</code>, <cod
 </thead>
 <tbody>
 <tr>
-<td><code>alpha_c</code></td>
-<td><code>--alpha-c</code></td>
-<td><code>1.0</code></td>
-<td><code>1.0</code></td>
-<td><code>1.0</code></td>
-<td>Density coefficient: <code>alpha = alpha_c * log10(10 + N)</code></td>
-</tr>
-<tr>
-<td><code>alpha</code></td>
-<td><code>--alpha</code></td>
-<td><code>null</code></td>
-<td><code>null</code></td>
-<td><code>null</code></td>
-<td>Manual density-alpha override</td>
-</tr>
-<tr>
-<td><code>radius</code></td>
-<td><code>--radius</code></td>
-<td><code>null</code></td>
-<td><code>null</code></td>
-<td><code>null</code></td>
-<td>Manual foveal/routing radius</td>
-</tr>
-<tr>
-<td><code>ocl</code></td>
-<td><code>--ocl</code>, <code>--route-ocl</code></td>
-<td><code>image</code></td>
-<td><code>image</code></td>
-<td><code>tile</code></td>
-<td>Operation calculation level: <code>image</code> or <code>tile</code></td>
-</tr>
-<tr>
 <td><code>routing</code></td>
 <td><code>--routing</code>, <code>--no-routing</code></td>
 <td>ignored</td>
 <td>ignored</td>
 <td><code>true</code></td>
-<td>YOLF-S tile-level Effective Radius routing</td>
+<td>YOLF-S tile-level routing</td>
 </tr>
 <tr>
 <td><code>route_conf</code></td>
@@ -1796,14 +1895,6 @@ spellings (<code>distance</code>, <code>co*</code>, <code>corridor*</code>, <cod
 <td>YOLF-S NMS grouping</td>
 </tr>
 <tr>
-<td><code>sort_by_centrality</code></td>
-<td><code>--sort-by-centrality</code></td>
-<td><code>false</code></td>
-<td><code>false</code></td>
-<td>—</td>
-<td>Legacy GNMS candidate sorting</td>
-</tr>
-<tr>
 <td><code>diagnostics</code></td>
 <td><code>--diagnostics</code></td>
 <td>ignored</td>
@@ -1829,21 +1920,14 @@ spellings (<code>distance</code>, <code>co*</code>, <code>corridor*</code>, <cod
 <td>Variant defaults</td>
 </tr>
 <tr>
-<td><code>campaign_v3</code>, <code>campaign</code>, <code>paper</code>, <code>reproduce_v3</code></td>
-<td><code>confidence=0.01</code>, <code>threshold=0.65</code> (mapped to <code>iou_threshold</code>), <code>base_pass_iou=0.25</code>, <code>gnms_mode=projection</code></td>
-<td>v3 benchmark operating point</td>
-</tr>
-<tr>
 <td><code>fast</code></td>
 <td><code>max_targets=2</code>, <code>target_select=score</code></td>
 <td>Smaller/faster interactive run</td>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">preset</span><span class="o">=</span><span class="s2">"campaign_v3"</span><span class="p">)</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">preset</span><span class="o">=</span><span class="s2">"fast"</span><span class="p">,</span> <span class="n">max_targets</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>   <span class="c1"># explicit values win</span>
-</code></pre></div>
-<p>CLI: <code>yolf predict image.jpg --preset campaign_v3</code>.</p>
+<p>CLI: <code>yolf predict image.jpg --preset fast</code>. Explicit values override the
+preset.</p>
 <h2 id="parameter-precedence-details">Parameter precedence details<a class="headerlink" href="#parameter-precedence-details" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>YOLF.get_config()</code> returns the API-level resolved configuration, including
@@ -1896,7 +1980,7 @@ spellings (<code>distance</code>, <code>co*</code>, <code>corridor*</code>, <cod
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../architecture/" class="md-footer__link md-footer__link--prev" aria-label="Previous: How YOLF works">
+          <a href="../guide/custom-models/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Custom models">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -1906,20 +1990,20 @@ spellings (<code>distance</code>, <code>co*</code>, <code>corridor*</code>, <cod
                 Previous
               </span>
               <div class="md-ellipsis">
-                How YOLF works
+                Custom models
               </div>
             </div>
           </a>
         
         
           
-          <a href="../guide/adapting-detectors/" class="md-footer__link md-footer__link--next" aria-label="Next: Adapting detectors">
+          <a href="../examples/" class="md-footer__link md-footer__link--next" aria-label="Next: Examples">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Adapting detectors
+                Examples
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -1998,7 +2082,7 @@ spellings (<code>distance</code>, <code>co*</code>, <code>corridor*</code>, <cod
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "0.0.1"}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "0.0.1"}</script>
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>

@@ -40,15 +40,11 @@ only when one is available.
 
 ### Which devices and runtimes are supported?
 
-Only **CPU** and **OpenVINO CPU** are verified today. CUDA, ROCm, Apple MPS,
-Intel XPU, Windows DirectML/Qualcomm, ONNX Runtime providers, TensorRT engines,
-CoreML, QNN, and Rockchip RKNN are **under review and testing**: the routing and unit
-tests exist, but they have not passed a real-hardware smoke check here. See
-[Backend validation](guide/backend-validation.md), [Hardware acceleration](guide/hardware.md),
-and [Edge deployment](guide/edge-deployment.md). If you run one of the
-under-review backends, please open a
-[Backend Validation Report](https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml);
-a passing run can be promoted to Verified.
+CPU and **OpenVINO CPU** are supported today. CUDA, ROCm, Apple MPS, Intel XPU,
+Windows DirectML/Qualcomm, ONNX Runtime providers, TensorRT engines, CoreML,
+QNN, and Rockchip RKNN are in preview. See
+[Runtime support](guide/backend-validation.md), [Hardware acceleration](guide/hardware.md),
+and [Edge deployment](guide/edge-deployment.md).
 
 ### Does YOLF work with any object detector?
 
@@ -57,15 +53,15 @@ when its **local tile post-processing** is handled correctly. YOLO NMS, DETR
 query selection, segmentation mask NMS, and custom heads behave differently.
 The shipped adapters cover common runtimes; for a new head or suppression
 method, clone the repository and adapt the adapter while keeping YOLF's
-coverage geometry, centrality, routing, and global GNMS. See [Adapting YOLF to
-a detector](guide/adapting-detectors.md).
+coverage geometry, spatial trust, routing, and global fusion. See [Adapting
+YOLF to a detector](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md).
 
 ### Can I use my own NMS or an end-to-end detector?
 
 Yes. Keep your local suppression or selection inside the detector adapter, then
-let global GNMS resolve cross-tile duplicates. Avoid applying the same
+let global fusion resolve cross-tile duplicates. Avoid applying the same
 suppression twice with conflicting thresholds. See the [adaptation
-recipes](guide/adapting-detectors.md#recipes-by-detector-type).
+recipes](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md#recipes-by-detector-type).
 
 ### What is the difference between Base YOLF, YOLF-A, and YOLF-S?
 
@@ -90,11 +86,11 @@ endpoints. See [CLI: serve](cli.md) and the [server API](api.md#http-rest-server
 ### How do I run YOLF in Docker?
 
 ```bash
-# CPU (verified)
+# CPU (supported)
 docker pull auraflaa/yolf:cpu
 docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:cpu
 
-# CUDA (under review and testing)
+# CUDA (in preview)
 docker pull auraflaa/yolf:gpu
 docker run --gpus all -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:gpu
 ```
@@ -128,15 +124,15 @@ See [Updating YOLF](updating.md).
 
 The package does not send image, model, or inference telemetry. The update
 check contacts PyPI only for version metadata and stores a local timestamp
-cache. See [Security policy](security.md) and [Updating](updating.md).
+cache. See [Security policy](https://github.com/auraflaa/yolf/blob/main/docs-src/security.md) and [Updating](updating.md).
 
 ### How do I contribute?
 
 Work on `dev`; open pull requests against `dev`. Maintainers promote tested
-changes to `main`. See [Contributing](contributing.md).
+changes to `main`. See [Contributing](https://github.com/auraflaa/yolf/blob/main/docs-src/contributing.md).
 
 ### Where do I report a bug or security issue?
 
 Use the GitHub issue templates for bugs and feature requests. Report security
 issues privately through the repository Security tab or the contact in the
-[security policy](security.md).
+[security policy](https://github.com/auraflaa/yolf/blob/main/docs-src/security.md).

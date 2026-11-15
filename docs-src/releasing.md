@@ -74,8 +74,7 @@ then runs:
 - **publish-docker-gpu** — builds `docker/Dockerfile.gpu` with the same version
   and pushes the CUDA tags. The job asserts that CUDA is present and the server
   imports; that is a build check, not a hardware smoke test. The CUDA tags
-  remain **under review and testing** until a published image passes the
-  backend smoke check.
+  remain **in preview** until a published image passes the runtime check.
 
 A tag push and a published GitHub Release both trigger the workflow. Production
 PyPI publishing is refused for manual runs that do not point at a `v*` tag.
@@ -115,14 +114,14 @@ testing; do not assume the CUDA tags are available.
 
 | Tag | Runtime | Status | Meaning |
 |---|---|---|---|
-| `<image>:0.0.1` | CPU | **Published / verified** | Immutable release tag (use this in production) |
-| `<image>:latest` | CPU | **Published / verified** | Most recent CPU release |
-| `<image>:cpu` | CPU | **Published / verified** | Most recent CPU release |
-| `<image>:cpu-0.0.1` | CPU | **Published / verified** | Immutable CPU release tag |
-| `<image>:gpu` | CUDA | Under review and testing | Most recent CUDA release |
-| `<image>:cuda` | CUDA | Under review and testing | Alias for `:gpu` |
-| `<image>:gpu-0.0.1` | CUDA | Under review and testing | Immutable CUDA release tag |
-| `<image>:cuda-0.0.1` | CUDA | Under review and testing | Alias for `:gpu-0.0.1` |
+| `<image>:0.0.1` | CPU | **Published** | Immutable release tag (use this in production) |
+| `<image>:latest` | CPU | **Published** | Most recent CPU release |
+| `<image>:cpu` | CPU | **Published** | Most recent CPU release |
+| `<image>:cpu-0.0.1` | CPU | **Published** | Immutable CPU release tag |
+| `<image>:gpu` | CUDA | Preview | Most recent CUDA release |
+| `<image>:cuda` | CUDA | Preview | Alias for `:gpu` |
+| `<image>:gpu-0.0.1` | CUDA | Preview | Immutable CUDA release tag |
+| `<image>:cuda-0.0.1` | CUDA | Preview | Alias for `:gpu-0.0.1` |
 
 The image name defaults to `auraflaa/yolf`. Set the `DOCKERHUB_IMAGE`
 repository variable to use another namespace, for example
@@ -142,11 +141,11 @@ prove the image is intact, not that CUDA inference has been validated on real
 hardware.
 
 ```bash
-# CPU (published and verified)
+# CPU (published and supported)
 docker pull auraflaa/yolf:cpu
 docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:cpu
 
-# CUDA (under review and testing)
+# CUDA (in preview)
 docker pull auraflaa/yolf:gpu
 docker run --gpus all -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:gpu
 ```

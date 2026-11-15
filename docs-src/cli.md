@@ -51,7 +51,7 @@ python -m yolf.server [OPTIONS]
 | `--host` | `str` | `0.0.0.0` | Bind IP address for incoming requests. |
 | `--port`, `-p` | `int` | `5000` | Port to listen on. |
 | `--variant`, `-V` | `str` | `base` | YOLF pipeline variant (`base`, `a`, or `s`). |
-| `--model`, `-m` | `str` | `yolov8x.pt` | Model checkpoint path, name, or Hugging Face ID. Resolved against `YOLF_WEIGHTS_DIR` if mounted. |
+| `--model`, `-m` | `str` | `yolo26s.pt` | Model checkpoint path, name, or Hugging Face ID. Resolved against `YOLF_WEIGHTS_DIR` if mounted. |
 | `--device`, `-d` | `str` | `$YOLF_DEVICE` or auto | Execution device (`cuda`, `rocm`/`hip`, `mps`, `xpu`, `openvino`/`intel:gpu`/`intel:cpu`, `qualcomm`/`dml`, `cpu`). `openvino` picks the Intel GPU when available and OpenVINO CPU otherwise; `intel:gpu`, `rocm`, `dml`, and `qualcomm` fail fast when unavailable. |
 | `--backend` | `str` | `$YOLF_BACKEND` or auto | `auto`, `ultralytics`, `onnxruntime`, `tensorrt`, `openvino`, `rknn`, or an accelerator alias (`coreml`, `directml`, `qnn`). |
 | `--provider` | `str` | `$YOLF_PROVIDER` or auto | ONNX Runtime provider: `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, or `rocm`. |
@@ -68,7 +68,7 @@ The full per-variant matrix is in the [README hyperparameter reference](https://
 | `--iou-threshold`, `--iou`, `--threshold` | `float` | `0.4` | Detector NMS IoU (per-patch candidates). |
 | `--base-pass-iou` | `float` | `0.25` | NMS IoU for the global base pass. |
 | `--global-nms-threshold`, `--fusion-iou-threshold` | `float` | `0.4` | IoU threshold for global fusion. |
-| `--preset` | `str` | none | `campaign_v3`, `paper`, `reproduce_v3`, or `fast`. |
+| `--preset` | `str` | none | `default` or `fast`. |
 | `--grid-size`, `--tile-size` | `int` | `640` | Coverage grid slice size in pixels. |
 | `--static-tile-size` | `str` | `640` | YOLF-S static tile size in pixels, or `cell`. |
 | `--zoom-size`, `--target-tile-size` | `int` | `320` | Layer-2 zoom crop size. |
@@ -83,12 +83,8 @@ The full per-variant matrix is in the [README hyperparameter reference](https://
 | `--uncertain-max-size` | `int` | `64` | Maximum box side for uncertain priors. |
 | `--zoom-skip-large` | `float` | `0` | Skip zoom windows over confident large objects (`0` = off). |
 | `--zoom-skip-score` | `float` | `0.25` | Confidence threshold for `--zoom-skip-large`. |
-| `--routing` / `--no-routing` | flag | `true` (S) | YOLF-S tile-level radius routing. |
+| `--routing` / `--no-routing` | flag | `true` (S) | YOLF-S tile-level routing. |
 | `--route-conf` | `float` | `0.05` | Minimum confidence considered for routing. |
-| `--alpha-c` | `float` | `1.0` | Density coefficient: `alpha = alpha_c * log10(10 + N)`. |
-| `--alpha` | `float` | auto | Manual density-alpha override. |
-| `--radius` | `float` | auto | Manual foveal/routing radius. |
-| `--ocl`, `--route-ocl` | `str` | `image` base/A, `tile` S | Operation calculation level. |
 | `--dynamic` / `--no-dynamic` | flag | `true` (S) | YOLF-S dynamic refinement pass. |
 | `--dynamic-select` | `str` | `uncertain` | `uncertain`/`cover` or `score`/`frs`. |
 | `--class-aware` / `--class-agnostic` | flag | `true` (S) | YOLF-S per-class vs class-agnostic fusion. |
@@ -96,28 +92,23 @@ The full per-variant matrix is in the [README hyperparameter reference](https://
 | `--zoom-filter` / `--no-zoom-filter` | flag | `true` | Reject truncated/oversized zoom boxes. |
 | `--zoom-max-box` | `float` | `160` | Maximum kept box side from zoom crops. |
 | `--edge-px` | `int` | `2` | Border margin for truncation tests. |
-| `--base-trust-px` | `float` | `160` | Base detections above this side receive centrality `1.1`. |
-| `--base-centrality-scale` | `float` | `0.5` | Centrality multiplier for smaller base boxes. |
+| `--base-trust-px` | `float` | `160` | Base detections above this side receive elevated spatial trust. |
 | `--fragment-contain` | `float` | `0.8` base; ignored A/S | Drop fused boxes contained in trusted base boxes. |
 | `--grid-edge-drop` / `--no-grid-edge-drop` | flag | `true` base; ignored A/S | Drop boxes cut by inner grid seams. |
 | `--fusion` | `str` | `centrality_nms` | `centrality_nms` or `legacy_gnms` (base/A). |
-| `--fusion-centrality-weight` | `float` | `0.5` | Centrality weight in the fusion rank. |
-| `--centrality-mode`, `--gnms-mode` | `str` | `centrality` | `centrality`, `projection`, or `gaussian`. Legacy aliases (`distance`, `co*`, `corridor*`, `pe*`) remain accepted. |
-| `--sigma-scale` | `float` | `0.25` | `gaussian` sigma scale. |
-| `--beta`, `--s-min`, `--lambda-pe` | `float` | `0.5`, `0.05`, `1.0` | `projection` kernel controls. |
-| `--sort-by-centrality` | flag | off | Legacy GNMS candidate sorting. |
-| `--frs` / `--no-frs` | flag | `true` | Foveated Redundancy Suppression (active with score/FRS selection). |
-| `--frs-dynamic` / `--no-frs-dynamic` | flag | `true` | Dynamic FRS radius from object scale. |
+| `--fusion-centrality-weight` | `float` | `0.5` | Spatial-trust weight in fusion ranking. |
+| `--frs` / `--no-frs` | flag | `true` | Avoid redundant refinement windows in covered areas (active with score/FRS selection). |
+| `--frs-dynamic` / `--no-frs-dynamic` | flag | `true` | Adapt that suppression to object scale. |
 
 
 ### Example Server Commands
 
 ```bash
 # 1. Base YOLF with custom confidence and zoom disabled
-yolf serve --variant base --port 5000 --model yolov8x.pt --confidence 0.3 --no-zoom
+yolf serve --variant base --port 5000 --model yolo26s.pt --confidence 0.3 --no-zoom
 
 # 2. YOLF-S on GPU with custom slice size and routing threshold
-yolf serve --variant s --port 5002 --model yolov8n.pt --static-tile-size 800 --route-conf 0.1 --device cuda
+yolf serve --variant s --port 5002 --model yolo26s.pt --static-tile-size 800 --route-conf 0.1 --device cuda
 
 # 3. Base YOLF with custom fragment and grid-edge suppression
 yolf serve --variant base --port 5001 --fragment-contain 0.8 --grid-edge-drop
@@ -132,7 +123,7 @@ detection preview table:
 
 ```bash
 # Basic inference with annotated visualization output
-yolf predict aerial.jpg --model yolov8x.pt --output annotated.jpg
+yolf predict aerial.jpg --model yolo26s.pt --output annotated.jpg
 
 # Machine-readable JSON envelope (detections, telemetry, artifacts)
 yolf predict aerial.jpg --json
@@ -141,14 +132,14 @@ yolf predict aerial.jpg --json
 yolf predict aerial.jpg --json | jq '.detections'
 
 # Run YOLF-S with custom confidence and slice size
-yolf predict aerial.jpg --variant s --model yolov8n.pt --confidence 0.2 --grid-size 800
+yolf predict aerial.jpg --variant s --model yolo26s.pt --confidence 0.2 --grid-size 800
 
 # Script-friendly: no summary or preview, errors still go to stderr
 yolf predict aerial.jpg --quiet --output annotated.jpg
 
 # Edge runtimes
-yolf predict aerial.jpg --model weights/yolov8s.engine --backend tensorrt --device cuda
-yolf predict aerial.jpg --model weights/yolov8s.onnx --backend onnxruntime --provider cuda
+yolf predict aerial.jpg --model weights/yolo26s.engine --backend tensorrt --device cuda
+yolf predict aerial.jpg --model weights/yolo26s.onnx --backend onnxruntime --provider cuda
 yolf predict aerial.jpg --model weights/yolov8s-rk3588.rknn --backend rknn
 ```
 
@@ -244,13 +235,11 @@ yolf --docs [TOPIC]
 | `hardware` | Hardware Acceleration Matrix | `https://auraflaa.github.io/yolf/guide/hardware/` |
 | `edge` | Edge Deployment | `https://auraflaa.github.io/yolf/guide/edge-deployment/` |
 | `updating` | Updating YOLF | `https://auraflaa.github.io/yolf/updating/` |
-| `releasing` | Releasing & Versioning | `https://auraflaa.github.io/yolf/releasing/` |
-| `benchmarking` | Benchmark Protocol | `https://auraflaa.github.io/yolf/benchmarking/` |
 | `errors` | Error Handling & Exceptions | `https://auraflaa.github.io/yolf/errors/` |
 | `architecture` | Core Pipeline Architecture | `https://auraflaa.github.io/yolf/architecture/` |
-| `yolf_s` | Small-Object Preset (YOLF-S) | `https://auraflaa.github.io/yolf/yolf_s_spec/` |
-| `contributing` | Contribution Guidelines | `https://auraflaa.github.io/yolf/contributing/` |
-| `conduct` | Code of Conduct | `https://auraflaa.github.io/yolf/code_of_conduct/` |
+| `variants` | Variant Guide | `https://auraflaa.github.io/yolf/variants/` |
+| `custom_models` | Custom Model Guide | `https://auraflaa.github.io/yolf/guide/custom-models/` |
+| `runtime` | Runtime Support | `https://auraflaa.github.io/yolf/guide/backend-validation/` |
 | `security` | Security & Vulnerability Policy | `https://auraflaa.github.io/yolf/security/` |
 | `faq` | Frequently Asked Questions | `https://auraflaa.github.io/yolf/faq/` |
 | `troubleshooting` | Troubleshooting Guide | `https://auraflaa.github.io/yolf/troubleshooting/` |

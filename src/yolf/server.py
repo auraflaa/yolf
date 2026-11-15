@@ -661,7 +661,7 @@ def create_app(
     eff_variant = str(
         variant or os.environ.get("YOLF_VARIANT", "base")
     ).strip().lower()
-    raw_model = model or os.environ.get("YOLF_MODEL", "yolov8x.pt")
+    raw_model = model or os.environ.get("YOLF_MODEL", "yolo26s.pt")
     eff_model = resolve_model_path(raw_model)
     eff_device = device or os.environ.get("YOLF_DEVICE", None)
     eff_backend = backend or os.environ.get("YOLF_BACKEND", None)
@@ -1158,7 +1158,7 @@ def run_server(
     host: str = "0.0.0.0",
     port: int = 5000,
     variant: str = "base",
-    model: str = "yolov8x.pt",
+    model: str = "yolo26s.pt",
     device: Optional[str] = None,
     *,
     backend: Optional[str] = None,
@@ -1240,7 +1240,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--model",
         "-m",
-        default=os.environ.get("YOLF_MODEL", "yolov8x.pt"),
+        default=os.environ.get("YOLF_MODEL", "yolo26s.pt"),
         help="Model checkpoint path or name",
     )
     parser.add_argument(

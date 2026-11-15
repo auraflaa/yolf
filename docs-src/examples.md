@@ -15,16 +15,11 @@ YOLF-S evaluates a full static grid and routes tiles to direct or refinement
 processing. It is the right starting point for drone, satellite, and high-altitude
 frames where most targets are tiny.
 
-!!! note "Accelerator status"
-    The CUDA examples on this page are under review and testing. CPU and
-    OpenVINO CPU are verified. If you run CUDA, open a
-    [Backend Validation Report](https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml).
-
 ```python
 from yolf import YOLFS
 
 detector = YOLFS(
-    model="yolov8x.pt",
+    model="yolo26s.pt",
     confidence=0.2,
     device="cuda",
     tile_size=640,
@@ -51,7 +46,7 @@ scale-aware zoom filter and fragment suppression to keep the output clean.
 from yolf import YOLF
 
 detector = YOLF(
-    model="yolov8x.pt",
+    model="yolo26s.pt",
     confidence=0.2,
     zoom_filter=True,
     grid_edge_drop=True,
@@ -69,7 +64,7 @@ image through base, A, and S, then compare counts, small-object ratio, and laten
 from yolf import YOLF
 
 for variant in ("base", "a", "s"):
-    detector = YOLF(model="yolov8x.pt", variant=variant, device="cuda")
+    detector = YOLF(model="yolo26s.pt", variant=variant, device="cuda")
     result = detector.predict("scene.jpg")
     print(
         variant,
@@ -88,7 +83,7 @@ processing a directory.
 from pathlib import Path
 from yolf import YOLF
 
-detector = YOLF(model="yolov8x.pt", variant="s", device="cuda")
+detector = YOLF(model="yolo26s.pt", variant="s", device="cuda")
 for image in Path("scenes").glob("*.jpg"):
     result = detector.predict(image)
     result.save(Path("out") / f"{image.stem}_yolf.jpg")
@@ -98,7 +93,7 @@ for image in Path("scenes").glob("*.jpg"):
 ## JSON automation
 
 ```bash
-yolf predict scene.jpg --model yolov8x.pt --json > result.json
+yolf predict scene.jpg --model yolo26s.pt --json > result.json
 jq '.detections[] | {label, score, box}' result.json
 ```
 
@@ -109,7 +104,7 @@ progress and log output go to stderr.
 
 ```bash
 yolf serve --host 0.0.0.0 --port 8000 \
-  --model yolov8x.pt --variant s --device cuda \
+  --model yolo26s.pt --variant s --device cuda \
   --api-key "$YOLF_SERVER_API_KEY"
 ```
 
@@ -137,16 +132,16 @@ schema.
 ```python
 from yolf import YOLF
 
-detector = YOLF("yolov8x.pt", preset="campaign_v3")
+detector = YOLF("yolo26s.pt", preset="fast")
 result = detector.predict("scene.jpg")
 ```
 
 ```bash
-yolf predict scene.jpg --preset campaign_v3
+yolf predict scene.jpg --preset fast
 ```
 
-Presets provide reproducible starting points. Explicit API, CLI, or request
-values still win. See [Named presets](hyperparameters.md#named-presets).
+Presets provide starting points; explicit API, CLI, or request values still
+win. See [Named presets](hyperparameters.md#named-presets).
 
 ## Run the server
 
@@ -162,23 +157,23 @@ curl -X POST http://127.0.0.1:8000/predict \
 ```
 
 Set `YOLF_SERVER_API_KEY` to require authentication, and review the
-[server security controls](security.md#built-in-server-security-controls).
+[server security controls](https://github.com/auraflaa/yolf/blob/main/docs-src/security.md#built-in-server-security-controls).
 
 ## Run in Docker
 
 ```bash
-# CPU (verified)
+# CPU (supported)
 docker pull auraflaa/yolf:cpu
 docker run -d \
   -p 5000:5000 \
   -v /path/to/weights:/app/weights \
-  -e YOLF_MODEL=yolov8x.pt \
+  -e YOLF_MODEL=yolo26s.pt \
   -e YOLF_DEVICE=cpu \
   auraflaa/yolf:cpu
 ```
 
 Use `docker/Dockerfile.gpu` or `docker/Dockerfile.rocm` for accelerator
-builds (both under review and testing), and `docker/docker-compose.yml` for a
+builds (both in preview), and `docker/docker-compose.yml` for a
 multi-service layout.
 
 ## Inspect diagnostics
@@ -195,4 +190,4 @@ without re-running inference.
 
 YOLF's orchestration is detector-independent; the adapter owns local decode and
 suppression. For a new head, NMS, or set-prediction model, see
-[Adapting detectors](guide/adapting-detectors.md).
+[Adapting detectors](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md).

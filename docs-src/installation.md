@@ -28,67 +28,97 @@ server imports the detection stack to run inference):
 pip install "yolf[detect,server]"
 ```
 
-The `server` extra alone only adds Flask and gunicorn; add `detect` (or use
-`yolf[all]`) before starting `yolf serve`.
+The `server` extra alone only adds Flask and gunicorn; pair it with `detect`
+before starting `yolf serve`.
 
 `pip install yolf` alone does not install PyTorch, Ultralytics, OpenCV, or
 Flask. `import yolf` still works, and detector access raises
 `MissingDependencyError` with the appropriate install hint.
 
-## 2. Hardware Acceleration Options
+## 2. Runtime and hardware installation
 
-!!! note "Accelerator status"
-    Only CPU and OpenVINO CPU are verified. CUDA, ROCm, MPS, XPU, and DirectML
-    are under review and testing. If you run one, please open a
-    [Backend Validation Report](https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml).
+!!! note "Runtime support"
+    CPU and OpenVINO CPU are supported today. CUDA, ROCm, MPS, XPU, DirectML,
+    OpenVINO GPU, ONNX Runtime providers, TensorRT, and RKNN are in preview.
+    See [Runtime support](guide/backend-validation.md).
 
-Accelerator support comes from the installed PyTorch build; there is no separate
-GPU extra.
+| Runtime | Install |
+|---|---|
+| Python API and CLI | `pip install "yolf[detect]"` |
+| REST server | `pip install "yolf[server]"` plus `yolf[detect]` |
+| NVIDIA CUDA | Matching CUDA PyTorch build; no YOLF extra |
+| AMD ROCm | Matching ROCm PyTorch build; no YOLF extra |
+| Apple MPS | Standard PyTorch on macOS; no YOLF extra |
+| Intel XPU | Matching XPU PyTorch build; no YOLF extra |
+| Intel OpenVINO CPU/GPU | `pip install "yolf[openvino]"` |
+| ONNX Runtime | `pip install "yolf[onnx]"` plus the provider wheel you need |
+| Windows DirectML | `pip install "yolf[directml]"` |
+| Hugging Face detectors | `pip install "yolf[hf]"` |
+| TensorRT | JetPack or a matching TensorRT wheel; no YOLF extra |
+| Rockchip RKNN | `rknn-toolkit-lite2` from Rockchip; no YOLF extra |
+| Apple CoreML | macOS `onnxruntime`; no YOLF extra |
+| Qualcomm QNN | `onnxruntime-qnn`; no YOLF extra |
 
-### NVIDIA CUDA / AMD ROCm (Linux / Windows)
-Ensure a PyTorch build with CUDA support is installed:
+There is no `yolf[cuda]`, `yolf[rocm]`, or `yolf[xpu]` extra because those
+runtimes come from the PyTorch build. OpenVINO, ONNX Runtime, DirectML, and
+Hugging Face are YOLF extras because they add optional Python packages.
+
+### PyTorch devices
+
+=== "NVIDIA CUDA"
+
+    ```bash
+    pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+    pip install "yolf[detect]"
+    ```
+
+=== "AMD ROCm"
+
+    ```bash
+    pip install torch torchvision --index-url https://download.pytorch.org/whl/rocm6.2
+    pip install "yolf[detect]"
+    ```
+
+=== "Intel XPU"
+
+    ```bash
+    pip install torch torchvision --index-url https://download.pytorch.org/whl/xpu
+    pip install "yolf[detect]"
+    ```
+
+=== "Apple MPS"
+
+    ```bash
+    pip install torch torchvision
+    pip install "yolf[detect]"
+    ```
+
+=== "CPU only"
+
+    ```bash
+    pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+    pip install "yolf[detect]"
+    ```
+
+### Optional runtimes
+
 ```bash
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
-pip install "yolf[detect]"
-```
-
-### Apple Silicon MPS (macOS)
-Standard PyTorch includes Metal Performance Shaders (MPS):
-```bash
-pip install torch torchvision
-pip install "yolf[detect]"
-```
-
-### CPU-Only (Low-Footprint Cloud / CI)
-```bash
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-pip install "yolf[detect]"
-```
-
-### ONNX Runtime, TensorRT, and Edge NPUs
-
-```bash
-# Portable ONNX Runtime (CPU; install an onnxruntime-gpu build for CUDA/TensorRT)
-pip install "yolf[onnx]"
-
-# Intel OpenVINO
+# Intel OpenVINO CPU or GPU
 pip install "yolf[openvino]"
 
-# Windows DirectML for device="dml" / "qualcomm" (PyTorch path)
+# Portable ONNX Runtime; add the provider wheel for CUDA, TensorRT, OpenVINO,
+# DirectML, CoreML, or QNN
+pip install "yolf[onnx]"
+
+# Windows DirectML for device="dml" / "qualcomm"
 pip install "yolf[directml]"
 
-# ONNX Runtime DirectML execution provider (provider="dml")
-pip install onnxruntime-directml
-
-# Apple CoreML (macOS)
-pip install onnxruntime
-
-# Qualcomm QNN
-pip install onnxruntime-qnn
+# Hugging Face detector adapters
+pip install "yolf[hf]"
 ```
 
 TensorRT on Jetson is supplied by JetPack. Rockchip RK3588/RK3588S boards use
-Rockchip's `rknn-toolkit-lite2` runtime. See [Edge deployment](guide/edge-deployment.md)
+Rockchip's `rknn-toolkit-lite2` runtime. See [Edge deployment](guide/edge-deployment.md).
 for the full backend matrix, export commands, and device-specific notes.
 
 ## 3. Docker Images (CPU and CUDA)
@@ -97,22 +127,22 @@ CPU and CUDA server images are published on Docker Hub with the same version as
 the PyPI release. Pin an exact version in production:
 
 ```bash
-# CPU (verified)
+# CPU (supported)
 docker pull auraflaa/yolf:cpu
 docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:cpu
 
-# CUDA (under review and testing)
+# CUDA (in preview)
 docker pull auraflaa/yolf:gpu
 docker run --gpus all -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:gpu
 ```
 
 Tags `:0.0.1`, `:latest`, `:cpu`, and `:cpu-0.0.1` are CPU. Tags `:gpu`,
-`:cuda`, `:gpu-0.0.1`, and `:cuda-0.0.1` are CUDA (under review and testing).
+`:cuda`, `:gpu-0.0.1`, and `:cuda-0.0.1` are CUDA (in preview).
 Both containers auto-download `YOLF_MODEL` into `/app/weights` on first start.
 See
 [Docker deployment](quickstart.md#3-modality-2-containerized-docker-server-volume-weights)
 for Compose variants and local builds, and
-[Releasing & Versioning](releasing.md#docker-hub-tags) for the full tag list.
+[Releasing & Versioning](https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md#docker-hub-tags) for the full tag list.
 
 ## 4. Verify Your Environment
 

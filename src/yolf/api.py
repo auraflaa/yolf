@@ -29,7 +29,7 @@ Public parameter names are canonical and versioned:
 
 The historical spellings remain accepted.  When both an alias and its canonical
 name are supplied, the canonical name wins.  Named presets such as
-``campaign_v3`` provide defaults only; explicit values always override them.
+``fast`` provide defaults only; explicit values always override them.
 """
 
 from __future__ import annotations
@@ -445,7 +445,7 @@ def validate_config(
     Args:
         params: Canonical names or historical aliases; ``None`` values ignored.
         variant: ``'base'``, ``'a'``, or ``'s'``.
-        preset: Optional named preset (``campaign_v3``, ``fast``, ...).
+        preset: Optional named preset (``fast``, ``fast``, ...).
 
     Returns:
         The fully resolved canonical configuration dictionary.
@@ -1110,7 +1110,7 @@ class YOLF:
             ID, ``BaseDetectionModel``, ``torch.nn.Module``, or callable.
         variant: ``'base'`` (balanced), ``'a'`` (aggressive), or ``'s'``
             (static-first small-object domain preset).
-        preset: Optional named preset (e.g. ``campaign_v3``).  Explicit values
+        preset: Optional named preset (e.g. ``fast``).  Explicit values
             override preset values.
         confidence: Candidate confidence threshold. Default: 0.25.
         iou_threshold: Detector NMS IoU. Default: 0.4.
@@ -1150,7 +1150,7 @@ class YOLF:
 
     def __init__(
         self,
-        model: Union[str, Any] = "yolov8x.pt",
+        model: Union[str, Any] = "yolo26s.pt",
         variant: str = "base",
         confidence: Optional[float] = None,
         iou_threshold: Optional[float] = None,
@@ -1720,7 +1720,7 @@ class YOLFA(YOLF):
 
     def __init__(
         self,
-        model: Union[str, Any] = "yolov8x.pt",
+        model: Union[str, Any] = "yolo26s.pt",
         *,
         preset: Optional[str] = None,
         **kwargs,
@@ -1739,7 +1739,7 @@ class YOLFS(YOLF):
 
     def __init__(
         self,
-        model: Union[str, Any] = "yolov8x.pt",
+        model: Union[str, Any] = "yolo26s.pt",
         *,
         preset: Optional[str] = None,
         **kwargs,
@@ -1752,7 +1752,7 @@ class YOLFS(YOLF):
 
 def detect(
     source: Any,
-    model: Union[str, Any] = "yolov8x.pt",
+    model: Union[str, Any] = "yolo26s.pt",
     variant: str = "base",
     device: Optional[str] = None,
     preset: Optional[str] = None,
@@ -1765,11 +1765,11 @@ def detect(
 
     Example::
 
-        >>> result = yolf.detect("aerial.jpg", model="yolov8x.pt", variant="s")
+        >>> result = yolf.detect("aerial.jpg", model="yolo26s.pt", variant="s")
 
         >>> result = yolf.detect(
         ...     "aerial.jpg",
-        ...     model="yolov8s.onnx",
+        ...     model="yolo26s.onnx",
         ...     backend="onnxruntime",
         ...     provider="cuda",
         ... )

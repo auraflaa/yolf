@@ -55,24 +55,10 @@ _LAZY_EXPORTS: Dict[str, str] = {
     "DetectionResult": "yolf.api",
     "detect": "yolf.api",
     "predict": "yolf.api",
-    "validate_config": "yolf.api",
-    "DEFAULT_BASE_CONFIG": "yolf.api",
-    "DEFAULT_A_CONFIG": "yolf.api",
-    "DEFAULT_S_CONFIG": "yolf.api",
-    "get_weights_dir": "yolf.common.weights",
-    "resolve_model_weights": "yolf.common.weights",
-    "download_model_weights": "yolf.common.weights",
-    "load_image": "yolf.common.image_loader",
-    "select_device": "yolf.common.device",
-    "get_device_info": "yolf.common.device",
-    "print_env_info": "yolf.common.device",
-    "DEFAULT_DEVICE": "yolf.common.device",
 }
 
 _OPTIONAL_HINT = {
     "yolf.api": 'pip install "yolf[detect]"',
-    "yolf.common.image_loader": 'pip install "yolf[detect]"',
-    "yolf.common.device": 'pip install "yolf[detect]"',
 }
 
 
@@ -113,57 +99,12 @@ def get_version() -> str:
     return __version__
 
 
-def run_yolf(*args, **kwargs):
-    """Execute the standard YOLF pipeline (lazy import of the detection stack)."""
-    try:
-        from yolf.pipeline import run_pipeline
-    except ImportError as exc:  # pragma: no cover - optional dependency path
-        raise MissingDependencyError(
-            f"YOLF requires the detection dependencies ({exc}).",
-            remediation=(
-                'Install them with: pip install "yolf[detect]". '
-                "See docs-src/installation.md (Installation options)."
-            ),
-        ) from exc
-    return run_pipeline(*args, **kwargs)
-
-
-def run_yolf_a(*args, **kwargs):
-    """Execute the aggressive YOLF-A pipeline."""
-    try:
-        from yolf_a.pipeline import run_pipeline
-    except ImportError as exc:  # pragma: no cover - optional dependency path
-        raise MissingDependencyError(
-            f"YOLF-A requires the detection dependencies ({exc}).",
-            remediation=(
-                'Install them with: pip install "yolf[all]". '
-                "See docs-src/installation.md (Installation options)."
-            ),
-        ) from exc
-    return run_pipeline(*args, **kwargs)
-
-
-def run_yolf_s(*args, **kwargs):
-    """Execute the small-object YOLF-S pipeline."""
-    try:
-        from yolf_s.pipeline import run_pipeline
-    except ImportError as exc:  # pragma: no cover - optional dependency path
-        raise MissingDependencyError(
-            f"YOLF-S requires the detection dependencies ({exc}).",
-            remediation=(
-                'Install them with: pip install "yolf[all]". '
-                "See docs-src/installation.md (Installation options)."
-            ),
-        ) from exc
-    return run_pipeline(*args, **kwargs)
-
-
 def open_docs(topic: str | None = None) -> str:
     """Open (or resolve) the official YOLF documentation website.
 
     Args:
         topic: Optional section name such as ``quickstart``, ``api``, ``cli``,
-            ``hardware``, ``errors``, ``architecture``, or ``contributing``.
+            ``variants``, ``custom_models``, ``runtime``, or ``hardware``.
 
     Returns:
         The target documentation URL.
@@ -174,18 +115,16 @@ def open_docs(topic: str | None = None) -> str:
         "quickstart": f"{DOCS_URL}quickstart/",
         "api": f"{DOCS_URL}api/",
         "cli": f"{DOCS_URL}cli/",
+        "architecture": f"{DOCS_URL}architecture/",
+        "variants": f"{DOCS_URL}variants/",
+        "custom_models": f"{DOCS_URL}guide/custom-models/",
+        "runtime": f"{DOCS_URL}guide/backend-validation/",
         "hardware": f"{DOCS_URL}guide/hardware/",
         "errors": f"{DOCS_URL}errors/",
-        "architecture": f"{DOCS_URL}architecture/",
-        "yolf_s": f"{DOCS_URL}yolf_s_spec/",
-        "contributing": f"{DOCS_URL}contributing/",
-        "conduct": f"{DOCS_URL}code_of_conduct/",
-        "security": f"{DOCS_URL}security/",
         "faq": f"{DOCS_URL}faq/",
         "cheatsheet": f"{DOCS_URL}cheatsheet/",
         "troubleshooting": f"{DOCS_URL}troubleshooting/",
         "installation": f"{DOCS_URL}installation/",
-        "benchmarking": f"{DOCS_URL}benchmarking/",
     }
     clean_topic = str(topic).lower().strip().replace("-", "_") if topic else None
     url = topic_map.get(clean_topic, DOCS_URL) if clean_topic else DOCS_URL
@@ -208,21 +147,6 @@ __all__ = [
     "DetectionResult",
     "detect",
     "predict",
-    "validate_config",
-    "DEFAULT_BASE_CONFIG",
-    "DEFAULT_A_CONFIG",
-    "DEFAULT_S_CONFIG",
-    "select_device",
-    "get_device_info",
-    "print_env_info",
-    "DEFAULT_DEVICE",
-    "get_weights_dir",
-    "resolve_model_weights",
-    "download_model_weights",
-    "load_image",
-    "run_yolf",
-    "run_yolf_a",
-    "run_yolf_s",
     "YOLFError",
     "InvalidImageError",
     "ConfigurationError",

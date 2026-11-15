@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A guide to the YOLF repository: Python package, CLI, REST server, Docker images, documentation, benchmarks, tests, and detector adaptation.">
+        <meta name="description" content="YOLF is a training-free inference layer for high-resolution imagery. Keep your detector, change where it looks.">
       
       
       
@@ -25,7 +25,7 @@
     
     
       
-        <title>Repository guide - YOLF</title>
+        <title>YOLF — adaptive small-object detection - YOLF</title>
       
     
     
@@ -67,16 +67,16 @@
   <link rel="apple-touch-icon" sizes="256x256" href="https://auraflaa.github.io/yolf/assets/favicon.png?v=1">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="YOLF">
-  <meta property="og:title" content="Repository guide">
-  <meta property="og:description" content="A guide to the YOLF repository: Python package, CLI, REST server, Docker images, documentation, benchmarks, tests, and detector adaptation.">
+  <meta property="og:title" content="YOLF — adaptive small-object detection">
+  <meta property="og:description" content="YOLF is a training-free inference layer for high-resolution imagery. Keep your detector, change where it looks.">
   <meta property="og:url" content="https://auraflaa.github.io/yolf/">
   <meta property="og:image" content="https://auraflaa.github.io/yolf/assets/social-card.png?v=6">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="YOLF: training-free adaptive small-object detection">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Repository guide">
-  <meta name="twitter:description" content="A guide to the YOLF repository: Python package, CLI, REST server, Docker images, documentation, benchmarks, tests, and detector adaptation.">
+  <meta name="twitter:title" content="YOLF — adaptive small-object detection">
+  <meta name="twitter:description" content="YOLF is a training-free inference layer for high-resolution imagery. Keep your detector, change where it looks.">
   <meta name="twitter:image" content="https://auraflaa.github.io/yolf/assets/social-card.png?v=6">
   
   <script type="application/ld+json">
@@ -126,7 +126,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#start-here" class="md-skip">
+        <a href="#what-you-can-do" class="md-skip">
           Skip to content
         </a>
       
@@ -144,7 +144,7 @@
 
   
 
-<header class="md-header md-header--shadow" data-md-component="header">
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="." title="YOLF" class="md-header__button md-logo" aria-label="YOLF" data-md-component="logo">
       
@@ -165,7 +165,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Repository guide
+              YOLF — adaptive small-object detection
             
           </span>
         </div>
@@ -260,13 +260,143 @@
     
   </nav>
   
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="installation/" class="md-tabs__link">
+          
+  
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="variants/" class="md-tabs__link">
+          
+  
+  
+  Variants
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="architecture/" class="md-tabs__link">
+          
+  
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="api/" class="md-tabs__link">
+          
+  
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="guide/backend-validation/" class="md-tabs__link">
+          
+  
+  
+  Help
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
 </header>
     
     <div class="md-container" data-md-component="container">
       
       
-        
-          
         
       
       <main class="md-main" data-md-component="main">
@@ -280,8 +410,10 @@
                     
 
 
+  
 
-<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
     <a href="." title="YOLF" class="md-nav__button md-logo" aria-label="YOLF" data-md-component="logo">
       
@@ -368,10 +500,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#start-here" class="md-nav__link">
+  <a href="#what-you-can-do" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Start here
+        What you can do
       
     </span>
   </a>
@@ -379,10 +511,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#repository-map" class="md-nav__link">
+  <a href="#three-variants" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Repository map
+        Three variants
       
     </span>
   </a>
@@ -390,10 +522,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#run-it" class="md-nav__link">
+  <a href="#how-it-works" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Run it
+        How it works
       
     </span>
   </a>
@@ -401,10 +533,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#package-and-deployment-surfaces" class="md-nav__link">
+  <a href="#runtime-support" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Package and deployment surfaces
+        Runtime support
       
     </span>
   </a>
@@ -412,32 +544,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#direction-and-approach" class="md-nav__link">
+  <a href="#documentation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Direction and approach
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#documentation-map" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Documentation map
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#contributing" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Contributing
+        Documentation
       
     </span>
   </a>
@@ -463,26 +573,26 @@
     
     
       
-        
+      
         
       
     
     
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
         
           
-          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
             
   
   
   <span class="md-ellipsis">
     
   
-    Getting started
+    Get started
   
 
     
@@ -498,7 +608,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Getting started
+    Get started
   
 
           </label>
@@ -560,6 +670,65 @@
 
               
             
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variants
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Variants
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
               
                 
   
@@ -567,14 +736,14 @@
   
   
     <li class="md-nav__item">
-      <a href="updating/" class="md-nav__link">
+      <a href="variants/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Updating
+    Choose a variant
   
 
     
@@ -595,14 +764,14 @@
   
   
     <li class="md-nav__item">
-      <a href="cli/" class="md-nav__link">
+      <a href="variants/base/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    CLI reference
+    YOLF Base
   
 
     
@@ -623,14 +792,213 @@
   
   
     <li class="md-nav__item">
-      <a href="cheatsheet/" class="md-nav__link">
+      <a href="variants/a/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Cheat sheet
+    YOLF-A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="variants/s/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    YOLF-S
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How YOLF works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guide/custom-models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="hyperparameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hyperparameters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
   
 
     
@@ -707,14 +1075,14 @@
   
   
     <li class="md-nav__item">
-      <a href="guide/backend-validation/" class="md-nav__link">
+      <a href="updating/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Backend validation
+    Updating
   
 
     
@@ -746,26 +1114,26 @@
     
     
       
-        
+      
         
       
     
     
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
             
   
   
   <span class="md-ellipsis">
     
   
-    User guide
+    Reference
   
 
     
@@ -776,12 +1144,12 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_3">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
-    User guide
+    Reference
   
 
           </label>
@@ -794,14 +1162,14 @@
   
   
     <li class="md-nav__item">
-      <a href="architecture/" class="md-nav__link">
+      <a href="api/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    How YOLF works
+    Python API
   
 
     
@@ -822,14 +1190,14 @@
   
   
     <li class="md-nav__item">
-      <a href="hyperparameters/" class="md-nav__link">
+      <a href="cli/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Hyperparameters
+    CLI reference
   
 
     
@@ -850,70 +1218,14 @@
   
   
     <li class="md-nav__item">
-      <a href="guide/adapting-detectors/" class="md-nav__link">
+      <a href="cheatsheet/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Adapting detectors
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="yolf_s_spec/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    YOLF-S small-object preset
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="benchmarking/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Reproducible benchmarks
+    Cheat sheet
   
 
     
@@ -955,123 +1267,8 @@
 
               
             
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="examples/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Examples
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="api/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    API reference
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="faq/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    FAQ
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="troubleshooting/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Troubleshooting
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
+              
+                
   
   
   
@@ -1096,6 +1293,14 @@
     </li>
   
 
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
     
       
       
@@ -1108,26 +1313,26 @@
     
     
       
-        
+      
         
       
     
     
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
   <span class="md-ellipsis">
     
   
-    Project
+    Help
   
 
     
@@ -1138,12 +1343,12 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_9">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
-    Project
+    Help
   
 
           </label>
@@ -1156,14 +1361,14 @@
   
   
     <li class="md-nav__item">
-      <a href="contributing/" class="md-nav__link">
+      <a href="guide/backend-validation/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Contributing
+    Runtime support
   
 
     
@@ -1184,14 +1389,14 @@
   
   
     <li class="md-nav__item">
-      <a href="releasing/" class="md-nav__link">
+      <a href="faq/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Releasing and versioning
+    FAQ
   
 
     
@@ -1212,42 +1417,14 @@
   
   
     <li class="md-nav__item">
-      <a href="code_of_conduct/" class="md-nav__link">
+      <a href="troubleshooting/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Code of conduct
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="security/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Security policy
+    Troubleshooting
   
 
     
@@ -1293,10 +1470,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#start-here" class="md-nav__link">
+  <a href="#what-you-can-do" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Start here
+        What you can do
       
     </span>
   </a>
@@ -1304,10 +1481,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#repository-map" class="md-nav__link">
+  <a href="#three-variants" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Repository map
+        Three variants
       
     </span>
   </a>
@@ -1315,10 +1492,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#run-it" class="md-nav__link">
+  <a href="#how-it-works" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Run it
+        How it works
       
     </span>
   </a>
@@ -1326,10 +1503,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#package-and-deployment-surfaces" class="md-nav__link">
+  <a href="#runtime-support" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Package and deployment surfaces
+        Runtime support
       
     </span>
   </a>
@@ -1337,32 +1514,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#direction-and-approach" class="md-nav__link">
+  <a href="#documentation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Direction and approach
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#documentation-map" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Documentation map
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#contributing" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Contributing
+        Documentation
       
     </span>
   </a>
@@ -1394,9 +1549,9 @@
   <img src="assets/logo-wordmark-dark.svg#only-dark" alt="YOLF - You Only Look Focused" width="100%" style="max-width:460px">
 </p>
 
-<h1 align="center">A focused inference layer for high-resolution imagery.</h1>
+<h1 align="center">Keep the detector. Change where it looks.</h1>
 
-<p align="center"><b>Keep the detector. Change where it looks.</b></p>
+<p align="center"><b>Training-free adaptive inference for high-resolution imagery.</b></p>
 
 <p align="center">
   <img src="assets/yolf-banner.jpg" alt="YOLF detections on a VisDrone street scene" width="100%" style="max-width:900px">
@@ -1404,251 +1559,122 @@
 
 <p align="center"><sub>YOLF on high-resolution imagery. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="assets/ATTRIBUTION.txt">Media attribution</a>.</sub></p>
 
-<p>YOLF is a training-free inference layer for frozen object detectors. It keeps
-the detector and its learned weights, and changes where that detector is
-applied so high-resolution imagery remains workable. The repository ships the
-Python package, CLI, REST server, Docker images, documentation, tests,
-benchmarks, and the tooling used to build the published media.</p>
-<h2 id="start-here">Start here<a class="headerlink" href="#start-here" title="Permanent link">&para;</a></h2>
-<div class="grid cards">
-<ul>
-<li>
-<p><strong>Use the Python package</strong></p>
-<p>Install the detector stack, run inference from Python, and export the
-results your application already uses.</p>
-<p><a href="installation/">Installation</a> · <a href="quickstart/">Quickstart</a> · <a href="api/">API</a></p>
-</li>
-<li>
-<p><strong>Run the REST server</strong></p>
-<p>Start a standalone inference service with health, info, metrics, and
-prediction endpoints.</p>
-<p><a href="cli/">CLI: serve</a> · <a href="api/#http-rest-server-api-precedence-hierarchy">Server API</a></p>
-</li>
-<li>
-<p><strong>Deploy with Docker</strong></p>
-<p>Pull the verified CPU image, or build the CUDA/ROCm variant from the
-included Dockerfiles and Compose file. CUDA and ROCm are under review and
-testing.</p>
-<p><a href="quickstart/#3-modality-2-containerized-docker-server-volume-weights">Docker guide</a> · <a href="installation/">Installation</a></p>
-</li>
-<li>
-<p><strong>Work on the source</strong></p>
-<p>Browse the package layout, run the test suite, reproduce benchmarks, or
-adapt the detector layer.</p>
-<p><a href="contributing/">Contributing</a> · <a href="guide/adapting-detectors/">Adapting detectors</a></p>
-</li>
-</ul>
-</div>
-<h2 id="repository-map">Repository map<a class="headerlink" href="#repository-map" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Path</th>
-<th>What lives there</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>src/yolf/</code></td>
-<td>Core package: public Python API, CLI, configuration, server, device selection, base pipeline, and shared fusion utilities.</td>
-</tr>
-<tr>
-<td><code>src/yolf_a/</code></td>
-<td>Aggressive refinement package and configuration.</td>
-</tr>
-<tr>
-<td><code>src/yolf_s/</code></td>
-<td>Static-first package and configuration for small-object domains.</td>
-</tr>
-<tr>
-<td><code>tests/</code></td>
-<td>Unit and integration tests for the package surface, pipelines, adapters, server, and configuration.</td>
-</tr>
-<tr>
-<td><code>benchmarks/</code></td>
-<td>Benchmark runner, protocol files, plugins, and result tooling.</td>
-</tr>
-<tr>
-<td><code>docker/</code></td>
-<td>CPU, CUDA, and ROCm Dockerfiles plus the Compose file and WSGI entry point.</td>
-</tr>
-<tr>
-<td><code>docs-src/</code></td>
-<td>MkDocs source: guides, API reference, hardware notes, and media assets.</td>
-</tr>
-<tr>
-<td><code>docs/</code></td>
-<td>Generated static GitHub Pages site served from the <code>/docs</code> folder.</td>
-</tr>
-<tr>
-<td><code>scripts/media/</code></td>
-<td>Developer tooling for the banner, demo GIF, and stored detection captures.</td>
-</tr>
-<tr>
-<td><code>.github/</code></td>
-<td>CI and release workflows, issue forms, and the PR template.</td>
-</tr>
-</tbody>
-</table>
-<h2 id="run-it">Run it<a class="headerlink" href="#run-it" title="Permanent link">&para;</a></h2>
-<div class="admonition note">
-<p class="admonition-title">Accelerator status</p>
-<p>Only CPU and OpenVINO CPU are verified. The CUDA/ROCm/MPS/XPU examples are
-under review and testing; use <code>device="cpu"</code> or <code>device="intel:cpu"</code> for a
-verified path. If you run one, please open a
-<a href="https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml">Backend Validation Report</a>.</p>
-</div>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:5"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><input id="__tabbed_1_5" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Python package</label><label for="__tabbed_1_2">CLI</label><label for="__tabbed_1_3">REST server</label><label for="__tabbed_1_4">Docker</label><label for="__tabbed_1_5">From source</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
+<p>YOLF wraps an existing frozen detector and changes where it is applied. It
+finds small objects on large images without retraining the detector: a global
+pass, a coverage grid, targeted zoom crops, and one cross-tile fusion step.</p>
+<p>It is model-agnostic and hardware-agnostic by design. Use your detector library
+for the model and its local post-processing; YOLF owns coverage, resolution,
+and global reconciliation.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect]"</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yolf</span><span class="w"> </span><span class="kn">import</span> <span class="n">YOLF</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># "yolov8x.pt" is an example checkpoint; use any supported detector.</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8x.pt"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"cpu"</span><span class="p">)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># "yolo26s.pt" is the default example; use any supported detector.</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolo26s.pt"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"cpu"</span><span class="p">)</span>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">result</span> <span class="o">=</span> <span class="n">detector</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="s2">"high_resolution_image.jpg"</span><span class="p">)</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">result</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"annotated.jpg"</span><span class="p">)</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">count</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">latency_ms</span><span class="p">)</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="n">result</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"annotated.jpg"</span><span class="p">)</span>
 </code></pre></div>
-<p>The core package is import-light. <code>[detect]</code> adds the detector stack;
-<code>[server]</code> adds Flask/gunicorn, so pair it with <code>[detect]</code> to run the REST
-service; <code>[docs]</code> and <code>[dev]</code> add documentation and development tooling.</p>
+<h2 id="what-you-can-do">What you can do<a class="headerlink" href="#what-you-can-do" title="Permanent link">&para;</a></h2>
+<div class="grid cards">
+<ul>
+<li>
+<p><strong>Aerial and satellite survey</strong></p>
+<p>Keep every tile accounted for while spending extra resolution on small,
+dense targets.</p>
+<p><a href="variants/s/">YOLF-S</a> · <a href="examples/">Examples</a></p>
+</li>
+<li>
+<p><strong>Surveillance and maritime scenes</strong></p>
+<p>Cover wide, high-resolution frames and reconcile partial detections at
+tile boundaries.</p>
+<p><a href="variants/base/">YOLF Base</a> · <a href="architecture/">How YOLF works</a></p>
+</li>
+<li>
+<p><strong>Crowded scenes</strong></p>
+<p>Spend the refinement budget on dense, uncertain regions first.</p>
+<p><a href="variants/a/">YOLF-A</a> · <a href="variants/">Choose a variant</a></p>
+</li>
+<li>
+<p><strong>Your own detector</strong></p>
+<p>Keep the library's local decode and NMS; YOLF handles tiling and global
+fusion.</p>
+<p><a href="guide/custom-models/">Custom models</a></p>
+</li>
+</ul>
 </div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>image.jpg<span class="w"> </span>--output<span class="w"> </span>annotated.jpg
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>yolf<span class="w"> </span>predict<span class="w"> </span>image.jpg<span class="w"> </span>--json
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>yolf<span class="w"> </span>env
-</code></pre></div>
-<p>Use <code>yolf help</code> for the layered command reference, and <code>yolf docs</code> to open
-the documentation or a specific topic.</p>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect,server]"</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span>--device<span class="w"> </span>cpu
-</code></pre></div>
-<p>The server exposes a small operational surface for inference, health,
-runtime information, and metrics. Server startup arguments provide
-deployment defaults; request payloads can override the relevant inference
-parameters. See the <a href="api/#http-rest-server-api-precedence-hierarchy">server guide</a>
-for authentication, input modes, and security controls.</p>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># CPU (verified)</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:cpu
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>/path/to/weights:/app/weights<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolov8x.pt<span class="w"> </span>-e<span class="w"> </span><span class="nv">YOLF_DEVICE</span><span class="o">=</span>cpu<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span>--name<span class="w"> </span>yolf<span class="w"> </span>auraflaa/yolf:cpu
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="c1"># CUDA (under review and testing)</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:gpu
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>/path/to/weights:/app/weights<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolov8x.pt<span class="w"> </span>-e<span class="w"> </span><span class="nv">YOLF_DEVICE</span><span class="o">=</span>cuda<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">  </span>--name<span class="w"> </span>yolf-gpu<span class="w"> </span>auraflaa/yolf:gpu
-</code></pre></div>
-<p>The CPU image is verified; the CUDA image is under review and testing. The
-repository also contains <code>docker/Dockerfile.rocm</code> and
-<code>docker/docker-compose.yml</code> for AMD deployments, also under review and
-testing. Mount a weights directory to keep checkpoints outside the
-container and set the server API key when the service is exposed beyond
-localhost.</p>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/auraflaa/yolf.git
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nb">cd</span><span class="w"> </span>yolf
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[detect,server,dev]"</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests<span class="w"> </span>benchmarks/tests<span class="w"> </span>-q
-</code></pre></div>
-<p>Run <code>mkdocs serve</code> for the documentation site, or <code>mkdocs build --strict</code>
-before submitting documentation changes.</p>
-</div>
-</div>
-</div>
-<h2 id="package-and-deployment-surfaces">Package and deployment surfaces<a class="headerlink" href="#package-and-deployment-surfaces" title="Permanent link">&para;</a></h2>
+<h2 id="three-variants">Three variants<a class="headerlink" href="#three-variants" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
-<th>Surface</th>
-<th>Purpose</th>
+<th>Variant</th>
+<th>Strategy</th>
+<th>Best for</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Python package</strong></td>
-<td>Import <code>YOLF</code>, <code>YOLFA</code>, <code>YOLFS</code>, or the one-line <code>detect</code> helper. Works with local files, NumPy arrays, and PIL images.</td>
+<td><a href="variants/base/">YOLF Base</a></td>
+<td>Discovery, coverage grid, uncertainty zoom</td>
+<td>General high-resolution imagery with mixed scales</td>
 </tr>
 <tr>
-<td><strong>CLI</strong></td>
-<td>Run predictions, launch the server, inspect devices, and open documentation from one entry point.</td>
+<td><a href="variants/a/">YOLF-A</a></td>
+<td>Refinement-first, then residual coverage</td>
+<td>Crowded scenes where small targets are the priority</td>
 </tr>
 <tr>
-<td><strong>REST server</strong></td>
-<td>Serve predictions over HTTP with startup configuration, request overrides, authentication, rate limits, and input controls.</td>
-</tr>
-<tr>
-<td><strong>Docker</strong></td>
-<td>Pull the verified CPU image, or build the CUDA/ROCm images from the repository; CUDA and ROCm are under review and testing.</td>
-</tr>
-<tr>
-<td><strong>Docs site</strong></td>
-<td>MkDocs Material pages for installation, API, CLI, hardware, deployment, benchmarks, errors, and detector adaptation.</td>
-</tr>
-<tr>
-<td><strong>Benchmarks</strong></td>
-<td>Protocol-driven evaluation harness and result ledger for reproducible comparisons.</td>
+<td><a href="variants/s/">YOLF-S</a></td>
+<td>Static grid, tile routing, dynamic zoom</td>
+<td>Aerial, satellite, and maritime small-object domains</td>
 </tr>
 </tbody>
 </table>
-<h2 id="direction-and-approach">Direction and approach<a class="headerlink" href="#direction-and-approach" title="Permanent link">&para;</a></h2>
-<p>YOLF is built around a small set of responsibilities:</p>
-<ul>
-<li><strong>Frozen detector, new context.</strong> The detector remains the source of object
-  predictions; YOLF controls the context and resolution at which it is asked.</li>
-<li><strong>Adaptive focus.</strong> Dense, uncertain, or small-object regions receive more
-  attention than uniform background.</li>
-<li><strong>Coverage as a safety net.</strong> A coarse pass keeps the whole image accounted
-  for, so adaptive focus does not become blind spot generation.</li>
-<li><strong>Global reconciliation.</strong> Predictions from multiple views are reconciled in
-  one global step rather than trusted tile-by-tile.</li>
-<li><strong>Adapter boundary.</strong> Model loading, local decode, and local suppression stay
-  behind an adapter boundary. YOLF's orchestration, coverage, and global fusion
-  remain detector-independent.</li>
-</ul>
-<p>For the detailed pipeline, see <a href="architecture/">How YOLF works</a>. For detector
-integration, see <a href="guide/adapting-detectors/">Adapting YOLF to a detector</a>.</p>
-<h2 id="documentation-map">Documentation map<a class="headerlink" href="#documentation-map" title="Permanent link">&para;</a></h2>
+<p>All three share the same API, detector adapters, and output schema. See
+<a href="variants/">Choose a variant</a> for the trade-offs.</p>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Global discovery</strong> finds candidate objects at full-image scale.</li>
+<li><strong>A coverage grid</strong> keeps every part of the image accounted for.</li>
+<li><strong>Targeted zoom</strong> spends extra compute on uncertain or crowded regions.</li>
+<li><strong>Global fusion</strong> reconciles detections across views and suppresses
+   duplicates and boundary fragments.</li>
+</ol>
+<p>YOLF does not retrain or modify detector weights. It changes where and at what
+resolution the detector runs.</p>
+<h2 id="runtime-support">Runtime support<a class="headerlink" href="#runtime-support" title="Permanent link">&para;</a></h2>
+<p><strong>CPU</strong> and <strong>OpenVINO CPU</strong> are supported today. CUDA, ROCm, MPS, XPU,
+DirectML, OpenVINO GPU, ONNX Runtime providers, TensorRT, and RKNN are in
+preview. Check your environment before deploying:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>yolf<span class="w"> </span>env<span class="w"> </span>--json
+</code></pre></div>
+<p>See <a href="guide/backend-validation/">Runtime support</a> for the status table and the
+one-image check.</p>
+<h2 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h2>
 <div class="grid cards">
 <ul>
 <li>
-<p><strong>Getting started</strong></p>
-<p>Installation, first prediction, CLI, and the quickstart paths for Python,
-server, and Docker.</p>
-<p><a href="installation/">Installation</a> · <a href="quickstart/">Quickstart</a> · <a href="cli/">CLI</a></p>
+<p><strong>Get started</strong></p>
+<p>Install the detector stack and run your first prediction.</p>
+<p><a href="installation/">Installation</a> · <a href="quickstart/">Quickstart</a></p>
 </li>
 <li>
-<p><strong>User guide</strong></p>
-<p>The pipeline overview, operating profiles, hardware support, and
-detector-adaptation guide.</p>
-<p><a href="architecture/">Architecture</a> · <a href="guide/hardware/">Hardware</a> · <a href="guide/adapting-detectors/">Adapting detectors</a></p>
+<p><strong>Variants</strong></p>
+<p>Compare the balanced, refinement-first, and static-first paths.</p>
+<p><a href="variants/">Choose a variant</a> · <a href="hyperparameters/">Hyperparameters</a></p>
 </li>
 <li>
-<p><strong>Reference</strong></p>
-<p>API classes, configuration precedence, hyperparameters, error codes, and
-troubleshooting.</p>
-<p><a href="api/">API</a> · <a href="cheatsheet/">Cheat sheet</a> · <a href="errors/">Errors</a></p>
+<p><strong>Guides</strong></p>
+<p>Architecture, custom models, hardware, edge deployment, and updating.</p>
+<p><a href="architecture/">How YOLF works</a> · <a href="guide/custom-models/">Custom models</a></p>
 </li>
 <li>
-<p><strong>Project</strong></p>
-<p>Contribution workflow, release process, security policy, and the dev/main
-branch model.</p>
-<p><a href="contributing/">Contributing</a> · <a href="releasing/">Releasing</a> · <a href="security/">Security</a></p>
+<p><strong>Help</strong></p>
+<p>Runtime support, common questions, and error fixes.</p>
+<p><a href="guide/backend-validation/">Runtime support</a> · <a href="faq/">FAQ</a> · <a href="troubleshooting/">Troubleshooting</a></p>
 </li>
 </ul>
 </div>
-<h2 id="contributing">Contributing<a class="headerlink" href="#contributing" title="Permanent link">&para;</a></h2>
-<p>Development happens on <code>dev</code>. Open pull requests against <code>dev</code>; maintainers
-promote tested changes to <code>main</code>. See <a href="contributing/">Contributing</a> for the
-full workflow, coding standards, and test requirements.</p>
 <hr />
 <p><sub>YOLF is released under the Apache-2.0 License. Media attribution lives in <a href="assets/ATTRIBUTION.txt">docs-src/assets/ATTRIBUTION.txt</a>.</sub></p>
 
@@ -1777,7 +1803,7 @@ full workflow, coding standards, and test requirements.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "0.0.1"}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "0.0.1"}</script>
     
     
       <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>

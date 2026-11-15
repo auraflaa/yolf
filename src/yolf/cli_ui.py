@@ -195,7 +195,7 @@ def _serve() -> None:
     _title("Serve", "The same YOLF pipeline behind a small Flask API.")
     console.print("[bold]Start[/]")
     console.print("   [cyan]yolf serve --port 5000 --variant base[/]")
-    console.print("   [cyan]yolf serve --port 5002 --variant s --model yolov8n.pt[/]")
+    console.print("   [cyan]yolf serve --port 5002 --variant s --model yolo26s.pt[/]")
     console.print()
     console.print("[bold]Endpoints[/]")
     endpoints = Table.grid(padding=(0, 2))
@@ -294,12 +294,12 @@ def _docs() -> None:
     console.print("   [cyan]yolf docs api[/]          Python API reference")
     console.print("   [cyan]yolf docs cli[/]          CLI reference")
     console.print("   [cyan]yolf docs hardware[/]     hardware matrix")
-    console.print("   [cyan]yolf docs benchmarking[/] benchmark protocol")
+    console.print("   [cyan]yolf docs variants[/]    variant guide")
     console.print("   [cyan]yolf docs TOPIC --url[/]  print the URL only")
     console.print()
     console.print("[dim]Topics:[/] quickstart, api, cli, cheatsheet, installation, "
-                  "architecture, yolf_s, hardware, errors, troubleshooting, faq, "
-                  "benchmarking, contributing, conduct, security")
+                  "architecture, variants, custom_models, hardware, edge, runtime, "
+                  "updating, errors, troubleshooting, faq")
 
 
 def _all_topics() -> None:

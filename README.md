@@ -24,9 +24,9 @@
 > placeholders. YOLF is model-agnostic; pass any supported detector checkpoint.
 > The media example below was generated with YOLO26s.
 >
-> **Backend status:** CPU and OpenVINO CPU are verified. CUDA, ROCm, MPS, XPU,
-> DirectML, OpenVINO GPU, ONNX Runtime providers, TensorRT, and RKNN are under
-> review and testing. See [Backend validation](https://auraflaa.github.io/yolf/guide/backend-validation/).
+> **Runtime support:** CPU and OpenVINO CPU are supported. CUDA, ROCm, MPS,
+> XPU, DirectML, OpenVINO GPU, ONNX Runtime providers, TensorRT, and RKNN are
+> in preview. See [Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/).
 
 <p align="center">
   <img src="docs/assets/yolf-banner.jpg" alt="YOLF detections at a VisDrone intersection with cars, pedestrians, and a tricycle" width="100%">
@@ -66,14 +66,14 @@ YOLF does **not** retrain or modify the detector weights. It changes *where* and
 ## Key Features
 
 - **Training-free:** works with existing Ultralytics YOLO/RT-DETR checkpoints, Torchvision detectors, Hugging Face detectors, and custom PyTorch modules.
-- **Model-agnostic core, adapter-based detector:** YOLF owns coverage, routing, centrality, and global GNMS; the detector adapter owns local decode/NMS. If your model's tile post-processing differs, adapt that layer and keep the YOLF components.
+- **Model-agnostic core, adapter-based detector:** YOLF owns coverage, routing, spatial trust, and global fusion; the detector adapter owns local decode/NMS. If your model's tile post-processing differs, adapt that layer and keep the YOLF components.
 - **Adaptive refinement:** discovery priors decide which regions receive expensive 320 px zoom crops.
-- **Boundary-aware fusion:** Centrality NMS, grid-edge dropping, and fragment suppression resolve partial and duplicate detections.
+- **Boundary-aware fusion:** global fusion, grid-edge dropping, and fragment suppression resolve partial and duplicate detections.
 - **Three paradigms:** balanced base YOLF, refinement-first YOLF-A, and static-first YOLF-S.
 - **Three execution modes:** Python API, CLI, and a container-friendly REST server.
-- **Hardware aware:** CPU and Intel OpenVINO CPU are verified. CUDA, ROCm, Apple MPS, Intel XPU, Windows DirectML, ONNX Runtime providers, TensorRT engines, and Rockchip RKNN are under review and testing.
+- **Hardware aware:** CPU and Intel OpenVINO CPU are supported. CUDA, ROCm, Apple MPS, Intel XPU, Windows DirectML, ONNX Runtime providers, TensorRT engines, and Rockchip RKNN are in preview.
 - **Structured output:** `DetectionResult` objects, JSON envelopes, pandas DataFrames, COCO-style records, and annotated images.
-- **Reproducible presets:** `campaign_v3`, `paper`, `reproduce_v3`, and `fast` capture named operating points.
+
 
 ---
 
@@ -93,7 +93,7 @@ YOLF builds a target queue from the discovery priors. By default (`target_select
 
 ### 4. Scale-aware filtering and fusion
 
-Zoom detections are filtered for truncated border fragments and oversized boxes (`zoom_filter`, `zoom_max_box`, `edge_px`). All candidates are then merged with **Centrality NMS** (`fusion: centrality_nms`, `global_nms_threshold`, `fusion_centrality_weight`). YOLF-v3 additionally drops boxes cut by inner grid seams (`grid_edge_drop`) and fused boxes contained inside trusted base-pass boxes (`fragment_contain`).
+Zoom detections are filtered for truncated border fragments and oversized boxes (`zoom_filter`, `zoom_max_box`, `edge_px`). All candidates are then merged with **global fusion** (`fusion: centrality_nms`, `global_nms_threshold`, `fusion_centrality_weight`). YOLF-v3 additionally drops boxes cut by inner grid seams (`grid_edge_drop`) and fused boxes contained inside trusted base-pass boxes (`fragment_contain`).
 
 ### 5. Telemetry
 
@@ -109,7 +109,7 @@ The core package is import-light and installs the CLI, configuration system, and
 pip install yolf
 ```
 
-Pin an exact release in production (`pip install "yolf==0.0.1"`). The package version is derived from the Git release tag, so PyPI versions and the CPU image's `:<version>` tag match exactly. CUDA tags (`:gpu-<version>`, `:cuda-<version>`, `:gpu`, `:cuda`) are under review and testing. See [Releasing & Versioning](https://auraflaa.github.io/yolf/releasing/).
+Pin an exact release in production (`pip install "yolf==0.0.1"`). The package version is derived from the Git release tag, so PyPI versions and the CPU image's `:<version>` tag match exactly. CUDA tags (`:gpu-<version>`, `:cuda-<version>`, `:gpu`, `:cuda`) are in preview. See [Releasing & Versioning](https://auraflaa.github.io/yolf/releasing/).
 
 The detector stack is optional because it is large and platform-specific:
 
@@ -121,34 +121,28 @@ pip install "yolf[detect]"
 pip install "yolf[detect,server]"
 ```
 
-### Optional extras
+### Runtime installation
 
-| Extra | Installs | Use for |
-|---|---|---|
-| `detect` | PyTorch, Torchvision, Ultralytics, OpenCV, Pillow | Python API and CLI inference |
-| `server` | Flask, gunicorn (non-Windows) | Server dependencies; combine with `detect` for inference |
-| `bench` | pandas, matplotlib | DataFrame export, benchmark plots |
-| `hf` | transformers | Hugging Face detectors |
-| `onnx` | ONNX Runtime, PyTorch, OpenCV, Pillow | Portable edge inference through ONNX Runtime execution providers |
-| `openvino` | OpenVINO runtime | Intel GPU/CPU execution through OpenVINO |
-| `directml` | torch-directml (Windows) | Qualcomm Adreno and other DirectML GPUs |
-| `docs` | MkDocs Material, mkdocstrings | Documentation builds |
-| `dev` | pytest, ruff, mypy, build, twine | Development and packaging |
-| `all` | all of the above | Full development environment |
+| Runtime | Install |
+|---|---|
+| Python API and CLI | `pip install "yolf[detect]"` |
+| REST server | `pip install "yolf[server]"` plus `yolf[detect]` |
+| NVIDIA CUDA | Matching CUDA PyTorch build; no YOLF extra |
+| AMD ROCm | Matching ROCm PyTorch build; no YOLF extra |
+| Apple MPS | Standard PyTorch on macOS; no YOLF extra |
+| Intel XPU | Matching XPU PyTorch build; no YOLF extra |
+| Intel OpenVINO CPU/GPU | `pip install "yolf[openvino]"` |
+| ONNX Runtime | `pip install "yolf[onnx]"` plus the provider wheel you need |
+| Windows DirectML | `pip install "yolf[directml]"` |
+| Hugging Face detectors | `pip install "yolf[hf]"` |
+| TensorRT | JetPack or a matching TensorRT wheel; no YOLF extra |
+| Rockchip RKNN | `rknn-toolkit-lite2` from Rockchip; no YOLF extra |
+| Apple CoreML | macOS `onnxruntime`; no YOLF extra |
+| Qualcomm QNN | `onnxruntime-qnn`; no YOLF extra |
 
-```bash
-pip install "yolf[server]"
-pip install "yolf[bench]"
-pip install "yolf[hf]"
-pip install "yolf[onnx]"
-pip install "yolf[openvino]"
-pip install "yolf[directml]"      # Windows only
-pip install "yolf[all]"
-```
-
-
-
-CUDA, ROCm, Apple MPS, Intel XPU, and CPU execution come from the installed PyTorch build; there is no separate GPU extra. Install the PyTorch build that matches your hardware first if you need a specific accelerator.
+There is no `yolf[cuda]`, `yolf[rocm]`, or `yolf[xpu]` extra because those
+runtimes come from the PyTorch build. OpenVINO, ONNX Runtime, DirectML, and
+Hugging Face are YOLF extras because they add optional Python packages.
 
 Calling `YOLF(...)` without the detector extra raises `MissingDependencyError` with the exact install command instead of an import traceback.
 
@@ -162,8 +156,8 @@ Calling `YOLF(...)` without the detector extra raises `MissingDependencyError` w
 from yolf import YOLF
 
 # 1. Initialize a detector with frozen weights.
-# "yolov8x.pt" is an example checkpoint; CPU and OpenVINO CPU are verified.
-detector = YOLF(model="yolov8x.pt", device="cpu")
+# "yolo26s.pt" is an example checkpoint; CPU and OpenVINO CPU are supported.
+detector = YOLF(model="yolo26s.pt", device="cpu")
 
 # 2. Run adaptive inference
 results = detector.predict("high_resolution_image.jpg")
@@ -176,7 +170,7 @@ print(f"Tiles: {results.tiles_evaluated}, zooms: {results.zoom_crops}")
 
 # 4. Export
 results.save("annotated_output.jpg")
-df = results.to_pandas()          # requires yolf[bench]
+df = results.to_pandas()          # requires pandas
 coco = results.to_coco()          # COCO-style prediction records
 records = results.to_dict()       # box + bbox + score + label + class_id + area
 ```
@@ -186,19 +180,19 @@ Reuse the detector instance for multiple images. The one-shot helper constructs 
 ```python
 from yolf import detect
 
-results = detect("image.jpg", model="yolov8n.pt", variant="base")
+results = detect("image.jpg", model="yolo26s.pt", variant="base")
 ```
 
 ### CLI
 
 ```bash
 # Annotated image
-yolf predict image.jpg --model yolov8x.pt --device cpu --output output.jpg
+yolf predict image.jpg --model yolo26s.pt --device cpu --output output.jpg
 
 # Machine-readable JSON on stdout (logs stay on stderr)
 yolf predict image.jpg --json | jq '.detections'
 
-# Small-object aerial preset on verified OpenVINO CPU
+# Small-object aerial preset on supported OpenVINO CPU
 yolf predict aerial.tif --variant s --device intel:cpu
 
 # Launch the REST server
@@ -208,7 +202,7 @@ yolf serve --port 8000 --variant base --device cpu
 ### Server
 
 ```bash
-yolf serve --host 0.0.0.0 --port 8000 --model yolov8x.pt --device cpu
+yolf serve --host 0.0.0.0 --port 8000 --model yolo26s.pt --device cpu
 curl -X POST http://127.0.0.1:8000/predict \
   -H "Content-Type: application/json" \
   -d '{"image_base64": "...", "confidence": 0.25}'
@@ -224,11 +218,11 @@ CPU and CUDA images are published separately. Pull the runtime your host can act
 | `auraflaa/yolf:gpu`, `:cuda`, `:gpu-0.0.1`, `:cuda-0.0.1` | CUDA | NVIDIA GPU + NVIDIA Container Toolkit |
 
 ```bash
-# CPU (verified)
+# CPU (supported)
 docker pull auraflaa/yolf:cpu
 docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:cpu
 
-# GPU (CUDA; under review and testing)
+# GPU (CUDA; in preview)
 docker pull auraflaa/yolf:gpu
 docker run --gpus all -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:gpu
 ```
@@ -241,16 +235,16 @@ The CUDA image defaults to `YOLF_DEVICE=cuda`. It can still start on a CPU-only 
 
 | Paradigm | Class | Strategy | Best for |
 |---|---|---|---|
-| **Base YOLF** | `YOLF` | Discovery + 640 px coverage grid + uncertainty-driven 320 px zoom + Centrality NMS | General high-resolution imagery with mixed object scales |
+| **Base YOLF** | `YOLF` | Discovery + 640 px coverage grid + uncertainty-driven 320 px zoom + global fusion | General high-resolution imagery with mixed object scales |
 | **YOLF-A** | `YOLFA` | Refinement-first target queue, then adaptive residual coverage filling | Crowded scenes where small targets are the priority |
 | **YOLF-S** | `YOLFS` | Full static grid, tile-level radius routing, dynamic zoom, single shared NMS | Dedicated small-object domains: aerial, satellite, maritime |
 
 ```python
 from yolf import YOLF, YOLFA, YOLFS
 
-base = YOLF(model="yolov8x.pt", variant="base")
-aggressive = YOLFA(model="yolov8x.pt")
-small = YOLFS(model="yolov8x.pt")
+base = YOLF(model="yolo26s.pt", variant="base")
+aggressive = YOLFA(model="yolo26s.pt")
+small = YOLFS(model="yolo26s.pt")
 ```
 
 Or via the CLI:
@@ -265,36 +259,19 @@ yolf predict aerial.jpg --variant s
 
 - **Base** runs the full coverage grid and targets uncertain priors.
 - **YOLF-A** spends its budget on targeted refinement first, then fills remaining uncovered grid cells. It does **not** run DBSCAN clustering.
-- **YOLF-S** evaluates a complete static grid with overlap, routes each tile to direct or refinement based on tile-level effective radius, and fuses static + dynamic candidates with one shared Centrality NMS pass.
+- **YOLF-S** evaluates a complete static grid with overlap, routes each tile to direct or refinement, and fuses static + dynamic candidates with one shared global fusion pass.
 
 ### Custom detectors and local suppression
 
-YOLF's global stages are detector-independent, but **local tile-level
-suppression is model-specific**. YOLO NMS, DETR query selection, segmentation
-mask NMS, and custom heads do not share the same semantics. The shipped
-adapters cover common runtimes, but a universal detector + local-NMS
-combination is not guaranteed.
+YOLF's global stages are detector-independent, but **local post-processing is
+model-specific**. The default supported path is NMS-based detectors. End-to-end
+or set-prediction models are supported when their library already handles the
+local decode and selection.
 
-For a new detector, clone the repository and adapt the adapter + local
-post-processing while keeping YOLF's coverage geometry, centrality kernels,
-effective-radius routing, and global GNMS. The [adapting detectors
-guide](https://auraflaa.github.io/yolf/guide/adapting-detectors/) explains what
-to keep, what to replace, and how to validate the integration.
-
-### Named presets
-
-| Preset | Values | Purpose |
-|---|---|---|
-| `default` | `{}` | Variant defaults |
-| `campaign_v3`, `campaign`, `paper`, `reproduce_v3` | `confidence=0.01`, `threshold=0.65` (mapped to `iou_threshold`), `base_pass_iou=0.25`, `gnms_mode=projection` | v3 benchmark operating point |
-| `fast` | `max_targets=2`, `target_select=score` | Smaller/faster interactive run |
-
-```python
-detector = YOLF(preset="campaign_v3")
-detector = YOLF(preset="fast", max_targets=4)   # explicit values win
-```
-
-CLI: `yolf predict image.jpg --preset campaign_v3`.
+Keep the library's local NMS or post-processing in the adapter; YOLF owns
+coverage, zoom placement, and global fusion. See the
+[Custom models guide](https://auraflaa.github.io/yolf/guide/custom-models/) for
+the supported library boundary and validation checklist.
 
 ---
 
@@ -315,11 +292,11 @@ variant defaults → variant YAML. Canonical names win over aliases.
 | `enable_zoom` | `true` | Layer-2 zoom refinement |
 | `overlap` | `0.2` base / `0.0` A/S | Tile overlap fraction |
 | `max_targets` | `6` | Zoom crop budget |
-| `gnms_mode` | `centrality` | Fusion kernel |
-| `fusion_centrality_weight` | `0.5` | Centrality/confidence rank weight |
+| `gnms_mode` | `centrality` | Fusion ranking mode |
+| `fusion_centrality_weight` | `0.5` | Balance between spatial trust and confidence |
 
-Aliases, variant-specific controls, centrality kernels, routing parameters, and
-named presets are in the [full hyperparameter reference](https://auraflaa.github.io/yolf/hyperparameters/).
+Aliases, variant controls, routing parameters, and named presets are in the
+[full hyperparameter reference](https://auraflaa.github.io/yolf/hyperparameters/).
 
 ---
 
@@ -336,9 +313,9 @@ named presets are in the [full hyperparameter reference](https://auraflaa.github
 | `yolf help TOPIC` | Layered help |
 
 ```bash
-yolf predict image.jpg --model yolov8x.pt --device cpu --output output.jpg
+yolf predict image.jpg --model yolo26s.pt --device cpu --output output.jpg
 yolf predict image.jpg --json | jq '.detections'
-yolf serve --host 0.0.0.0 --port 8000 --model yolov8x.pt --device cpu
+yolf serve --host 0.0.0.0 --port 8000 --model yolo26s.pt --device cpu
 yolf env --json
 ```
 
@@ -354,9 +331,9 @@ per-command details are in the [CLI reference](https://auraflaa.github.io/yolf/c
 ```python
 from yolf import YOLF, YOLFA, YOLFS, detect
 
-# "yolov8x.pt" is an example checkpoint.
+# "yolo26s.pt" is an example checkpoint.
 detector = YOLF(
-    model="yolov8x.pt",
+    model="yolo26s.pt",
     variant="base",
     confidence=0.25,
     iou_threshold=0.4,
@@ -407,7 +384,7 @@ file upload, or (when enabled) `image_path` / `image_url`. Request fields can
 override inference parameters such as `confidence` and `variant`.
 
 ```bash
-yolf serve --host 0.0.0.0 --port 8000 --model yolov8x.pt --device cpu
+yolf serve --host 0.0.0.0 --port 8000 --model yolo26s.pt --device cpu
 curl -X POST http://127.0.0.1:8000/predict \
   -H "Content-Type: application/json" \
   -d '{"image_base64": "...", "confidence": 0.25}'
@@ -423,13 +400,12 @@ input limits, rate limits, and the full request/response schema are in the
 ## Docker
 
 CPU, CUDA, and ROCm images are built from the included Dockerfiles. The CPU
-image is the verified default; the CUDA and ROCm images are under review and
-testing.
+image is the supported default; the CUDA and ROCm images are in preview.
 
 | Tag | Runtime | Status |
 |---|---|---|
-| `auraflaa/yolf:cpu`, `:cpu-0.0.1`, `:latest`, `:0.0.1` | CPU | Published / verified |
-| `auraflaa/yolf:gpu`, `:gpu-0.0.1`, `:cuda`, `:cuda-0.0.1` | CUDA | Published; under review and testing |
+| `auraflaa/yolf:cpu`, `:cpu-0.0.1`, `:latest`, `:0.0.1` | CPU | Published |
+| `auraflaa/yolf:gpu`, `:gpu-0.0.1`, `:cuda`, `:cuda-0.0.1` | CUDA | Published; in preview |
 
 ### CPU server
 
@@ -468,7 +444,7 @@ docker compose -f docker/docker-compose.yml --profile gpu up -d
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `YOLF_MODEL` | `yolov8x.pt` (example) | Checkpoint downloaded into `/app/weights`; override with your model |
+| `YOLF_MODEL` | `yolo26s.pt` (example) | Checkpoint downloaded into `/app/weights`; override with your model |
 | `YOLF_DEVICE` | `cpu` / `cuda` / `rocm` by image | Device string |
 | `YOLF_VARIANT` | `base` | Baseline variant |
 | `YOLF_SERVER_PORT` | `5000` | Container port |
@@ -488,19 +464,19 @@ The CPU, CUDA, and ROCm images run one Gunicorn worker with multiple threads. Sc
 
 ## Devices and Platforms
 
-> **Status:** only CPU and OpenVINO CPU are verified. The other rows are under
-> review and testing; see [Backend validation](https://auraflaa.github.io/yolf/guide/backend-validation/).
-> Auto-selection is best-effort routing, not a validation claim.
+> **Runtime support:** CPU and OpenVINO CPU are supported. The other rows are
+> in preview. See [Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/).
+> Auto-selection is best-effort routing.
 
 | Platform | Backend | Device string | Status | Notes |
 |---|---|---|---|---|
-| Any platform | CPU | `cpu` | **Verified** | Always available with PyTorch |
-| Intel GPU/CPU | OpenVINO | `openvino`, `intel:cpu`, `openvino:cpu` | **CPU verified**; GPU under review | Ultralytics checkpoints only; exports IR on first use |
-| NVIDIA GPU | CUDA | `cuda`, `cuda:0`, `cuda:1` | Under review and testing | Requires a CUDA PyTorch build |
-| AMD GPU | ROCm/HIP | `rocm`, `hip`, `amd`, `cuda` | Under review and testing | ROCm exposes the CUDA API; `rocm` fails fast if no HIP build/device |
-| Apple Silicon | MPS | `mps` | Under review and testing | Requires an MPS-enabled PyTorch build |
-| Intel Arc/Data Center GPU | XPU | `xpu`, `xpu:0` | Under review and testing | Requires an XPU-enabled PyTorch build |
-| Qualcomm Adreno / other DX12 GPU | DirectML | `qualcomm`, `dml`, `directml`, `adreno`, `privateuseone:0` | Under review and testing | Windows + `torch-directml`; Qualcomm aliases select the matching adapter |
+| Any platform | CPU | `cpu` | **Supported** | Always available with PyTorch |
+| Intel GPU/CPU | OpenVINO | `openvino`, `intel:cpu`, `openvino:cpu` | **CPU supported**; GPU preview | Ultralytics checkpoints only; exports IR on first use |
+| NVIDIA GPU | CUDA | `cuda`, `cuda:0`, `cuda:1` | Preview | Requires a CUDA PyTorch build |
+| AMD GPU | ROCm/HIP | `rocm`, `hip`, `amd`, `cuda` | Preview | ROCm exposes the CUDA API; `rocm` fails fast if no HIP build/device |
+| Apple Silicon | MPS | `mps` | Preview | Requires an MPS-enabled PyTorch build |
+| Intel Arc/Data Center GPU | XPU | `xpu`, `xpu:0` | Preview | Requires an XPU-enabled PyTorch build |
+| Qualcomm Adreno / other DX12 GPU | DirectML | `qualcomm`, `dml`, `directml`, `adreno`, `privateuseone:0` | Preview | Windows + `torch-directml`; Qualcomm aliases select the matching adapter |
 
 Runtime selection is separate from device selection:
 
@@ -516,19 +492,21 @@ Runtime selection is separate from device selection:
 from yolf import YOLF
 
 # Jetson TensorRT engine
-YOLF(model="weights/yolov8s.engine", backend="tensorrt", device="cuda")
+YOLF(model="weights/yolo26s.engine", backend="tensorrt", device="cuda")
 
 # Portable ONNX Runtime
-YOLF(model="weights/yolov8s.onnx", backend="onnxruntime", provider="cuda")
+YOLF(model="weights/yolo26s.onnx", backend="onnxruntime", provider="cuda")
 
 # Intel OpenVINO
-YOLF(model="weights/yolov8s_openvino_model", backend="openvino", device="intel:gpu")
+YOLF(model="weights/yolo26s_openvino_model", backend="openvino", device="intel:gpu")
 ```
 
 `backend="auto"` picks ONNX Runtime for `.onnx` when installed, TensorRT for
 `.engine`/`.plan`, OpenVINO for IR directories, RKNN for `.rknn`, and
 Ultralytics for `.pt`. See [Edge deployment](https://auraflaa.github.io/yolf/guide/edge-deployment/)
-for Jetson, RK3588, CoreML, QNN, DirectML, export commands, and benchmarking.
+for Jetson, RK3588, CoreML, QNN, DirectML, and export commands, and
+[Custom models](https://auraflaa.github.io/yolf/guide/custom-models/) for the
+adapter boundary.
 
 Auto-selection order: CUDA/ROCm → Apple MPS → Intel XPU → OpenVINO GPU → DirectML → CPU.
 
@@ -578,7 +556,7 @@ Exact wheel URLs depend on your driver and PyTorch release; use the selector at 
 |---|---|
 | `[x1, y1, x2, y2]` boxes + scores + labels | `result.boxes`, `result.scores`, `result.labels` |
 | List of dictionaries | `result.to_dict()` |
-| pandas DataFrame | `result.to_pandas()` (`yolf[bench]`) |
+| pandas DataFrame | `result.to_pandas()` (requires pandas) |
 | COCO-style records (`xywh`) | `result.to_coco()` |
 | Evaluation wrapper | `result.to_evaluation()` |
 | Annotated image | `result.plot()`, `result.save(path)` |
@@ -598,20 +576,6 @@ COCO area buckets use pixel areas: small `< 1024`, medium `1024–9216`, large `
 - **Outputs:** boxes, scores, labels, class IDs, DataFrames, COCO-style prediction records, annotated images.
 
 The package does not bundle model weights. Checkpoints are resolved from an explicit path, `YOLF_WEIGHTS_DIR`, `WEIGHTS_DIR`, `./weights`, `~/.cache/yolf/weights`, or an auto-download for recognized Ultralytics names.
-
----
-
-## Reproducibility and Benchmarks
-
-The `campaign_v3`/`paper` preset captures the v3 operating point:
-
-```bash
-yolf predict image.jpg --preset campaign_v3 --device cpu
-```
-
-Benchmark protocols, result ledgers, and caveats live under [`benchmarks/`](benchmarks/) and the [Benchmarking guide](https://auraflaa.github.io/yolf/benchmarking/). Named presets are defaults, not magic: explicit values always override them.
-
-The public package intentionally excludes the research-only oracle/debug trace harness and ground-truth seeding helpers from the internal research branches. Those tools require dataset ground truth and are not part of production inference. The public `--diagnostics` switch only adds YOLF-S routing provenance (static tiles/radii, dynamic crops, and per-detection routes).
 
 ---
 
@@ -649,7 +613,7 @@ publish packages or Docker images. See [Releasing](https://auraflaa.github.io/yo
 | `ROCM_UNAVAILABLE` | Install a ROCm PyTorch build; verify with `rocminfo` and `yolf env` |
 | `DIRECTML_NOT_INSTALLED` / `QUALCOMM_GPU_UNAVAILABLE` | Windows + `pip install "yolf[directml]"`; update the Adreno driver |
 | `DEVICE_UNSUPPORTED` for Torchvision/HF | OpenVINO is Ultralytics-only; use CPU/CUDA/MPS/XPU/DirectML |
-| `to_pandas()` fails | `pip install "yolf[bench]"` |
+| `to_pandas()` fails | `pip install pandas` |
 | Server rejects `image_path` / `image_url` | Enable `--allow-local-paths` / `--allow-remote-images` with the appropriate allowlists |
 | `TILE_BUDGET_TOO_SMALL` | Increase `--max-patch` or reduce the coverage grid |
 | JSON output includes progress bars | Upgrade to the current release; `--json` redirects backend stdout to stderr |
@@ -662,16 +626,16 @@ Error codes and remediation strings are documented in [Errors](https://auraflaa.
 
 ## Documentation
 
-Comprehensive guides, API references, and deployment manuals are available on GitHub Pages:
+Full documentation: **[auraflaa.github.io/yolf](https://auraflaa.github.io/yolf/)**.
 
-👉 **[https://auraflaa.github.io/yolf/](https://auraflaa.github.io/yolf/)**
 
-- [Quickstart Guide](https://auraflaa.github.io/yolf/quickstart/)
-- [Python API Reference](https://auraflaa.github.io/yolf/api/)
-- [CLI Reference](https://auraflaa.github.io/yolf/cli/)
-- [System Architecture](https://auraflaa.github.io/yolf/architecture/)
-- [Hardware Acceleration](https://auraflaa.github.io/yolf/guide/hardware/)
-- [Troubleshooting & Errors](https://auraflaa.github.io/yolf/errors/)
+- [Quickstart](https://auraflaa.github.io/yolf/quickstart/)
+- [Choose a variant](https://auraflaa.github.io/yolf/variants/)
+- [Custom models](https://auraflaa.github.io/yolf/guide/custom-models/)
+- [Python API](https://auraflaa.github.io/yolf/api/)
+- [CLI](https://auraflaa.github.io/yolf/cli/)
+- [Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/)
+- [Troubleshooting](https://auraflaa.github.io/yolf/troubleshooting/)
 
 ---
 

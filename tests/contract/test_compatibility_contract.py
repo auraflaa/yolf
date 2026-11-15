@@ -106,7 +106,6 @@ class PublicApiContractTests(unittest.TestCase):
             "DetectionResult",
             "detect",
             "predict",
-            "validate_config",
         ):
             self.assertIn(name, exported)
 

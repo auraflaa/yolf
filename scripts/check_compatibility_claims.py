@@ -48,12 +48,10 @@ PYPROJECT = ROOT / "pyproject.toml"
 DOCUMENTED_EXTRAS = (
     "detect",
     "server",
-    "bench",
     "hf",
     "onnx",
     "openvino",
     "directml",
-    "all",
 )
 DOCUMENTED_CLI = ("predict", "serve", "env", "docs", "update", "help")
 DOCUMENTED_API = (
@@ -63,7 +61,6 @@ DOCUMENTED_API = (
     "DetectionResult",
     "detect",
     "predict",
-    "validate_config",
 )
 DOCUMENTED_BACKENDS = (
     "auto",

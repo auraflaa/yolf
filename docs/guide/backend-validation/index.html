@@ -6,17 +6,17 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Which YOLF backends are verified today, which are under review and testing, and how each row is promoted with a real smoke check.">
+        <meta name="description" content="Supported and preview execution runtimes, how to check your environment, and how to report a runtime problem.">
       
       
       
         <link rel="canonical" href="https://auraflaa.github.io/yolf/guide/backend-validation/">
       
       
-        <link rel="prev" href="../edge-deployment/">
+        <link rel="prev" href="../../glossary/">
       
       
-        <link rel="next" href="../../architecture/">
+        <link rel="next" href="../../faq/">
       
       
         
@@ -27,7 +27,7 @@
     
     
       
-        <title>Backend validation - YOLF</title>
+        <title>Runtime support - YOLF</title>
       
     
     
@@ -69,16 +69,16 @@
   <link rel="apple-touch-icon" sizes="256x256" href="https://auraflaa.github.io/yolf/assets/favicon.png?v=1">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="YOLF">
-  <meta property="og:title" content="Backend validation">
-  <meta property="og:description" content="Which YOLF backends are verified today, which are under review and testing, and how each row is promoted with a real smoke check.">
+  <meta property="og:title" content="Runtime support">
+  <meta property="og:description" content="Supported and preview execution runtimes, how to check your environment, and how to report a runtime problem.">
   <meta property="og:url" content="https://auraflaa.github.io/yolf/guide/backend-validation/">
   <meta property="og:image" content="https://auraflaa.github.io/yolf/assets/social-card.png?v=6">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="YOLF: training-free adaptive small-object detection">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Backend validation">
-  <meta name="twitter:description" content="Which YOLF backends are verified today, which are under review and testing, and how each row is promoted with a real smoke check.">
+  <meta name="twitter:title" content="Runtime support">
+  <meta name="twitter:description" content="Supported and preview execution runtimes, how to check your environment, and how to report a runtime problem.">
   <meta name="twitter:image" content="https://auraflaa.github.io/yolf/assets/social-card.png?v=6">
   
 
@@ -101,7 +101,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#backend-validation" class="md-skip">
+        <a href="#runtime-support" class="md-skip">
           Skip to content
         </a>
       
@@ -119,7 +119,7 @@
 
   
 
-<header class="md-header md-header--shadow" data-md-component="header">
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="../.." title="YOLF" class="md-header__button md-logo" aria-label="YOLF" data-md-component="logo">
       
@@ -140,7 +140,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Backend validation
+              Runtime support
             
           </span>
         </div>
@@ -235,13 +235,143 @@
     
   </nav>
   
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../installation/" class="md-tabs__link">
+          
+  
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../variants/" class="md-tabs__link">
+          
+  
+  
+  Variants
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../architecture/" class="md-tabs__link">
+          
+  
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../api/" class="md-tabs__link">
+          
+  
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+  Help
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
 </header>
     
     <div class="md-container" data-md-component="container">
       
       
-        
-          
         
       
       <main class="md-main" data-md-component="main">
@@ -255,8 +385,10 @@
                     
 
 
+  
 
-<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
     <a href="../.." title="YOLF" class="md-nav__button md-logo" aria-label="YOLF" data-md-component="logo">
       
@@ -311,8 +443,6 @@
       
   
   
-    
-  
   
   
     
@@ -320,26 +450,26 @@
     
     
       
-        
+      
         
       
     
     
-    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
         
           
-          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
             
   
   
   <span class="md-ellipsis">
     
   
-    Getting started
+    Get started
   
 
     
@@ -350,12 +480,12 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_2">
             <span class="md-nav__icon md-icon"></span>
             
   
-    Getting started
+    Get started
   
 
           </label>
@@ -417,6 +547,404 @@
 
               
             
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variants
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Variants
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Choose a variant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../variants/base/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    YOLF Base
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../variants/a/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    YOLF-A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../variants/s/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    YOLF-S
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How YOLF works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom-models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hyperparameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hyperparameters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hardware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hardware acceleration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../edge-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Edge deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
               
                 
   
@@ -432,6 +960,93 @@
     
   
     Updating
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
   
 
     
@@ -508,14 +1123,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../hardware/" class="md-nav__link">
+      <a href="../../errors/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Hardware acceleration
+    Error handling
   
 
     
@@ -536,14 +1151,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../edge-deployment/" class="md-nav__link">
+      <a href="../../glossary/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Edge deployment
+    Glossary
   
 
     
@@ -556,6 +1171,70 @@
   
 
               
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Help
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
             
               
                 
@@ -580,7 +1259,7 @@
   <span class="md-ellipsis">
     
   
-    Backend validation
+    Runtime support
   
 
     
@@ -598,7 +1277,7 @@
   <span class="md-ellipsis">
     
   
-    Backend validation
+    Runtime support
   
 
     
@@ -624,10 +1303,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#status-definitions" class="md-nav__link">
+  <a href="#status" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Status definitions
+        Status
       
     </span>
   </a>
@@ -635,10 +1314,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#current-status" class="md-nav__link">
+  <a href="#check-your-environment" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Current status
+        Check your environment
       
     </span>
   </a>
@@ -646,10 +1325,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#report-a-run" class="md-nav__link">
+  <a href="#if-something-fails" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Report a run
+        If something fails
       
     </span>
   </a>
@@ -657,43 +1336,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-smoke-check" class="md-nav__link">
+  <a href="#choosing-a-runtime" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The smoke check
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#what-a-cpu-only-host-can-validate" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        What a CPU-only host can validate
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#run-the-check-on-target-hardware" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Run the check on target hardware
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#promoting-a-backend" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Promoting a backend
+        Choosing a runtime
       
     </span>
   </a>
@@ -709,296 +1355,8 @@
 
               
             
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    
-    
-    
-    
-      
-        
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
-        
-          
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    User guide
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_3">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    User guide
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
               
                 
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../architecture/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    How YOLF works
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../hyperparameters/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Hyperparameters
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../adapting-detectors/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Adapting detectors
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../yolf_s_spec/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    YOLF-S small-object preset
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../benchmarking/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Reproducible benchmarks
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../errors/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Error handling
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Examples
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../api/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    API reference
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
   
   
   
@@ -1023,9 +1381,10 @@
     </li>
   
 
-    
-      
-      
+              
+            
+              
+                
   
   
   
@@ -1039,196 +1398,6 @@
     
   
     Troubleshooting
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../glossary/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Glossary
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    
-    
-    
-    
-      
-        
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
-        
-          
-          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Project
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_9">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Project
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../contributing/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Contributing
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../releasing/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Releasing and versioning
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../code_of_conduct/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Code of conduct
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../security/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Security policy
   
 
     
@@ -1276,10 +1445,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#status-definitions" class="md-nav__link">
+  <a href="#status" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Status definitions
+        Status
       
     </span>
   </a>
@@ -1287,10 +1456,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#current-status" class="md-nav__link">
+  <a href="#check-your-environment" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Current status
+        Check your environment
       
     </span>
   </a>
@@ -1298,10 +1467,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#report-a-run" class="md-nav__link">
+  <a href="#if-something-fails" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Report a run
+        If something fails
       
     </span>
   </a>
@@ -1309,43 +1478,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-smoke-check" class="md-nav__link">
+  <a href="#choosing-a-runtime" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The smoke check
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#what-a-cpu-only-host-can-validate" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        What a CPU-only host can validate
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#run-the-check-on-target-hardware" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Run the check on target hardware
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#promoting-a-backend" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Promoting a backend
+        Choosing a runtime
       
     </span>
   </a>
@@ -1372,216 +1508,132 @@
   
 
 
-<h1 id="backend-validation">Backend validation<a class="headerlink" href="#backend-validation" title="Permanent link">&para;</a></h1>
-<div class="admonition warning">
-<p class="admonition-title">Support status</p>
-<p>Only <strong>CPU (PyTorch)</strong> and <strong>OpenVINO CPU</strong> are verified today. Every other
-backend is <strong>under review and testing</strong>: the code path exists, but it has not
-passed a real-hardware smoke check in this environment. Do not describe an
-row under review and testing as production support.</p>
-</div>
-<p>YOLF has adapters for many runtimes, but an adapter is not the same as a
-validated backend. The default test suite mocks vendor libraries so it can run
-on any machine. This page separates what is <strong>verified</strong> from what is
-<strong>implemented but still under review and testing</strong>, and defines the smoke check used
-to promote a row.</p>
-<h2 id="status-definitions">Status definitions<a class="headerlink" href="#status-definitions" title="Permanent link">&para;</a></h2>
+<h1 id="runtime-support">Runtime support<a class="headerlink" href="#runtime-support" title="Permanent link">&para;</a></h1>
+<p>YOLF runs on <strong>CPU</strong> and <strong>Intel OpenVINO CPU</strong> today. Other accelerators are
+available as <strong>preview</strong> runtimes. They are ready for evaluation, but validate
+them on your hardware, driver, and model before production.</p>
+<h2 id="status">Status<a class="headerlink" href="#status" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
+<th>Runtime</th>
 <th>Status</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Verified</strong></td>
-<td>A full YOLF inference passed on real hardware with the requested backend/device/provider.</td>
-</tr>
-<tr>
-<td><strong>Under review and testing</strong></td>
-<td>The code path exists and unit tests cover routing/fallback, but no real-hardware smoke has passed. Not a production support claim.</td>
-</tr>
-<tr>
-<td><strong>Not supported</strong></td>
-<td>No device alias or adapter is implemented.</td>
-</tr>
-</tbody>
-</table>
-<h2 id="current-status">Current status<a class="headerlink" href="#current-status" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Capability</th>
-<th>Code path</th>
-<th>Status</th>
-<th>Evidence</th>
+<th>What to expect</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>CPU (PyTorch)</td>
-<td>Default <code>device="cpu"</code></td>
-<td><strong>Verified</strong></td>
-<td>YOLO26s smoke: 22 detections, <code>status=ok</code></td>
+<td><strong>Supported</strong></td>
+<td>Default path; no extra runtime required</td>
 </tr>
 <tr>
-<td>OpenVINO CPU</td>
-<td><code>backend="openvino"</code>, <code>device="intel:cpu"</code></td>
-<td><strong>Verified</strong></td>
-<td>YOLO26s IR smoke: 22 detections, <code>status=ok</code>; about 2.7× faster than PyTorch CPU on the validation host</td>
+<td>Intel OpenVINO CPU</td>
+<td><strong>Supported</strong></td>
+<td>Install the <code>openvino</code> extra; select <code>device="intel:cpu"</code></td>
 </tr>
 <tr>
-<td>ONNX Runtime CPU</td>
-<td><code>backend="onnxruntime"</code>, <code>provider="cpu"</code></td>
-<td>Under review and testing</td>
-<td>Smoke check pending</td>
-</tr>
-<tr>
-<td>OpenVINO GPU</td>
-<td><code>device="intel:gpu"</code></td>
-<td>Under review and testing</td>
-<td>Hardware present; smoke check pending</td>
-</tr>
-<tr>
-<td>ONNX Runtime other providers</td>
-<td><code>provider="cuda"</code>, <code>"tensorrt"</code>, <code>"openvino"</code>, <code>"dml"</code>, <code>"coreml"</code>, <code>"qnn"</code>, <code>"rocm"</code></td>
-<td>Under review and testing</td>
-<td>Provider wheel and hardware required</td>
+<td>Intel OpenVINO GPU</td>
+<td>Preview</td>
+<td>Requires the OpenVINO GPU plugin</td>
 </tr>
 <tr>
 <td>NVIDIA CUDA</td>
-<td><code>device="cuda"</code></td>
-<td>Under review and testing</td>
-<td>No NVIDIA GPU in this environment</td>
+<td>Preview</td>
+<td>Requires a CUDA PyTorch build</td>
 </tr>
 <tr>
 <td>AMD ROCm</td>
-<td><code>device="rocm"</code> / <code>device="hip"</code></td>
-<td>Under review and testing</td>
-<td>No AMD GPU in this environment</td>
+<td>Preview</td>
+<td>Requires a ROCm PyTorch build</td>
 </tr>
 <tr>
 <td>Apple MPS</td>
-<td><code>device="mps"</code></td>
-<td>Under review and testing</td>
-<td>No Apple Silicon in this environment</td>
+<td>Preview</td>
+<td>Requires macOS and an MPS-enabled PyTorch build</td>
 </tr>
 <tr>
 <td>Intel XPU</td>
-<td><code>device="xpu"</code></td>
-<td>Under review and testing</td>
-<td>PyTorch is CPU-only here</td>
+<td>Preview</td>
+<td>Requires an XPU-enabled PyTorch build</td>
 </tr>
 <tr>
 <td>Windows DirectML</td>
-<td><code>device="dml"</code> / <code>device="qualcomm"</code></td>
-<td>Under review and testing</td>
-<td><code>torch-directml</code> not installed</td>
+<td>Preview</td>
+<td>Requires Windows and <code>torch-directml</code></td>
 </tr>
 <tr>
-<td>CoreML</td>
-<td>ONNX CoreML EP</td>
-<td>Under review and testing</td>
-<td>No macOS runner</td>
-</tr>
-<tr>
-<td>Qualcomm QNN</td>
-<td>ONNX QNN EP</td>
-<td>Under review and testing</td>
-<td>No Qualcomm runtime</td>
+<td>ONNX Runtime</td>
+<td>Preview</td>
+<td>Portable ONNX execution and provider selection</td>
 </tr>
 <tr>
 <td>TensorRT</td>
-<td><code>backend="tensorrt"</code></td>
-<td>Under review and testing</td>
-<td>No NVIDIA GPU / TensorRT runtime</td>
+<td>Preview</td>
+<td>Requires a serialized engine and the TensorRT runtime</td>
 </tr>
 <tr>
 <td>Rockchip RKNN</td>
-<td><code>backend="rknn"</code></td>
-<td>Under review and testing</td>
-<td>No RK3588 board; tests use a fake runtime</td>
+<td>Preview</td>
+<td>Requires an RK3588-class board and the RKNN runtime</td>
+</tr>
+<tr>
+<td>CoreML</td>
+<td>Preview</td>
+<td>Requires macOS and an ONNX Runtime CoreML build</td>
+</tr>
+<tr>
+<td>Qualcomm QNN</td>
+<td>Preview</td>
+<td>Requires a QNN-enabled ONNX Runtime build</td>
 </tr>
 <tr>
 <td>OpenVINO NPU</td>
-<td>—</td>
-<td><strong>Not supported</strong></td>
-<td><code>yolf env</code> may list <code>NPU</code>, but no <code>intel:npu</code> alias exists</td>
+<td>Not available</td>
+<td>No device alias is exposed</td>
 </tr>
 </tbody>
 </table>
-<p>Only rows marked <strong>Verified</strong> belong in a support statement. Promote a row by
-running the smoke check on that hardware and updating this table.</p>
-<h2 id="report-a-run">Report a run<a class="headerlink" href="#report-a-run" title="Permanent link">&para;</a></h2>
-<p>Maintainers cannot validate hardware they do not have. If you run one of the
-rows under review and testing, please open a
-<a href="https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml">Backend Validation Report</a>
+<h2 id="check-your-environment">Check your environment<a class="headerlink" href="#check-your-environment" title="Permanent link">&para;</a></h2>
+<p>Start with the diagnostics report:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>yolf<span class="w"> </span>env<span class="w"> </span>--json
+</code></pre></div>
+<p>It lists the available devices, OpenVINO plugins, ONNX Runtime providers, and
+the installed runtime versions.</p>
+<p>Then run one real inference through the runtime you intend to use:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python<span class="w"> </span>scripts/backend_smoke.py<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>--model<span class="w"> </span>path/to/your_model.pt<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>--backend<span class="w"> </span>ultralytics<span class="w"> </span>--device<span class="w"> </span>cuda<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span>--expected-backend<span class="w"> </span>ultralytics<span class="w"> </span>--expected-device<span class="w"> </span>cuda
+</code></pre></div>
+<p>Replace <code>--backend</code>, <code>--device</code>, and <code>--model</code> with your target. For ONNX
+Runtime, add <code>--provider</code>; for OpenVINO, use <code>--backend openvino --device
+intel:cpu</code>; for a serialized engine, use <code>--backend tensorrt</code>.</p>
+<p>The command exits non-zero when the runtime falls back to a different device,
+the provider is unavailable, or no detections are produced. Keep the JSON
+output with <code>--json-out</code>.</p>
+<h2 id="if-something-fails">If something fails<a class="headerlink" href="#if-something-fails" title="Permanent link">&para;</a></h2>
+<p>Open a <a href="https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml">Runtime Support Report</a>
 with:</p>
 <ul>
 <li>the output of <code>yolf env --json</code>;</li>
-<li>the exact smoke command;</li>
+<li>the exact command you ran;</li>
 <li>the JSON report from <code>--json-out</code>;</li>
-<li>the error or unexpected output, if it failed.</li>
+<li>the error or unexpected output.</li>
 </ul>
-<p>If the run passes, open a PR that moves the row to <strong>Verified</strong> and links the
-report. If it fails, the issue is the evidence needed to fix the path. That is
-the only route from "under review and testing" to "verified".</p>
-<h2 id="the-smoke-check">The smoke check<a class="headerlink" href="#the-smoke-check" title="Permanent link">&para;</a></h2>
-<p><a href="https://github.com/auraflaa/yolf/blob/main/scripts/backend_smoke.py"><code>scripts/backend_smoke.py</code></a>
-runs the full YOLF pipeline and checks the runtime that was actually resolved:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python<span class="w"> </span>scripts/backend_smoke.py<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>--model<span class="w"> </span>yolo26n.onnx<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span>--backend<span class="w"> </span>onnxruntime<span class="w"> </span>--provider<span class="w"> </span>cpu<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span>--warmup<span class="w"> </span><span class="m">1</span><span class="w"> </span>--repeat<span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span>--expected-backend<span class="w"> </span>onnxruntime<span class="w"> </span>--expected-provider<span class="w"> </span>cpu
-</code></pre></div>
-<p>The JSON report includes <code>resolved_backend</code>, <code>resolved_device</code>,
-<code>resolved_provider</code>, detection counts, labels, latency, and pipeline statistics.
-The command exits non-zero when the runtime falls back to another device, when
-the requested provider is missing, or when no detection is produced.</p>
-<p>Use <code>--json-out report.json</code> to keep the evidence. A row is promoted only when
-this command exits zero on the target hardware.</p>
-<h2 id="what-a-cpu-only-host-can-validate">What a CPU-only host can validate<a class="headerlink" href="#what-a-cpu-only-host-can-validate" title="Permanent link">&para;</a></h2>
-<p>A CPU-only development machine can fully validate:</p>
+<p>That gives enough context to reproduce the runtime problem. If the check
+passes, include the report so other users can see the working configuration.</p>
+<h2 id="choosing-a-runtime">Choosing a runtime<a class="headerlink" href="#choosing-a-runtime" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>device="cpu"</code> with PyTorch/Ultralytics;</li>
-<li><code>backend="openvino"</code> with <code>device="intel:cpu"</code> when OpenVINO is installed.</li>
+<li><strong>Production today:</strong> CPU or OpenVINO CPU.</li>
+<li><strong>Evaluation:</strong> CUDA, ROCm, MPS, XPU, DirectML, OpenVINO GPU, ONNX Runtime,
+  TensorRT, and RKNN.</li>
+<li><strong>Before committing:</strong> run the check and compare results on the same model,
+  preprocessing, and representative images you will deploy.</li>
 </ul>
-<p>It cannot validate CUDA, ROCm, XPU, MPS, TensorRT, RKNN, DirectML, CoreML, or
-QNN. Unit tests still exercise the routing and fallback logic for those paths,
-but that is not hardware validation.</p>
-<p>ONNX Runtime CPU and OpenVINO GPU are the next rows to verify on this host.</p>
-<h2 id="run-the-check-on-target-hardware">Run the check on target hardware<a class="headerlink" href="#run-the-check-on-target-hardware" title="Permanent link">&para;</a></h2>
-<p>There is no hosted CI for the rows under review and testing. Run the smoke
-check on the machine you want to validate, keep the JSON report, and attach it
-to the issue or PR described above. Start with <code>yolf env --json</code> so the report
-includes the runtime and device inventory.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>yolf<span class="w"> </span>env<span class="w"> </span>--json
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># CUDA (under review and testing until this passes)</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>python<span class="w"> </span>scripts/backend_smoke.py<span class="w"> </span>--model<span class="w"> </span>yolo26n.pt<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span>--backend<span class="w"> </span>ultralytics<span class="w"> </span>--device<span class="w"> </span>cuda<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span>--expected-backend<span class="w"> </span>ultralytics<span class="w"> </span>--expected-device<span class="w"> </span>cuda
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="c1"># OpenVINO GPU (under review and testing until this passes)</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>python<span class="w"> </span>scripts/backend_smoke.py<span class="w"> </span>--model<span class="w"> </span>yolo26n_openvino_model<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span>--backend<span class="w"> </span>openvino<span class="w"> </span>--device<span class="w"> </span>intel:gpu<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span>--expected-backend<span class="w"> </span>openvino<span class="w"> </span>--expected-device<span class="w"> </span>intel:gpu
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1"># RKNN (under review and testing until this passes)</span>
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>python<span class="w"> </span>scripts/backend_smoke.py<span class="w"> </span>--model<span class="w"> </span>yolo26n-rk3588.rknn<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">  </span>--backend<span class="w"> </span>rknn<span class="w"> </span>--expected-backend<span class="w"> </span>rknn
-</code></pre></div>
-<h2 id="promoting-a-backend">Promoting a backend<a class="headerlink" href="#promoting-a-backend" title="Permanent link">&para;</a></h2>
-<ol>
-<li>Run the smoke check on the target hardware.</li>
-<li>Attach the JSON report and the runtime versions to the release notes.</li>
-<li>Change the row from <strong>Under review and testing</strong> to <strong>Verified</strong>.</li>
-<li>Only then include the backend in a support statement or default deployment
-   recommendation.</li>
-</ol>
-<p>Until step 1 passes, treat the row as <strong>implemented</strong>, not <strong>validated</strong>.</p>
+<p>Runtime choice is independent of the YOLF variant. See
+<a href="../hardware/">Hardware acceleration</a> for device strings and fallback behavior,
+and <a href="../custom-models/">Custom models</a> for the adapter boundary.</p>
 
 
 
@@ -1622,7 +1674,7 @@ includes the runtime and device inventory.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../edge-deployment/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Edge deployment">
+          <a href="../../glossary/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Glossary">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -1632,20 +1684,20 @@ includes the runtime and device inventory.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Edge deployment
+                Glossary
               </div>
             </div>
           </a>
         
         
           
-          <a href="../../architecture/" class="md-footer__link md-footer__link--next" aria-label="Next: How YOLF works">
+          <a href="../../faq/" class="md-footer__link md-footer__link--next" aria-label="Next: FAQ">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                How YOLF works
+                FAQ
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -1724,7 +1776,7 @@ includes the runtime and device inventory.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "0.0.1"}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "0.0.1"}</script>
     
     
       <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>

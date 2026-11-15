@@ -1,6 +1,6 @@
 ---
 title: "Hyperparameters"
-description: "Canonical YOLF parameter reference: thresholds, tiling, fusion, centrality kernels, routing, and precedence for the base, A, and S variants."
+description: "Canonical YOLF parameter reference: thresholds, tiling, fusion, routing, and precedence for the base, A, and S variants."
 ---
 
 # Hyperparameters
@@ -52,48 +52,28 @@ CLI registers shared flags for both `predict` and `serve`.
 | Parameter | CLI | Base | A | S | Meaning |
 |---|---|---|---|---|---|
 | `fusion` | `--fusion` | `centrality_nms` | `centrality_nms` | always centrality | `centrality_nms` or `legacy_gnms` |
-| `fusion_centrality_weight` | `--fusion-centrality-weight` | `0.5` | `0.5` | `0.5` | Rank weight: `score * ((1-w) + w*clip(centrality, 0, 1.5))` |
-| `gnms_mode` | `--centrality-mode`, `--gnms-mode` | `centrality` | `centrality` | `centrality` | Centrality kernel |
-| `base_trust_px` | `--base-trust-px` | `160` | `160` | — | Base detections above this side get centrality `1.1` |
-| `base_centrality_scale` | `--base-centrality-scale` | `0.5` | `0.5` | — | Centrality multiplier for smaller base boxes |
+| `fusion_centrality_weight` | `--fusion-centrality-weight` | `0.5` | `0.5` | `0.5` | How strongly spatial trust influences fusion ranking; higher values favor centrally located detections |
+| `gnms_mode` | `--centrality-mode`, `--gnms-mode` | `centrality` | `centrality` | `centrality` | Fusion ranking mode; the default is recommended for most runs |
+| `base_trust_px` | `--base-trust-px` | `160` | `160` | — | Base detections above this side receive elevated spatial trust |
 | `grid_edge_drop` | `--grid-edge-drop`, `--no-grid-edge-drop` | `true` | ignored | ignored | Drop grid boxes cut by inner seams |
 | `fragment_contain` | `--fragment-contain` | `0.8` | ignored | ignored | Drop fused boxes contained in trusted base boxes; `0` disables |
-| `frs` | `--frs`, `--no-frs` | `true` | `true` | `true` | Foveated Redundancy Suppression |
-| `frs_dynamic` | `--frs-dynamic`, `--no-frs-dynamic` | `true` | `true` | `true` | Dynamic FRS radius from object scale |
+| `frs` | `--frs`, `--no-frs` | `true` | `true` | `true` | Avoid redundant refinement windows in already-covered areas |
+| `frs_dynamic` | `--frs-dynamic`, `--no-frs-dynamic` | `true` | `true` | `true` | Adapt that suppression to object scale |
 
 !!! note "FRS is selection-dependent"
     With the default `target_select="uncertain"` (base/A) or
-    `dynamic_select="uncertain"` (S), the FRS radius branch is bypassed. FRS
-    becomes active when you choose `target_select="score"` (base/A) or
-    `dynamic_select="score"` / `"frs"` (S).
-
-## Centrality kernels
-
-| Parameter | CLI | Default | Used by |
-|---|---|---|---|
-| `sigma_scale` | `--sigma-scale` | `0.25` | Gaussian kernel scale |
-| `beta` | `--beta` | `0.5` | `projection` scale exponent |
-| `s_min` | `--s-min` | `0.05` | `projection` scale floor |
-| `lambda_pe` | `--lambda-pe` | `1.0` | `projection` penalty; negative returns score |
-
-Valid kernels: `centrality` (default), `projection`, and `gaussian`. Legacy
-spellings (`distance`, `co*`, `corridor*`, `pe*`, `projection_raw`,
-`projection_soft`) remain accepted; corridor aliases resolve to `projection`.
+    `dynamic_select="uncertain"` (S), FRS is bypassed. It becomes active with
+    `target_select="score"` (base/A) or `dynamic_select="score"` / `"frs"` (S).
 
 ## Radius, routing, and YOLF-S controls
 
 | Parameter | CLI | Base | A | S | Meaning |
 |---|---|---|---|---|---|
-| `alpha_c` | `--alpha-c` | `1.0` | `1.0` | `1.0` | Density coefficient: `alpha = alpha_c * log10(10 + N)` |
-| `alpha` | `--alpha` | `null` | `null` | `null` | Manual density-alpha override |
-| `radius` | `--radius` | `null` | `null` | `null` | Manual foveal/routing radius |
-| `ocl` | `--ocl`, `--route-ocl` | `image` | `image` | `tile` | Operation calculation level: `image` or `tile` |
-| `routing` | `--routing`, `--no-routing` | ignored | ignored | `true` | YOLF-S tile-level Effective Radius routing |
+| `routing` | `--routing`, `--no-routing` | ignored | ignored | `true` | YOLF-S tile-level routing |
 | `route_conf` | `--route-conf` | — | — | `0.05` | Minimum confidence considered for routing |
 | `dynamic` | `--dynamic`, `--no-dynamic` | ignored | ignored | `true` | YOLF-S dynamic refinement pass |
 | `dynamic_select` | `--dynamic-select` | — | — | `uncertain` | `uncertain`/`cover` or `score`/`frs` |
 | `class_aware` | `--class-aware`, `--class-agnostic` | per-class | per-class | `true` | YOLF-S NMS grouping |
-| `sort_by_centrality` | `--sort-by-centrality` | `false` | `false` | — | Legacy GNMS candidate sorting |
 | `diagnostics` | `--diagnostics` | ignored | ignored | `false` | Add YOLF-S routing provenance to results/JSON/API metadata |
 
 ## Named presets
@@ -101,15 +81,10 @@ spellings (`distance`, `co*`, `corridor*`, `pe*`, `projection_raw`,
 | Preset | Values | Purpose |
 |---|---|---|
 | `default` | `{}` | Variant defaults |
-| `campaign_v3`, `campaign`, `paper`, `reproduce_v3` | `confidence=0.01`, `threshold=0.65` (mapped to `iou_threshold`), `base_pass_iou=0.25`, `gnms_mode=projection` | v3 benchmark operating point |
 | `fast` | `max_targets=2`, `target_select=score` | Smaller/faster interactive run |
 
-```python
-detector = YOLF(preset="campaign_v3")
-detector = YOLF(preset="fast", max_targets=4)   # explicit values win
-```
-
-CLI: `yolf predict image.jpg --preset campaign_v3`.
+CLI: `yolf predict image.jpg --preset fast`. Explicit values override the
+preset.
 
 ## Parameter precedence details
 

@@ -18,7 +18,7 @@ We welcome contributions across all areas:
 
 ## Code of Conduct
 
-All contributors and maintainers are expected to abide by our [Code of Conduct](code_of_conduct.md). We are committed to fostering an inclusive, welcoming, and harassment-free community.
+All contributors and maintainers are expected to abide by our [Code of Conduct](https://github.com/auraflaa/yolf/blob/main/docs-src/code_of_conduct.md). We are committed to fostering an inclusive, welcoming, and harassment-free community.
 
 ---
 
@@ -178,7 +178,7 @@ generated files without Jekyll processing.
 Releases to PyPI are handled automatically by GitHub Actions:
 
 1. **Tag Version**: The Git tag is the single source of truth for the package
-   and Docker image version. See [Releasing & Versioning](releasing.md).
+   and Docker image version. See [Releasing & Versioning](https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md).
    ```bash
    git tag -a v0.0.1 -m "YOLF 0.0.1"
    git push origin v0.0.1

@@ -14,11 +14,10 @@ published number auditable.
 This page explains how to run the harness, what it records, and which claims
 the output does **not** support.
 
-!!! note "Backend status"
-    Only CPU and OpenVINO CPU are verified. Benchmarks on CUDA, ROCm, XPU, MPS,
-    DirectML, TensorRT, RKNN, or the non-CPU ONNX Runtime providers are
-    exploratory until that backend is verified. See
-    [Backend validation](guide/backend-validation.md).
+!!! note "Runtime support"
+    Benchmark on the runtime you deploy. Results from preview runtimes are
+    exploratory until that runtime is validated. See
+    [Runtime support](guide/backend-validation.md).
 
 !!! warning "Only `current` entries are citable"
     A benchmark is exploratory until its protocol is frozen. The ledger's
@@ -153,33 +152,13 @@ reported model, variant, device info, and resolved configuration from
 
 ### 3. User-supplied methods
 
-The harness does not ship implementations for other detectors. To measure your
-own method, provide a Python module with a factory:
-
-```python
-def create_method(config):
-    return MyMethod(config)
-
-
-class MyMethod:
-    name = "my-method"
-    model = None
-    device = "cuda:0"
-
-    def __init__(self, config):
-        self.threshold = config["method_args"].get("threshold", 0.5)
-
-    def predict(self, image_path):
-        return [
-            {"label": "car", "bbox": [x, y, width, height], "score": 0.93},
-        ]
-```
-
-`bbox` is `[x, y, width, height]`, the same convention as the harness ground
-truth. A `box` field is also accepted as `[x1, y1, x2, y2]` and converted
-automatically. The return value can instead be a mapping with
+The harness does not ship implementations for other detectors. A user-supplied
+method is a small module with a factory and a `predict(image_path)` function.
+`bbox` is `[x, y, width, height]`; a `box` field is accepted as
+`[x1, y1, x2, y2]`. The return value can also be a mapping with
 `bounding_boxes`, `detections`, or `boxes`, or an object whose `to_dict()`
-returns that list.
+returns that list. The full plugin contract is in
+[`benchmarks/methods/README.md`](https://github.com/auraflaa/yolf/blob/main/benchmarks/methods/README.md).
 
 Place the file at `benchmarks/methods/<name>.py` and run it by name, or pass a
 path or an importable `module:factory`:

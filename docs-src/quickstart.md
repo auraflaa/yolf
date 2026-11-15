@@ -7,11 +7,6 @@ description: "Run adaptive small-object detection in Python, from the CLI, throu
 
 Get up and running with YOLF across its 3 distinct execution modalities.
 
-!!! note "Accelerator status"
-    Only CPU and OpenVINO CPU are verified. CUDA, ROCm, MPS, XPU, and DirectML
-    are under review and testing. If you run one, please open a
-    [Backend Validation Report](https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml).
-
 ---
 
 ## 1. Installation
@@ -47,14 +42,14 @@ from yolf import YOLF, YOLFA, YOLFS, detect
 
 # 1. Initialize detector with desired framework variant
 detector = YOLF(
-    model="yolov8x.pt",           # Checkpoint path, name, or HF ID
+    model="yolo26s.pt",           # Checkpoint path, name, or HF ID
     variant="base",               # 'base', 'a', or 's'
     confidence=0.25,
     iou_threshold=0.4,
     grid_size=640,
     zoom_size=320,
     enable_zoom=True,
-    device="cuda",                # under review and testing; "cpu" is verified
+    device="cpu",                 # "intel:cpu" also supported
 )
 
 # 2. Run inference on file paths, NumPy arrays (BGR), or PIL Images
@@ -77,7 +72,7 @@ result.save("detections.jpg")
 annotated_bgr = result.plot()
 
 # 6. Direct one-line detection
-res = detect("image.png", model="yolov8n.pt", variant="s", enable_zoom=True)
+res = detect("image.png", model="yolo26s.pt", variant="s", enable_zoom=True)
 ```
 
 ---
@@ -94,42 +89,42 @@ CPU release. The CUDA image is published for evaluation and remains **under
 review and testing**.
 
 ```bash
-# CPU (verified) — any x86_64 Docker host
+# CPU (supported) — any x86_64 Docker host
 docker pull auraflaa/yolf:cpu
 
 docker run -d \
   -p 5000:5000 \
   -v /path/to/local/weights:/app/weights \
   -e YOLF_VARIANT=s \
-  -e YOLF_MODEL=yolov8n.pt \
+  -e YOLF_MODEL=yolo26s.pt \
   -e YOLF_DEVICE=cpu \
   --name yolf-cpu-server \
   auraflaa/yolf:cpu
 ```
 
 ```bash
-# CUDA (under review and testing) — NVIDIA GPU + NVIDIA Container Toolkit
+# CUDA (in preview) — NVIDIA GPU + NVIDIA Container Toolkit
 docker pull auraflaa/yolf:gpu
 
 docker run -d --gpus all \
   -p 5000:5000 \
   -v /path/to/local/weights:/app/weights \
   -e YOLF_VARIANT=base \
-  -e YOLF_MODEL=yolov8x.pt \
+  -e YOLF_MODEL=yolo26s.pt \
   -e YOLF_DEVICE=cuda \
   --name yolf-gpu-server \
   auraflaa/yolf:gpu
 ```
 
 Tags `:0.0.1`, `:latest`, `:cpu`, and `:cpu-0.0.1` are CPU. CUDA tags `:gpu`,
-`:cuda`, `:gpu-0.0.1`, and `:cuda-0.0.1` are under review and testing. The
+`:cuda`, `:gpu-0.0.1`, and `:cuda-0.0.1` are in preview. The
 CUDA image can run on a CPU-only host with `-e YOLF_DEVICE=cpu`, but the CPU
 tag is the correct choice there.
 
 If the weights volume is empty, the server downloads `YOLF_MODEL` on first
 start and reuses the cached file afterwards. Set `YOLF_SERVER_API_KEY` to
 require bearer authentication. The available tags and the Docker Hub secret
-setup are documented in [Releasing & Versioning](releasing.md#docker-hub-tags).
+setup are documented in [Releasing & Versioning](https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md#docker-hub-tags).
 
 ### Build the GPU Container Locally
 
@@ -146,7 +141,7 @@ docker run -d --gpus all \
   -p 5000:5000 \
   -v /path/to/local/weights:/app/weights \
   -e YOLF_VARIANT=base \
-  -e YOLF_MODEL=yolov8x.pt \
+  -e YOLF_MODEL=yolo26s.pt \
   -e YOLF_DEVICE=cuda \
   --name yolf-gpu-server \
   yolf:0.0.1-gpu
@@ -161,7 +156,7 @@ docker run -d \
   -p 5000:5000 \
   -v /path/to/local/weights:/app/weights \
   -e YOLF_VARIANT=s \
-  -e YOLF_MODEL=yolov8n.pt \
+  -e YOLF_MODEL=yolo26s.pt \
   -e YOLF_DEVICE=cpu \
   --name yolf-cpu-server \
   yolf:0.0.1-cpu
@@ -185,10 +180,10 @@ Run YOLF directly as a service on your workstation or host system:
 
 ```bash
 # Launch server via unified CLI
-yolf serve --variant base --port 5000 --model weights/yolov8x.pt --device cuda
+yolf serve --variant base --port 5000 --model weights/yolo26s.pt --device cuda
 
 # Or run via Python module
-python -m yolf.server --variant s --port 5000 --model weights/yolov8x.pt
+python -m yolf.server --variant s --port 5000 --model weights/yolo26s.pt
 ```
 
 ### REST API Usage:

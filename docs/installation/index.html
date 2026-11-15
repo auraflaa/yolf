@@ -119,7 +119,7 @@
 
   
 
-<header class="md-header md-header--shadow" data-md-component="header">
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href=".." title="YOLF" class="md-header__button md-logo" aria-label="YOLF" data-md-component="logo">
       
@@ -235,13 +235,143 @@
     
   </nav>
   
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../variants/" class="md-tabs__link">
+          
+  
+  
+  Variants
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../architecture/" class="md-tabs__link">
+          
+  
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/" class="md-tabs__link">
+          
+  
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../guide/backend-validation/" class="md-tabs__link">
+          
+  
+  
+  Help
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
 </header>
     
     <div class="md-container" data-md-component="container">
       
       
-        
-          
         
       
       <main class="md-main" data-md-component="main">
@@ -255,8 +385,10 @@
                     
 
 
+  
 
-<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
     <a href=".." title="YOLF" class="md-nav__button md-logo" aria-label="YOLF" data-md-component="logo">
       
@@ -323,6 +455,9 @@
         
         
       
+      
+        
+      
     
     
     <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
@@ -339,7 +474,7 @@
   <span class="md-ellipsis">
     
   
-    Getting started
+    Get started
   
 
     
@@ -355,7 +490,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Getting started
+    Get started
   
 
           </label>
@@ -439,22 +574,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-hardware-acceleration-options" class="md-nav__link">
+  <a href="#2-runtime-and-hardware-installation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Hardware Acceleration Options
+        2. Runtime and hardware installation
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. Hardware Acceleration Options">
+    <nav class="md-nav" aria-label="2. Runtime and hardware installation">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#nvidia-cuda-amd-rocm-linux-windows" class="md-nav__link">
+  <a href="#pytorch-devices" class="md-nav__link">
     <span class="md-ellipsis">
       
-        NVIDIA CUDA / AMD ROCm (Linux / Windows)
+        PyTorch devices
       
     </span>
   </a>
@@ -462,32 +597,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#apple-silicon-mps-macos" class="md-nav__link">
+  <a href="#optional-runtimes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Apple Silicon MPS (macOS)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#cpu-only-low-footprint-cloud-ci" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        CPU-Only (Low-Footprint Cloud / CI)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#onnx-runtime-tensorrt-and-edge-npus" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        ONNX Runtime, TensorRT, and Edge NPUs
+        Optional runtimes
       
     </span>
   </a>
@@ -569,6 +682,65 @@
 
               
             
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variants
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Variants
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
               
                 
   
@@ -576,14 +748,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../updating/" class="md-nav__link">
+      <a href="../variants/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Updating
+    Choose a variant
   
 
     
@@ -604,14 +776,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../cli/" class="md-nav__link">
+      <a href="../variants/base/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    CLI reference
+    YOLF Base
   
 
     
@@ -632,14 +804,213 @@
   
   
     <li class="md-nav__item">
-      <a href="../cheatsheet/" class="md-nav__link">
+      <a href="../variants/a/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Cheat sheet
+    YOLF-A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../variants/s/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    YOLF-S
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How YOLF works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/custom-models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hyperparameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hyperparameters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
   
 
     
@@ -716,14 +1087,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../guide/backend-validation/" class="md-nav__link">
+      <a href="../updating/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Backend validation
+    Updating
   
 
     
@@ -755,26 +1126,26 @@
     
     
       
-        
+      
         
       
     
     
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
             
   
   
   <span class="md-ellipsis">
     
   
-    User guide
+    Reference
   
 
     
@@ -785,12 +1156,12 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_3">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
-    User guide
+    Reference
   
 
           </label>
@@ -803,14 +1174,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../architecture/" class="md-nav__link">
+      <a href="../api/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    How YOLF works
+    Python API
   
 
     
@@ -831,14 +1202,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../hyperparameters/" class="md-nav__link">
+      <a href="../cli/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Hyperparameters
+    CLI reference
   
 
     
@@ -859,70 +1230,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../guide/adapting-detectors/" class="md-nav__link">
+      <a href="../cheatsheet/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Adapting detectors
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../yolf_s_spec/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    YOLF-S small-object preset
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../benchmarking/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Reproducible benchmarks
+    Cheat sheet
   
 
     
@@ -964,123 +1279,8 @@
 
               
             
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../examples/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Examples
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../api/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    API reference
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../faq/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    FAQ
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../troubleshooting/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Troubleshooting
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
+              
+                
   
   
   
@@ -1105,6 +1305,14 @@
     </li>
   
 
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
     
       
       
@@ -1117,26 +1325,26 @@
     
     
       
-        
+      
         
       
     
     
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
   <span class="md-ellipsis">
     
   
-    Project
+    Help
   
 
     
@@ -1147,12 +1355,12 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_9">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
-    Project
+    Help
   
 
           </label>
@@ -1165,14 +1373,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../contributing/" class="md-nav__link">
+      <a href="../guide/backend-validation/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Contributing
+    Runtime support
   
 
     
@@ -1193,14 +1401,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../releasing/" class="md-nav__link">
+      <a href="../faq/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Releasing and versioning
+    FAQ
   
 
     
@@ -1221,42 +1429,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../code_of_conduct/" class="md-nav__link">
+      <a href="../troubleshooting/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Code of conduct
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../security/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Security policy
+    Troubleshooting
   
 
     
@@ -1315,22 +1495,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-hardware-acceleration-options" class="md-nav__link">
+  <a href="#2-runtime-and-hardware-installation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Hardware Acceleration Options
+        2. Runtime and hardware installation
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. Hardware Acceleration Options">
+    <nav class="md-nav" aria-label="2. Runtime and hardware installation">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#nvidia-cuda-amd-rocm-linux-windows" class="md-nav__link">
+  <a href="#pytorch-devices" class="md-nav__link">
     <span class="md-ellipsis">
       
-        NVIDIA CUDA / AMD ROCm (Linux / Windows)
+        PyTorch devices
       
     </span>
   </a>
@@ -1338,32 +1518,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#apple-silicon-mps-macos" class="md-nav__link">
+  <a href="#optional-runtimes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Apple Silicon MPS (macOS)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#cpu-only-low-footprint-cloud-ci" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        CPU-Only (Low-Footprint Cloud / CI)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#onnx-runtime-tensorrt-and-edge-npus" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        ONNX Runtime, TensorRT, and Edge NPUs
+        Optional runtimes
       
     </span>
   </a>
@@ -1441,81 +1599,159 @@
 server imports the detection stack to run inference):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect,server]"</span>
 </code></pre></div>
-<p>The <code>server</code> extra alone only adds Flask and gunicorn; add <code>detect</code> (or use
-<code>yolf[all]</code>) before starting <code>yolf serve</code>.</p>
+<p>The <code>server</code> extra alone only adds Flask and gunicorn; pair it with <code>detect</code>
+before starting <code>yolf serve</code>.</p>
 <p><code>pip install yolf</code> alone does not install PyTorch, Ultralytics, OpenCV, or
 Flask. <code>import yolf</code> still works, and detector access raises
 <code>MissingDependencyError</code> with the appropriate install hint.</p>
-<h2 id="2-hardware-acceleration-options">2. Hardware Acceleration Options<a class="headerlink" href="#2-hardware-acceleration-options" title="Permanent link">&para;</a></h2>
+<h2 id="2-runtime-and-hardware-installation">2. Runtime and hardware installation<a class="headerlink" href="#2-runtime-and-hardware-installation" title="Permanent link">&para;</a></h2>
 <div class="admonition note">
-<p class="admonition-title">Accelerator status</p>
-<p>Only CPU and OpenVINO CPU are verified. CUDA, ROCm, MPS, XPU, and DirectML
-are under review and testing. If you run one, please open a
-<a href="https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml">Backend Validation Report</a>.</p>
+<p class="admonition-title">Runtime support</p>
+<p>CPU and OpenVINO CPU are supported today. CUDA, ROCm, MPS, XPU, DirectML,
+OpenVINO GPU, ONNX Runtime providers, TensorRT, and RKNN are in preview.
+See <a href="../guide/backend-validation/">Runtime support</a>.</p>
 </div>
-<p>Accelerator support comes from the installed PyTorch build; there is no separate
-GPU extra.</p>
-<h3 id="nvidia-cuda-amd-rocm-linux-windows">NVIDIA CUDA / AMD ROCm (Linux / Windows)<a class="headerlink" href="#nvidia-cuda-amd-rocm-linux-windows" title="Permanent link">&para;</a></h3>
-<p>Ensure a PyTorch build with CUDA support is installed:
+<table>
+<thead>
+<tr>
+<th>Runtime</th>
+<th>Install</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Python API and CLI</td>
+<td><code>pip install "yolf[detect]"</code></td>
+</tr>
+<tr>
+<td>REST server</td>
+<td><code>pip install "yolf[server]"</code> plus <code>yolf[detect]</code></td>
+</tr>
+<tr>
+<td>NVIDIA CUDA</td>
+<td>Matching CUDA PyTorch build; no YOLF extra</td>
+</tr>
+<tr>
+<td>AMD ROCm</td>
+<td>Matching ROCm PyTorch build; no YOLF extra</td>
+</tr>
+<tr>
+<td>Apple MPS</td>
+<td>Standard PyTorch on macOS; no YOLF extra</td>
+</tr>
+<tr>
+<td>Intel XPU</td>
+<td>Matching XPU PyTorch build; no YOLF extra</td>
+</tr>
+<tr>
+<td>Intel OpenVINO CPU/GPU</td>
+<td><code>pip install "yolf[openvino]"</code></td>
+</tr>
+<tr>
+<td>ONNX Runtime</td>
+<td><code>pip install "yolf[onnx]"</code> plus the provider wheel you need</td>
+</tr>
+<tr>
+<td>Windows DirectML</td>
+<td><code>pip install "yolf[directml]"</code></td>
+</tr>
+<tr>
+<td>Hugging Face detectors</td>
+<td><code>pip install "yolf[hf]"</code></td>
+</tr>
+<tr>
+<td>TensorRT</td>
+<td>JetPack or a matching TensorRT wheel; no YOLF extra</td>
+</tr>
+<tr>
+<td>Rockchip RKNN</td>
+<td><code>rknn-toolkit-lite2</code> from Rockchip; no YOLF extra</td>
+</tr>
+<tr>
+<td>Apple CoreML</td>
+<td>macOS <code>onnxruntime</code>; no YOLF extra</td>
+</tr>
+<tr>
+<td>Qualcomm QNN</td>
+<td><code>onnxruntime-qnn</code>; no YOLF extra</td>
+</tr>
+</tbody>
+</table>
+<p>There is no <code>yolf[cuda]</code>, <code>yolf[rocm]</code>, or <code>yolf[xpu]</code> extra because those
+runtimes come from the PyTorch build. OpenVINO, ONNX Runtime, DirectML, and
+Hugging Face are YOLF extras because they add optional Python packages.</p>
+<h3 id="pytorch-devices">PyTorch devices<a class="headerlink" href="#pytorch-devices" title="Permanent link">&para;</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:5"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><input id="__tabbed_1_5" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">NVIDIA CUDA</label><label for="__tabbed_1_2">AMD ROCm</label><label for="__tabbed_1_3">Intel XPU</label><label for="__tabbed_1_4">Apple MPS</label><label for="__tabbed_1_5">CPU only</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>torchvision<span class="w"> </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/cu121
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect]"</span>
-</code></pre></div></p>
-<h3 id="apple-silicon-mps-macos">Apple Silicon MPS (macOS)<a class="headerlink" href="#apple-silicon-mps-macos" title="Permanent link">&para;</a></h3>
-<p>Standard PyTorch includes Metal Performance Shaders (MPS):
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>torchvision
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>torchvision<span class="w"> </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/rocm6.2
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect]"</span>
-</code></pre></div></p>
-<h3 id="cpu-only-low-footprint-cloud-ci">CPU-Only (Low-Footprint Cloud / CI)<a class="headerlink" href="#cpu-only-low-footprint-cloud-ci" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>torchvision<span class="w"> </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/cpu
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>torchvision<span class="w"> </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/xpu
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect]"</span>
 </code></pre></div>
-<h3 id="onnx-runtime-tensorrt-and-edge-npus">ONNX Runtime, TensorRT, and Edge NPUs<a class="headerlink" href="#onnx-runtime-tensorrt-and-edge-npus" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># Portable ONNX Runtime (CPU; install an onnxruntime-gpu build for CUDA/TensorRT)</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[onnx]"</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c1"># Intel OpenVINO</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[openvino]"</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="c1"># Windows DirectML for device="dml" / "qualcomm" (PyTorch path)</span>
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[directml]"</span>
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
-<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="c1"># ONNX Runtime DirectML execution provider (provider="dml")</span>
-<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>pip<span class="w"> </span>install<span class="w"> </span>onnxruntime-directml
-<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>
-<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="c1"># Apple CoreML (macOS)</span>
-<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>pip<span class="w"> </span>install<span class="w"> </span>onnxruntime
-<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>
-<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="c1"># Qualcomm QNN</span>
-<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>pip<span class="w"> </span>install<span class="w"> </span>onnxruntime-qnn
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>torchvision
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>torchvision<span class="w"> </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/cpu
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect]"</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="optional-runtimes">Optional runtimes<a class="headerlink" href="#optional-runtimes" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># Intel OpenVINO CPU or GPU</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[openvino]"</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># Portable ONNX Runtime; add the provider wheel for CUDA, TensorRT, OpenVINO,</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="c1"># DirectML, CoreML, or QNN</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[onnx]"</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="c1"># Windows DirectML for device="dml" / "qualcomm"</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[directml]"</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="c1"># Hugging Face detector adapters</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[hf]"</span>
 </code></pre></div>
 <p>TensorRT on Jetson is supplied by JetPack. Rockchip RK3588/RK3588S boards use
-Rockchip's <code>rknn-toolkit-lite2</code> runtime. See <a href="../guide/edge-deployment/">Edge deployment</a>
+Rockchip's <code>rknn-toolkit-lite2</code> runtime. See <a href="../guide/edge-deployment/">Edge deployment</a>.
 for the full backend matrix, export commands, and device-specific notes.</p>
 <h2 id="3-docker-images-cpu-and-cuda">3. Docker Images (CPU and CUDA)<a class="headerlink" href="#3-docker-images-cpu-and-cuda" title="Permanent link">&para;</a></h2>
 <p>CPU and CUDA server images are published on Docker Hub with the same version as
 the PyPI release. Pin an exact version in production:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># CPU (verified)</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:cpu
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>auraflaa/yolf:cpu
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="c1"># CUDA (under review and testing)</span>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:gpu
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>docker<span class="w"> </span>run<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>auraflaa/yolf:gpu
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># CPU (supported)</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:cpu
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>auraflaa/yolf:cpu
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="c1"># CUDA (in preview)</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:gpu
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>docker<span class="w"> </span>run<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>auraflaa/yolf:gpu
 </code></pre></div>
 <p>Tags <code>:0.0.1</code>, <code>:latest</code>, <code>:cpu</code>, and <code>:cpu-0.0.1</code> are CPU. Tags <code>:gpu</code>,
-<code>:cuda</code>, <code>:gpu-0.0.1</code>, and <code>:cuda-0.0.1</code> are CUDA (under review and testing).
+<code>:cuda</code>, <code>:gpu-0.0.1</code>, and <code>:cuda-0.0.1</code> are CUDA (in preview).
 Both containers auto-download <code>YOLF_MODEL</code> into <code>/app/weights</code> on first start.
 See
 <a href="../quickstart/#3-modality-2-containerized-docker-server-volume-weights">Docker deployment</a>
 for Compose variants and local builds, and
-<a href="../releasing/#docker-hub-tags">Releasing &amp; Versioning</a> for the full tag list.</p>
+<a href="https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md#docker-hub-tags">Releasing &amp; Versioning</a> for the full tag list.</p>
 <h2 id="4-verify-your-environment">4. Verify Your Environment<a class="headerlink" href="#4-verify-your-environment" title="Permanent link">&para;</a></h2>
 <p>Run the diagnostic command to check detected hardware:
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>yolf<span class="w"> </span>--env
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>yolf<span class="w"> </span>--env
 </code></pre></div></p>
 <h2 id="5-keep-the-installation-current">5. Keep the Installation Current<a class="headerlink" href="#5-keep-the-installation-current" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>yolf<span class="w"> </span>update<span class="w"> </span>--check
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>yolf<span class="w"> </span>update<span class="w"> </span>--yes
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>yolf<span class="w"> </span>update<span class="w"> </span>--check
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>yolf<span class="w"> </span>update<span class="w"> </span>--yes
 </code></pre></div>
 <p>The updater upgrades the current virtual environment with pip. See
 <a href="../updating/">Updating YOLF</a> for cache paths, editable installs, and production
@@ -1662,7 +1898,7 @@ pinning.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "0.0.1"}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "0.0.1"}</script>
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>

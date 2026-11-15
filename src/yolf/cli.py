@@ -41,18 +41,15 @@ DOCS_TOPICS = {
     "cheatsheet": f"{DOCS_BASE_URL}cheatsheet/",
     "installation": f"{DOCS_BASE_URL}installation/",
     "architecture": f"{DOCS_BASE_URL}architecture/",
-    "yolf_s": f"{DOCS_BASE_URL}yolf_s_spec/",
+    "variants": f"{DOCS_BASE_URL}variants/",
+    "custom_models": f"{DOCS_BASE_URL}guide/custom-models/",
     "hardware": f"{DOCS_BASE_URL}guide/hardware/",
     "edge": f"{DOCS_BASE_URL}guide/edge-deployment/",
+    "runtime": f"{DOCS_BASE_URL}guide/backend-validation/",
     "updating": f"{DOCS_BASE_URL}updating/",
-    "releasing": f"{DOCS_BASE_URL}releasing/",
     "errors": f"{DOCS_BASE_URL}errors/",
     "troubleshooting": f"{DOCS_BASE_URL}troubleshooting/",
     "faq": f"{DOCS_BASE_URL}faq/",
-    "benchmarking": f"{DOCS_BASE_URL}benchmarking/",
-    "contributing": f"{DOCS_BASE_URL}contributing/",
-    "conduct": f"{DOCS_BASE_URL}code_of_conduct/",
-    "security": f"{DOCS_BASE_URL}security/",
 }
 
 
@@ -346,12 +343,12 @@ Examples:
     pred_parser.add_argument(
         "--model",
         "-m",
-        default=os.environ.get("YOLF_MODEL", "yolov8x.pt"),
+        default=os.environ.get("YOLF_MODEL", "yolo26s.pt"),
         help=(
             "Model checkpoint path, name, or identifier: Ultralytics "
-            "(yolov8x.pt), Torchvision (torchvision:fasterrcnn_resnet50_fpn), "
+            "(yolo26s.pt), Torchvision (torchvision:fasterrcnn_resnet50_fpn), "
             "or Hugging Face (facebook/detr-resnet-50). "
-            "Default: $YOLF_MODEL or yolov8x.pt."
+            "Default: $YOLF_MODEL or yolo26s.pt."
         ),
     )
     pred_parser.add_argument(
@@ -427,16 +424,16 @@ Endpoints:
         epilog="""
 Examples:
   yolf serve --port 5000 --variant base --confidence 0.35
-  yolf serve --port 5002 --variant s --model yolov8n.pt --device cuda
+  yolf serve --port 5002 --variant s --model yolo26s.pt --device cuda
   yolf serve --host 127.0.0.1 --port 8080 --no-zoom
-  yolf serve --preset campaign_v3 --model yolov8x.pt
+  yolf serve --preset fast --model yolo26s.pt
 """,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     serve_parser.add_argument("--port", "-p", type=int, default=_env_int("YOLF_SERVER_PORT", 5000), help="Server port to listen on. Default: $YOLF_SERVER_PORT or 5000")
     serve_parser.add_argument("--host", default=os.environ.get("YOLF_SERVER_HOST") or os.environ.get("YOLF_HOST") or "0.0.0.0", help="Bind IP address for incoming requests. Default: $YOLF_SERVER_HOST or 0.0.0.0")
     serve_parser.add_argument("--variant", "-V", choices=["base", "a", "s"], default=os.environ.get("YOLF_VARIANT", "base"), help="Default server pipeline preset: 'base', 'a', or 's'. Default: $YOLF_VARIANT or base")
-    serve_parser.add_argument("--model", "-m", default=os.environ.get("YOLF_MODEL", "yolov8x.pt"), help="Model checkpoint path, name, or HF ID. Resolved against YOLF_WEIGHTS_DIR if mounted. Default: $YOLF_MODEL or yolov8x.pt")
+    serve_parser.add_argument("--model", "-m", default=os.environ.get("YOLF_MODEL", "yolo26s.pt"), help="Model checkpoint path, name, or HF ID. Resolved against YOLF_WEIGHTS_DIR if mounted. Default: $YOLF_MODEL or yolo26s.pt")
     _add_device_argument(serve_parser)
     _add_backend_arguments(serve_parser)
     serve_parser.add_argument("--api-key", default=os.environ.get("YOLF_SERVER_API_KEY") or os.environ.get("YOLF_API_KEY"), help="Require this bearer token on all non-health endpoints. Default: $YOLF_SERVER_API_KEY")
@@ -466,12 +463,11 @@ Available Topics:
   hardware        - Multi-GPU and hardware acceleration guide
   edge            - Jetson, OpenVINO, ONNX Runtime, TensorRT, RKNN
   updating        - Update checks and pip upgrades
-  releasing       - Tag-driven package and Docker releases
   errors          - Error codes, troubleshooting, and exceptions
   architecture    - Functional pipeline architecture overview
-  yolf_s          - Small-object preset guide
-  benchmarking    - Benchmark protocol, datasets, and caveats
-  contributing    - Open-source developer contribution guidelines
+  variants        - Base, A, and S variant guide
+  custom_models   - Custom model integration guide
+  runtime         - Supported and preview runtimes
 
 Examples:
   yolf docs

@@ -13,7 +13,7 @@ The primary interface for YOLF when used as a Python package (Modality 1).
 from yolf import YOLF, YOLFA, YOLFS, detect
 
 detector = YOLF(
-    model="yolov8x.pt",           # Ultralytics checkpoint, PyTorch weights, or Hugging Face ID
+    model="yolo26s.pt",           # Ultralytics checkpoint, PyTorch weights, or Hugging Face ID
     variant="base",               # 'base', 'a' (aggressive), or 's' (small-object)
     confidence=0.25,              # Minimum candidate detection threshold
     iou_threshold=0.4,            # Detector NMS IoU (per-patch candidates)
@@ -160,17 +160,17 @@ YOLF adapts frozen off-the-shelf detectors without retraining. Built-in
 adapters normalize varied framework outputs into a standard detection format.
 The global YOLF stages are model-agnostic, but **local tile decode/NMS is
 detector-specific**; if your head or suppression method differs, see the
-[adapting detectors guide](guide/adapting-detectors.md).
+[adapting detectors guide](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md).
 
 ### 1. Ultralytics Models (`UltralyticsModelAdapter`)
-- YOLOv5, YOLOv8, YOLOv9, YOLOv10, YOLO11 (`yolov8x.pt`, `yolo11x.pt`, etc.)
+- YOLOv5, YOLOv8, YOLOv9, YOLOv10, YOLO11 (`yolo26s.pt`, `yolo11x.pt`, etc.)
 - YOLO-World open-vocabulary detectors (`yolov8x-worldv2.pt`)
 - RT-DETR vision transformers (`rtdetr-l.pt`, `rtdetr-x.pt`)
 - Supports `.pt`, `.onnx`, `.engine` (TensorRT), and OpenVINO directory formats.
 
 ```python
 # Load standard Ultralytics YOLO checkpoint
-detector = YOLF(model="yolov8x.pt", variant="base")
+detector = YOLF(model="yolo26s.pt", variant="base")
 ```
 
 ### 2. ONNX Runtime Edge Backend (`ONNXRuntimeAdapter`)
@@ -182,7 +182,7 @@ detector = YOLF(model="yolov8x.pt", variant="base")
 
 ```python
 detector = YOLF(
-    model="yolov8s.onnx",
+    model="yolo26s.onnx",
     backend="onnxruntime",
     provider="cuda",
     variant="s",
@@ -196,7 +196,7 @@ detector = YOLF(
 
 ```python
 detector = YOLF(
-    model="yolov8s.engine",
+    model="yolo26s.engine",
     backend="tensorrt",
     device="cuda",
     variant="s",
@@ -242,38 +242,30 @@ detector = YOLF(model="facebook/detr-resnet-50", variant="base")
 - **`GenericPyTorchDetectionAdapter`**: Available for direct use with a custom module that accepts one stacked `(B, C, H, W)` batch tensor and returns boxes, scores, and class labels.
 - **`CallableDetectionAdapter`**: Wraps any Python function or callable conforming to `fn(images, conf=...) -> List[List[Dict[str, Any]]]`.
 
-```python
-def my_custom_detector(images, conf=0.25):
-    # Custom inference logic
-    return [[{"box": [10, 10, 50, 50], "score": 0.88, "label": "vehicle", "class_id": 1}]]
-
-detector = YOLF(model=my_custom_detector, variant="base")
-```
+Custom callables receive an image batch and return normalized detections.
+See the adapting-detectors guide in the repository for the full adapter
+contract and validation steps.
 
 ---
 
 ## Hardware Acceleration & Device Matrix
 
-!!! warning "Support status"
-    Only **CPU** and **OpenVINO CPU** are verified. The CUDA, ROCm, MPS, XPU,
-    DirectML, OpenVINO GPU, ONNX Runtime provider, TensorRT, and RKNN rows are
-    **under review and testing**. See [Backend validation](guide/backend-validation.md)
-    for the current evidence and promotion process. If you run one of these
-    targets, please open a
-    [Backend Validation Report](https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml).
+!!! note "Runtime support"
+    CPU and OpenVINO CPU are supported. The other device targets are in
+    preview. See [Runtime support](guide/backend-validation.md).
 
 YOLF has routing for the following device targets:
 
 | Device Target | Identifier | Status |
 |---|---|---|
-| **CPU Fallback** | `device="cpu"` | **Verified** |
-| **OpenVINO CPU** | `device="intel:cpu"` or `"openvino:cpu"` | **Verified** |
-| **OpenVINO GPU** | `device="intel:gpu"` or `"openvino:gpu"` | Under review and testing |
-| **NVIDIA GPU** | `device="cuda"` or `"cuda:0"` | Under review and testing |
-| **AMD GPU** | `device="rocm"`, `"hip"`, `"amd"`, or `"cuda"` | Under review and testing |
-| **Apple Silicon** | `device="mps"` | Under review and testing |
-| **Intel GPU (XPU)** | `device="xpu"` or `"xpu:0"` | Under review and testing |
-| **Windows DirectML** | `device="qualcomm"`, `"dml"`, `"directml"`, `"adreno"`, or `"privateuseone:0"` | Under review and testing |
+| **CPU Fallback** | `device="cpu"` | **Supported** |
+| **OpenVINO CPU** | `device="intel:cpu"` or `"openvino:cpu"` | **Supported** |
+| **OpenVINO GPU** | `device="intel:gpu"` or `"openvino:gpu"` | Preview |
+| **NVIDIA GPU** | `device="cuda"` or `"cuda:0"` | Preview |
+| **AMD GPU** | `device="rocm"`, `"hip"`, `"amd"`, or `"cuda"` | Preview |
+| **Apple Silicon** | `device="mps"` | Preview |
+| **Intel GPU (XPU)** | `device="xpu"` or `"xpu:0"` | Preview |
+| **Windows DirectML** | `device="qualcomm"`, `"dml"`, `"directml"`, `"adreno"`, or `"privateuseone:0"` | Preview |
 
 The OpenVINO path is Ultralytics-only. `"openvino"` selects the OpenVINO GPU
 when the GPU plugin is present and otherwise OpenVINO CPU; explicit
@@ -286,28 +278,28 @@ Runtime selection is independent of the device table:
 
 | Runtime | `backend` | Model | `provider` | Status |
 |---|---|---|---|---|
-| PyTorch / Ultralytics | `auto`, `ultralytics` | `.pt`, Ultralytics-managed exports | - | CPU verified; accelerators under review and testing |
-| ONNX Runtime | `onnxruntime` | `.onnx`, `.ort` | `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, `rocm` | Under review and testing |
-| TensorRT | `tensorrt` | `.engine`, `.plan` | - | Under review and testing |
-| Intel OpenVINO | `openvino` | OpenVINO IR directory | - | CPU verified; GPU under review and testing |
-| Rockchip RKNN | `rknn` | `.rknn` | - | Under review and testing |
+| PyTorch / Ultralytics | `auto`, `ultralytics` | `.pt`, Ultralytics-managed exports | - | CPU supported; accelerators in preview |
+| ONNX Runtime | `onnxruntime` | `.onnx`, `.ort` | `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, `rocm` | Preview |
+| TensorRT | `tensorrt` | `.engine`, `.plan` | - | Preview |
+| Intel OpenVINO | `openvino` | OpenVINO IR directory | - | CPU supported; GPU in preview |
+| Rockchip RKNN | `rknn` | `.rknn` | - | Preview |
 
 ```python
-# Targets under review and testing; verify with scripts/backend_smoke.py first.
-YOLF(model="yolov8s.engine", backend="tensorrt", device="cuda")
-YOLF(model="yolov8s.onnx", backend="onnxruntime", provider="cuda")
+# Targets in preview; verify with scripts/backend_smoke.py first.
+YOLF(model="yolo26s.engine", backend="tensorrt", device="cuda")
+YOLF(model="yolo26s.onnx", backend="onnxruntime", provider="cuda")
 YOLF(model="yolov8s_openvino_model", backend="openvino", device="intel:gpu")
 YOLF(model="yolov8s-rk3588.rknn", backend="rknn")
 ```
 
 See [Edge deployment](guide/edge-deployment.md) for export commands and
-Jetson/RK3588 guidance, and [Backend validation](guide/backend-validation.md)
-for the verified-versus-development status.
+Jetson/RK3588 guidance, and [Runtime support](guide/backend-validation.md)
+for the supported-versus-preview status.
 
 Device selection is automatic by default (`device=None`), discovering available
 hardware in priority order: CUDA/ROCm → MPS → XPU → OpenVINO `intel:gpu` →
 DirectML → CPU. Auto-detection is best-effort routing, not a validation claim;
-it can select a target under review and testing. For a verified path, pass
+it can select a target in preview. For a supported path, pass
 `device="cpu"` or `device="intel:cpu"` explicitly. Auto-detection never selects
 OpenVINO CPU because it is an optional dependency; request `device="openvino"`
 or `"intel:cpu"` explicitly to use it. Explicit `intel:gpu`, `rocm`, `dml`, and
@@ -350,7 +342,7 @@ YOLF is designed specifically for object detection. It enforces an upfront task 
 ```bash
 [WARNING] [yolf.common.models] Model 'resnet50' appears to be an image classifier, not an object detector.
 ConfigurationError: Model 'resnet50' has task 'classify', not 'detect'. YOLF only supports object detection models.
-Remediation: Please provide an object detection model (e.g. 'yolov8n.pt') instead of a classify model.
+Remediation: Please provide an object detection model (e.g. 'yolo26s.pt') instead of a classify model.
 ```
 
 ---

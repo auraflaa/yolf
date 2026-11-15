@@ -161,7 +161,7 @@ class Predictor:
         with open(config_path) as f:
             cfg = yaml.safe_load(f)
 
-        active_model = model_name or cfg.get('model', 'yolov8x.pt')
+        active_model = model_name or cfg.get('model', 'yolo26s.pt')
         dataset_files = effective_dataset_files(cfg)
 
         cls.datasets = {}

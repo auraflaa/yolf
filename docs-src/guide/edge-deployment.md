@@ -1,19 +1,15 @@
 ---
 title: "Edge deployment"
-description: "Plan and verify YOLF on NVIDIA Jetson, Intel OpenVINO, ONNX Runtime execution providers, Rockchip RK3588 NPUs, Qualcomm, CoreML, and DirectML. Only CPU and OpenVINO CPU are verified today."
+description: "Plan YOLF on NVIDIA Jetson, Intel OpenVINO, ONNX Runtime execution providers, Rockchip RK3588 NPUs, Qualcomm, CoreML, and DirectML. CPU and OpenVINO CPU are supported; edge runtimes are in preview."
 ---
 
 # Edge deployment
 
-!!! warning "Only CPU and OpenVINO CPU are verified"
-    This page describes planned and under review and testing edge paths. Their
-    routing and unit tests exist, but they have not passed a real-hardware
-    smoke check here. See [Backend validation](backend-validation.md) before
-    treating any row as production support. If you run one, please open a
-    [Backend Validation Report](https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml);
-    a passing run can be promoted to Verified.
+!!! note "Runtime support"
+    CPU and OpenVINO CPU are supported today. The edge runtimes below are in
+    preview. See [Runtime support](backend-validation.md).
 
-YOLF's adaptive tiling, coordinate mapping, and Centrality NMS stay in
+YOLF's adaptive tiling, coordinate mapping, and global fusion stay in
 hardware-independent NumPy/Python code. Only the detector runtime changes.
 That keeps the same YOLF variant, thresholds, and manifests usable across a
 workstation and an edge board.
@@ -22,14 +18,14 @@ workstation and an edge board.
 
 | Runtime | Model | `backend` | Provider or device | Status |
 |---|---|---|---|---|
-| PyTorch / Ultralytics | `.pt`, `.onnx`, `.engine`, OpenVINO IR | `ultralytics` or `auto` | `cuda`, `cpu`, `xpu` | CPU verified; accelerators under review and testing |
-| ONNX Runtime | `.onnx`, `.ort` | `onnxruntime` | `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, `rocm` | Under review and testing |
-| TensorRT | `.engine`, `.plan` | `tensorrt` | `cuda` | Under review and testing |
-| OpenVINO | IR directory | `openvino` | `intel:gpu`, `intel:cpu` | CPU verified; GPU under review and testing |
-| RKNN | `.rknn` | `rknn` | RK3588/RK3588S NPU | Under review and testing |
-| CoreML | `.onnx` | `coreml` or `onnxruntime` | `coreml` provider | Under review and testing |
-| DirectML | `.onnx` | `directml` or `onnxruntime` | `dml` provider | Under review and testing |
-| Qualcomm QNN | `.onnx` | `qnn` or `onnxruntime` | `qnn` provider | Under review and testing |
+| PyTorch / Ultralytics | `.pt`, `.onnx`, `.engine`, OpenVINO IR | `ultralytics` or `auto` | `cuda`, `cpu`, `xpu` | CPU supported; accelerators in preview |
+| ONNX Runtime | `.onnx`, `.ort` | `onnxruntime` | `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, `rocm` | Preview |
+| TensorRT | `.engine`, `.plan` | `tensorrt` | `cuda` | Preview |
+| OpenVINO | IR directory | `openvino` | `intel:gpu`, `intel:cpu` | CPU supported; GPU in preview |
+| RKNN | `.rknn` | `rknn` | RK3588/RK3588S NPU | Preview |
+| CoreML | `.onnx` | `coreml` or `onnxruntime` | `coreml` provider | Preview |
+| DirectML | `.onnx` | `directml` or `onnxruntime` | `dml` provider | Preview |
+| Qualcomm QNN | `.onnx` | `qnn` or `onnxruntime` | `qnn` provider | Preview |
 
 `backend="auto"` selects ONNX Runtime for `.onnx` files when ONNX Runtime is
 installed, TensorRT for `.engine`/`.plan`, OpenVINO for IR directories, RKNN
@@ -161,7 +157,7 @@ from yolf import YOLF
 
 # Jetson: serialized TensorRT engine
 detector = YOLF(
-    model="weights/yolov8s.engine",
+    model="weights/yolo26s.engine",
     backend="tensorrt",
     device="cuda",
     variant="s",
@@ -169,7 +165,7 @@ detector = YOLF(
 
 # Portable ONNX Runtime on Jetson CUDA
 detector = YOLF(
-    model="weights/yolov8s.onnx",
+    model="weights/yolo26s.onnx",
     backend="onnxruntime",
     provider="cuda",
     variant="s",
@@ -196,10 +192,10 @@ result = detector.predict("aerial.jpg")
 The CLI exposes the same options:
 
 ```bash
-yolf predict aerial.jpg --model weights/yolov8s.engine \
+yolf predict aerial.jpg --model weights/yolo26s.engine \
   --backend tensorrt --device cuda --variant s
 
-yolf predict aerial.jpg --model weights/yolov8s.onnx \
+yolf predict aerial.jpg --model weights/yolo26s.onnx \
   --backend onnxruntime --provider cuda --variant s
 ```
 
@@ -222,7 +218,7 @@ default. Provider-specific options can be passed through:
 
 ```python
 detector = YOLF(
-    model="weights/yolov8s.onnx",
+    model="weights/yolo26s.onnx",
     backend="onnxruntime",
     provider="tensorrt",
     backend_options={
@@ -235,27 +231,13 @@ detector = YOLF(
 )
 ```
 
-## Benchmark on the device
+## Measure on the device
 
-Record the backend and provider in the same run as the latency and accuracy:
-
-```bash
-python -m benchmarks run \
-  --dataset visdrone \
-  --data-dir /datasets/VisDrone2019-DET-val \
-  --variant s \
-  --model weights/yolov8s.engine \
-  --backend tensorrt \
-  --device cuda \
-  --warmup 10 \
-  --sample-size 200 \
-  --status development
-```
-
-Use a warmup pass and report steady-state latency. TensorRT and OpenVINO can
-spend seconds compiling or selecting kernels on the first inference, and
-ONNX Runtime may build a TensorRT engine on first use. Those costs are real
-deployment costs, but they are not the steady-state frame budget.
+Run the same representative images through the deployed runtime and record the
+backend, device, and steady-state latency. TensorRT and OpenVINO can spend
+seconds compiling or selecting kernels on the first inference, and ONNX
+Runtime may build a TensorRT engine on first use. Those are real deployment
+costs, but they are not the steady-state frame budget.
 
 ## Operational notes
 

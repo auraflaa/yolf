@@ -13,10 +13,10 @@
         <link rel="canonical" href="https://auraflaa.github.io/yolf/api/">
       
       
-        <link rel="prev" href="../examples/">
+        <link rel="prev" href="../updating/">
       
       
-        <link rel="next" href="../faq/">
+        <link rel="next" href="../cli/">
       
       
         
@@ -119,7 +119,7 @@
 
   
 
-<header class="md-header md-header--shadow" data-md-component="header">
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href=".." title="YOLF" class="md-header__button md-logo" aria-label="YOLF" data-md-component="logo">
       
@@ -235,13 +235,143 @@
     
   </nav>
   
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../installation/" class="md-tabs__link">
+          
+  
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../variants/" class="md-tabs__link">
+          
+  
+  
+  Variants
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../architecture/" class="md-tabs__link">
+          
+  
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../guide/backend-validation/" class="md-tabs__link">
+          
+  
+  
+  Help
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
 </header>
     
     <div class="md-container" data-md-component="container">
       
       
-        
-          
         
       
       <main class="md-main" data-md-component="main">
@@ -255,8 +385,10 @@
                     
 
 
+  
 
-<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
     <a href=".." title="YOLF" class="md-nav__button md-logo" aria-label="YOLF" data-md-component="logo">
       
@@ -318,26 +450,26 @@
     
     
       
-        
+      
         
       
     
     
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
         
           
-          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
             
   
   
   <span class="md-ellipsis">
     
   
-    Getting started
+    Get started
   
 
     
@@ -353,7 +485,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Getting started
+    Get started
   
 
           </label>
@@ -415,6 +547,65 @@
 
               
             
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variants
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Variants
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
               
                 
   
@@ -422,14 +613,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../updating/" class="md-nav__link">
+      <a href="../variants/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Updating
+    Choose a variant
   
 
     
@@ -450,14 +641,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../cli/" class="md-nav__link">
+      <a href="../variants/base/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    CLI reference
+    YOLF Base
   
 
     
@@ -478,14 +669,213 @@
   
   
     <li class="md-nav__item">
-      <a href="../cheatsheet/" class="md-nav__link">
+      <a href="../variants/a/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Cheat sheet
+    YOLF-A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../variants/s/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    YOLF-S
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How YOLF works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/custom-models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hyperparameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hyperparameters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
   
 
     
@@ -562,14 +952,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../guide/backend-validation/" class="md-nav__link">
+      <a href="../updating/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Backend validation
+    Updating
   
 
     
@@ -594,8 +984,10 @@
       
   
   
+    
   
   
+  
     
     
     
@@ -604,23 +996,26 @@
         
         
       
+      
+        
+      
     
     
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
         
           
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   
   <span class="md-ellipsis">
     
   
-    User guide
+    Reference
   
 
     
@@ -631,12 +1026,12 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_3">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
-    User guide
+    Reference
   
 
           </label>
@@ -644,208 +1039,6 @@
             
               
                 
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../architecture/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    How YOLF works
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../hyperparameters/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Hyperparameters
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guide/adapting-detectors/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Adapting detectors
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../yolf_s_spec/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    YOLF-S small-object preset
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../benchmarking/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Reproducible benchmarks
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../errors/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Error handling
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../examples/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Examples
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
   
   
     
@@ -867,7 +1060,7 @@
   <span class="md-ellipsis">
     
   
-    API reference
+    Python API
   
 
     
@@ -885,7 +1078,7 @@
   <span class="md-ellipsis">
     
   
-    API reference
+    Python API
   
 
     
@@ -1349,22 +1542,23 @@
     </li>
   
 
-    
-      
-      
+              
+            
+              
+                
   
   
   
   
     <li class="md-nav__item">
-      <a href="../faq/" class="md-nav__link">
+      <a href="../cli/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    FAQ
+    CLI reference
   
 
     
@@ -1376,22 +1570,23 @@
     </li>
   
 
-    
-      
-      
+              
+            
+              
+                
   
   
   
   
     <li class="md-nav__item">
-      <a href="../troubleshooting/" class="md-nav__link">
+      <a href="../cheatsheet/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Troubleshooting
+    Cheat sheet
   
 
     
@@ -1403,9 +1598,38 @@
     </li>
   
 
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
     
-      
-      
+  
+    Error handling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
   
   
   
@@ -1430,6 +1654,14 @@
     </li>
   
 
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
     
       
       
@@ -1442,26 +1674,26 @@
     
     
       
-        
+      
         
       
     
     
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
   <span class="md-ellipsis">
     
   
-    Project
+    Help
   
 
     
@@ -1472,12 +1704,12 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_9">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
-    Project
+    Help
   
 
           </label>
@@ -1490,14 +1722,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../contributing/" class="md-nav__link">
+      <a href="../guide/backend-validation/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Contributing
+    Runtime support
   
 
     
@@ -1518,14 +1750,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../releasing/" class="md-nav__link">
+      <a href="../faq/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Releasing and versioning
+    FAQ
   
 
     
@@ -1546,42 +1778,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../code_of_conduct/" class="md-nav__link">
+      <a href="../troubleshooting/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Code of conduct
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../security/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Security policy
+    Troubleshooting
   
 
     
@@ -2086,7 +2290,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yolf</span><span class="w"> </span><span class="kn">import</span> <span class="n">YOLF</span><span class="p">,</span> <span class="n">YOLFA</span><span class="p">,</span> <span class="n">YOLFS</span><span class="p">,</span> <span class="n">detect</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">model</span><span class="o">=</span><span class="s2">"yolov8x.pt"</span><span class="p">,</span>           <span class="c1"># Ultralytics checkpoint, PyTorch weights, or Hugging Face ID</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">model</span><span class="o">=</span><span class="s2">"yolo26s.pt"</span><span class="p">,</span>           <span class="c1"># Ultralytics checkpoint, PyTorch weights, or Hugging Face ID</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">variant</span><span class="o">=</span><span class="s2">"base"</span><span class="p">,</span>               <span class="c1"># 'base', 'a' (aggressive), or 's' (small-object)</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">confidence</span><span class="o">=</span><span class="mf">0.25</span><span class="p">,</span>              <span class="c1"># Minimum candidate detection threshold</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">iou_threshold</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span>            <span class="c1"># Detector NMS IoU (per-patch candidates)</span>
@@ -2330,16 +2534,16 @@ boundary. <code>max_history</code> caps the per-run telemetry list (default <cod
 adapters normalize varied framework outputs into a standard detection format.
 The global YOLF stages are model-agnostic, but <strong>local tile decode/NMS is
 detector-specific</strong>; if your head or suppression method differs, see the
-<a href="../guide/adapting-detectors/">adapting detectors guide</a>.</p>
+<a href="https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md">adapting detectors guide</a>.</p>
 <h3 id="1-ultralytics-models-ultralyticsmodeladapter">1. Ultralytics Models (<code>UltralyticsModelAdapter</code>)<a class="headerlink" href="#1-ultralytics-models-ultralyticsmodeladapter" title="Permanent link">&para;</a></h3>
 <ul>
-<li>YOLOv5, YOLOv8, YOLOv9, YOLOv10, YOLO11 (<code>yolov8x.pt</code>, <code>yolo11x.pt</code>, etc.)</li>
+<li>YOLOv5, YOLOv8, YOLOv9, YOLOv10, YOLO11 (<code>yolo26s.pt</code>, <code>yolo11x.pt</code>, etc.)</li>
 <li>YOLO-World open-vocabulary detectors (<code>yolov8x-worldv2.pt</code>)</li>
 <li>RT-DETR vision transformers (<code>rtdetr-l.pt</code>, <code>rtdetr-x.pt</code>)</li>
 <li>Supports <code>.pt</code>, <code>.onnx</code>, <code>.engine</code> (TensorRT), and OpenVINO directory formats.</li>
 </ul>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Load standard Ultralytics YOLO checkpoint</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8x.pt"</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"base"</span><span class="p">)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolo26s.pt"</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"base"</span><span class="p">)</span>
 </code></pre></div>
 <h3 id="2-onnx-runtime-edge-backend-onnxruntimeadapter">2. ONNX Runtime Edge Backend (<code>ONNXRuntimeAdapter</code>)<a class="headerlink" href="#2-onnx-runtime-edge-backend-onnxruntimeadapter" title="Permanent link">&para;</a></h3>
 <ul>
@@ -2349,7 +2553,7 @@ detector-specific</strong>; if your head or suppression method differs, see the
 <li>Handles letterboxing, YOLO decoding, class-aware NMS, and coordinate mapping.</li>
 </ul>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s.onnx"</span><span class="p">,</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="n">model</span><span class="o">=</span><span class="s2">"yolo26s.onnx"</span><span class="p">,</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">backend</span><span class="o">=</span><span class="s2">"onnxruntime"</span><span class="p">,</span>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="n">provider</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">,</span>
 <a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">variant</span><span class="o">=</span><span class="s2">"s"</span><span class="p">,</span>
@@ -2361,7 +2565,7 @@ detector-specific</strong>; if your head or suppression method differs, see the
 <li>Requires the TensorRT runtime that ships with JetPack.</li>
 </ul>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s.engine"</span><span class="p">,</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="n">model</span><span class="o">=</span><span class="s2">"yolo26s.engine"</span><span class="p">,</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="n">backend</span><span class="o">=</span><span class="s2">"tensorrt"</span><span class="p">,</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="n">device</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">,</span>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">variant</span><span class="o">=</span><span class="s2">"s"</span><span class="p">,</span>
@@ -2403,22 +2607,15 @@ detector-specific</strong>; if your head or suppression method differs, see the
 <li><strong><code>GenericPyTorchDetectionAdapter</code></strong>: Available for direct use with a custom module that accepts one stacked <code>(B, C, H, W)</code> batch tensor and returns boxes, scores, and class labels.</li>
 <li><strong><code>CallableDetectionAdapter</code></strong>: Wraps any Python function or callable conforming to <code>fn(images, conf=...) -&gt; List[List[Dict[str, Any]]]</code>.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">my_custom_detector</span><span class="p">(</span><span class="n">images</span><span class="p">,</span> <span class="n">conf</span><span class="o">=</span><span class="mf">0.25</span><span class="p">):</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    <span class="c1"># Custom inference logic</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    <span class="k">return</span> <span class="p">[[{</span><span class="s2">"box"</span><span class="p">:</span> <span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">50</span><span class="p">],</span> <span class="s2">"score"</span><span class="p">:</span> <span class="mf">0.88</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"vehicle"</span><span class="p">,</span> <span class="s2">"class_id"</span><span class="p">:</span> <span class="mi">1</span><span class="p">}]]</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">my_custom_detector</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"base"</span><span class="p">)</span>
-</code></pre></div>
+<p>Custom callables receive an image batch and return normalized detections.
+See the adapting-detectors guide in the repository for the full adapter
+contract and validation steps.</p>
 <hr />
 <h2 id="hardware-acceleration-device-matrix">Hardware Acceleration &amp; Device Matrix<a class="headerlink" href="#hardware-acceleration-device-matrix" title="Permanent link">&para;</a></h2>
-<div class="admonition warning">
-<p class="admonition-title">Support status</p>
-<p>Only <strong>CPU</strong> and <strong>OpenVINO CPU</strong> are verified. The CUDA, ROCm, MPS, XPU,
-DirectML, OpenVINO GPU, ONNX Runtime provider, TensorRT, and RKNN rows are
-<strong>under review and testing</strong>. See <a href="../guide/backend-validation/">Backend validation</a>
-for the current evidence and promotion process. If you run one of these
-targets, please open a
-<a href="https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml">Backend Validation Report</a>.</p>
+<div class="admonition note">
+<p class="admonition-title">Runtime support</p>
+<p>CPU and OpenVINO CPU are supported. The other device targets are in
+preview. See <a href="../guide/backend-validation/">Runtime support</a>.</p>
 </div>
 <p>YOLF has routing for the following device targets:</p>
 <table>
@@ -2433,42 +2630,42 @@ targets, please open a
 <tr>
 <td><strong>CPU Fallback</strong></td>
 <td><code>device="cpu"</code></td>
-<td><strong>Verified</strong></td>
+<td><strong>Supported</strong></td>
 </tr>
 <tr>
 <td><strong>OpenVINO CPU</strong></td>
 <td><code>device="intel:cpu"</code> or <code>"openvino:cpu"</code></td>
-<td><strong>Verified</strong></td>
+<td><strong>Supported</strong></td>
 </tr>
 <tr>
 <td><strong>OpenVINO GPU</strong></td>
 <td><code>device="intel:gpu"</code> or <code>"openvino:gpu"</code></td>
-<td>Under review and testing</td>
+<td>Preview</td>
 </tr>
 <tr>
 <td><strong>NVIDIA GPU</strong></td>
 <td><code>device="cuda"</code> or <code>"cuda:0"</code></td>
-<td>Under review and testing</td>
+<td>Preview</td>
 </tr>
 <tr>
 <td><strong>AMD GPU</strong></td>
 <td><code>device="rocm"</code>, <code>"hip"</code>, <code>"amd"</code>, or <code>"cuda"</code></td>
-<td>Under review and testing</td>
+<td>Preview</td>
 </tr>
 <tr>
 <td><strong>Apple Silicon</strong></td>
 <td><code>device="mps"</code></td>
-<td>Under review and testing</td>
+<td>Preview</td>
 </tr>
 <tr>
 <td><strong>Intel GPU (XPU)</strong></td>
 <td><code>device="xpu"</code> or <code>"xpu:0"</code></td>
-<td>Under review and testing</td>
+<td>Preview</td>
 </tr>
 <tr>
 <td><strong>Windows DirectML</strong></td>
 <td><code>device="qualcomm"</code>, <code>"dml"</code>, <code>"directml"</code>, <code>"adreno"</code>, or <code>"privateuseone:0"</code></td>
-<td>Under review and testing</td>
+<td>Preview</td>
 </tr>
 </tbody>
 </table>
@@ -2495,51 +2692,51 @@ instead of silently falling back to CPU.</p>
 <td><code>auto</code>, <code>ultralytics</code></td>
 <td><code>.pt</code>, Ultralytics-managed exports</td>
 <td>-</td>
-<td>CPU verified; accelerators under review and testing</td>
+<td>CPU supported; accelerators in preview</td>
 </tr>
 <tr>
 <td>ONNX Runtime</td>
 <td><code>onnxruntime</code></td>
 <td><code>.onnx</code>, <code>.ort</code></td>
 <td><code>cpu</code>, <code>cuda</code>, <code>tensorrt</code>, <code>openvino</code>, <code>dml</code>, <code>coreml</code>, <code>qnn</code>, <code>rocm</code></td>
-<td>Under review and testing</td>
+<td>Preview</td>
 </tr>
 <tr>
 <td>TensorRT</td>
 <td><code>tensorrt</code></td>
 <td><code>.engine</code>, <code>.plan</code></td>
 <td>-</td>
-<td>Under review and testing</td>
+<td>Preview</td>
 </tr>
 <tr>
 <td>Intel OpenVINO</td>
 <td><code>openvino</code></td>
 <td>OpenVINO IR directory</td>
 <td>-</td>
-<td>CPU verified; GPU under review and testing</td>
+<td>CPU supported; GPU in preview</td>
 </tr>
 <tr>
 <td>Rockchip RKNN</td>
 <td><code>rknn</code></td>
 <td><code>.rknn</code></td>
 <td>-</td>
-<td>Under review and testing</td>
+<td>Preview</td>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Targets under review and testing; verify with scripts/backend_smoke.py first.</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s.engine"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"tensorrt"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s.onnx"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"onnxruntime"</span><span class="p">,</span> <span class="n">provider</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s_openvino_model"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"openvino"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"intel:gpu"</span><span class="p">)</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s-rk3588.rknn"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"rknn"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># Targets in preview; verify with scripts/backend_smoke.py first.</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolo26s.engine"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"tensorrt"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolo26s.onnx"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"onnxruntime"</span><span class="p">,</span> <span class="n">provider</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s_openvino_model"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"openvino"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"intel:gpu"</span><span class="p">)</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s-rk3588.rknn"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"rknn"</span><span class="p">)</span>
 </code></pre></div>
 <p>See <a href="../guide/edge-deployment/">Edge deployment</a> for export commands and
-Jetson/RK3588 guidance, and <a href="../guide/backend-validation/">Backend validation</a>
-for the verified-versus-development status.</p>
+Jetson/RK3588 guidance, and <a href="../guide/backend-validation/">Runtime support</a>
+for the supported-versus-preview status.</p>
 <p>Device selection is automatic by default (<code>device=None</code>), discovering available
 hardware in priority order: CUDA/ROCm → MPS → XPU → OpenVINO <code>intel:gpu</code> →
 DirectML → CPU. Auto-detection is best-effort routing, not a validation claim;
-it can select a target under review and testing. For a verified path, pass
+it can select a target in preview. For a supported path, pass
 <code>device="cpu"</code> or <code>device="intel:cpu"</code> explicitly. Auto-detection never selects
 OpenVINO CPU because it is an optional dependency; request <code>device="openvino"</code>
 or <code>"intel:cpu"</code> explicitly to use it. Explicit <code>intel:gpu</code>, <code>rocm</code>, <code>dml</code>, and
@@ -2550,15 +2747,15 @@ Ultralytics-only.</p>
 <h2 id="universal-output-normalization">Universal Output Normalization<a class="headerlink" href="#universal-output-normalization" title="Permanent link">&para;</a></h2>
 <p>Different detection libraries produce varied output formats: Ultralytics outputs <code>Results</code> objects with <code>.boxes</code>, Torchvision produces lists of dictionaries <code>[{"boxes": Tensor, "scores": Tensor, "labels": Tensor}]</code>, Hugging Face produces dictionary prediction outputs, and custom models may emit raw 2D NumPy/PyTorch tensors of shape <code>(N, 6)</code>.</p>
 <p>YOLF's <code>normalize_detection_output()</code> unifies all detection outputs into a standard, robust format:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]]</span>
 </code></pre></div>
 <p>Where each detection entry is structured as:
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">{</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>    <span class="s2">"box"</span><span class="p">:</span> <span class="p">[</span><span class="n">x1</span><span class="p">,</span> <span class="n">y1</span><span class="p">,</span> <span class="n">x2</span><span class="p">,</span> <span class="n">y2</span><span class="p">],</span>  <span class="c1"># Bounding box in float pixels [xmin, ymin, xmax, ymax]</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>    <span class="s2">"score"</span><span class="p">:</span> <span class="mf">0.8800</span><span class="p">,</span>           <span class="c1"># Confidence score rounded to 4 decimal places</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>    <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"airplane"</span><span class="p">,</span>       <span class="c1"># String category label</span>
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>    <span class="s2">"class_id"</span><span class="p">:</span> <span class="mi">4</span>              <span class="c1"># Integer category class ID</span>
-<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>    <span class="s2">"box"</span><span class="p">:</span> <span class="p">[</span><span class="n">x1</span><span class="p">,</span> <span class="n">y1</span><span class="p">,</span> <span class="n">x2</span><span class="p">,</span> <span class="n">y2</span><span class="p">],</span>  <span class="c1"># Bounding box in float pixels [xmin, ymin, xmax, ymax]</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>    <span class="s2">"score"</span><span class="p">:</span> <span class="mf">0.8800</span><span class="p">,</span>           <span class="c1"># Confidence score rounded to 4 decimal places</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>    <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"airplane"</span><span class="p">,</span>       <span class="c1"># String category label</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>    <span class="s2">"class_id"</span><span class="p">:</span> <span class="mi">4</span>              <span class="c1"># Integer category class ID</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="p">}</span>
 </code></pre></div></p>
 <hr />
 <h2 id="non-detection-task-validation-guard">Non-Detection Task Validation Guard<a class="headerlink" href="#non-detection-task-validation-guard" title="Permanent link">&para;</a></h2>
@@ -2568,9 +2765,9 @@ Ultralytics-only.</p>
 <li><strong>Unsupported Tasks</strong>: Image classification (e.g. ResNet, ViT), image segmentation (<code>segment</code>), pose estimation (<code>pose</code>), and oriented bounding box models (<code>obb</code>) are rejected.</li>
 <li><strong>Behavior</strong>: When an unsupported model task is detected, YOLF emits a clear, prominent warning in system logs, halts immediately, and raises <code>ConfigurationError(code="INVALID_MODEL_TASK")</code> with remediation advice.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="o">[</span>WARNING<span class="o">]</span><span class="w"> </span><span class="o">[</span>yolf.common.models<span class="o">]</span><span class="w"> </span>Model<span class="w"> </span><span class="s1">'resnet50'</span><span class="w"> </span>appears<span class="w"> </span>to<span class="w"> </span>be<span class="w"> </span>an<span class="w"> </span>image<span class="w"> </span>classifier,<span class="w"> </span>not<span class="w"> </span>an<span class="w"> </span>object<span class="w"> </span>detector.
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>ConfigurationError:<span class="w"> </span>Model<span class="w"> </span><span class="s1">'resnet50'</span><span class="w"> </span>has<span class="w"> </span>task<span class="w"> </span><span class="s1">'classify'</span>,<span class="w"> </span>not<span class="w"> </span><span class="s1">'detect'</span>.<span class="w"> </span>YOLF<span class="w"> </span>only<span class="w"> </span>supports<span class="w"> </span>object<span class="w"> </span>detection<span class="w"> </span>models.
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>Remediation:<span class="w"> </span>Please<span class="w"> </span>provide<span class="w"> </span>an<span class="w"> </span>object<span class="w"> </span>detection<span class="w"> </span>model<span class="w"> </span><span class="o">(</span>e.g.<span class="w"> </span><span class="s1">'yolov8n.pt'</span><span class="o">)</span><span class="w"> </span>instead<span class="w"> </span>of<span class="w"> </span>a<span class="w"> </span>classify<span class="w"> </span>model.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="o">[</span>WARNING<span class="o">]</span><span class="w"> </span><span class="o">[</span>yolf.common.models<span class="o">]</span><span class="w"> </span>Model<span class="w"> </span><span class="s1">'resnet50'</span><span class="w"> </span>appears<span class="w"> </span>to<span class="w"> </span>be<span class="w"> </span>an<span class="w"> </span>image<span class="w"> </span>classifier,<span class="w"> </span>not<span class="w"> </span>an<span class="w"> </span>object<span class="w"> </span>detector.
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>ConfigurationError:<span class="w"> </span>Model<span class="w"> </span><span class="s1">'resnet50'</span><span class="w"> </span>has<span class="w"> </span>task<span class="w"> </span><span class="s1">'classify'</span>,<span class="w"> </span>not<span class="w"> </span><span class="s1">'detect'</span>.<span class="w"> </span>YOLF<span class="w"> </span>only<span class="w"> </span>supports<span class="w"> </span>object<span class="w"> </span>detection<span class="w"> </span>models.
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>Remediation:<span class="w"> </span>Please<span class="w"> </span>provide<span class="w"> </span>an<span class="w"> </span>object<span class="w"> </span>detection<span class="w"> </span>model<span class="w"> </span><span class="o">(</span>e.g.<span class="w"> </span><span class="s1">'yolo26s.pt'</span><span class="o">)</span><span class="w"> </span>instead<span class="w"> </span>of<span class="w"> </span>a<span class="w"> </span>classify<span class="w"> </span>model.
 </code></pre></div>
 <hr />
 <h2 id="http-rest-server-api-precedence-hierarchy">HTTP REST Server API &amp; Precedence Hierarchy<a class="headerlink" href="#http-rest-server-api-precedence-hierarchy" title="Permanent link">&para;</a></h2>
@@ -2697,7 +2894,7 @@ Authenticate with <code>Authorization: Bearer &lt;key&gt;</code> or <code>X-API-
 </table>
 <h3 id="hyperparameter-overriding-precedence-hierarchy">Hyperparameter Overriding &amp; Precedence Hierarchy<a class="headerlink" href="#hyperparameter-overriding-precedence-hierarchy" title="Permanent link">&para;</a></h3>
 <p>When the server is launched, command-line arguments and environment variables establish the <strong>baseline server defaults</strong>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--confidence<span class="w"> </span><span class="m">0</span>.35<span class="w"> </span>--grid-size<span class="w"> </span><span class="m">800</span><span class="w"> </span>--no-zoom
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--confidence<span class="w"> </span><span class="m">0</span>.35<span class="w"> </span>--grid-size<span class="w"> </span><span class="m">800</span><span class="w"> </span>--no-zoom
 </code></pre></div>
 <p>Per-request arguments strictly <strong>override</strong> server baseline settings. Precedence is evaluated in strict order (priority on what comes last):</p>
 <ol>
@@ -2722,9 +2919,9 @@ response under <code>effective_parameters</code>.</p>
   <code>$XDG_STATE_HOME/yolf/logs</code> on Linux, or <code>~/.cache/yolf/logs</code>. Set
   <code>YOLF_LOG_TO_FILE=0</code> to disable it.</li>
 <li><strong>Programmatic Control</strong>:
-  <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yolf.common.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">set_log_level</span><span class="p">,</span> <span class="n">get_logger</span>
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="n">set_log_level</span><span class="p">(</span><span class="s2">"DEBUG"</span><span class="p">)</span>
-<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">logger</span> <span class="o">=</span> <span class="n">get_logger</span><span class="p">(</span><span class="s2">"yolf.custom"</span><span class="p">)</span>
+  <div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yolf.common.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">set_log_level</span><span class="p">,</span> <span class="n">get_logger</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">set_log_level</span><span class="p">(</span><span class="s2">"DEBUG"</span><span class="p">)</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">logger</span> <span class="o">=</span> <span class="n">get_logger</span><span class="p">(</span><span class="s2">"yolf.custom"</span><span class="p">)</span>
 </code></pre></div></li>
 <li><strong>Structured Server Logs</strong>:</li>
 <li><code>log_server_request</code>: Logs incoming HTTP requests, client IP, source payload type, active variant, and parameter overrides.</li>
@@ -2733,15 +2930,15 @@ response under <code>effective_parameters</code>.</p>
 <hr />
 <h2 id="domain-exception-hierarchy">Domain Exception Hierarchy<a class="headerlink" href="#domain-exception-hierarchy" title="Permanent link">&para;</a></h2>
 <p>All framework errors inherit from <code>YOLFError</code> and provide error codes, contextual details, and actionable remediation advice.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yolf</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>    <span class="n">YOLFError</span><span class="p">,</span>
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>    <span class="n">InvalidImageError</span><span class="p">,</span>
-<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>    <span class="n">ConfigurationError</span><span class="p">,</span>
-<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>    <span class="n">ModelNotFoundError</span><span class="p">,</span>
-<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>    <span class="n">ModelLoadError</span><span class="p">,</span>
-<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>    <span class="n">InferenceError</span><span class="p">,</span>
-<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>    <span class="n">HardwareDeviceError</span><span class="p">,</span>
-<a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yolf</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>    <span class="n">YOLFError</span><span class="p">,</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>    <span class="n">InvalidImageError</span><span class="p">,</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>    <span class="n">ConfigurationError</span><span class="p">,</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>    <span class="n">ModelNotFoundError</span><span class="p">,</span>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>    <span class="n">ModelLoadError</span><span class="p">,</span>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>    <span class="n">InferenceError</span><span class="p">,</span>
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>    <span class="n">HardwareDeviceError</span><span class="p">,</span>
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="p">)</span>
 </code></pre></div>
 <table>
 <thead>
@@ -2865,7 +3062,7 @@ response under <code>effective_parameters</code>.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../examples/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Examples">
+          <a href="../updating/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Updating">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -2875,20 +3072,20 @@ response under <code>effective_parameters</code>.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Examples
+                Updating
               </div>
             </div>
           </a>
         
         
           
-          <a href="../faq/" class="md-footer__link md-footer__link--next" aria-label="Next: FAQ">
+          <a href="../cli/" class="md-footer__link md-footer__link--next" aria-label="Next: CLI reference">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                FAQ
+                CLI reference
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -2967,7 +3164,7 @@ response under <code>effective_parameters</code>.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "0.0.1"}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "0.0.1"}</script>
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>

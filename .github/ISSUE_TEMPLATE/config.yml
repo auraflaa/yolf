@@ -6,6 +6,6 @@ contact_links:
   - name: Community Discussions & Q&A
     url: https://github.com/auraflaa/yolf/discussions
     about: Ask questions, share ideas, and discuss adaptive inference workflows.
-  - name: Backend Validation Guide
+  - name: Runtime Support Guide
     url: https://auraflaa.github.io/yolf/guide/backend-validation/
-    about: Check the verified status and run the smoke command before opening a report.
+    about: Check supported and preview runtimes and run the environment check before opening a report.

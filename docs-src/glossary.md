@@ -23,8 +23,8 @@ server, Docker images, and media tooling.
 | **Effective radius** | A tile-level or image-level radius used to decide how much context a tile needs. |
 | **Routing** | Splitting tile detections into direct output, refinement, or unrouted candidates in YOLF-S. |
 | **FRS** | Foveated Redundancy Suppression; avoids placing redundant refinement windows inside an already-focused zone. |
-| **Centrality** | A geometric score describing how close a detection is to the reliable centre of its tile. |
-| **Global GNMS** | The YOLF-wide fusion pass that reconciles candidates across tiles and crops using centrality-weighted suppression. |
+| **Centrality** | A spatial-trust measure used to rank overlapping detections. |
+| **Global fusion** | The final pass that reconciles detections across tiles and crops. |
 | **Local tile suppression** | Detector-specific post-processing inside a crop, such as YOLO NMS, DETR query selection, or mask NMS. |
 | **Fragment containment** | Dropping small sub-detections that lie mostly inside a larger trusted object. |
 | **Boundary filtering** | Dropping detections cut by an internal tile or crop edge. |
@@ -36,7 +36,7 @@ server, Docker images, and media tooling.
 | Term | Definition |
 |---|---|
 | **Variant** | One of the operating profiles: `base`, `a`, or `s`. |
-| **Preset** | A named set of configuration values, such as `campaign_v3` or `fast`. |
+| **Preset** | A named set of configuration values, such as `fast`. |
 | **Canonical key** | The preferred parameter name used internally and in new code. |
 | **Alias** | A historical or friendlier key name accepted by the configuration layer. |
 | **Instance override** | A value passed to `YOLF(...)`, `YOLFA(...)`, or `YOLFS(...)`. |
@@ -51,10 +51,10 @@ server, Docker images, and media tooling.
 | **Package** | The installable `yolf` Python distribution and its public API. |
 | **CLI** | The `yolf` command with `predict`, `serve`, `env`, `docs`, `update`, and support commands. |
 | **REST server** | The HTTP service started by `yolf serve`, with prediction, health, info, and metrics endpoints. |
-| **Docker image** | The published CPU image on Docker Hub; the CUDA image is under review and testing, and CPU/CUDA/ROCm images can be built from `docker/`. |
-| **Backend** | The inference runtime, such as Ultralytics, ONNX Runtime, TensorRT, OpenVINO, or RKNN. See [Backend validation](guide/backend-validation.md) for status. |
+| **Docker image** | The published CPU image on Docker Hub; the CUDA image is in preview, and CPU/CUDA/ROCm images can be built from `docker/`. |
+| **Backend** | The inference runtime, such as Ultralytics, ONNX Runtime, TensorRT, OpenVINO, or RKNN. See [Runtime support](guide/backend-validation.md) for status. |
 | **Provider** | An ONNX Runtime execution provider such as CPU, CUDA, TensorRT, OpenVINO, DirectML, CoreML, or QNN. |
-| **Device** | The execution target: CPU, CUDA/ROCm, MPS, XPU, OpenVINO, or DirectML. Only CPU and OpenVINO CPU are verified today. |
+| **Device** | The execution target: CPU, CUDA/ROCm, MPS, XPU, OpenVINO, or DirectML. CPU and OpenVINO CPU are supported; the others are in preview. |
 | **Weights directory** | The local directory (`weights/` by default, or `YOLF_WEIGHTS_DIR`) used to resolve checkpoints. |
 
 ## Media and audit tooling
@@ -69,8 +69,8 @@ server, Docker images, and media tooling.
 ## See also
 
 - [How YOLF works](architecture.md)
-- [Adapting detectors](guide/adapting-detectors.md)
+- [Adapting detectors](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md)
 - [Python API](api.md)
 - [CLI reference](cli.md)
 - [Installation](installation.md)
-- [Security policy](security.md)
+- [Security policy](https://github.com/auraflaa/yolf/blob/main/docs-src/security.md)
