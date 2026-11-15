@@ -81,13 +81,13 @@ class TestReleaseHelper(unittest.TestCase):
         self.assertIn("pypi/v/yolf", readme)
         self.assertIn("docker/v/auraflaa/yolf", readme)
 
-    def test_docs_home_shows_github_release_badges(self):
+    def test_docs_home_uses_native_repository_widget(self):
         index = (ROOT / "docs-src" / "index.md").read_text(encoding="utf-8")
-        self.assertIn("github/v/tag/auraflaa/yolf", index)
-        self.assertIn("github/stars/auraflaa/yolf", index)
-        self.assertIn("github/forks/auraflaa/yolf", index)
-        self.assertNotIn("pypi/v/yolf", index)
-        self.assertNotIn("docker/v/auraflaa/yolf", index)
+        self.assertNotIn("img.shields.io", index)
+        self.assertNotIn("github/v/tag", index)
+        mkdocs = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+        self.assertIn("repo_url: https://github.com/auraflaa/yolf", mkdocs)
+        self.assertIn("repo_name: auraflaa/yolf", mkdocs)
 
 
 if __name__ == "__main__":

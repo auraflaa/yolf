@@ -1,6 +1,8 @@
 ﻿site_name: YOLF
 site_description: YOLF (You Only Look Focused) is a training-free adaptive small-object detection framework for high-resolution aerial, satellite, maritime, and surveillance imagery. pip install yolf
 site_url: https://auraflaa.github.io/yolf/
+# Material renders the repository link and, for public repositories, the latest
+# release, stars, and forks from these settings. No custom badge images.
 repo_url: https://github.com/auraflaa/yolf
 repo_name: auraflaa/yolf
 edit_uri: edit/main/docs-src/
@@ -26,6 +28,8 @@ theme:
   custom_dir: overrides
   logo: assets/logo-dark-bg.svg
   favicon: assets/favicon.png
+  icon:
+    repo: fontawesome/brands/github
   font:
     text: Inter
     code: JetBrains Mono

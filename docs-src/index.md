@@ -13,12 +13,6 @@ description: "YOLF is a training-free inference layer for high-resolution imager
 <p align="center"><b>Training-free adaptive inference for high-resolution imagery.</b></p>
 
 <p align="center">
-  <a href="https://github.com/auraflaa/yolf/releases"><img src="https://img.shields.io/github/v/tag/auraflaa/yolf?style=flat-square&amp;label=version" alt="Latest release version"></a>
-  <a href="https://github.com/auraflaa/yolf/stargazers"><img src="https://img.shields.io/github/stars/auraflaa/yolf?style=flat-square&amp;label=stars" alt="GitHub stars"></a>
-  <a href="https://github.com/auraflaa/yolf/forks"><img src="https://img.shields.io/github/forks/auraflaa/yolf?style=flat-square&amp;label=forks" alt="GitHub forks"></a>
-</p>
-
-<p align="center">
   <img src="assets/yolf-banner.jpg" alt="YOLF detections on a VisDrone street scene" width="100%" style="max-width:900px">
 </p>
 
