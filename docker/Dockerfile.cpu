@@ -30,6 +30,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 # OpenCV/OpenMP runtime libraries and curl for the health probe.
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    gosu \
     libgl1 \
     libglib2.0-0 \
     libgomp1 \
@@ -48,21 +49,24 @@ RUN python -m pip install --upgrade pip \
        python -m pip install ".[detect,server]"
 
 COPY docker/wsgi.py /app/wsgi.py
+COPY docker/entrypoint.sh /app/entrypoint.sh
 
-# Run as an unprivileged user; the mounted weights directory is writable.
+# Run as an unprivileged user; the mounted weights directory is repaired at
+# startup by the entrypoint before privileges are dropped.
 RUN useradd --create-home --uid 10001 yolf \
     && mkdir -p /app/weights \
-    && chown -R yolf:yolf /app
-USER yolf
+    && chown -R yolf:yolf /app \
+    && chmod 755 /app/entrypoint.sh
 
 VOLUME ["/app/weights"]
 
 EXPOSE 5000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
-    CMD curl -fsS "http://127.0.0.1:${YOLF_SERVER_PORT}/health" || exit 1
+    CMD curl -fsS "http://127.0.0.1:${YOLF_SERVER_PORT:-5000}/health" || exit 1
 
 # A single worker keeps the in-process model, metrics registry, and rate limiter
 # consistent.  Concurrency comes from threads instead.  Scale by running more
 # containers behind a load balancer.
-ENTRYPOINT ["/bin/sh", "-c", "exec gunicorn --chdir /app --bind 0.0.0.0:${YOLF_SERVER_PORT:-5000} --workers 1 --threads ${YOLF_SERVER_THREADS:-4} --timeout ${YOLF_SERVER_TIMEOUT:-300} --access-logfile - --error-logfile - wsgi:app"]
+ENTRYPOINT ["/app/entrypoint.sh"]
+CMD ["/bin/sh", "-c", "exec gunicorn --chdir /app --bind 0.0.0.0:${YOLF_SERVER_PORT:-5000} --workers 1 --threads ${YOLF_SERVER_THREADS:-4} --timeout ${YOLF_SERVER_TIMEOUT:-300} --access-logfile - --error-logfile - wsgi:app"]

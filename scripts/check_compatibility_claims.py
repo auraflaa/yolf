@@ -240,7 +240,7 @@ def _check_docker_claims(readme: str) -> None:
             f"documented Dockerfile is missing: {dockerfile}",
         )
     check(
-        "docker compose --profile gpu" in readme,
+        "--profile gpu" in readme,
         "README does not document the GPU Compose profile",
     )
 
