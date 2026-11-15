@@ -548,6 +548,7 @@ class ONNXRuntimeAdapter(BaseDetectionModel):
             providers.append((execution_provider, options) if options else execution_provider)
             if execution_provider != "CPUExecutionProvider":
                 providers.append("CPUExecutionProvider")
+            provider_candidates = [providers]
         else:
             providers = []
             for execution_provider in ORT_AUTO_PRIORITY:
@@ -563,6 +564,9 @@ class ONNXRuntimeAdapter(BaseDetectionModel):
                 break
             if not providers:
                 providers = ["CPUExecutionProvider"]
+            provider_candidates = [providers]
+            if providers != ["CPUExecutionProvider"]:
+                provider_candidates.append(["CPUExecutionProvider"])
 
         session_options = self._ort.SessionOptions()
         for key, value in self.session_options.items():
@@ -577,26 +581,35 @@ class ONNXRuntimeAdapter(BaseDetectionModel):
             if hasattr(session_options, key):
                 setattr(session_options, key, value)
 
-        try:
-            return self._ort.InferenceSession(
-                self.model_path,
-                sess_options=session_options,
-                providers=providers,
-            )
-        except Exception as exc:
-            raise ModelLoadError(
-                f"Failed to create an ONNX Runtime session: {exc}",
-                code="ONNX_SESSION_FAILED",
-                details={
-                    "path": self.model_path,
-                    "provider": provider,
-                    "available_providers": sorted(available),
-                },
-                remediation=(
-                    "Check the ONNX export and provider installation, or try "
-                    "provider='cpu' to isolate a provider-specific failure."
-                ),
-            ) from exc
+        last_error: Optional[Exception] = None
+        for candidate in provider_candidates:
+            try:
+                return self._ort.InferenceSession(
+                    self.model_path,
+                    sess_options=session_options,
+                    providers=candidate,
+                )
+            except Exception as exc:
+                last_error = exc
+                if len(provider_candidates) == 1:
+                    break
+                logger.warning(
+                    "ONNX Runtime session failed with %s; trying CPU fallback.",
+                    candidate[0] if candidate else "no provider",
+                )
+        raise ModelLoadError(
+            f"Failed to create an ONNX Runtime session: {last_error}",
+            code="ONNX_SESSION_FAILED",
+            details={
+                "path": self.model_path,
+                "provider": provider,
+                "available_providers": sorted(available),
+            },
+            remediation=(
+                "Check the ONNX export and provider installation, or try "
+                "provider='cpu' to isolate a provider-specific failure."
+            ),
+        ) from last_error
 
     def _resolved_provider(self, requested: Optional[str]) -> str:
         if requested:
@@ -649,8 +662,12 @@ class ONNXRuntimeAdapter(BaseDetectionModel):
             rgb = cv2.cvtColor(letterboxed, cv2.COLOR_BGR2RGB)
             if self.input_dtype == np.uint8:
                 array = rgb.astype(np.uint8, copy=False)
+            elif self.input_dtype == np.int8:
+                # Map [0, 255] to the signed 8-bit range without allowing the
+                # 255 divisor to wrap to -1.
+                array = (rgb.astype(np.int16) - 128).astype(np.int8)
             else:
-                array = rgb.astype(self.input_dtype) / np.asarray(255.0, dtype=self.input_dtype)
+                array = rgb.astype(self.input_dtype) / self.input_dtype.type(255.0)
             if self.layout == "nchw":
                 array = np.transpose(array, (2, 0, 1))
             prepared.append(array)
@@ -790,6 +807,7 @@ class RKNNLiteAdapter(BaseDetectionModel):
         self.input_hw = (int(metadata_imgsz[0]), int(metadata_imgsz[1]))
         self.layout = "nhwc"
         self.max_det = int(max_det)
+        self.end2end = _metadata_flag(metadata, "end2end")
         self.names = _parse_names(
             class_names if class_names is not None else metadata.get("names")
         )
@@ -869,6 +887,7 @@ class RKNNLiteAdapter(BaseDetectionModel):
                 pads=[pad],
                 class_names=self.names,
                 max_det=self.max_det,
+                end2end_hint=self.end2end,
             )
             detections.extend(decoded[:1])
         return detections
@@ -876,7 +895,9 @@ class RKNNLiteAdapter(BaseDetectionModel):
     def close(self) -> None:
         """Release the RKNN runtime."""
         try:
-            self._rknn.release()
+            runtime = getattr(self, "_rknn", None)
+            if runtime is not None:
+                runtime.release()
         except Exception:  # pragma: no cover - runtime-specific cleanup
             pass
 
