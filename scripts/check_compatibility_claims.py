@@ -137,9 +137,13 @@ def _check_extras(project: dict, readme: str) -> None:
     extras = project.get("optional-dependencies", {})
     for extra in DOCUMENTED_EXTRAS:
         check(extra in extras, f"pyproject is missing documented extra: {extra}")
-        # Extras may be shown alone or combined: ``yolf[detect,server]``.
+        # Extras may be shown alone or combined, in either the source-checkout
+        # form (``pip install ".[detect,server]"``) or the post-release PyPI
+        # form (``pip install "yolf[detect,server]"``).
         documented = re.search(
             rf"yolf\[[^\]]*\b{re.escape(extra)}\b[^\]]*\]", readme
+        ) or re.search(
+            rf'pip install "\.\[[^\]]*\b{re.escape(extra)}\b[^\]]*\]"', readme
         )
         check(
             documented is not None,
@@ -229,17 +233,22 @@ def _check_devices() -> None:
 
 
 def _check_docker_claims(readme: str) -> None:
-    for tag in ("auraflaa/yolf:cpu", "auraflaa/yolf:gpu"):
-        check(tag in readme, f"README does not document Docker tag: {tag}")
-    for dockerfile in ("Dockerfile.cpu", "Dockerfile.gpu", "Dockerfile.rocm"):
+    for dockerfile in (
+        "Dockerfile.cpu",
+        "Dockerfile.gpu",
+        "Dockerfile.rocm",
+        "Dockerfile.openvino",
+        "Dockerfile.xpu",
+    ):
         check(
             (ROOT / "docker" / dockerfile).is_file(),
             f"documented Dockerfile is missing: {dockerfile}",
         )
-    check(
-        "--profile gpu" in readme,
-        "README does not document the GPU Compose profile",
-    )
+    for profile in ("cpu", "gpu", "openvino", "openvino-gpu", "xpu"):
+        check(
+            f"--profile {profile}" in readme,
+            f"README does not document the {profile} Compose profile",
+        )
 
 
 def _check_package_data() -> None:

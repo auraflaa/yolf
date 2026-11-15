@@ -8,6 +8,11 @@ description: "Check PyPI, upgrade the current environment, understand update cac
 YOLF ships an explicit update command instead of silently modifying an
 environment on import.
 
+!!! note "Pre-release"
+    YOLF is not on PyPI yet. Until the first release, `yolf update --check`
+    reports that no published version is available. Update a source checkout
+    with `git pull` and reinstall it.
+
 ## Check first
 
 ```bash
@@ -74,27 +79,33 @@ image, model, or telemetry data is sent. Override the path with `YOLF_UPDATE_CAC
 
 ## Production policy
 
-For long-lived deployments, pin an exact release and update deliberately:
+For long-lived deployments, pin an exact release and update deliberately. Once
+releases are published:
 
 ```bash
 pip install "yolf==0.2.0"
 docker pull auraflaa/yolf:0.2.0
 ```
 
-Do not run `yolf update` inside an immutable container; build a new image from
-the new release tag and roll it out through your normal deployment process.
-The Docker image and PyPI package are released from the same Git tag, so their
-versions always match.
+Until then, pin a Git commit or tag, build the container from that checkout, and
+roll out the rebuilt image through your normal deployment process. Do not run
+`yolf update` inside an immutable container.
+
+Published Docker images and PyPI packages will be released from the same Git
+tag, so their versions will match.
 
 ## Docker updates
 
-Containers are immutable by design. Pull the new release tag and recreate the
-service rather than running `yolf update` inside the container:
+Containers are immutable by design. When images are published, pull the new
+release tag and recreate the service rather than running `yolf update` inside
+the container:
 
 ```bash
 docker pull auraflaa/yolf:0.2.0
 docker compose -f docker/docker-compose.yml --profile cpu up -d
 ```
+
+Until then, rebuild from the pinned commit and recreate the service.
 
 Keep the weights volume outside the container so model checkpoints survive the
 recreate.
@@ -104,15 +115,8 @@ recreate.
 For an editable checkout, pull the branch and reinstall the editable package:
 
 ```bash
-git switch dev
 git pull
-python -m pip install -e ".[detect,server,dev]"
-```
-
-Run the test suite after updating:
-
-```bash
-python -m pytest tests benchmarks/tests -q
+python -m pip install -e ".[detect,server]"
 ```
 
 ## Troubleshooting updates

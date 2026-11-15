@@ -187,18 +187,3 @@ yolf predict aerial.jpg --debug
 - **Remediation**:
   1. Ensure the file is not 0 bytes: `ls -lh image.jpg`.
   2. Verify format is standard 8-bit RGB/BGR JPEG, PNG, BMP, or TIFF. For 16-bit multi-band satellite GeoTIFFs, convert to 8-bit 3-channel BGR before passing to YOLF.
-
----
-
-## 6. Release and Packaging Errors
-
-These failures occur in maintainer or deployment workflows, not at inference
-time. The full release procedure is in [Releasing & Versioning](https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md).
-
-| Symptom | Cause and fix |
-|---|---|
-| `Tag vX.Y.Z resolved to A.B.C` | The tag and the setuptools-scm version disagree. Fetch tags and re-tag the intended commit. |
-| Docker image reports the fallback `0.0.1` | The image was built without `--build-arg YOLF_BUILD_VERSION=<version>` and without Git metadata. Rebuild or pull the published CPU versioned tag. |
-| `Docker Hub credentials are missing` | Add the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets. |
-| `is not a namespaced Docker Hub repository` | Set `DOCKERHUB_IMAGE` to `<account>/<repository>`. |
-| PyPI rejects the version | Use a PEP 440 tag such as `v0.0.1`; local `+` segments are disabled by design. |

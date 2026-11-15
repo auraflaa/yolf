@@ -108,6 +108,16 @@
     </div>
     <div data-md-component="announce">
       
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+  <span>Pre-release: YOLF is not on PyPI or Docker Hub yet. <a href="https://auraflaa.github.io/yolf/installation/">Install from source</a>.</span>
+
+          </div>
+          
+        </aside>
+      
     </div>
     
       <div data-md-color-scheme="default" data-md-component="outdated" hidden>
@@ -1686,12 +1696,13 @@
 
 <h1 id="yolf-cheatsheet">YOLF Cheatsheet<a class="headerlink" href="#yolf-cheatsheet" title="Permanent link">&para;</a></h1>
 <h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>yolf<span class="w">                      </span><span class="c1"># core CLI/config/evaluation</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect]"</span><span class="w">            </span><span class="c1"># detector inference</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[server]"</span><span class="w">            </span><span class="c1"># Flask/gunicorn only</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect,server]"</span><span class="w">     </span><span class="c1"># REST inference server</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[dev,docs]"</span><span class="w">          </span><span class="c1"># development + documentation</span>
+<p>From a repository clone:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>.<span class="w">                        </span><span class="c1"># core CLI/config/evaluation</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[detect]"</span><span class="w">              </span><span class="c1"># detector inference</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[server]"</span><span class="w">              </span><span class="c1"># Flask/gunicorn only</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[detect,server]"</span><span class="w">       </span><span class="c1"># REST inference server</span>
 </code></pre></div>
+<p>After the first PyPI release, replace <code>.[</code> with <code>"yolf[</code>.</p>
 <h2 id="python-api">Python API<a class="headerlink" href="#python-api" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yolf</span><span class="w"> </span><span class="kn">import</span> <span class="n">YOLF</span><span class="p">,</span> <span class="n">YOLFA</span><span class="p">,</span> <span class="n">YOLFS</span><span class="p">,</span> <span class="n">detect</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
@@ -1715,7 +1726,7 @@
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>yolf<span class="w"> </span>update<span class="w"> </span>--check
 </code></pre></div>
 <h2 id="rest-server">REST server<a class="headerlink" href="#rest-server" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect,server]"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[detect,server]"</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span>--device<span class="w"> </span>cpu
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://127.0.0.1:8000/predict<span class="w"> </span><span class="se">\</span>
@@ -1725,21 +1736,21 @@
 <p>Add <code>YOLF_SERVER_API_KEY</code> or <code>--api-key</code> to require bearer authentication.
 See the <a href="../api/#http-rest-server-api-precedence-hierarchy">server API</a>.</p>
 <h2 id="docker">Docker<a class="headerlink" href="#docker" title="Permanent link">&para;</a></h2>
+<p>No registry images are published yet. Build the runtime you need:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># CPU (supported)</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:cpu
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1"># CUDA (in preview)</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:gpu
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>docker<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.cpu<span class="w"> </span>-t<span class="w"> </span>yolf:cpu<span class="w"> </span>.
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1"># OpenVINO CPU (supported)</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>docker<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.openvino<span class="w"> </span>-t<span class="w"> </span>yolf:openvino<span class="w"> </span>.
 <a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
 <a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span>-v<span class="w"> </span>/path/to/weights:/app/weights<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_DEVICE</span><span class="o">=</span>cpu<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span>--name<span class="w"> </span>yolf<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">  </span>auraflaa/yolf:cpu
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span>--name<span class="w"> </span>yolf<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span>yolf:cpu
 </code></pre></div>
-<p>The CPU image is supported. CUDA and ROCm remain in preview; the
-repository includes the corresponding Dockerfiles.</p>
+<p>CPU and OpenVINO CPU are supported. CUDA, ROCm, OpenVINO GPU, and Intel XPU are
+in preview; the repository includes a Dockerfile for each runtime.</p>
 <h2 id="variants-and-presets">Variants and presets<a class="headerlink" href="#variants-and-presets" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">base</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="s2">"yolo26s.pt"</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"base"</span><span class="p">)</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">aggressive</span> <span class="o">=</span> <span class="n">YOLFA</span><span class="p">(</span><span class="s2">"yolo26s.pt"</span><span class="p">)</span>

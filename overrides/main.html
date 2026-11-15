@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 
+{% block announce %}
+  <span>Pre-release: YOLF is not on PyPI or Docker Hub yet. <a href="{{ config.site_url }}installation/">Install from source</a>.</span>
+{% endblock %}
+
 {% block extrahead %}
   {% set title = page.meta.title if page and page.meta and page.meta.title else (page.title ~ " - " ~ config.site_name if page and page.title and not page.is_homepage else config.site_name) %}
   {% set desc = page.meta.description if page and page.meta and page.meta.description else config.site_description %}
@@ -35,15 +39,14 @@
     "url": "{{ config.site_url }}",
     "logo": "{{ config.site_url }}assets/favicon.png?v=1",
     "image": "{{ config.site_url }}assets/social-card.png?v=6",
-    "downloadUrl": "https://pypi.org/project/yolf/",
+    "downloadUrl": "https://github.com/auraflaa/yolf",
     "codeRepository": "https://github.com/auraflaa/yolf",
     "programmingLanguage": "Python",
     "keywords": "object detection, small objects, high resolution, aerial imagery, adaptive inference, remote sensing",
     "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
     "sameAs": [
       "https://github.com/auraflaa/yolf",
-      "https://pypi.org/project/yolf/",
-      "https://hub.docker.com/r/auraflaa/yolf"
+      "{{ config.site_url }}"
     ]
   }
   </script>

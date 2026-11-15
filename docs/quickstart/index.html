@@ -108,6 +108,16 @@
     </div>
     <div data-md-component="announce">
       
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+  <span>Pre-release: YOLF is not on PyPI or Docker Hub yet. <a href="https://auraflaa.github.io/yolf/installation/">Install from source</a>.</span>
+
+          </div>
+          
+        </aside>
+      
     </div>
     
       <div data-md-color-scheme="default" data-md-component="outdated" hidden>
@@ -625,32 +635,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#released-cpu-and-cuda-images-docker-hub" class="md-nav__link">
+  <a href="#build-a-runtime-container" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Released CPU and CUDA Images (Docker Hub)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#build-the-gpu-container-locally" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Build the GPU Container Locally
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#build-the-cpu-container-locally" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Build the CPU Container Locally
+        Build a runtime container
       
     </span>
   </a>
@@ -1585,32 +1573,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#released-cpu-and-cuda-images-docker-hub" class="md-nav__link">
+  <a href="#build-a-runtime-container" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Released CPU and CUDA Images (Docker Hub)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#build-the-gpu-container-locally" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Build the GPU Container Locally
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#build-the-cpu-container-locally" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Build the CPU Container Locally
+        Build a runtime container
       
     </span>
   </a>
@@ -1724,14 +1690,18 @@
 <p>Get up and running with YOLF across its 3 distinct execution modalities.</p>
 <hr />
 <h2 id="1-installation">1. Installation<a class="headerlink" href="#1-installation" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect]"</span>
+<p>YOLF is pre-release and not on PyPI yet. Install from a clone:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/auraflaa/yolf.git
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>yolf
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[detect]"</span>
 </code></pre></div>
-<p>Add the <code>server</code> extra for the REST service, or use <code>"yolf[detect,server]"</code> for
-both:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect,server]"</span>
+<p>Add the <code>server</code> extra for the REST service:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[detect,server]"</span>
 </code></pre></div>
-<p>The bare <code>pip install yolf</code> installs only the core package: the CLI starts, but
-detector construction raises <code>MissingDependencyError</code> with an install hint.</p>
+<p>The core package alone installs with <code>pip install .</code>: the CLI starts, but
+detector construction raises <code>MissingDependencyError</code> with an install hint.
+Once the first release is published, the same extras will be available from
+PyPI, for example <code>pip install "yolf[detect]"</code>.</p>
 <p>Verify your installation and GPU acceleration compatibility:
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>yolf<span class="w"> </span>--env
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>yolf<span class="w"> </span>--version
@@ -1778,78 +1748,70 @@ detector construction raises <code>MissingDependencyError</code> with an install
 <hr />
 <h2 id="3-modality-2-containerized-docker-server-volume-weights">3. Modality 2: Containerized Docker Server (Volume Weights)<a class="headerlink" href="#3-modality-2-containerized-docker-server-volume-weights" title="Permanent link">&para;</a></h2>
 <p>Deploy YOLF as an isolated microservice container with local model checkpoints attached via volume mounts.</p>
-<h3 id="released-cpu-and-cuda-images-docker-hub">Released CPU and CUDA Images (Docker Hub)<a class="headerlink" href="#released-cpu-and-cuda-images-docker-hub" title="Permanent link">&para;</a></h3>
-<p>CPU and CUDA server images are published on Docker Hub with the same version as
-the PyPI release. Pin an exact tag in production; <code>latest</code> tracks the newest
-CPU release. The CUDA image is published for evaluation and remains <strong>under
-review and testing</strong>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># CPU (supported) — any x86_64 Docker host</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:cpu
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span>-v<span class="w"> </span>/path/to/local/weights:/app/weights<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_VARIANT</span><span class="o">=</span>s<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_DEVICE</span><span class="o">=</span>cpu<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span>--name<span class="w"> </span>yolf-cpu-server<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">  </span>auraflaa/yolf:cpu
+<h3 id="build-a-runtime-container">Build a runtime container<a class="headerlink" href="#build-a-runtime-container" title="Permanent link">&para;</a></h3>
+<p>No server images are published to a public registry yet. Build the runtime your
+host can execute from the included Dockerfiles. Every image defaults to
+<code>YOLF_MODEL=yolo26s.pt</code> and downloads it into <code>/app/weights</code> on first start.</p>
+<p>CPU (supported) — any x86_64 Docker host:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>yolf:cpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.cpu<span class="w"> </span>.
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span>-v<span class="w"> </span>/path/to/local/weights:/app/weights<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_VARIANT</span><span class="o">=</span>s<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span>--name<span class="w"> </span>yolf-cpu-server<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span>yolf:cpu
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># CUDA (in preview) — NVIDIA GPU + NVIDIA Container Toolkit</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:gpu
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">  </span>-v<span class="w"> </span>/path/to/local/weights:/app/weights<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_VARIANT</span><span class="o">=</span>base<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_DEVICE</span><span class="o">=</span>cuda<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span>--name<span class="w"> </span>yolf-gpu-server<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span>auraflaa/yolf:gpu
+<p>OpenVINO CPU (supported) — installs the OpenVINO runtime and defaults to
+<code>YOLF_DEVICE=intel:cpu</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>yolf:openvino<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.openvino<span class="w"> </span>.
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span>-v<span class="w"> </span>/path/to/local/weights:/app/weights<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_VARIANT</span><span class="o">=</span>base<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">  </span>--name<span class="w"> </span>yolf-openvino-server<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span>yolf:openvino
 </code></pre></div>
-<p>Tags <code>:0.0.1</code>, <code>:latest</code>, <code>:cpu</code>, and <code>:cpu-0.0.1</code> are CPU. CUDA tags <code>:gpu</code>,
-<code>:cuda</code>, <code>:gpu-0.0.1</code>, and <code>:cuda-0.0.1</code> are in preview. The
-CUDA image can run on a CPU-only host with <code>-e YOLF_DEVICE=cpu</code>, but the CPU
-tag is the correct choice there.</p>
+<p>For an Intel GPU, add <code>--device=/dev/dri -e YOLF_DEVICE=intel:gpu</code> and a
+non-conflicting host port such as <code>-p 5003:5000</code>.</p>
+<p>CUDA (in preview) — NVIDIA GPU plus the NVIDIA Container Toolkit:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>yolf:gpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.gpu<span class="w"> </span>.
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span>-v<span class="w"> </span>/path/to/local/weights:/app/weights<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_VARIANT</span><span class="o">=</span>base<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">  </span>--name<span class="w"> </span>yolf-gpu-server<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">  </span>yolf:gpu
+</code></pre></div>
+<p>Intel XPU (in preview) — Intel GPU with the host Level Zero runtime and
+<code>/dev/dri</code> exposed:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>yolf:xpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.xpu<span class="w"> </span>.
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--device<span class="o">=</span>/dev/dri<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5004</span>:5000<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span>-v<span class="w"> </span>/path/to/local/weights:/app/weights<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">  </span>--name<span class="w"> </span>yolf-xpu-server<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">  </span>yolf:xpu
+</code></pre></div>
+<p>The AMD ROCm image builds from <code>docker/Dockerfile.rocm</code> and needs
+<code>--device=/dev/kfd --device=/dev/dri --group-add video --ipc=host</code>.</p>
 <p>If the weights volume is empty, the server downloads <code>YOLF_MODEL</code> on first
 start and reuses the cached file afterwards. Set <code>YOLF_SERVER_API_KEY</code> to
-require bearer authentication. The available tags and the Docker Hub secret
-setup are documented in <a href="https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md#docker-hub-tags">Releasing &amp; Versioning</a>.</p>
-<h3 id="build-the-gpu-container-locally">Build the GPU Container Locally<a class="headerlink" href="#build-the-gpu-container-locally" title="Permanent link">&para;</a></h3>
-<p>The CUDA image is built from source at the tagged commit (under review and
-testing). Pass the same version so the installed package and OCI labels stay
-aligned with PyPI:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>docker<span class="w"> </span>build<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span>--build-arg<span class="w"> </span><span class="nv">YOLF_BUILD_VERSION</span><span class="o">=</span><span class="m">0</span>.0.1<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span>-t<span class="w"> </span>yolf:0.0.1-gpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.gpu<span class="w"> </span>.
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">  </span>-v<span class="w"> </span>/path/to/local/weights:/app/weights<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_VARIANT</span><span class="o">=</span>base<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_DEVICE</span><span class="o">=</span>cuda<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">  </span>--name<span class="w"> </span>yolf-gpu-server<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">  </span>yolf:0.0.1-gpu
-</code></pre></div>
-<h3 id="build-the-cpu-container-locally">Build the CPU Container Locally<a class="headerlink" href="#build-the-cpu-container-locally" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>yolf:0.0.1-cpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.cpu<span class="w"> </span>.
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">  </span>-v<span class="w"> </span>/path/to/local/weights:/app/weights<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_VARIANT</span><span class="o">=</span>s<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_DEVICE</span><span class="o">=</span>cpu<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">  </span>--name<span class="w"> </span>yolf-cpu-server<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="w">  </span>yolf:0.0.1-cpu
-</code></pre></div>
+require bearer authentication. When images are published, tags will follow the
+same version as the package release.</p>
 <h3 id="multi-variant-orchestration-via-docker-compose">Multi-Variant Orchestration via Docker Compose<a class="headerlink" href="#multi-variant-orchestration-via-docker-compose" title="Permanent link">&para;</a></h3>
-<p>The CPU and GPU profiles are separate so the two base servers cannot bind the
-same host port:</p>
+<p>Each runtime has its own profile. Run one at a time unless you change the host
+port, because the CPU and OpenVINO profiles both bind host port <code>5000</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>cpu<span class="w"> </span>up<span class="w"> </span>-d
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>gpu<span class="w"> </span>up<span class="w"> </span>-d
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>openvino<span class="w"> </span>up<span class="w"> </span>-d
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>openvino-gpu<span class="w"> </span>up<span class="w"> </span>-d
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>xpu<span class="w"> </span>up<span class="w"> </span>-d
 </code></pre></div>
+<p>The GPU profile starts Base, A, and S servers on ports <code>5000</code>-<code>5002</code>. The
+OpenVINO GPU and XPU profiles use ports <code>5003</code> and <code>5004</code>.</p>
 <hr />
 <h2 id="4-modality-3-standalone-host-system-endpoint-server">4. Modality 3: Standalone Host System Endpoint Server<a class="headerlink" href="#4-modality-3-standalone-host-system-endpoint-server" title="Permanent link">&para;</a></h2>
 <p>Run YOLF directly as a service on your workstation or host system:</p>

@@ -142,7 +142,7 @@ All statistics are computed post-run and exposed as direct object attributes:
   Returns the `{image_id: {"bounding_boxes": [...]}}` structure expected by
   `yolf.evaluation`.
 - **`result.to_pandas() -> pd.DataFrame`**:
-  Returns pandas DataFrame with columns `xmin`, `ymin`, `xmax`, `ymax`, `score`, `label`, `class_id`, `area`. Requires the `bench` extra (`pip install "yolf[bench]"`).
+  Returns pandas DataFrame with columns `xmin`, `ymin`, `xmax`, `ymax`, `score`, `label`, `class_id`, `area`. Requires pandas (`pip install pandas`).
 - **`result.to_coco() -> List[Dict[str, Any]]`**:
   Returns COCO format predictions with `bbox` in `[x, y, w, h]`, `score`, `category_id`, `category_name`, and `area`.
 - **`result.summary() -> str`**:
@@ -270,7 +270,8 @@ YOLF has routing for the following device targets:
 The OpenVINO path is Ultralytics-only. `"openvino"` selects the OpenVINO GPU
 when the GPU plugin is present and otherwise OpenVINO CPU; explicit
 `"intel:gpu"` requests raise `HardwareDeviceError` when no GPU plugin is
-available. It requires `pip install "yolf[openvino]"`. `.pt` checkpoints are
+available. It requires the OpenVINO extra
+(`pip install ".[openvino]"` from a source checkout). `.pt` checkpoints are
 exported to OpenVINO IR on first use and reloaded; export/reload failures raise
 instead of silently falling back to CPU.
 

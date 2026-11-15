@@ -1,0 +1,65 @@
+# ==============================================================================
+# YOLF OpenVINO Docker Container (CPU by default, GPU-capable)
+# ==============================================================================
+FROM python:3.11-slim-bookworm
+
+ARG YOLF_BUILD_VERSION=0.0.1
+
+LABEL maintainer="YOLF Authors"
+LABEL description="YOLF Adaptive High-Resolution Object Detection - OpenVINO Inference Server"
+LABEL org.opencontainers.image.title="YOLF OpenVINO server"
+LABEL org.opencontainers.image.version="${YOLF_BUILD_VERSION}"
+LABEL org.opencontainers.image.source="https://github.com/auraflaa/yolf"
+LABEL org.opencontainers.image.licenses="Apache-2.0"
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH=/app \
+    YOLF_WEIGHTS_DIR=/app/weights \
+    YOLF_SERVER_PORT=5000 \
+    YOLF_SERVER_HOST=0.0.0.0 \
+    YOLF_VARIANT=base \
+    YOLF_MODEL=yolo26s.pt \
+    YOLF_DEVICE=intel:cpu \
+    YOLF_SERVER_RATE_LIMIT=120 \
+    YOLF_LOG_TO_FILE=0
+
+# OpenCV/OpenMP runtime libraries and curl for the health probe.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gosu \
+    libgl1 \
+    libglib2.0-0 \
+    libgomp1 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# CPU OpenVINO is the default.  For Intel GPU inference, start the same image
+# with --device /dev/dri and -e YOLF_DEVICE=intel:gpu.
+COPY pyproject.toml README.md LICENSE /app/
+COPY src/ /app/src/
+RUN python -m pip install --upgrade pip \
+    && python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu \
+    && SETUPTOOLS_SCM_PRETEND_VERSION="${YOLF_BUILD_VERSION}" \
+       python -m pip install ".[detect,server,openvino]"
+
+COPY docker/wsgi.py /app/wsgi.py
+COPY docker/entrypoint.sh /app/entrypoint.sh
+
+RUN useradd --create-home --uid 10001 yolf \
+    && mkdir -p /app/weights \
+    && chown -R yolf:yolf /app \
+    && chmod 755 /app/entrypoint.sh
+
+VOLUME ["/app/weights"]
+
+EXPOSE 5000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
+    CMD curl -fsS "http://127.0.0.1:${YOLF_SERVER_PORT:-5000}/health" || exit 1
+
+ENTRYPOINT ["/app/entrypoint.sh"]
+CMD ["/bin/sh", "-c", "exec gunicorn --chdir /app --bind 0.0.0.0:${YOLF_SERVER_PORT:-5000} --workers 1 --threads ${YOLF_SERVER_THREADS:-4} --timeout ${YOLF_SERVER_TIMEOUT:-300} --access-logfile - --error-logfile - wsgi:app"]

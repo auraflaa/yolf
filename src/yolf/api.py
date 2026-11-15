@@ -855,7 +855,7 @@ class DetectionResult:
             raise MissingDependencyError(
                 "pandas is required for DetectionResult.to_pandas().",
                 details={"error": str(exc)},
-                remediation='Install it with: pip install "yolf[bench]"',
+                remediation='Install it with: pip install pandas',
             ) from exc
         records = []
         for i in range(self.count):
@@ -1478,7 +1478,7 @@ class YOLF:
             raise MissingDependencyError(
                 f"The {variant!r} pipeline requires optional detection dependencies ({exc}).",
                 details={"variant": variant, "module": module_name},
-                remediation='Install them with: pip install "yolf[all]"',
+                remediation='Install them with: pip install "yolf[detect]"',
             ) from exc
         return module.run_pipeline(
             json_data=payload,

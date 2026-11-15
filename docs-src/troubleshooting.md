@@ -6,9 +6,9 @@ description: "Fix common YOLF installation, dependency, device, OpenVINO, Direct
 # Troubleshooting Guide
 
 ### Missing Optional Dependencies
-- **Symptom**: `MissingDependencyError [MISSING_OPTIONAL_DEPENDENCY]` on `import yolf` usage of `Detector`, or when calling `run_yolf` / variant pipelines.
+- **Symptom**: `MissingDependencyError [MISSING_OPTIONAL_DEPENDENCY]` when constructing a detector, starting the server, or importing an optional adapter.
 - **Cause**: The core package is import-light; detector/server stacks are extras.
-- **Fix**: `pip install "yolf[detect]"` (detector), `"yolf[detect,server]"` (REST inference server), or `"yolf[all]"`. See [installation.md](installation.md).
+- **Fix**: From a source checkout, `pip install ".[detect]"` (detector) or `pip install ".[detect,server]"` (REST inference server). See [installation.md](installation.md).
 
 ### OpenVINO First Use Is Slow (IR Export)
 - **Symptom**: The first `device="openvino"` / `"intel:gpu"` construction takes ~30–120 s and logs `OpenVINO IR not found ... exporting ...`.
@@ -23,7 +23,7 @@ description: "Fix common YOLF installation, dependency, device, OpenVINO, Direct
 ### OpenVINO Runtime Not Installed
 - **Symptom**: `HardwareDeviceError [OPENVINO_NOT_INSTALLED]` when selecting any `openvino` / `intel:*` device.
 - **Cause**: The optional OpenVINO runtime is not installed; YOLF refuses to silently run the request on PyTorch CPU.
-- **Fix**: `pip install "yolf[openvino]"`, verify with `yolf env`, or select `--device cpu`. See [installation.md](installation.md).
+- **Fix**: From a source checkout, `pip install ".[openvino]"`, verify with `yolf env`, or select `--device cpu`. See [installation.md](installation.md).
 
 ### OpenVINO Export Failed
 - **Symptom**: `ModelLoadError [OPENVINO_EXPORT_FAILED]` when selecting an `intel:*` device.
@@ -82,21 +82,12 @@ description: "Fix common YOLF installation, dependency, device, OpenVINO, Direct
 - **Cause**: The model name is not resolvable and no weights were mounted.
 - **Fix**: Mount a writable weights directory at `/app/weights`, set `YOLF_MODEL` to a local filename or recognized Ultralytics name, and allow the first start to download the checkpoint. See [Quickstart](quickstart.md#3-modality-2-containerized-docker-server-volume-weights).
 
-### Docs Build Fails
-- **Symptom**: `mkdocs build --strict` reports a missing page or broken navigation entry.
-- **Cause**: A Markdown file was moved or a new page was not added to `mkdocs.yml`.
-- **Fix**: Add the page under `docs-src/` and to the `nav` section in `mkdocs.yml`, verify relative links, and rerun `mkdocs build --strict`. Install the docs extra with `pip install "yolf[docs]"`.
-
 ### Package and CLI Versions Disagree
 - **Symptom**: `yolf --version` does not match `pip show yolf`.
 - **Cause**: Multiple installations, an editable checkout, or a different interpreter owns the `yolf` executable.
-- **Fix**: Run `python -m yolf --version` with the intended interpreter, check `which yolf` / `Get-Command yolf`, and reinstall with `python -m pip install --force-reinstall yolf`.
+- **Fix**: Run `python -m yolf --version` with the intended interpreter, check `which yolf` / `Get-Command yolf`, and reinstall from the checkout with `python -m pip install --force-reinstall .`.
 
 ### Docker Image Reports Version `0.0.1` Instead of the Release Tag
 - **Symptom**: A locally built image reports `0.0.1` even though the checkout is newer.
 - **Cause**: The build had no Git metadata (`.dockerignore` excludes `.git`) and no version argument, so setuptools-scm used its `0.0.1` fallback.
-- **Fix**: Build with `--build-arg YOLF_BUILD_VERSION=<version>`, or pull the published versioned tag. See [Releasing & Versioning](https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md#docker-hub-tags).
-
-### Release Workflow Fails on Version or Docker Hub Checks
-- **Symptom**: `Tag vX.Y.Z resolved to A.B.C`, `Docker Hub credentials are missing`, or `is not a namespaced Docker Hub repository`.
-- **Fix**: Re-tag the correct commit after `git fetch --tags`, add the `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` secrets, or set `DOCKERHUB_IMAGE` to `<account>/<repository>`. See [Releasing & Versioning](https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md#troubleshooting).
+- **Fix**: Build with `--build-arg YOLF_BUILD_VERSION=<version>`.

@@ -119,7 +119,7 @@ curl -X POST http://127.0.0.1:8000/predict \
 
 ```python
 result.save("annotated.jpg")
-df = result.to_pandas()             # pip install "yolf[bench]"
+df = result.to_pandas()             # requires pandas
 coco = result.to_coco()             # COCO-style prediction records
 records = result.to_dict()          # box + bbox + score + label + class_id + area
 ```
@@ -146,7 +146,7 @@ win. See [Named presets](hyperparameters.md#named-presets).
 ## Run the server
 
 ```bash
-pip install "yolf[detect,server]"
+pip install ".[detect,server]"
 yolf serve --host 0.0.0.0 --port 8000 --device cpu
 ```
 
@@ -161,19 +161,20 @@ Set `YOLF_SERVER_API_KEY` to require authentication, and review the
 
 ## Run in Docker
 
+No registry images are published yet. Build the CPU image from the repository:
+
 ```bash
-# CPU (supported)
-docker pull auraflaa/yolf:cpu
+docker build -f docker/Dockerfile.cpu -t yolf:cpu .
 docker run -d \
   -p 5000:5000 \
   -v /path/to/weights:/app/weights \
   -e YOLF_MODEL=yolo26s.pt \
-  -e YOLF_DEVICE=cpu \
-  auraflaa/yolf:cpu
+  yolf:cpu
 ```
 
-Use `docker/Dockerfile.gpu` or `docker/Dockerfile.rocm` for accelerator
-builds (both in preview), and `docker/docker-compose.yml` for a
+Use `docker/Dockerfile.openvino` for OpenVINO CPU, or
+`docker/Dockerfile.gpu`, `docker/Dockerfile.rocm`, and `docker/Dockerfile.xpu`
+for accelerator builds (all in preview). `docker/docker-compose.yml` provides a
 multi-service layout.
 
 ## Inspect diagnostics

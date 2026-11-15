@@ -108,6 +108,16 @@
     </div>
     <div data-md-component="announce">
       
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+  <span>Pre-release: YOLF is not on PyPI or Docker Hub yet. <a href="https://auraflaa.github.io/yolf/installation/">Install from source</a>.</span>
+
+          </div>
+          
+        </aside>
+      
     </div>
     
       <div data-md-color-scheme="default" data-md-component="outdated" hidden>
@@ -1343,17 +1353,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#6-release-and-packaging-errors" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        6. Release and Packaging Errors
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -1723,17 +1722,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#6-release-and-packaging-errors" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        6. Release and Packaging Errors
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -2052,40 +2040,6 @@ documentation page; the table below maps codes to the same guidance.</p>
 <li>Ensure the file is not 0 bytes: <code>ls -lh image.jpg</code>.</li>
 <li>Verify format is standard 8-bit RGB/BGR JPEG, PNG, BMP, or TIFF. For 16-bit multi-band satellite GeoTIFFs, convert to 8-bit 3-channel BGR before passing to YOLF.</li>
 </ul>
-<hr />
-<h2 id="6-release-and-packaging-errors">6. Release and Packaging Errors<a class="headerlink" href="#6-release-and-packaging-errors" title="Permanent link">&para;</a></h2>
-<p>These failures occur in maintainer or deployment workflows, not at inference
-time. The full release procedure is in <a href="https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md">Releasing &amp; Versioning</a>.</p>
-<table>
-<thead>
-<tr>
-<th>Symptom</th>
-<th>Cause and fix</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>Tag vX.Y.Z resolved to A.B.C</code></td>
-<td>The tag and the setuptools-scm version disagree. Fetch tags and re-tag the intended commit.</td>
-</tr>
-<tr>
-<td>Docker image reports the fallback <code>0.0.1</code></td>
-<td>The image was built without <code>--build-arg YOLF_BUILD_VERSION=&lt;version&gt;</code> and without Git metadata. Rebuild or pull the published CPU versioned tag.</td>
-</tr>
-<tr>
-<td><code>Docker Hub credentials are missing</code></td>
-<td>Add the <code>DOCKERHUB_USERNAME</code> and <code>DOCKERHUB_TOKEN</code> repository secrets.</td>
-</tr>
-<tr>
-<td><code>is not a namespaced Docker Hub repository</code></td>
-<td>Set <code>DOCKERHUB_IMAGE</code> to <code>&lt;account&gt;/&lt;repository&gt;</code>.</td>
-</tr>
-<tr>
-<td>PyPI rejects the version</td>
-<td>Use a PEP 440 tag such as <code>v0.0.1</code>; local <code>+</code> segments are disabled by design.</td>
-</tr>
-</tbody>
-</table>
 
 
 

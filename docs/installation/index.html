@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Install YOLF from PyPI, choose CPU, CUDA, ROCm, MPS, XPU, OpenVINO, or DirectML, and verify the runtime with yolf env.">
+        <meta name="description" content="Install YOLF from a source checkout, choose CPU, CUDA, ROCm, MPS, XPU, OpenVINO, or DirectML, and verify the runtime with yolf env.">
       
       
       
@@ -70,7 +70,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="YOLF">
   <meta property="og:title" content="Install YOLF">
-  <meta property="og:description" content="Install YOLF from PyPI, choose CPU, CUDA, ROCm, MPS, XPU, OpenVINO, or DirectML, and verify the runtime with yolf env.">
+  <meta property="og:description" content="Install YOLF from a source checkout, choose CPU, CUDA, ROCm, MPS, XPU, OpenVINO, or DirectML, and verify the runtime with yolf env.">
   <meta property="og:url" content="https://auraflaa.github.io/yolf/installation/">
   <meta property="og:image" content="https://auraflaa.github.io/yolf/assets/social-card.png?v=6">
   <meta property="og:image:width" content="1200">
@@ -78,7 +78,7 @@
   <meta property="og:image:alt" content="YOLF: training-free adaptive small-object detection">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Install YOLF">
-  <meta name="twitter:description" content="Install YOLF from PyPI, choose CPU, CUDA, ROCm, MPS, XPU, OpenVINO, or DirectML, and verify the runtime with yolf env.">
+  <meta name="twitter:description" content="Install YOLF from a source checkout, choose CPU, CUDA, ROCm, MPS, XPU, OpenVINO, or DirectML, and verify the runtime with yolf env.">
   <meta name="twitter:image" content="https://auraflaa.github.io/yolf/assets/social-card.png?v=6">
   
 
@@ -107,6 +107,16 @@
       
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+  <span>Pre-release: YOLF is not on PyPI or Docker Hub yet. <a href="https://auraflaa.github.io/yolf/installation/">Install from source</a>.</span>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -563,10 +573,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-quick-install-via-pip" class="md-nav__link">
+  <a href="#1-install-from-source" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Quick Install via pip
+        1. Install from source
       
     </span>
   </a>
@@ -613,10 +623,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-docker-images-cpu-and-cuda" class="md-nav__link">
+  <a href="#3-docker-images" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Docker Images (CPU and CUDA)
+        3. Docker images
       
     </span>
   </a>
@@ -1484,10 +1494,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-quick-install-via-pip" class="md-nav__link">
+  <a href="#1-install-from-source" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Quick Install via pip
+        1. Install from source
       
     </span>
   </a>
@@ -1534,10 +1544,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-docker-images-cpu-and-cuda" class="md-nav__link">
+  <a href="#3-docker-images" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Docker Images (CPU and CUDA)
+        3. Docker images
       
     </span>
   </a>
@@ -1587,23 +1597,30 @@
 
 
 <h1 id="installation-guide">Installation Guide<a class="headerlink" href="#installation-guide" title="Permanent link">&para;</a></h1>
-<p>YOLF is distributed as an open-source Python package on PyPI.</p>
-<h2 id="1-quick-install-via-pip">1. Quick Install via pip<a class="headerlink" href="#1-quick-install-via-pip" title="Permanent link">&para;</a></h2>
-<p>The core package is import-light:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>yolf
+<p>YOLF is pre-release. It is not on PyPI yet, so install from a clone until the
+first published release.</p>
+<h2 id="1-install-from-source">1. Install from source<a class="headerlink" href="#1-install-from-source" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/auraflaa/yolf.git
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>yolf
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># Detector stack, Python API, and CLI inference</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[detect]"</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="c1"># REST server (adds Flask and gunicorn)</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[detect,server]"</span>
 </code></pre></div>
-<p>For Python-API or CLI inference, install the detector extra:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect]"</span>
+<p>The core package alone is import-light:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>.
 </code></pre></div>
-<p>For the REST server, install the detector and server extras together (the
-server imports the detection stack to run inference):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect,server]"</span>
-</code></pre></div>
+<p>It installs the CLI, configuration system, and evaluation library. It does not
+install PyTorch, Ultralytics, OpenCV, or Flask. <code>import yolf</code> still works, and
+detector access raises <code>MissingDependencyError</code> with the appropriate install
+hint.</p>
 <p>The <code>server</code> extra alone only adds Flask and gunicorn; pair it with <code>detect</code>
 before starting <code>yolf serve</code>.</p>
-<p><code>pip install yolf</code> alone does not install PyTorch, Ultralytics, OpenCV, or
-Flask. <code>import yolf</code> still works, and detector access raises
-<code>MissingDependencyError</code> with the appropriate install hint.</p>
+<p>After the first public release, the same extras will be available from PyPI, for
+example <code>pip install "yolf[detect]"</code> and <code>pip install "yolf[detect,server]"</code>.
+Pin an exact version in production once releases are published.</p>
 <h2 id="2-runtime-and-hardware-installation">2. Runtime and hardware installation<a class="headerlink" href="#2-runtime-and-hardware-installation" title="Permanent link">&para;</a></h2>
 <div class="admonition note">
 <p class="admonition-title">Runtime support</p>
@@ -1611,6 +1628,9 @@ Flask. <code>import yolf</code> still works, and detector access raises
 OpenVINO GPU, ONNX Runtime providers, TensorRT, and RKNN are in preview.
 See <a href="../guide/backend-validation/">Runtime support</a>.</p>
 </div>
+<p>From a clone, the extra names below use <code>.</code> — for example,
+<code>pip install ".[openvino]"</code>. After the first PyPI release, replace <code>.[</code> with
+<code>yolf[</code>.</p>
 <table>
 <thead>
 <tr>
@@ -1621,11 +1641,11 @@ See <a href="../guide/backend-validation/">Runtime support</a>.</p>
 <tbody>
 <tr>
 <td>Python API and CLI</td>
-<td><code>pip install "yolf[detect]"</code></td>
+<td><code>pip install ".[detect]"</code></td>
 </tr>
 <tr>
 <td>REST server</td>
-<td><code>pip install "yolf[server]"</code> plus <code>yolf[detect]</code></td>
+<td><code>pip install ".[server]"</code> plus <code>".[detect]"</code></td>
 </tr>
 <tr>
 <td>NVIDIA CUDA</td>
@@ -1645,19 +1665,19 @@ See <a href="../guide/backend-validation/">Runtime support</a>.</p>
 </tr>
 <tr>
 <td>Intel OpenVINO CPU/GPU</td>
-<td><code>pip install "yolf[openvino]"</code></td>
+<td><code>pip install ".[openvino]"</code></td>
 </tr>
 <tr>
 <td>ONNX Runtime</td>
-<td><code>pip install "yolf[onnx]"</code> plus the provider wheel you need</td>
+<td><code>pip install ".[onnx]"</code> plus the provider wheel you need</td>
 </tr>
 <tr>
 <td>Windows DirectML</td>
-<td><code>pip install "yolf[directml]"</code></td>
+<td><code>pip install ".[directml]"</code></td>
 </tr>
 <tr>
 <td>Hugging Face detectors</td>
-<td><code>pip install "yolf[hf]"</code></td>
+<td><code>pip install ".[hf]"</code></td>
 </tr>
 <tr>
 <td>TensorRT</td>
@@ -1684,74 +1704,122 @@ Hugging Face are YOLF extras because they add optional Python packages.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:5"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><input id="__tabbed_1_5" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">NVIDIA CUDA</label><label for="__tabbed_1_2">AMD ROCm</label><label for="__tabbed_1_3">Intel XPU</label><label for="__tabbed_1_4">Apple MPS</label><label for="__tabbed_1_5">CPU only</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>torchvision<span class="w"> </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/cu121
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect]"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>torchvision<span class="w"> </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/cu121
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[detect]"</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>torchvision<span class="w"> </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/rocm6.2
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect]"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>torchvision<span class="w"> </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/rocm6.2
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[detect]"</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>torchvision<span class="w"> </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/xpu
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect]"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>torchvision<span class="w"> </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/xpu
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[detect]"</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>torchvision
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect]"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>torchvision
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[detect]"</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>torchvision<span class="w"> </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/cpu
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect]"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>torchvision<span class="w"> </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/cpu
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[detect]"</span>
 </code></pre></div>
 </div>
 </div>
 </div>
 <h3 id="optional-runtimes">Optional runtimes<a class="headerlink" href="#optional-runtimes" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># Intel OpenVINO CPU or GPU</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[openvino]"</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># Portable ONNX Runtime; add the provider wheel for CUDA, TensorRT, OpenVINO,</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="c1"># DirectML, CoreML, or QNN</span>
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[onnx]"</span>
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>
-<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="c1"># Windows DirectML for device="dml" / "qualcomm"</span>
-<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[directml]"</span>
-<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>
-<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="c1"># Hugging Face detector adapters</span>
-<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[hf]"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Intel OpenVINO CPU or GPU</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[openvino]"</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># Portable ONNX Runtime; add the provider wheel for CUDA, TensorRT, OpenVINO,</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="c1"># DirectML, CoreML, or QNN</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[onnx]"</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="c1"># Windows DirectML for device="dml" / "qualcomm"</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[directml]"</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="c1"># Hugging Face detector adapters</span>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[hf]"</span>
 </code></pre></div>
 <p>TensorRT on Jetson is supplied by JetPack. Rockchip RK3588/RK3588S boards use
-Rockchip's <code>rknn-toolkit-lite2</code> runtime. See <a href="../guide/edge-deployment/">Edge deployment</a>.
+Rockchip's <code>rknn-toolkit-lite2</code> runtime. See <a href="../guide/edge-deployment/">Edge deployment</a>
 for the full backend matrix, export commands, and device-specific notes.</p>
-<h2 id="3-docker-images-cpu-and-cuda">3. Docker Images (CPU and CUDA)<a class="headerlink" href="#3-docker-images-cpu-and-cuda" title="Permanent link">&para;</a></h2>
-<p>CPU and CUDA server images are published on Docker Hub with the same version as
-the PyPI release. Pin an exact version in production:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># CPU (supported)</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:cpu
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>auraflaa/yolf:cpu
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="c1"># CUDA (in preview)</span>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:gpu
-<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>docker<span class="w"> </span>run<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>auraflaa/yolf:gpu
+<h2 id="3-docker-images">3. Docker images<a class="headerlink" href="#3-docker-images" title="Permanent link">&para;</a></h2>
+<p>No server images are published to a public registry yet. Build the runtime you
+need from the included Dockerfiles:</p>
+<table>
+<thead>
+<tr>
+<th>Runtime</th>
+<th>Dockerfile</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU</td>
+<td><code>docker/Dockerfile.cpu</code></td>
+<td>Supported</td>
+</tr>
+<tr>
+<td>CUDA</td>
+<td><code>docker/Dockerfile.gpu</code></td>
+<td>Preview</td>
+</tr>
+<tr>
+<td>ROCm</td>
+<td><code>docker/Dockerfile.rocm</code></td>
+<td>Preview</td>
+</tr>
+<tr>
+<td>OpenVINO CPU</td>
+<td><code>docker/Dockerfile.openvino</code></td>
+<td>Supported</td>
+</tr>
+<tr>
+<td>OpenVINO GPU</td>
+<td><code>docker/Dockerfile.openvino</code></td>
+<td>Preview</td>
+</tr>
+<tr>
+<td>Intel XPU</td>
+<td><code>docker/Dockerfile.xpu</code></td>
+<td>Preview</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># CPU (supported)</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>docker<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.cpu<span class="w"> </span>-t<span class="w"> </span>yolf:cpu<span class="w"> </span>.
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>yolf:cpu
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="c1"># OpenVINO CPU (supported); add --device=/dev/dri and</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="c1"># -e YOLF_DEVICE=intel:gpu for an Intel GPU.</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>docker<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.openvino<span class="w"> </span>-t<span class="w"> </span>yolf:openvino<span class="w"> </span>.
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>yolf:openvino
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="c1"># CUDA (in preview)</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>docker<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.gpu<span class="w"> </span>-t<span class="w"> </span>yolf:gpu<span class="w"> </span>.
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>docker<span class="w"> </span>run<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>yolf:gpu
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>
+<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="c1"># Intel XPU (in preview)</span>
+<a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>docker<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.xpu<span class="w"> </span>-t<span class="w"> </span>yolf:xpu<span class="w"> </span>.
+<a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>docker<span class="w"> </span>run<span class="w"> </span>--device<span class="o">=</span>/dev/dri<span class="w"> </span>-p<span class="w"> </span><span class="m">5004</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>yolf:xpu
 </code></pre></div>
-<p>Tags <code>:0.0.1</code>, <code>:latest</code>, <code>:cpu</code>, and <code>:cpu-0.0.1</code> are CPU. Tags <code>:gpu</code>,
-<code>:cuda</code>, <code>:gpu-0.0.1</code>, and <code>:cuda-0.0.1</code> are CUDA (in preview).
-Both containers auto-download <code>YOLF_MODEL</code> into <code>/app/weights</code> on first start.
-See
+<p>Every image defaults to <code>YOLF_MODEL=yolo26s.pt</code> and downloads it into
+<code>/app/weights</code> on first start. See
 <a href="../quickstart/#3-modality-2-containerized-docker-server-volume-weights">Docker deployment</a>
-for Compose variants and local builds, and
-<a href="https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md#docker-hub-tags">Releasing &amp; Versioning</a> for the full tag list.</p>
+for Compose profiles, ROCm details, and runtime-specific device flags. When
+images are published, tags will follow the same version as the package release.</p>
 <h2 id="4-verify-your-environment">4. Verify Your Environment<a class="headerlink" href="#4-verify-your-environment" title="Permanent link">&para;</a></h2>
 <p>Run the diagnostic command to check detected hardware:
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>yolf<span class="w"> </span>--env
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>yolf<span class="w"> </span>--env
 </code></pre></div></p>
 <h2 id="5-keep-the-installation-current">5. Keep the Installation Current<a class="headerlink" href="#5-keep-the-installation-current" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>yolf<span class="w"> </span>update<span class="w"> </span>--check
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>yolf<span class="w"> </span>update<span class="w"> </span>--yes
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>yolf<span class="w"> </span>update<span class="w"> </span>--check
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>yolf<span class="w"> </span>update<span class="w"> </span>--yes
 </code></pre></div>
 <p>The updater upgrades the current virtual environment with pip. See
 <a href="../updating/">Updating YOLF</a> for cache paths, editable installs, and production

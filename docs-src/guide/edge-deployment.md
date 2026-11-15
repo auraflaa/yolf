@@ -66,12 +66,12 @@ comparing headline TOPS.
 ### x86 CPU or CUDA
 
 ```bash
-pip install "yolf[onnx]"
+pip install ".[onnx]"
 # For CUDA/TensorRT execution providers, install the NVIDIA ONNX Runtime
 # build that matches your CUDA and cuDNN versions.
 pip install onnxruntime-gpu
 # For Ultralytics .pt checkpoints or .engine loading through Ultralytics:
-pip install "yolf[detect]"
+pip install ".[detect]"
 ```
 
 ### NVIDIA Jetson
@@ -81,23 +81,23 @@ PyTorch wheel from NVIDIA, then install YOLF with the required extra:
 
 ```bash
 # ONNX Runtime edge path
-pip install "yolf[onnx]"
+pip install ".[onnx]"
 
 # Ultralytics .pt or TensorRT .engine loading path
-pip install "yolf[detect]"
+pip install ".[detect]"
 ```
 
 For ONNX Runtime on Jetson, use NVIDIA's `onnxruntime-gpu` wheel or build ONNX
 Runtime with the TensorRT execution provider. If your board's package index has
 no ONNX Runtime wheel, install the NVIDIA runtime first and then install YOLF
-with `pip install yolf`; YOLF imports the runtime only when the backend is
+with `pip install ".[detect]"`; YOLF imports the runtime only when the backend is
 requested. If that build is unavailable, use a serialized TensorRT engine
 instead; it is the recommended production path on Jetson.
 
 ### Intel OpenVINO
 
 ```bash
-pip install "yolf[openvino]"
+pip install ".[openvino]"
 ```
 
 ### Rockchip RK3588/RK3588S

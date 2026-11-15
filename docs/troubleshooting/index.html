@@ -106,6 +106,16 @@
     </div>
     <div data-md-component="announce">
       
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+  <span>Pre-release: YOLF is not on PyPI or Docker Hub yet. <a href="https://auraflaa.github.io/yolf/installation/">Install from source</a>.</span>
+
+          </div>
+          
+        </aside>
+      
     </div>
     
       <div data-md-color-scheme="default" data-md-component="outdated" hidden>
@@ -1544,17 +1554,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#docs-build-fails" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Docs Build Fails
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#package-and-cli-versions-disagree" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1570,17 +1569,6 @@
     <span class="md-ellipsis">
       
         Docker Image Reports Version 0.0.1 Instead of the Release Tag
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#release-workflow-fails-on-version-or-docker-hub-checks" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Release Workflow Fails on Version or Docker Hub Checks
       
     </span>
   </a>
@@ -1817,17 +1805,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#docs-build-fails" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Docs Build Fails
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#package-and-cli-versions-disagree" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1843,17 +1820,6 @@
     <span class="md-ellipsis">
       
         Docker Image Reports Version 0.0.1 Instead of the Release Tag
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#release-workflow-fails-on-version-or-docker-hub-checks" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Release Workflow Fails on Version or Docker Hub Checks
       
     </span>
   </a>
@@ -1883,9 +1849,9 @@
 <h1 id="troubleshooting-guide">Troubleshooting Guide<a class="headerlink" href="#troubleshooting-guide" title="Permanent link">&para;</a></h1>
 <h3 id="missing-optional-dependencies">Missing Optional Dependencies<a class="headerlink" href="#missing-optional-dependencies" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Symptom</strong>: <code>MissingDependencyError [MISSING_OPTIONAL_DEPENDENCY]</code> on <code>import yolf</code> usage of <code>Detector</code>, or when calling <code>run_yolf</code> / variant pipelines.</li>
+<li><strong>Symptom</strong>: <code>MissingDependencyError [MISSING_OPTIONAL_DEPENDENCY]</code> when constructing a detector, starting the server, or importing an optional adapter.</li>
 <li><strong>Cause</strong>: The core package is import-light; detector/server stacks are extras.</li>
-<li><strong>Fix</strong>: <code>pip install "yolf[detect]"</code> (detector), <code>"yolf[detect,server]"</code> (REST inference server), or <code>"yolf[all]"</code>. See <a href="../installation/">installation.md</a>.</li>
+<li><strong>Fix</strong>: From a source checkout, <code>pip install ".[detect]"</code> (detector) or <code>pip install ".[detect,server]"</code> (REST inference server). See <a href="../installation/">installation.md</a>.</li>
 </ul>
 <h3 id="openvino-first-use-is-slow-ir-export">OpenVINO First Use Is Slow (IR Export)<a class="headerlink" href="#openvino-first-use-is-slow-ir-export" title="Permanent link">&para;</a></h3>
 <ul>
@@ -1903,7 +1869,7 @@
 <ul>
 <li><strong>Symptom</strong>: <code>HardwareDeviceError [OPENVINO_NOT_INSTALLED]</code> when selecting any <code>openvino</code> / <code>intel:*</code> device.</li>
 <li><strong>Cause</strong>: The optional OpenVINO runtime is not installed; YOLF refuses to silently run the request on PyTorch CPU.</li>
-<li><strong>Fix</strong>: <code>pip install "yolf[openvino]"</code>, verify with <code>yolf env</code>, or select <code>--device cpu</code>. See <a href="../installation/">installation.md</a>.</li>
+<li><strong>Fix</strong>: From a source checkout, <code>pip install ".[openvino]"</code>, verify with <code>yolf env</code>, or select <code>--device cpu</code>. See <a href="../installation/">installation.md</a>.</li>
 </ul>
 <h3 id="openvino-export-failed">OpenVINO Export Failed<a class="headerlink" href="#openvino-export-failed" title="Permanent link">&para;</a></h3>
 <ul>
@@ -1975,28 +1941,17 @@
 <li><strong>Cause</strong>: The model name is not resolvable and no weights were mounted.</li>
 <li><strong>Fix</strong>: Mount a writable weights directory at <code>/app/weights</code>, set <code>YOLF_MODEL</code> to a local filename or recognized Ultralytics name, and allow the first start to download the checkpoint. See <a href="../quickstart/#3-modality-2-containerized-docker-server-volume-weights">Quickstart</a>.</li>
 </ul>
-<h3 id="docs-build-fails">Docs Build Fails<a class="headerlink" href="#docs-build-fails" title="Permanent link">&para;</a></h3>
-<ul>
-<li><strong>Symptom</strong>: <code>mkdocs build --strict</code> reports a missing page or broken navigation entry.</li>
-<li><strong>Cause</strong>: A Markdown file was moved or a new page was not added to <code>mkdocs.yml</code>.</li>
-<li><strong>Fix</strong>: Add the page under <code>docs-src/</code> and to the <code>nav</code> section in <code>mkdocs.yml</code>, verify relative links, and rerun <code>mkdocs build --strict</code>. Install the docs extra with <code>pip install "yolf[docs]"</code>.</li>
-</ul>
 <h3 id="package-and-cli-versions-disagree">Package and CLI Versions Disagree<a class="headerlink" href="#package-and-cli-versions-disagree" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Symptom</strong>: <code>yolf --version</code> does not match <code>pip show yolf</code>.</li>
 <li><strong>Cause</strong>: Multiple installations, an editable checkout, or a different interpreter owns the <code>yolf</code> executable.</li>
-<li><strong>Fix</strong>: Run <code>python -m yolf --version</code> with the intended interpreter, check <code>which yolf</code> / <code>Get-Command yolf</code>, and reinstall with <code>python -m pip install --force-reinstall yolf</code>.</li>
+<li><strong>Fix</strong>: Run <code>python -m yolf --version</code> with the intended interpreter, check <code>which yolf</code> / <code>Get-Command yolf</code>, and reinstall from the checkout with <code>python -m pip install --force-reinstall .</code>.</li>
 </ul>
 <h3 id="docker-image-reports-version-001-instead-of-the-release-tag">Docker Image Reports Version <code>0.0.1</code> Instead of the Release Tag<a class="headerlink" href="#docker-image-reports-version-001-instead-of-the-release-tag" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Symptom</strong>: A locally built image reports <code>0.0.1</code> even though the checkout is newer.</li>
 <li><strong>Cause</strong>: The build had no Git metadata (<code>.dockerignore</code> excludes <code>.git</code>) and no version argument, so setuptools-scm used its <code>0.0.1</code> fallback.</li>
-<li><strong>Fix</strong>: Build with <code>--build-arg YOLF_BUILD_VERSION=&lt;version&gt;</code>, or pull the published versioned tag. See <a href="https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md#docker-hub-tags">Releasing &amp; Versioning</a>.</li>
-</ul>
-<h3 id="release-workflow-fails-on-version-or-docker-hub-checks">Release Workflow Fails on Version or Docker Hub Checks<a class="headerlink" href="#release-workflow-fails-on-version-or-docker-hub-checks" title="Permanent link">&para;</a></h3>
-<ul>
-<li><strong>Symptom</strong>: <code>Tag vX.Y.Z resolved to A.B.C</code>, <code>Docker Hub credentials are missing</code>, or <code>is not a namespaced Docker Hub repository</code>.</li>
-<li><strong>Fix</strong>: Re-tag the correct commit after <code>git fetch --tags</code>, add the <code>DOCKERHUB_USERNAME</code> / <code>DOCKERHUB_TOKEN</code> secrets, or set <code>DOCKERHUB_IMAGE</code> to <code>&lt;account&gt;/&lt;repository&gt;</code>. See <a href="https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md#troubleshooting">Releasing &amp; Versioning</a>.</li>
+<li><strong>Fix</strong>: Build with <code>--build-arg YOLF_BUILD_VERSION=&lt;version&gt;</code>.</li>
 </ul>
 
 

@@ -108,6 +108,16 @@
     </div>
     <div data-md-component="announce">
       
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+  <span>Pre-release: YOLF is not on PyPI or Docker Hub yet. <a href="https://auraflaa.github.io/yolf/installation/">Install from source</a>.</span>
+
+          </div>
+          
+        </aside>
+      
     </div>
     
       <div data-md-color-scheme="default" data-md-component="outdated" hidden>
@@ -2518,7 +2528,7 @@ boundary. <code>max_history</code> caps the per-run telemetry list (default <cod
   Returns the <code>{image_id: {"bounding_boxes": [...]}}</code> structure expected by
   <code>yolf.evaluation</code>.</li>
 <li><strong><code>result.to_pandas() -&gt; pd.DataFrame</code></strong>:
-  Returns pandas DataFrame with columns <code>xmin</code>, <code>ymin</code>, <code>xmax</code>, <code>ymax</code>, <code>score</code>, <code>label</code>, <code>class_id</code>, <code>area</code>. Requires the <code>bench</code> extra (<code>pip install "yolf[bench]"</code>).</li>
+  Returns pandas DataFrame with columns <code>xmin</code>, <code>ymin</code>, <code>xmax</code>, <code>ymax</code>, <code>score</code>, <code>label</code>, <code>class_id</code>, <code>area</code>. Requires pandas (<code>pip install pandas</code>).</li>
 <li><strong><code>result.to_coco() -&gt; List[Dict[str, Any]]</code></strong>:
   Returns COCO format predictions with <code>bbox</code> in <code>[x, y, w, h]</code>, <code>score</code>, <code>category_id</code>, <code>category_name</code>, and <code>area</code>.</li>
 <li><strong><code>result.summary() -&gt; str</code></strong>:
@@ -2672,7 +2682,8 @@ preview. See <a href="../guide/backend-validation/">Runtime support</a>.</p>
 <p>The OpenVINO path is Ultralytics-only. <code>"openvino"</code> selects the OpenVINO GPU
 when the GPU plugin is present and otherwise OpenVINO CPU; explicit
 <code>"intel:gpu"</code> requests raise <code>HardwareDeviceError</code> when no GPU plugin is
-available. It requires <code>pip install "yolf[openvino]"</code>. <code>.pt</code> checkpoints are
+available. It requires the OpenVINO extra
+(<code>pip install ".[openvino]"</code> from a source checkout). <code>.pt</code> checkpoints are
 exported to OpenVINO IR on first use and reloaded; export/reload failures raise
 instead of silently falling back to CPU.</p>
 <p>Runtime selection is independent of the device table:</p>

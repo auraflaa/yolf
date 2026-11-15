@@ -108,6 +108,16 @@
     </div>
     <div data-md-component="announce">
       
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+  <span>Pre-release: YOLF is not on PyPI or Docker Hub yet. <a href="https://auraflaa.github.io/yolf/installation/">Install from source</a>.</span>
+
+          </div>
+          
+        </aside>
+      
     </div>
     
       <div data-md-color-scheme="default" data-md-component="outdated" hidden>
@@ -1599,6 +1609,12 @@
 <h1 id="updating-yolf">Updating YOLF<a class="headerlink" href="#updating-yolf" title="Permanent link">&para;</a></h1>
 <p>YOLF ships an explicit update command instead of silently modifying an
 environment on import.</p>
+<div class="admonition note">
+<p class="admonition-title">Pre-release</p>
+<p>YOLF is not on PyPI yet. Until the first release, <code>yolf update --check</code>
+reports that no published version is available. Update a source checkout
+with <code>git pull</code> and reinstall it.</p>
+</div>
 <h2 id="check-first">Check first<a class="headerlink" href="#check-first" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>yolf<span class="w"> </span>update<span class="w"> </span>--check
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>yolf<span class="w"> </span>update<span class="w"> </span>--check<span class="w"> </span>--json
@@ -1659,30 +1675,30 @@ image, model, or telemetry data is sent. Override the path with <code>YOLF_UPDAT
 <code>YOLF_UPDATE_CHECK=0</code>. The version endpoint can be overridden with
 <code>YOLF_PYPI_JSON_URL</code> for an internal mirror.</p>
 <h2 id="production-policy">Production policy<a class="headerlink" href="#production-policy" title="Permanent link">&para;</a></h2>
-<p>For long-lived deployments, pin an exact release and update deliberately:</p>
+<p>For long-lived deployments, pin an exact release and update deliberately. Once
+releases are published:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf==0.2.0"</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:0.2.0
 </code></pre></div>
-<p>Do not run <code>yolf update</code> inside an immutable container; build a new image from
-the new release tag and roll it out through your normal deployment process.
-The Docker image and PyPI package are released from the same Git tag, so their
-versions always match.</p>
+<p>Until then, pin a Git commit or tag, build the container from that checkout, and
+roll out the rebuilt image through your normal deployment process. Do not run
+<code>yolf update</code> inside an immutable container.</p>
+<p>Published Docker images and PyPI packages will be released from the same Git
+tag, so their versions will match.</p>
 <h2 id="docker-updates">Docker updates<a class="headerlink" href="#docker-updates" title="Permanent link">&para;</a></h2>
-<p>Containers are immutable by design. Pull the new release tag and recreate the
-service rather than running <code>yolf update</code> inside the container:</p>
+<p>Containers are immutable by design. When images are published, pull the new
+release tag and recreate the service rather than running <code>yolf update</code> inside
+the container:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:0.2.0
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>cpu<span class="w"> </span>up<span class="w"> </span>-d
 </code></pre></div>
+<p>Until then, rebuild from the pinned commit and recreate the service.</p>
 <p>Keep the weights volume outside the container so model checkpoints survive the
 recreate.</p>
 <h2 id="source-checkout-updates">Source checkout updates<a class="headerlink" href="#source-checkout-updates" title="Permanent link">&para;</a></h2>
 <p>For an editable checkout, pull the branch and reinstall the editable package:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>git<span class="w"> </span>switch<span class="w"> </span>dev
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>git<span class="w"> </span>pull
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[detect,server,dev]"</span>
-</code></pre></div>
-<p>Run the test suite after updating:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests<span class="w"> </span>benchmarks/tests<span class="w"> </span>-q
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>git<span class="w"> </span>pull
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[detect,server]"</span>
 </code></pre></div>
 <h2 id="troubleshooting-updates">Troubleshooting updates<a class="headerlink" href="#troubleshooting-updates" title="Permanent link">&para;</a></h2>
 <ul>

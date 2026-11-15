@@ -172,3 +172,120 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+
+  # OpenVINO CPU profile: docker compose --profile openvino up
+  yolf-openvino:
+    profiles: ["openvino"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.openvino
+    image: auraflaa/yolf:openvino
+    container_name: yolf-openvino-server
+    restart: unless-stopped
+    init: true
+    ports:
+      - "5000:5000"
+    environment:
+      YOLF_VARIANT: ${YOLF_VARIANT:-base}
+      YOLF_MODEL: ${YOLF_MODEL:-yolo26s.pt}
+      YOLF_DEVICE: intel:cpu
+      YOLF_WEIGHTS_DIR: /app/weights
+      YOLF_SERVER_HOST: 0.0.0.0
+      YOLF_SERVER_PORT: "5000"
+      YOLF_SERVER_API_KEY: ${YOLF_SERVER_API_KEY:-}
+      YOLF_SERVER_RATE_LIMIT: ${YOLF_SERVER_RATE_LIMIT:-120}
+      YOLF_ALLOW_LOCAL_PATHS: ${YOLF_ALLOW_LOCAL_PATHS:-0}
+      YOLF_ALLOW_REMOTE_IMAGES: ${YOLF_ALLOW_REMOTE_IMAGES:-0}
+      YOLF_LOG_TO_FILE: ${YOLF_LOG_TO_FILE:-0}
+    volumes:
+      - ../weights:/app/weights
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$${YOLF_SERVER_PORT:-5000}/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  # OpenVINO GPU profile: docker compose --profile openvino-gpu up
+  # Requires an Intel GPU and /dev/dri on the host.
+  yolf-openvino-gpu:
+    profiles: ["openvino-gpu"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.openvino
+    image: auraflaa/yolf:openvino
+    container_name: yolf-openvino-gpu-server
+    restart: unless-stopped
+    init: true
+    ports:
+      - "5003:5000"
+    devices:
+      - /dev/dri:/dev/dri
+    environment:
+      YOLF_VARIANT: ${YOLF_VARIANT:-base}
+      YOLF_MODEL: ${YOLF_MODEL:-yolo26s.pt}
+      YOLF_DEVICE: intel:gpu
+      YOLF_WEIGHTS_DIR: /app/weights
+      YOLF_SERVER_HOST: 0.0.0.0
+      YOLF_SERVER_PORT: "5000"
+      YOLF_SERVER_API_KEY: ${YOLF_SERVER_API_KEY:-}
+      YOLF_SERVER_RATE_LIMIT: ${YOLF_SERVER_RATE_LIMIT:-120}
+      YOLF_ALLOW_LOCAL_PATHS: ${YOLF_ALLOW_LOCAL_PATHS:-0}
+      YOLF_ALLOW_REMOTE_IMAGES: ${YOLF_ALLOW_REMOTE_IMAGES:-0}
+      YOLF_LOG_TO_FILE: ${YOLF_LOG_TO_FILE:-0}
+    volumes:
+      - ../weights:/app/weights
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$${YOLF_SERVER_PORT:-5000}/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  # Intel XPU profile: docker compose --profile xpu up
+  # Requires an Intel GPU, the host Level Zero/oneAPI runtime, and /dev/dri.
+  yolf-xpu:
+    profiles: ["xpu"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.xpu
+    image: auraflaa/yolf:xpu
+    container_name: yolf-xpu-server
+    restart: unless-stopped
+    init: true
+    ports:
+      - "5004:5000"
+    devices:
+      - /dev/dri:/dev/dri
+    environment:
+      YOLF_VARIANT: ${YOLF_VARIANT:-base}
+      YOLF_MODEL: ${YOLF_MODEL:-yolo26s.pt}
+      YOLF_DEVICE: xpu
+      YOLF_WEIGHTS_DIR: /app/weights
+      YOLF_SERVER_HOST: 0.0.0.0
+      YOLF_SERVER_PORT: "5000"
+      YOLF_SERVER_API_KEY: ${YOLF_SERVER_API_KEY:-}
+      YOLF_SERVER_RATE_LIMIT: ${YOLF_SERVER_RATE_LIMIT:-120}
+      YOLF_ALLOW_LOCAL_PATHS: ${YOLF_ALLOW_LOCAL_PATHS:-0}
+      YOLF_ALLOW_REMOTE_IMAGES: ${YOLF_ALLOW_REMOTE_IMAGES:-0}
+      YOLF_LOG_TO_FILE: ${YOLF_LOG_TO_FILE:-0}
+    volumes:
+      - ../weights:/app/weights
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$${YOLF_SERVER_PORT:-5000}/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

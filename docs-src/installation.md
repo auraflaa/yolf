@@ -1,39 +1,43 @@
 ---
 title: "Install YOLF"
-description: "Install YOLF from PyPI, choose CPU, CUDA, ROCm, MPS, XPU, OpenVINO, or DirectML, and verify the runtime with yolf env."
+description: "Install YOLF from a source checkout, choose CPU, CUDA, ROCm, MPS, XPU, OpenVINO, or DirectML, and verify the runtime with yolf env."
 ---
 
 # Installation Guide
 
-YOLF is distributed as an open-source Python package on PyPI.
+YOLF is pre-release. It is not on PyPI yet, so install from a clone until the
+first published release.
 
-## 1. Quick Install via pip
-
-The core package is import-light:
-
-```bash
-pip install yolf
-```
-
-For Python-API or CLI inference, install the detector extra:
+## 1. Install from source
 
 ```bash
-pip install "yolf[detect]"
+git clone https://github.com/auraflaa/yolf.git
+cd yolf
+
+# Detector stack, Python API, and CLI inference
+pip install ".[detect]"
+
+# REST server (adds Flask and gunicorn)
+pip install ".[detect,server]"
 ```
 
-For the REST server, install the detector and server extras together (the
-server imports the detection stack to run inference):
+The core package alone is import-light:
 
 ```bash
-pip install "yolf[detect,server]"
+pip install .
 ```
+
+It installs the CLI, configuration system, and evaluation library. It does not
+install PyTorch, Ultralytics, OpenCV, or Flask. `import yolf` still works, and
+detector access raises `MissingDependencyError` with the appropriate install
+hint.
 
 The `server` extra alone only adds Flask and gunicorn; pair it with `detect`
 before starting `yolf serve`.
 
-`pip install yolf` alone does not install PyTorch, Ultralytics, OpenCV, or
-Flask. `import yolf` still works, and detector access raises
-`MissingDependencyError` with the appropriate install hint.
+After the first public release, the same extras will be available from PyPI, for
+example `pip install "yolf[detect]"` and `pip install "yolf[detect,server]"`.
+Pin an exact version in production once releases are published.
 
 ## 2. Runtime and hardware installation
 
@@ -42,18 +46,22 @@ Flask. `import yolf` still works, and detector access raises
     OpenVINO GPU, ONNX Runtime providers, TensorRT, and RKNN are in preview.
     See [Runtime support](guide/backend-validation.md).
 
+From a clone, the extra names below use `.` — for example,
+`pip install ".[openvino]"`. After the first PyPI release, replace `.[` with
+`yolf[`.
+
 | Runtime | Install |
 |---|---|
-| Python API and CLI | `pip install "yolf[detect]"` |
-| REST server | `pip install "yolf[server]"` plus `yolf[detect]` |
+| Python API and CLI | `pip install ".[detect]"` |
+| REST server | `pip install ".[server]"` plus `".[detect]"` |
 | NVIDIA CUDA | Matching CUDA PyTorch build; no YOLF extra |
 | AMD ROCm | Matching ROCm PyTorch build; no YOLF extra |
 | Apple MPS | Standard PyTorch on macOS; no YOLF extra |
 | Intel XPU | Matching XPU PyTorch build; no YOLF extra |
-| Intel OpenVINO CPU/GPU | `pip install "yolf[openvino]"` |
-| ONNX Runtime | `pip install "yolf[onnx]"` plus the provider wheel you need |
-| Windows DirectML | `pip install "yolf[directml]"` |
-| Hugging Face detectors | `pip install "yolf[hf]"` |
+| Intel OpenVINO CPU/GPU | `pip install ".[openvino]"` |
+| ONNX Runtime | `pip install ".[onnx]"` plus the provider wheel you need |
+| Windows DirectML | `pip install ".[directml]"` |
+| Hugging Face detectors | `pip install ".[hf]"` |
 | TensorRT | JetPack or a matching TensorRT wheel; no YOLF extra |
 | Rockchip RKNN | `rknn-toolkit-lite2` from Rockchip; no YOLF extra |
 | Apple CoreML | macOS `onnxruntime`; no YOLF extra |
@@ -69,80 +77,96 @@ Hugging Face are YOLF extras because they add optional Python packages.
 
     ```bash
     pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
-    pip install "yolf[detect]"
+    pip install ".[detect]"
     ```
 
 === "AMD ROCm"
 
     ```bash
     pip install torch torchvision --index-url https://download.pytorch.org/whl/rocm6.2
-    pip install "yolf[detect]"
+    pip install ".[detect]"
     ```
 
 === "Intel XPU"
 
     ```bash
     pip install torch torchvision --index-url https://download.pytorch.org/whl/xpu
-    pip install "yolf[detect]"
+    pip install ".[detect]"
     ```
 
 === "Apple MPS"
 
     ```bash
     pip install torch torchvision
-    pip install "yolf[detect]"
+    pip install ".[detect]"
     ```
 
 === "CPU only"
 
     ```bash
     pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-    pip install "yolf[detect]"
+    pip install ".[detect]"
     ```
 
 ### Optional runtimes
 
 ```bash
 # Intel OpenVINO CPU or GPU
-pip install "yolf[openvino]"
+pip install ".[openvino]"
 
 # Portable ONNX Runtime; add the provider wheel for CUDA, TensorRT, OpenVINO,
 # DirectML, CoreML, or QNN
-pip install "yolf[onnx]"
+pip install ".[onnx]"
 
 # Windows DirectML for device="dml" / "qualcomm"
-pip install "yolf[directml]"
+pip install ".[directml]"
 
 # Hugging Face detector adapters
-pip install "yolf[hf]"
+pip install ".[hf]"
 ```
 
 TensorRT on Jetson is supplied by JetPack. Rockchip RK3588/RK3588S boards use
-Rockchip's `rknn-toolkit-lite2` runtime. See [Edge deployment](guide/edge-deployment.md).
+Rockchip's `rknn-toolkit-lite2` runtime. See [Edge deployment](guide/edge-deployment.md)
 for the full backend matrix, export commands, and device-specific notes.
 
-## 3. Docker Images (CPU and CUDA)
+## 3. Docker images
 
-CPU and CUDA server images are published on Docker Hub with the same version as
-the PyPI release. Pin an exact version in production:
+No server images are published to a public registry yet. Build the runtime you
+need from the included Dockerfiles:
+
+| Runtime | Dockerfile | Status |
+|---|---|---|
+| CPU | `docker/Dockerfile.cpu` | Supported |
+| CUDA | `docker/Dockerfile.gpu` | Preview |
+| ROCm | `docker/Dockerfile.rocm` | Preview |
+| OpenVINO CPU | `docker/Dockerfile.openvino` | Supported |
+| OpenVINO GPU | `docker/Dockerfile.openvino` | Preview |
+| Intel XPU | `docker/Dockerfile.xpu` | Preview |
 
 ```bash
 # CPU (supported)
-docker pull auraflaa/yolf:cpu
-docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:cpu
+docker build -f docker/Dockerfile.cpu -t yolf:cpu .
+docker run -p 5000:5000 -v ./weights:/app/weights yolf:cpu
+
+# OpenVINO CPU (supported); add --device=/dev/dri and
+# -e YOLF_DEVICE=intel:gpu for an Intel GPU.
+docker build -f docker/Dockerfile.openvino -t yolf:openvino .
+docker run -p 5000:5000 -v ./weights:/app/weights yolf:openvino
 
 # CUDA (in preview)
-docker pull auraflaa/yolf:gpu
-docker run --gpus all -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:gpu
+docker build -f docker/Dockerfile.gpu -t yolf:gpu .
+docker run --gpus all -p 5000:5000 -v ./weights:/app/weights yolf:gpu
+
+# Intel XPU (in preview)
+docker build -f docker/Dockerfile.xpu -t yolf:xpu .
+docker run --device=/dev/dri -p 5004:5000 -v ./weights:/app/weights yolf:xpu
 ```
 
-Tags `:0.0.1`, `:latest`, `:cpu`, and `:cpu-0.0.1` are CPU. Tags `:gpu`,
-`:cuda`, `:gpu-0.0.1`, and `:cuda-0.0.1` are CUDA (in preview).
-Both containers auto-download `YOLF_MODEL` into `/app/weights` on first start.
-See
+Every image defaults to `YOLF_MODEL=yolo26s.pt` and downloads it into
+`/app/weights` on first start. See
 [Docker deployment](quickstart.md#3-modality-2-containerized-docker-server-volume-weights)
-for Compose variants and local builds, and
-[Releasing & Versioning](https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md#docker-hub-tags) for the full tag list.
+for Compose profiles, ROCm details, and runtime-specific device flags. When
+images are published, tags will follow the same version as the package release.
 
 ## 4. Verify Your Environment
 

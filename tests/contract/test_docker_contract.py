@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Contract tests for the CPU and CUDA container deployment surfaces."""
+"""Contract tests for the CPU, CUDA, and runtime-specific container surfaces."""
 
 from __future__ import annotations
 
@@ -49,6 +49,30 @@ class DockerfileContractTests(unittest.TestCase):
         self.assertIn("ARG ROCM_PYTORCH_IMAGE=", text)
         self.assertIn("FROM ${ROCM_PYTORCH_IMAGE}", text)
         self.assertIn("YOLF_DEVICE=rocm", text)
+        self.assertIn("YOLF_MODEL=yolo26s.pt", text)
+
+    def test_cpu_cuda_rocm_default_to_yolo26s(self):
+        for name in ("Dockerfile.cpu", "Dockerfile.gpu", "Dockerfile.rocm"):
+            text = (DOCKER / name).read_text(encoding="utf-8")
+            self.assertIn("YOLF_MODEL=yolo26s.pt", text)
+
+    def test_openvino_image_is_cpu_by_default(self):
+        text = (DOCKER / "Dockerfile.openvino").read_text(encoding="utf-8")
+        self.assertIn("FROM python:", text)
+        self.assertIn("YOLF_DEVICE=intel:cpu", text)
+        self.assertIn("YOLF_MODEL=yolo26s.pt", text)
+        self.assertIn("openvino", text)
+        self.assertIn("EXPOSE 5000", text)
+        self.assertIn("HEALTHCHECK", text)
+
+    def test_xpu_image_is_explicitly_xpu(self):
+        text = (DOCKER / "Dockerfile.xpu").read_text(encoding="utf-8")
+        self.assertIn("FROM python:", text)
+        self.assertIn("YOLF_DEVICE=xpu", text)
+        self.assertIn("YOLF_MODEL=yolo26s.pt", text)
+        self.assertIn("whl/xpu", text)
+        self.assertIn("EXPOSE 5000", text)
+        self.assertIn("HEALTHCHECK", text)
 
 
 class ComposeContractTests(unittest.TestCase):
@@ -63,6 +87,25 @@ class ComposeContractTests(unittest.TestCase):
         for service in ("yolf-base", "yolf-a", "yolf-s"):
             self.assertIn("gpu", services[service]["profiles"])
             self.assertEqual(services[service]["environment"]["YOLF_DEVICE"], "cuda")
+
+    def test_compose_has_openvino_and_xpu_profiles(self):
+        compose = yaml.safe_load(
+            (DOCKER / "docker-compose.yml").read_text(encoding="utf-8")
+        )
+        services = compose["services"]
+        self.assertEqual(services["yolf-openvino"]["profiles"], ["openvino"])
+        self.assertEqual(
+            services["yolf-openvino"]["environment"]["YOLF_DEVICE"], "intel:cpu"
+        )
+        self.assertIn("yolf-openvino-gpu", services)
+        self.assertIn("openvino-gpu", services["yolf-openvino-gpu"]["profiles"])
+        self.assertIn("yolf-xpu", services)
+        self.assertEqual(services["yolf-xpu"]["profiles"], ["xpu"])
+        self.assertEqual(services["yolf-xpu"]["environment"]["YOLF_DEVICE"], "xpu")
+        self.assertEqual(
+            services["yolf-xpu"]["environment"]["YOLF_MODEL"],
+            "${YOLF_MODEL:-yolo26s.pt}",
+        )
 
 
 class ReleaseWorkflowContractTests(unittest.TestCase):

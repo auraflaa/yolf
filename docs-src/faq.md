@@ -19,13 +19,16 @@ changes the context and resolution at which the detector is evaluated.
 
 ### Which package extra should I install?
 
-- `pip install yolf` — core CLI, configuration, and evaluation surface without
+From a source checkout:
+
+- `pip install .` — core CLI, configuration, and evaluation surface without
   the detector stack.
-- `pip install "yolf[detect]"` — detector inference.
-- `pip install "yolf[server]"` — Flask/gunicorn server dependencies only.
-- `pip install "yolf[detect,server]"` — REST inference server.
-- `pip install "yolf[docs]"` or `"yolf[dev]"` — documentation or development
-  tooling.
+- `pip install ".[detect]"` — detector inference.
+- `pip install ".[server]"` — Flask/gunicorn server dependencies only.
+- `pip install ".[detect,server]"` — REST inference server.
+
+Once the first release is published, replace `.[` with `"yolf[`, for example
+`pip install "yolf[detect]"`.
 
 ### Which Python versions are supported?
 
@@ -76,7 +79,7 @@ All three share the same public API and deployment surfaces.
 ### How do I run the REST server?
 
 ```bash
-pip install "yolf[detect,server]"
+pip install ".[detect,server]"
 yolf serve --host 0.0.0.0 --port 8000 --device cpu
 ```
 
@@ -85,18 +88,22 @@ endpoints. See [CLI: serve](cli.md) and the [server API](api.md#http-rest-server
 
 ### How do I run YOLF in Docker?
 
+No images are published to a registry yet. Build the runtime you need from the
+repository:
+
 ```bash
 # CPU (supported)
-docker pull auraflaa/yolf:cpu
-docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:cpu
+docker build -f docker/Dockerfile.cpu -t yolf:cpu .
+docker run -p 5000:5000 -v ./weights:/app/weights yolf:cpu
 
-# CUDA (in preview)
-docker pull auraflaa/yolf:gpu
-docker run --gpus all -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:gpu
+# OpenVINO CPU (supported)
+docker build -f docker/Dockerfile.openvino -t yolf:openvino .
+docker run -p 5000:5000 -v ./weights:/app/weights yolf:openvino
 ```
 
-The repository also contains CPU, CUDA, and ROCm Dockerfiles plus a Compose
-file. See [Installation](installation.md) and [Quickstart](quickstart.md#3-modality-2-containerized-docker-server-volume-weights).
+The repository also contains CUDA, ROCm, and Intel XPU Dockerfiles plus a
+Compose file with runtime-specific profiles. See [Installation](installation.md)
+and [Quickstart](quickstart.md#3-modality-2-containerized-docker-server-volume-weights).
 
 ### Where are model weights stored?
 

@@ -93,15 +93,14 @@
     "url": "https://auraflaa.github.io/yolf/",
     "logo": "https://auraflaa.github.io/yolf/assets/favicon.png?v=1",
     "image": "https://auraflaa.github.io/yolf/assets/social-card.png?v=6",
-    "downloadUrl": "https://pypi.org/project/yolf/",
+    "downloadUrl": "https://github.com/auraflaa/yolf",
     "codeRepository": "https://github.com/auraflaa/yolf",
     "programmingLanguage": "Python",
     "keywords": "object detection, small objects, high resolution, aerial imagery, adaptive inference, remote sensing",
     "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
     "sameAs": [
       "https://github.com/auraflaa/yolf",
-      "https://pypi.org/project/yolf/",
-      "https://hub.docker.com/r/auraflaa/yolf"
+      "https://auraflaa.github.io/yolf/"
     ]
   }
   </script>
@@ -132,6 +131,16 @@
       
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+  <span>Pre-release: YOLF is not on PyPI or Docker Hub yet. <a href="https://auraflaa.github.io/yolf/installation/">Install from source</a>.</span>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -1565,8 +1574,12 @@ pass, a coverage grid, targeted zoom crops, and one cross-tile fusion step.</p>
 <p>It is model-agnostic and hardware-agnostic by design. Use your detector library
 for the model and its local post-processing; YOLF owns coverage, resolution,
 and global reconciliation.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect]"</span>
+<p>YOLF is pre-release and not on PyPI yet. Install from a clone:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/auraflaa/yolf.git
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>yolf
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[detect]"</span>
 </code></pre></div>
+<p>The first public release will also ship as <code>pip install "yolf[detect]"</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yolf</span><span class="w"> </span><span class="kn">import</span> <span class="n">YOLF</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># "yolo26s.pt" is the default example; use any supported detector.</span>

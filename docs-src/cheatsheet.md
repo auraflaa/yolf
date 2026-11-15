@@ -7,13 +7,16 @@ description: "Copy-paste YOLF snippets for the Python API, CLI, server, Docker, 
 
 ## Install
 
+From a repository clone:
+
 ```bash
-pip install yolf                      # core CLI/config/evaluation
-pip install "yolf[detect]"            # detector inference
-pip install "yolf[server]"            # Flask/gunicorn only
-pip install "yolf[detect,server]"     # REST inference server
-pip install "yolf[dev,docs]"          # development + documentation
+pip install .                        # core CLI/config/evaluation
+pip install ".[detect]"              # detector inference
+pip install ".[server]"              # Flask/gunicorn only
+pip install ".[detect,server]"       # REST inference server
 ```
+
+After the first PyPI release, replace `.[` with `"yolf[`.
 
 ## Python API
 
@@ -46,7 +49,7 @@ yolf update --check
 ## REST server
 
 ```bash
-pip install "yolf[detect,server]"
+pip install ".[detect,server]"
 yolf serve --host 0.0.0.0 --port 8000 --device cpu
 ```
 
@@ -61,23 +64,24 @@ See the [server API](api.md#http-rest-server-api-precedence-hierarchy).
 
 ## Docker
 
+No registry images are published yet. Build the runtime you need:
+
 ```bash
 # CPU (supported)
-docker pull auraflaa/yolf:cpu
-# CUDA (in preview)
-docker pull auraflaa/yolf:gpu
+docker build -f docker/Dockerfile.cpu -t yolf:cpu .
+# OpenVINO CPU (supported)
+docker build -f docker/Dockerfile.openvino -t yolf:openvino .
 
 docker run -d \
   -p 5000:5000 \
   -v /path/to/weights:/app/weights \
   -e YOLF_MODEL=yolo26s.pt \
-  -e YOLF_DEVICE=cpu \
   --name yolf \
-  auraflaa/yolf:cpu
+  yolf:cpu
 ```
 
-The CPU image is supported. CUDA and ROCm remain in preview; the
-repository includes the corresponding Dockerfiles.
+CPU and OpenVINO CPU are supported. CUDA, ROCm, OpenVINO GPU, and Intel XPU are
+in preview; the repository includes a Dockerfile for each runtime.
 
 ## Variants and presets
 

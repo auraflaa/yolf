@@ -11,19 +11,24 @@ Get up and running with YOLF across its 3 distinct execution modalities.
 
 ## 1. Installation
 
-```bash
-pip install "yolf[detect]"
-```
-
-Add the `server` extra for the REST service, or use `"yolf[detect,server]"` for
-both:
+YOLF is pre-release and not on PyPI yet. Install from a clone:
 
 ```bash
-pip install "yolf[detect,server]"
+git clone https://github.com/auraflaa/yolf.git
+cd yolf
+pip install ".[detect]"
 ```
 
-The bare `pip install yolf` installs only the core package: the CLI starts, but
+Add the `server` extra for the REST service:
+
+```bash
+pip install ".[detect,server]"
+```
+
+The core package alone installs with `pip install .`: the CLI starts, but
 detector construction raises `MissingDependencyError` with an install hint.
+Once the first release is published, the same extras will be available from
+PyPI, for example `pip install "yolf[detect]"`.
 
 Verify your installation and GPU acceleration compatibility:
 ```bash
@@ -81,96 +86,91 @@ res = detect("image.png", model="yolo26s.pt", variant="s", enable_zoom=True)
 
 Deploy YOLF as an isolated microservice container with local model checkpoints attached via volume mounts.
 
-### Released CPU and CUDA Images (Docker Hub)
+### Build a runtime container
 
-CPU and CUDA server images are published on Docker Hub with the same version as
-the PyPI release. Pin an exact tag in production; `latest` tracks the newest
-CPU release. The CUDA image is published for evaluation and remains **under
-review and testing**.
+No server images are published to a public registry yet. Build the runtime your
+host can execute from the included Dockerfiles. Every image defaults to
+`YOLF_MODEL=yolo26s.pt` and downloads it into `/app/weights` on first start.
+
+CPU (supported) — any x86_64 Docker host:
 
 ```bash
-# CPU (supported) — any x86_64 Docker host
-docker pull auraflaa/yolf:cpu
-
+docker build -t yolf:cpu -f docker/Dockerfile.cpu .
 docker run -d \
   -p 5000:5000 \
   -v /path/to/local/weights:/app/weights \
   -e YOLF_VARIANT=s \
   -e YOLF_MODEL=yolo26s.pt \
-  -e YOLF_DEVICE=cpu \
   --name yolf-cpu-server \
-  auraflaa/yolf:cpu
+  yolf:cpu
 ```
 
-```bash
-# CUDA (in preview) — NVIDIA GPU + NVIDIA Container Toolkit
-docker pull auraflaa/yolf:gpu
+OpenVINO CPU (supported) — installs the OpenVINO runtime and defaults to
+`YOLF_DEVICE=intel:cpu`:
 
+```bash
+docker build -t yolf:openvino -f docker/Dockerfile.openvino .
+docker run -d \
+  -p 5000:5000 \
+  -v /path/to/local/weights:/app/weights \
+  -e YOLF_VARIANT=base \
+  -e YOLF_MODEL=yolo26s.pt \
+  --name yolf-openvino-server \
+  yolf:openvino
+```
+
+For an Intel GPU, add `--device=/dev/dri -e YOLF_DEVICE=intel:gpu` and a
+non-conflicting host port such as `-p 5003:5000`.
+
+CUDA (in preview) — NVIDIA GPU plus the NVIDIA Container Toolkit:
+
+```bash
+docker build -t yolf:gpu -f docker/Dockerfile.gpu .
 docker run -d --gpus all \
   -p 5000:5000 \
   -v /path/to/local/weights:/app/weights \
   -e YOLF_VARIANT=base \
   -e YOLF_MODEL=yolo26s.pt \
-  -e YOLF_DEVICE=cuda \
   --name yolf-gpu-server \
-  auraflaa/yolf:gpu
+  yolf:gpu
 ```
 
-Tags `:0.0.1`, `:latest`, `:cpu`, and `:cpu-0.0.1` are CPU. CUDA tags `:gpu`,
-`:cuda`, `:gpu-0.0.1`, and `:cuda-0.0.1` are in preview. The
-CUDA image can run on a CPU-only host with `-e YOLF_DEVICE=cpu`, but the CPU
-tag is the correct choice there.
+Intel XPU (in preview) — Intel GPU with the host Level Zero runtime and
+`/dev/dri` exposed:
+
+```bash
+docker build -t yolf:xpu -f docker/Dockerfile.xpu .
+docker run -d --device=/dev/dri \
+  -p 5004:5000 \
+  -v /path/to/local/weights:/app/weights \
+  -e YOLF_MODEL=yolo26s.pt \
+  --name yolf-xpu-server \
+  yolf:xpu
+```
+
+The AMD ROCm image builds from `docker/Dockerfile.rocm` and needs
+`--device=/dev/kfd --device=/dev/dri --group-add video --ipc=host`.
 
 If the weights volume is empty, the server downloads `YOLF_MODEL` on first
 start and reuses the cached file afterwards. Set `YOLF_SERVER_API_KEY` to
-require bearer authentication. The available tags and the Docker Hub secret
-setup are documented in [Releasing & Versioning](https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md#docker-hub-tags).
-
-### Build the GPU Container Locally
-
-The CUDA image is built from source at the tagged commit (under review and
-testing). Pass the same version so the installed package and OCI labels stay
-aligned with PyPI:
-
-```bash
-docker build \
-  --build-arg YOLF_BUILD_VERSION=0.0.1 \
-  -t yolf:0.0.1-gpu -f docker/Dockerfile.gpu .
-
-docker run -d --gpus all \
-  -p 5000:5000 \
-  -v /path/to/local/weights:/app/weights \
-  -e YOLF_VARIANT=base \
-  -e YOLF_MODEL=yolo26s.pt \
-  -e YOLF_DEVICE=cuda \
-  --name yolf-gpu-server \
-  yolf:0.0.1-gpu
-```
-
-### Build the CPU Container Locally
-
-```bash
-docker build -t yolf:0.0.1-cpu -f docker/Dockerfile.cpu .
-
-docker run -d \
-  -p 5000:5000 \
-  -v /path/to/local/weights:/app/weights \
-  -e YOLF_VARIANT=s \
-  -e YOLF_MODEL=yolo26s.pt \
-  -e YOLF_DEVICE=cpu \
-  --name yolf-cpu-server \
-  yolf:0.0.1-cpu
-```
+require bearer authentication. When images are published, tags will follow the
+same version as the package release.
 
 ### Multi-Variant Orchestration via Docker Compose
 
-The CPU and GPU profiles are separate so the two base servers cannot bind the
-same host port:
+Each runtime has its own profile. Run one at a time unless you change the host
+port, because the CPU and OpenVINO profiles both bind host port `5000`:
 
 ```bash
 docker compose -f docker/docker-compose.yml --profile cpu up -d
 docker compose -f docker/docker-compose.yml --profile gpu up -d
+docker compose -f docker/docker-compose.yml --profile openvino up -d
+docker compose -f docker/docker-compose.yml --profile openvino-gpu up -d
+docker compose -f docker/docker-compose.yml --profile xpu up -d
 ```
+
+The GPU profile starts Base, A, and S servers on ports `5000`-`5002`. The
+OpenVINO GPU and XPU profiles use ports `5003` and `5004`.
 
 ---
 
