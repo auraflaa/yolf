@@ -88,7 +88,7 @@ def nms(dets, thresh, sort_by_centrality=False):
             group_indices = np.concatenate(([i], order[conflict_inds + 1]))
             winner = group_indices[np.argmax(centrality[group_indices])]
             keep.append(winner)
-            losers = group_indices[group_indices != winner]
+            losers = [idx for idx in group_indices if idx != winner]
             suppressed_centralities.extend(
                 [round(float(centrality[idx]), 4) for idx in losers]
             )
@@ -364,13 +364,12 @@ def merge_patch_predictions(bounding_boxes, label, image, global_nms_threshold=0
         print(*enumerate(rem_preds), sep='\n')
 
     # Remove non-overlapping predictions from overlapping predictions
-    overlapping_set = {tuple(pred) for pred in overlapping_preds}
     remove_idxs = []
     idx = -1
     start = time.time()
     for pred in rem_preds:
         idx += 1
-        if tuple(pred) in overlapping_set:
+        if pred in overlapping_preds:
             remove_idxs.append(idx)
         else:
             continue
