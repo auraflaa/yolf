@@ -65,6 +65,7 @@ body:
       render: shell
       placeholder: |
         python scripts/backend_smoke.py --model path/to/your_model.pt \
+          --image path/to/your_image.jpg \
           --backend ultralytics --device cuda \
           --warmup 1 --repeat 3 \
           --expected-backend ultralytics --expected-device cuda

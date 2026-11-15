@@ -1470,8 +1470,9 @@ the installed runtime versions.</p>
 <p>Then run one real inference through the runtime you intend to use:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python<span class="w"> </span>scripts/backend_smoke.py<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>--model<span class="w"> </span>path/to/your_model.pt<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>--backend<span class="w"> </span>ultralytics<span class="w"> </span>--device<span class="w"> </span>cuda<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span>--expected-backend<span class="w"> </span>ultralytics<span class="w"> </span>--expected-device<span class="w"> </span>cuda
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>--image<span class="w"> </span>path/to/your_image.jpg<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span>--backend<span class="w"> </span>ultralytics<span class="w"> </span>--device<span class="w"> </span>cuda<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span>--expected-backend<span class="w"> </span>ultralytics<span class="w"> </span>--expected-device<span class="w"> </span>cuda
 </code></pre></div>
 <p>Replace <code>--backend</code>, <code>--device</code>, and <code>--model</code> with your target. For ONNX
 Runtime, add <code>--provider</code>; for OpenVINO, use <code>--backend openvino --device

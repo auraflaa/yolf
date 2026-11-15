@@ -7,12 +7,13 @@ actually resolved, and fails when the requested runtime silently fell back or
 when no detection is produced.
 
 Examples:
-    python scripts/backend_smoke.py --backend ultralytics --device cpu
-    python scripts/backend_smoke.py --model yolo26n.onnx \
+    python scripts/backend_smoke.py --model yolo26n.pt --image scene.jpg \
+        --backend ultralytics --device cpu
+    python scripts/backend_smoke.py --model yolo26n.onnx --image scene.jpg \
         --backend onnxruntime --provider cpu
     python scripts/backend_smoke.py --model yolo26n_openvino_model \
-        --backend openvino --device intel:cpu
-    python scripts/backend_smoke.py --model yolo26n.engine \
+        --image scene.jpg --backend openvino --device intel:cpu
+    python scripts/backend_smoke.py --model yolo26n.engine --image scene.jpg \
         --backend tensorrt --device cuda
 """
 
@@ -24,8 +25,6 @@ import os
 import platform
 import time
 from pathlib import Path
-
-DEFAULT_IMAGE = "ref/sahi/demo/demo_data/small-vehicles1.jpeg"
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -40,8 +39,11 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--image",
-        default=os.environ.get("YOLF_TEST_IMAGE", DEFAULT_IMAGE),
-        help="Image used for the smoke inference.",
+        default=os.environ.get("YOLF_TEST_IMAGE"),
+        help=(
+            "Image used for the smoke inference. Required; pass a local image "
+            "or set YOLF_TEST_IMAGE."
+        ),
     )
     parser.add_argument(
         "--variant",
@@ -105,6 +107,11 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(
             "--model is required (or set YOLF_TEST_MODEL). "
             "No model is bundled or recommended."
+        )
+    if not args.image:
+        parser.error(
+            "--image is required (or set YOLF_TEST_IMAGE). "
+            "Pass a local image with the objects you expect to detect."
         )
     report: dict = {
         "status": "error",

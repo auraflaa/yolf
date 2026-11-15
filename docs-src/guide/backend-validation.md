@@ -44,6 +44,7 @@ Then run one real inference through the runtime you intend to use:
 ```bash
 python scripts/backend_smoke.py \
   --model path/to/your_model.pt \
+  --image path/to/your_image.jpg \
   --backend ultralytics --device cuda \
   --expected-backend ultralytics --expected-device cuda
 ```
