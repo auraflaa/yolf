@@ -278,7 +278,7 @@ def add_hyperparameter_args(parser):
     parser.add_argument("--lambda-pe", type=float, default=None,
                         help="Projection penalty scaling for projection kernels (default: 1.0)")
     parser.add_argument("--preset", default=None,
-                        help="Named configuration preset (e.g. campaign_v3)")
+                        help="Named operating point: 'default' (variant defaults) or 'fast' (fewer zoom targets, quicker run). Explicit flags override the preset.")
 
     parser.add_argument("--grid-size", "--tile-size", dest="grid_size", type=int, default=None,
                         help="Coverage grid slice size in pixels (default: 640)")

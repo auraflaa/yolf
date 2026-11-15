@@ -1787,8 +1787,8 @@
 <td><a href="../api/#configurationerror"><code>ConfigurationError</code></a></td>
 <td><code>YOLFError</code>, <code>ValueError</code></td>
 <td>400</td>
-<td><code>INVALID_VARIANT</code>, <code>INVALID_CONFIDENCE</code>, <code>INVALID_IOU</code>, <code>INVALID_GRID_SIZE</code>, <code>INVALID_MODEL_TASK</code></td>
-<td>Pipeline hyperparameters out of valid bounds or unsupported model task (e.g. classification/segmentation instead of detection).</td>
+<td><code>MODEL_REQUIRED</code>, <code>INVALID_VARIANT</code>, <code>INVALID_CONFIDENCE</code>, <code>INVALID_IOU</code>, <code>INVALID_GRID_SIZE</code>, <code>INVALID_MODEL_TASK</code></td>
+<td>Missing required model, pipeline hyperparameters out of valid bounds, or unsupported model task (e.g. classification/segmentation instead of detection).</td>
 </tr>
 <tr>
 <td><a href="../api/#modelnotfounderror"><code>ModelNotFoundError</code></a></td>
@@ -1996,7 +1996,7 @@ documentation page; the table below maps codes to the same guidance.</p>
 <tr>
 <td><code>2</code></td>
 <td><strong>Configuration / Argument Error</strong></td>
-<td>Invalid confidence flag (<code>--conf 2.5</code>), unrecognized variant, or malformed CLI arguments.</td>
+<td>Missing <code>--model</code>, invalid confidence flag (<code>--conf 2.5</code>), unrecognized variant, or malformed CLI arguments.</td>
 </tr>
 <tr>
 <td><code>130</code></td>
@@ -2008,10 +2008,17 @@ documentation page; the table below maps codes to the same guidance.</p>
 <h3 id="cli-error-output-example">CLI Error Output Example<a class="headerlink" href="#cli-error-output-example" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>$<span class="w"> </span>yolf<span class="w"> </span>predict<span class="w"> </span>missing.jpg<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="o">[</span>ERROR<span class="o">]</span><span class="w"> </span>InvalidImageError<span class="w"> </span><span class="o">(</span>IMAGE_FILE_NOT_FOUND<span class="o">)</span>:
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="o">[</span>ERROR<span class="o">]</span><span class="w"> </span>InvalidImageError<span class="w"> </span><span class="o">(</span>IMAGE_FILE_NOT_FOUND<span class="o">)</span>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span>Image<span class="w"> </span>file<span class="w"> </span>not<span class="w"> </span>found:<span class="w"> </span>missing.jpg
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span>Remediation:<span class="w"> </span>Check<span class="w"> </span>the<span class="w"> </span>path<span class="w"> </span>or<span class="w"> </span>pass<span class="w"> </span>an<span class="w"> </span>http<span class="o">(</span>s<span class="o">)</span><span class="w"> </span>URL<span class="w"> </span>/<span class="w"> </span>base64-encoded<span class="w"> </span>image.
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span>Remediation:
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span>Check<span class="w"> </span>the<span class="w"> </span>spelling,<span class="w"> </span>use<span class="w"> </span>an<span class="w"> </span>absolute<span class="w"> </span>path,<span class="w"> </span>or<span class="w"> </span>run<span class="w"> </span>from<span class="w"> </span>the<span class="w"> </span>image<span class="err">'</span>s<span class="w"> </span>directory.
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span>Quote<span class="w"> </span>paths<span class="w"> </span>that<span class="w"> </span>contain<span class="w"> </span>spaces.<span class="w"> </span>For<span class="w"> </span>non-file<span class="w"> </span>inputs<span class="w"> </span>use<span class="w"> </span>an<span class="w"> </span>http<span class="o">(</span>s<span class="o">)</span><span class="w"> </span>URL<span class="w"> </span>or<span class="w"> </span>a
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span>data<span class="w"> </span>URI.<span class="w"> </span>Supported<span class="w"> </span>formats:<span class="w"> </span>JPEG,<span class="w"> </span>PNG,<span class="w"> </span>BMP,<span class="w"> </span>TIFF,<span class="w"> </span>WebP.
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span>Docs:<span class="w"> </span>https://auraflaa.github.io/yolf/troubleshooting/
 </code></pre></div>
+<p>Every CLI error names the failure, explains the likely cause, shows at least one
+copyable fix, and links the relevant documentation page. Add <code>--debug</code> to print
+the structured details and full Python traceback.</p>
 <p>To display full Python stack tracebacks for debugging:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>aerial.jpg<span class="w"> </span>--debug
 </code></pre></div>

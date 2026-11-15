@@ -78,6 +78,16 @@ logger = get_logger("yolf.api")
 SCHEMA_VERSION = "1.0"
 
 
+class _RequiredModel:
+    """Sentinel that makes a missing model produce an actionable error."""
+
+    def __repr__(self) -> str:
+        return "<required>"
+
+
+_REQUIRED_MODEL = _RequiredModel()
+
+
 # Default configurations use canonical public names.  The pipelines receive a
 # synchronized payload that also contains their internal names (for example
 # ``threshold`` for detector NMS and ``zoom_size`` for older backends).
@@ -855,7 +865,11 @@ class DetectionResult:
             raise MissingDependencyError(
                 "pandas is required for DetectionResult.to_pandas().",
                 details={"error": str(exc)},
-                remediation='Install it with: pip install pandas',
+                remediation=(
+                    "Install pandas with 'pip install pandas', or use "
+                    "result.to_dict(), result.to_coco(), or result.to_evaluation() "
+                    "to export without pandas."
+                ),
             ) from exc
         records = []
         for i in range(self.count):
@@ -1151,7 +1165,7 @@ class YOLF:
 
     def __init__(
         self,
-        model: Union[str, Any],
+        model: Union[str, Any] = _REQUIRED_MODEL,
         variant: str = "base",
         confidence: Optional[float] = None,
         iou_threshold: Optional[float] = None,
@@ -1179,17 +1193,26 @@ class YOLF:
         retain_source_image: bool = True,
         **kwargs,
     ):
-        if model is None or (
+        if model is _REQUIRED_MODEL or model is None or (
             isinstance(model, str) and not model.strip()
         ):
             raise ConfigurationError(
-                "A model is required.",
+                "YOLF needs a detector model, but none was provided.",
                 code="MODEL_REQUIRED",
                 details={"model": model},
                 remediation=(
-                    "Pass a checkpoint path, a supported model identifier, or "
-                    "a detector instance, for example "
-                    "YOLF(model='yolo26s.pt')."
+                    "Pass model= with one of:\n"
+                    "  - a local checkpoint: "
+                    "YOLF(model='weights/yolo26s.pt')\n"
+                    "  - an Ultralytics name: YOLF(model='yolo26s.pt')  "
+                    "(downloaded on first use)\n"
+                    "  - a Torchvision model: "
+                    "YOLF(model='torchvision:fasterrcnn_resnet50_fpn')\n"
+                    "  - a Hugging Face ID: "
+                    "YOLF(model='facebook/detr-resnet-50')\n"
+                    "  - an already-loaded detector instance.\n"
+                    "No checkpoint is bundled or chosen by default.\n"
+                    "Docs: https://auraflaa.github.io/yolf/guide/custom-models/"
                 ),
             )
         self.variant = str(variant).lower().strip()
@@ -1335,9 +1358,16 @@ class YOLF:
                     "provider": self.provider,
                 },
                 remediation=(
-                    "Verify the checkpoint path or model identifier, then run "
-                    "'yolf env'. Install detection dependencies with: "
-                    'pip install "yolf[detect]" or the matching edge runtime.'
+                    f"Could not load {model!r} with backend="
+                    f"{self.backend!r} on device={self.device!r}. Check that "
+                    "the path exists and is a complete checkpoint for that "
+                    "backend (.pt PyTorch, .onnx ONNX Runtime, .engine/.plan "
+                    "TensorRT, OpenVINO IR directory, or .rknn Rockchip). Run "
+                    "'yolf env' to verify the installed runtime, and retry with "
+                    "--device cpu if the accelerator is the problem. For a "
+                    "recognized Ultralytics name, allow the first download or "
+                    "pre-download the weights. Docs: "
+                    "https://auraflaa.github.io/yolf/guide/custom-models/"
                 ),
             ) from exc
 
@@ -1734,7 +1764,7 @@ class YOLFA(YOLF):
 
     def __init__(
         self,
-        model: Union[str, Any],
+        model: Union[str, Any] = _REQUIRED_MODEL,
         *,
         preset: Optional[str] = None,
         **kwargs,
@@ -1753,7 +1783,7 @@ class YOLFS(YOLF):
 
     def __init__(
         self,
-        model: Union[str, Any],
+        model: Union[str, Any] = _REQUIRED_MODEL,
         *,
         preset: Optional[str] = None,
         **kwargs,
@@ -1766,7 +1796,7 @@ class YOLFS(YOLF):
 
 def detect(
     source: Any,
-    model: Union[str, Any],
+    model: Union[str, Any] = _REQUIRED_MODEL,
     variant: str = "base",
     device: Optional[str] = None,
     preset: Optional[str] = None,

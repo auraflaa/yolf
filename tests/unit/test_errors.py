@@ -20,6 +20,7 @@ and CLI error code handling.
 """
 
 import io
+import os
 import sys
 import unittest
 from unittest.mock import MagicMock, patch
@@ -144,16 +145,34 @@ class TestErrorHandling(unittest.TestCase):
             self.assertEqual(code, 1)
             err_output = stderr_buf.getvalue()
             self.assertIn("[ERROR] InvalidImageError", err_output)
+            self.assertIn("IMAGE_FILE_NOT_FOUND", err_output)
             self.assertIn("Remediation:", err_output)
+            self.assertIn("Docs:", err_output)
+
+    def test_cli_missing_model_is_actionable(self):
+        """A missing model names the flag, shows examples, and links docs."""
+        stderr_buf = io.StringIO()
+        with patch.dict(os.environ, {"YOLF_MODEL": ""}):
+            with patch("sys.stderr", stderr_buf):
+                code = cli_main(["predict", "image.jpg"])
+        self.assertEqual(code, 2)
+        err_output = stderr_buf.getvalue()
+        self.assertIn("MODEL_REQUIRED", err_output)
+        self.assertIn("--model yolo26s.pt", err_output)
+        self.assertIn("default checkpoint", err_output)
+        self.assertIn("Docs:", err_output)
 
     def test_cli_invalid_confidence_returns_exit_code_2(self):
         """CLI predict with out-of-range confidence returns exit code 2 (ConfigurationError)."""
         stderr_buf = io.StringIO()
         with patch("sys.stderr", stderr_buf):
-            code = cli_main(["predict", "sample.jpg", "--conf", "2.5"])
+            code = cli_main(
+                ["predict", "sample.jpg", "--model", "mock.pt", "--conf", "2.5"]
+            )
             self.assertEqual(code, 2)
             err_output = stderr_buf.getvalue()
             self.assertIn("[ERROR] ConfigurationError", err_output)
+            self.assertIn("INVALID_CONFIDENCE", err_output)
 
 
 if __name__ == "__main__":

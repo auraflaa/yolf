@@ -102,7 +102,11 @@ class Config:
             raise MissingDependencyError(
                 "Reading YOLF configuration requires PyYAML.",
                 details={"path": self.config_path, "error": str(exc)},
-                remediation='Install it with: pip install "yolf" (PyYAML is a core dependency).',
+                remediation=(
+                    "Install it with 'pip install pyyaml', or reinstall the "
+                    "package from the repository root with 'pip install .'. "
+                    "Docs: https://auraflaa.github.io/yolf/installation/"
+                ),
             ) from exc
         with open(self.config_path, encoding='utf-8') as handle:
             return yaml.safe_load(handle) or {}

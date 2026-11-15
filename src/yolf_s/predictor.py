@@ -168,7 +168,10 @@ class Predictor:
                 "A model is required to initialize the predictor.",
                 code="MODEL_REQUIRED",
                 remediation=(
-                    "Pass model_name= with a checkpoint path or model identifier."
+                    "Pass model_name= with a local checkpoint path or a "
+                    "supported model name, for example "
+                    "model_name='yolo26s.pt'. There is no default checkpoint. "
+                    "Docs: https://auraflaa.github.io/yolf/guide/custom-models/"
                 ),
             )
         dataset_files = effective_dataset_files(cfg)

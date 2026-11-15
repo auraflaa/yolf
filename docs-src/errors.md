@@ -31,7 +31,7 @@ YOLFError (Base Exception)
 |---|---|---|---|---|
 | [`YOLFError`](api.md#yolferror) | `Exception` | 500 | `YOLF_GENERAL_ERROR` | Base class for all framework errors. |
 | [`InvalidImageError`](api.md#invalidimageerror) | `YOLFError`, `ValueError` | 400 (413 for the server size cap) | `IMAGE_FILE_NOT_FOUND`, `IMAGE_NONE_ERROR`, `IMAGE_DECODE_FAILED`, `IMAGE_ARRAY_EMPTY`, `BASE64_DECODE_FAILED`, `URL_FETCH_FAILED` | Input image file missing, invalid dimensions, empty array, or corrupted binary payload. |
-| [`ConfigurationError`](api.md#configurationerror) | `YOLFError`, `ValueError` | 400 | `INVALID_VARIANT`, `INVALID_CONFIDENCE`, `INVALID_IOU`, `INVALID_GRID_SIZE`, `INVALID_MODEL_TASK` | Pipeline hyperparameters out of valid bounds or unsupported model task (e.g. classification/segmentation instead of detection). |
+| [`ConfigurationError`](api.md#configurationerror) | `YOLFError`, `ValueError` | 400 | `MODEL_REQUIRED`, `INVALID_VARIANT`, `INVALID_CONFIDENCE`, `INVALID_IOU`, `INVALID_GRID_SIZE`, `INVALID_MODEL_TASK` | Missing required model, pipeline hyperparameters out of valid bounds, or unsupported model task (e.g. classification/segmentation instead of detection). |
 | [`ModelNotFoundError`](api.md#modelnotfounderror) | `YOLFError`, `FileNotFoundError` | 404 | `MODEL_NOT_FOUND` | Model checkpoint not found on disk, in `./weights/`, or cache, and automatic download failed. |
 | [`ModelLoadError`](api.md#modelloaderror) | `YOLFError`, `RuntimeError` | 500 | `MODEL_LOAD_FAILED` | Checkpoint file exists but failed to initialize in PyTorch or Ultralytics runtime. |
 | [`InferenceError`](api.md#inferenceerror) | `YOLFError`, `RuntimeError` | 500 | `INFERENCE_FAILED`, `PIPELINE_INFERENCE_FAILED` | Detection forward pass failed, out-of-memory (CUDA OOM), or tiling execution error. |
@@ -145,7 +145,7 @@ The `yolf` command-line utility uses structured POSIX exit codes:
 |---|---|---|
 | `0` | **Success** | Inference completed or diagnostics printed successfully. |
 | `1` | **Runtime / Inference Failure** | Image file not found, model weights corrupted, or CUDA OOM. |
-| `2` | **Configuration / Argument Error** | Invalid confidence flag (`--conf 2.5`), unrecognized variant, or malformed CLI arguments. |
+| `2` | **Configuration / Argument Error** | Missing `--model`, invalid confidence flag (`--conf 2.5`), unrecognized variant, or malformed CLI arguments. |
 | `130` | **Process Terminated** | Interrupted by user with `Ctrl+C` (`SIGINT`). |
 
 ### CLI Error Output Example
@@ -153,10 +153,18 @@ The `yolf` command-line utility uses structured POSIX exit codes:
 ```bash
 $ yolf predict missing.jpg --model yolo26s.pt
 
-[ERROR] InvalidImageError (IMAGE_FILE_NOT_FOUND):
+[ERROR] InvalidImageError (IMAGE_FILE_NOT_FOUND)
   Image file not found: missing.jpg
-  Remediation: Check the path or pass an http(s) URL / base64-encoded image.
+  Remediation:
+    Check the spelling, use an absolute path, or run from the image's directory.
+    Quote paths that contain spaces. For non-file inputs use an http(s) URL or a
+    data URI. Supported formats: JPEG, PNG, BMP, TIFF, WebP.
+    Docs: https://auraflaa.github.io/yolf/troubleshooting/
 ```
+
+Every CLI error names the failure, explains the likely cause, shows at least one
+copyable fix, and links the relevant documentation page. Add `--debug` to print
+the structured details and full Python traceback.
 
 To display full Python stack tracebacks for debugging:
 

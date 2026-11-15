@@ -69,7 +69,7 @@ class YOLFError(Exception):
     def __str__(self) -> str:
         base = f"[{self.code}] {self.message}"
         if self.remediation:
-            base += f" -> Remediation: {self.remediation}"
+            base += f"\nRemediation: {self.remediation}"
         return base
 
 
@@ -89,7 +89,13 @@ class InvalidImageError(YOLFError, ValueError):
             code=code,
             details=details,
             remediation=remediation
-            or "Ensure the image file exists, is in a valid format (JPEG/PNG), and has non-zero dimensions.",
+            or (
+                "Pass an existing file path, an http(s) URL (when remote images "
+                "are enabled), or a base64/data URI. Supported formats are JPEG, "
+                "PNG, BMP, TIFF, and WebP. CLI example: "
+                "yolf predict image.jpg --model yolo26s.pt. "
+                "Docs: https://auraflaa.github.io/yolf/troubleshooting/"
+            ),
             status_code=status_code,
         )
 
@@ -109,7 +115,13 @@ class ConfigurationError(YOLFError, ValueError):
             code=code,
             details=details,
             remediation=remediation
-            or "Check pipeline hyperparameters: confidence and IoU values must be in [0, 1], grid_size > 0.",
+            or (
+                "Check the named value against the documented ranges: "
+                "confidence and detector IoU must be in [0, 1], grid_size and "
+                "tile sizes must be positive. Run the command with --debug for "
+                "the full traceback. Docs: "
+                "https://auraflaa.github.io/yolf/hyperparameters/"
+            ),
             status_code=400,
         )
 
@@ -129,7 +141,14 @@ class ModelNotFoundError(YOLFError, FileNotFoundError):
             code=code,
             details=details,
             remediation=remediation
-            or "Place model weights into ./weights/ or verify the model name against supported YOLO checkpoints.",
+            or (
+                "Place the checkpoint in ./weights/, set YOLF_WEIGHTS_DIR, or "
+                "pass an absolute path. A recognized Ultralytics model name "
+                "(for example yolo26s.pt) is downloaded on first use when "
+                "auto-download is enabled. Run 'yolf env' to inspect paths and "
+                "runtimes. Docs: "
+                "https://auraflaa.github.io/yolf/troubleshooting/"
+            ),
             status_code=404,
         )
 
@@ -149,7 +168,14 @@ class ModelLoadError(YOLFError, RuntimeError):
             code=code,
             details=details,
             remediation=remediation
-            or "Verify model integrity, architecture compatibility, and torch/ultralytics versions.",
+            or (
+                "Confirm the file is a complete checkpoint for the selected "
+                "backend: PyTorch .pt, ONNX .onnx, TensorRT .engine/.plan, an "
+                "OpenVINO IR directory, or RKNN .rknn. Run 'yolf env' to check "
+                "runtime versions, or retry with --device cpu to isolate a "
+                "device problem. Docs: "
+                "https://auraflaa.github.io/yolf/troubleshooting/"
+            ),
             status_code=500,
         )
 
@@ -169,7 +195,12 @@ class InferenceError(YOLFError, RuntimeError):
             code=code,
             details=details,
             remediation=remediation
-            or "If running out of GPU memory (CUDA OOM), reduce grid_size or run on CPU with device='cpu'.",
+            or (
+                "If memory is exhausted, reduce --grid-size, lower --max-patch, "
+                "or add --no-zoom; retry with --device cpu to rule out the "
+                "accelerator. Re-run with --debug for the full traceback. Docs: "
+                "https://auraflaa.github.io/yolf/troubleshooting/"
+            ),
             status_code=500,
         )
 
@@ -189,7 +220,13 @@ class HardwareDeviceError(YOLFError, RuntimeError):
             code=code,
             details=details,
             remediation=remediation
-            or "Run 'yolf env' to inspect available hardware acceleration devices on this system.",
+            or (
+                "Run 'yolf env' to see which devices this machine actually "
+                "supports. Retry with --device cpu to continue, or install the "
+                "matching runtime extra. Supported today: cpu and intel:cpu "
+                "(OpenVINO). Docs: "
+                "https://auraflaa.github.io/yolf/guide/backend-validation/"
+            ),
             status_code=500,
         )
 
@@ -229,7 +266,13 @@ class MissingDependencyError(YOLFError, ImportError):
             code=code,
             details=details,
             remediation=remediation
-            or "Install the optional dependency set, for example: pip install \"yolf[detect]\".",
+            or (
+                "From a source checkout install the matching extra, for example "
+                'pip install ".[detect]"; after the first PyPI release use '
+                'pip install "yolf[detect]". Run \'yolf env\' to see what is '
+                "already installed. Docs: "
+                "https://auraflaa.github.io/yolf/installation/"
+            ),
             status_code=500,
         )
 

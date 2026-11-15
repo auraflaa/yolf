@@ -141,8 +141,9 @@ class TestPackageAPI(unittest.TestCase):
 
     def test_model_is_required(self):
         """The API never chooses a checkpoint on the user's behalf."""
-        with self.assertRaises(TypeError):
+        with self.assertRaises(ConfigurationError) as ctx:
             YOLF()
+        self.assertEqual(ctx.exception.code, "MODEL_REQUIRED")
         with self.assertRaises(ConfigurationError) as ctx:
             YOLF(model=None)
         self.assertEqual(ctx.exception.code, "MODEL_REQUIRED")

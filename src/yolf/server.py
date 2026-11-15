@@ -665,13 +665,19 @@ def create_app(
     raw_model = model or os.environ.get("YOLF_MODEL")
     if not raw_model or not str(raw_model).strip():
         raise ConfigurationError(
-            "A model is required to start the server.",
+            "The server cannot start because no model was provided.",
             code="MODEL_REQUIRED",
             details={"model": model},
             remediation=(
-                "Pass model= to create_app/run_server or set YOLF_MODEL to a "
-                "checkpoint path, a supported model identifier, or a detector "
-                "instance."
+                "Pass model= to create_app()/run_server() or set YOLF_MODEL.\n"
+                "  - CLI: yolf serve --model yolo26s.pt\n"
+                "  - Docker: docker run -e YOLF_MODEL=yolo26s.pt ...\n"
+                "  - Compose: export YOLF_MODEL=yolo26s.pt\n"
+                "Accepted forms: a local checkpoint or OpenVINO IR directory, "
+                "an Ultralytics name (downloaded on first use), "
+                "torchvision:<model>, a Hugging Face ID, or a detector "
+                "instance. No checkpoint is bundled or defaulted.\n"
+                "Docs: https://auraflaa.github.io/yolf/installation/"
             ),
         )
     eff_model = resolve_model_path(raw_model)
@@ -1253,7 +1259,14 @@ if __name__ == "__main__":
         "--model",
         "-m",
         default=os.environ.get("YOLF_MODEL"),
-        help="Required. Model checkpoint path or name. May also be set with YOLF_MODEL.",
+        metavar="MODEL",
+        help=(
+            "Required unless YOLF_MODEL is set. A local checkpoint or "
+            "OpenVINO IR directory, an Ultralytics name such as yolo26s.pt "
+            "(downloaded on first use), torchvision:<model>, or a Hugging "
+            "Face ID. There is no default checkpoint. Docs: "
+            "https://auraflaa.github.io/yolf/guide/custom-models/"
+        ),
     )
     parser.add_argument(
         "--device",

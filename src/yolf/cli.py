@@ -61,6 +61,37 @@ def resolve_docs_url(topic: str = None) -> str:
     return DOCS_TOPICS.get(clean, DOCS_BASE_URL)
 
 
+def _error_docs_url(code: str) -> str:
+    """Return the most useful documentation page for an error code."""
+    code = str(code).upper()
+    if code == "MODEL_REQUIRED":
+        return f"{DOCS_BASE_URL}guide/custom-models/"
+    if code == "MISSING_OPTIONAL_DEPENDENCY":
+        return f"{DOCS_BASE_URL}installation/"
+    if code.startswith(("DEVICE_", "HARDWARE_")) or "UNAVAILABLE" in code:
+        return f"{DOCS_BASE_URL}guide/backend-validation/"
+    if code == "CONFIG_ERROR" or code.startswith("INVALID_"):
+        return f"{DOCS_BASE_URL}hyperparameters/"
+    if code.startswith(("IMAGE_", "MODEL_")):
+        return f"{DOCS_BASE_URL}troubleshooting/"
+    return f"{DOCS_BASE_URL}errors/"
+
+
+def _format_cli_error(err) -> str:
+    """Format a YOLF error as an actionable, self-contained CLI message."""
+    lines = [
+        f"\n[ERROR] {err.__class__.__name__} ({err.code})",
+        f"  {err.message}",
+    ]
+    if err.remediation:
+        lines.append("  Remediation:")
+        for part in str(err.remediation).splitlines():
+            lines.append(f"    {part}" if part.strip() else "")
+    if "Docs:" not in str(err.remediation or ""):
+        lines.append(f"  Docs: {_error_docs_url(err.code)}")
+    return "\n".join(lines) + "\n"
+
+
 def open_docs_url(topic: str = None, print_only: bool = False) -> str:
     """Open a documentation URL in a web browser, or return it for printing."""
     import webbrowser
@@ -80,9 +111,14 @@ def _load_detect():
         from yolf.api import detect, validate_config
     except ImportError as exc:
         raise MissingDependencyError(
-            f"Detection dependencies are not installed ({exc}).",
+            "The detection stack is not installed, so the CLI cannot load a model.",
             details={"error": str(exc)},
-            remediation='Install them with: pip install "yolf[detect]"',
+            remediation=(
+                "From the repository root run: pip install \".[detect]\" "
+                '(after the first PyPI release: pip install "yolf[detect]"). '
+                "Then verify with 'yolf env'. Docs: "
+                "https://auraflaa.github.io/yolf/installation/"
+            ),
         ) from exc
     return detect, validate_config
 
@@ -93,9 +129,14 @@ def _load_server():
         from yolf.server import run_server
     except ImportError as exc:
         raise MissingDependencyError(
-            f"Server dependencies are not installed ({exc}).",
+            "The REST server dependencies are not installed.",
             details={"error": str(exc)},
-            remediation='Install them with: pip install "yolf[server,detect]"',
+            remediation=(
+                "From the repository root run: pip install \".[detect,server]\" "
+                '(after the first PyPI release: pip install "yolf[detect,server]"). '
+                "Verify with 'yolf env'. Docs: "
+                "https://auraflaa.github.io/yolf/installation/"
+            ),
         ) from exc
     return run_server
 
@@ -114,6 +155,26 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
+def _add_model_argument(parser: argparse.ArgumentParser) -> None:
+    """Add the required model option with concrete, copyable examples."""
+    parser.add_argument(
+        "--model",
+        "-m",
+        default=os.environ.get("YOLF_MODEL"),
+        metavar="MODEL",
+        help=(
+            "Required unless YOLF_MODEL is set. Use a local .pt/.onnx/.engine/"
+            ".rknn file or an OpenVINO IR directory; an Ultralytics name such "
+            "as yolo26s.pt (downloaded on first use); torchvision:<model>; or "
+            "a Hugging Face ID such as facebook/detr-resnet-50. Examples: "
+            "--model yolo26s.pt, --model ./weights/custom.pt, "
+            "--model torchvision:fasterrcnn_resnet50_fpn. "
+            "There is no default checkpoint. Docs: "
+            "https://auraflaa.github.io/yolf/guide/custom-models/"
+        ),
+    )
+
+
 def _add_device_argument(parser: argparse.ArgumentParser) -> None:
     """Add the shared ``--device`` option with consistent help text."""
     parser.add_argument(
@@ -122,11 +183,12 @@ def _add_device_argument(parser: argparse.ArgumentParser) -> None:
         default=os.environ.get("YOLF_DEVICE"),
         metavar="DEVICE",
         help=(
-            "Execution device. 'cuda' (NVIDIA), 'rocm'/'hip' (AMD), 'mps' "
-            "(Apple Silicon), 'xpu' (Intel Arc/XPU), 'openvino' (Intel GPU "
-            "when available, else OpenVINO CPU), 'intel:gpu', 'intel:cpu', "
-            "'qualcomm'/'dml' (Windows DirectML), or 'cpu'. "
-            "Default: $YOLF_DEVICE or auto-detect."
+            "Where to run inference. Supported today: cpu, intel:cpu "
+            "(OpenVINO CPU). Preview: cuda, rocm/hip, mps, xpu, qnn, intel:gpu/"
+            "openvino (OpenVINO GPU), dml/qualcomm (Windows DirectML). Omit to "
+            "auto-select the best available device. Run 'yolf env' to see what "
+            "this machine supports; if an accelerator fails, retry with "
+            "--device cpu. Default: $YOLF_DEVICE or auto."
         ),
     )
 
@@ -138,8 +200,11 @@ def _add_backend_arguments(parser: argparse.ArgumentParser) -> None:
         default=os.environ.get("YOLF_BACKEND"),
         metavar="NAME",
         help=(
-            "Inference backend: 'auto', 'ultralytics', 'onnxruntime', "
-            "'tensorrt', 'openvino', or 'rknn'. Default: $YOLF_BACKEND or auto."
+            "How to load the model. 'auto' (recommended) picks by file type: "
+            ".pt -> Ultralytics, .onnx -> ONNX Runtime, .engine/.plan -> "
+            "TensorRT, OpenVINO IR -> OpenVINO, .rknn -> RKNN. Override with "
+            "'ultralytics', 'onnxruntime', 'tensorrt', 'openvino', or 'rknn'. "
+            "Usually leave unset. Default: $YOLF_BACKEND or auto."
         ),
     )
     parser.add_argument(
@@ -147,9 +212,11 @@ def _add_backend_arguments(parser: argparse.ArgumentParser) -> None:
         default=os.environ.get("YOLF_PROVIDER"),
         metavar="NAME",
         help=(
-            "ONNX Runtime execution provider: 'cpu', 'cuda', 'tensorrt', "
-            "'openvino', 'dml', 'coreml', 'qnn', or 'rocm'. "
-            "Default: $YOLF_PROVIDER or auto."
+            "Only for ONNX Runtime models. Pick an execution provider: 'cpu', "
+            "'cuda', 'tensorrt', 'openvino', 'dml', 'coreml', 'qnn', or 'rocm'. "
+            "Omit to use the provider built into onnxruntime. If the provider "
+            "is unavailable, use --provider cpu or --device cpu to confirm the "
+            "model itself works. Default: $YOLF_PROVIDER or auto."
         ),
     )
 
@@ -290,9 +357,12 @@ def build_parser() -> argparse.ArgumentParser:
 Training-free adaptive small-object detection for high-resolution imagery.
 
 Models     Ultralytics YOLO/RT-DETR, Torchvision, Hugging Face, custom PyTorch
-Devices    NVIDIA GPU (CUDA), Apple Silicon Metal (MPS), Intel Arc (XPU),
-           Intel OpenVINO (GPU/CPU), CPU
+Runtime    Supported: CPU and OpenVINO CPU.
+           Preview: CUDA, ROCm, Apple MPS, Intel XPU, DirectML, OpenVINO GPU.
 Variants   base (balanced) | a (aggressive) | s (small-object aerial)
+
+The model is required. YOLF never downloads or selects a checkpoint unless you
+name it with --model (or YOLF_MODEL).
 """,
         epilog=f"""
 Quick start:
@@ -315,7 +385,7 @@ Issues:        https://github.com/auraflaa/yolf/issues
         const="",
         default=None,
         metavar="TOPIC",
-        help=f"Open or display official documentation ({DOCS_BASE_URL}). Optional topics: api, cli, quickstart, hardware, errors, architecture, contributing.",
+        help=f"Open or display official documentation ({DOCS_BASE_URL}). Optional topics: quickstart, installation, api, cli, architecture, variants, custom_models, hardware, runtime, errors, troubleshooting, faq.",
     )
 
     subparsers = parser.add_subparsers(dest="command", title="Commands", metavar="COMMAND")
@@ -340,25 +410,18 @@ Examples:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     pred_parser.add_argument("source", help="Input image path, http(s) URL, or data URI (JPEG, PNG, BMP, TIFF, WebP).")
-    pred_parser.add_argument(
-        "--model",
-        "-m",
-        default=os.environ.get("YOLF_MODEL"),
-        help=(
-            "Required. Model checkpoint path, name, or identifier: Ultralytics "
-            "(yolo26s.pt), Torchvision (torchvision:fasterrcnn_resnet50_fpn), "
-            "or Hugging Face (facebook/detr-resnet-50). "
-            "May also be set with $YOLF_MODEL."
-        ),
-    )
+    _add_model_argument(pred_parser)
     pred_parser.add_argument(
         "--variant",
         "-V",
         choices=["base", "a", "s"],
         default=os.environ.get("YOLF_VARIANT", "base"),
         help=(
-            "Pipeline preset: 'base' (balanced), 'a' (aggressive dense-scene "
-            "refinement), or 's' (small-object aerial). Default: $YOLF_VARIANT or base."
+            "Tiling strategy. 'base' balances discovery and coverage; 'a' "
+            "refines crowded scenes first; 's' is static-first for aerial/"
+            "satellite imagery. All three use the same model. "
+            "Default: $YOLF_VARIANT or base. Docs: "
+            "https://auraflaa.github.io/yolf/variants/"
         ),
     )
     _add_device_argument(pred_parser)
@@ -430,20 +493,20 @@ Examples:
 """,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    serve_parser.add_argument("--port", "-p", type=int, default=_env_int("YOLF_SERVER_PORT", 5000), help="Server port to listen on. Default: $YOLF_SERVER_PORT or 5000")
-    serve_parser.add_argument("--host", default=os.environ.get("YOLF_SERVER_HOST") or os.environ.get("YOLF_HOST") or "0.0.0.0", help="Bind IP address for incoming requests. Default: $YOLF_SERVER_HOST or 0.0.0.0")
-    serve_parser.add_argument("--variant", "-V", choices=["base", "a", "s"], default=os.environ.get("YOLF_VARIANT", "base"), help="Default server pipeline preset: 'base', 'a', or 's'. Default: $YOLF_VARIANT or base")
-    serve_parser.add_argument("--model", "-m", default=os.environ.get("YOLF_MODEL"), help="Required. Model checkpoint path, name, or HF ID. Resolved against YOLF_WEIGHTS_DIR if mounted. May also be set with $YOLF_MODEL.")
+    serve_parser.add_argument("--port", "-p", type=int, default=_env_int("YOLF_SERVER_PORT", 5000), help="Port to listen on. Default: $YOLF_SERVER_PORT or 5000.")
+    serve_parser.add_argument("--host", default=os.environ.get("YOLF_SERVER_HOST") or os.environ.get("YOLF_HOST") or "0.0.0.0", help="Interface to bind. Use 127.0.0.1 for local-only access, 0.0.0.0 to accept remote connections. Default: $YOLF_SERVER_HOST or 0.0.0.0.")
+    serve_parser.add_argument("--variant", "-V", choices=["base", "a", "s"], default=os.environ.get("YOLF_VARIANT", "base"), help="Default tiling strategy: 'base' balanced, 'a' aggressive crowded-scene refinement, or 's' static-first aerial. Default: $YOLF_VARIANT or base. Docs: https://auraflaa.github.io/yolf/variants/")
+    _add_model_argument(serve_parser)
     _add_device_argument(serve_parser)
     _add_backend_arguments(serve_parser)
-    serve_parser.add_argument("--api-key", default=os.environ.get("YOLF_SERVER_API_KEY") or os.environ.get("YOLF_API_KEY"), help="Require this bearer token on all non-health endpoints. Default: $YOLF_SERVER_API_KEY")
-    serve_parser.add_argument("--rate-limit", type=int, default=None, help="Requests per minute per client; 0 disables. Default: $YOLF_SERVER_RATE_LIMIT or 120")
-    serve_parser.add_argument("--max-upload-bytes", type=int, default=None, help="Maximum HTTP request-body size. Default: $YOLF_MAX_UPLOAD_BYTES or 32 MiB")
-    serve_parser.add_argument("--max-image-pixels", type=int, default=None, help="Maximum decoded image pixels. Default: $YOLF_MAX_IMAGE_PIXELS or 100 MP")
-    serve_parser.add_argument("--allow-local-paths", action="store_true", default=None, help="Allow JSON 'image_path' inputs (restrict with --input-dir)")
-    serve_parser.add_argument("--allow-remote-images", action="store_true", default=None, help="Allow JSON 'image_url' inputs after SSRF screening")
-    serve_parser.add_argument("--input-dir", default=None, help="Root directory local image paths must stay beneath")
-    serve_parser.add_argument("--allowed-hosts", default=None, help="Comma-separated allowlist of remote image hostnames")
+    serve_parser.add_argument("--api-key", default=os.environ.get("YOLF_SERVER_API_KEY") or os.environ.get("YOLF_API_KEY"), help="Require 'Authorization: Bearer <key>' (or X-API-Key: <key>) on every endpoint except /health. Use a long random value shared with clients. Default: $YOLF_SERVER_API_KEY or disabled.")
+    serve_parser.add_argument("--rate-limit", type=int, default=None, help="Requests per minute per client IP; 0 disables the limiter. Default: $YOLF_SERVER_RATE_LIMIT or 120.")
+    serve_parser.add_argument("--max-upload-bytes", type=int, default=None, help="Maximum HTTP request-body size in bytes. Default: $YOLF_MAX_UPLOAD_BYTES or 33554432 (32 MiB).")
+    serve_parser.add_argument("--max-image-pixels", type=int, default=None, help="Maximum decoded image pixels; lower this to bound memory per request. Default: $YOLF_MAX_IMAGE_PIXELS or 100000000 (100 MP).")
+    serve_parser.add_argument("--allow-local-paths", action="store_true", default=None, help="Allow JSON 'image_path' inputs. Disabled by default; pair with --input-dir to restrict the readable tree.")
+    serve_parser.add_argument("--allow-remote-images", action="store_true", default=None, help="Allow JSON 'image_url' inputs after SSRF screening. Disabled by default; pair with --allowed-hosts for a tighter allowlist.")
+    serve_parser.add_argument("--input-dir", default=None, help="Root directory that local image paths must stay beneath. Use with --allow-local-paths.")
+    serve_parser.add_argument("--allowed-hosts", default=None, help="Comma-separated hostnames allowed for --allow-remote-images, for example api.example.com,cdn.example.com.")
     add_hyperparameter_args(serve_parser)
 
     # Command: docs (Documentation Redirection)
@@ -544,11 +607,21 @@ def main(argv=None):
             getattr(args, "model", None) or ""
         ).strip():
             raise ConfigurationError(
-                "A model is required for this command.",
+                "No model was provided.",
                 code="MODEL_REQUIRED",
                 remediation=(
-                    "Pass --model with a checkpoint path, a supported model "
-                    "identifier, or set YOLF_MODEL."
+                    "Pass --model or set YOLF_MODEL. Examples:\n"
+                    "  yolf predict image.jpg --model yolo26s.pt\n"
+                    "  yolf predict image.jpg --model ./weights/my_model.pt\n"
+                    "  yolf serve --model yolo26s.pt\n"
+                    "Accepted forms:\n"
+                    "  - an Ultralytics name, downloaded on first use\n"
+                    "  - a local checkpoint or OpenVINO IR directory\n"
+                    "  - torchvision:<model>\n"
+                    "  - a Hugging Face ID\n"
+                    "  - a detector instance in Python\n"
+                    "There is no default checkpoint.\n"
+                    "Docs: https://auraflaa.github.io/yolf/guide/custom-models/"
                 ),
             )
         if args.command == "predict":
@@ -567,7 +640,14 @@ def main(argv=None):
                     f"Image file not found: {source}",
                     code="IMAGE_FILE_NOT_FOUND",
                     details={"path": source},
-                    remediation="Check the path or pass an http(s) URL / base64-encoded image.",
+                    remediation=(
+                        "Check the spelling, use an absolute path, or run from "
+                        "the image's directory. Quote paths that contain "
+                        "spaces. For non-file inputs use an http(s) URL or a "
+                        "data URI. Supported formats: JPEG, PNG, BMP, TIFF, "
+                        "WebP. Docs: "
+                        "https://auraflaa.github.io/yolf/troubleshooting/"
+                    ),
                 )
             # In JSON mode keep stdout reserved for the envelope.  Detector
             # backends (notably Ultralytics asset downloaders) write progress
@@ -634,12 +714,12 @@ def main(argv=None):
         return 0
 
     except YOLFError as err:
-        sys.stderr.write(f"\n[ERROR] {err.__class__.__name__} ({err.code}):\n  {err.message}\n")
-        if err.remediation:
-            sys.stderr.write(f"  Remediation: {err.remediation}\n")
+        sys.stderr.write(_format_cli_error(err))
         if getattr(args, "debug", False):
             import traceback
 
+            if err.details:
+                sys.stderr.write(f"  Details: {err.details}\n")
             traceback.print_exc()
         return 2 if isinstance(err, ConfigurationError) else 1
     except KeyboardInterrupt:
