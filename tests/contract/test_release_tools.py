@@ -76,10 +76,18 @@ class TestReleaseHelper(unittest.TestCase):
         self.assertEqual(docker_versions, {version})
 
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn(f"package-{version}-blue", readme)
-        self.assertIn(f"<image>:{version}", readme)
+        self.assertIn("github/v/tag/auraflaa/yolf", readme)
+        self.assertIn("<image>:<version>", readme)
         self.assertIn("pypi/v/yolf", readme)
         self.assertIn("docker/v/auraflaa/yolf", readme)
+
+    def test_docs_home_shows_github_release_badges(self):
+        index = (ROOT / "docs-src" / "index.md").read_text(encoding="utf-8")
+        self.assertIn("github/v/tag/auraflaa/yolf", index)
+        self.assertIn("github/stars/auraflaa/yolf", index)
+        self.assertIn("github/forks/auraflaa/yolf", index)
+        self.assertNotIn("pypi/v/yolf", index)
+        self.assertNotIn("docker/v/auraflaa/yolf", index)
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@
   <a href="https://auraflaa.github.io/yolf/"><img src="https://img.shields.io/badge/docs-GitHub_Pages-blue.svg" alt="Documentation"></a>
   <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/pypi/v/yolf?style=flat-square&amp;label=pypi" alt="PyPI version"></a>
   <a href="https://hub.docker.com/r/auraflaa/yolf"><img src="https://img.shields.io/docker/v/auraflaa/yolf?style=flat-square&amp;label=docker" alt="Docker image version"></a>
-  <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/badge/package-0.1.0-blue?style=flat-square" alt="Package version 0.1.0"></a>
+  <a href="https://github.com/auraflaa/yolf/releases"><img src="https://img.shields.io/github/v/tag/auraflaa/yolf?style=flat-square&amp;label=package" alt="Package release tag"></a>
   <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="Python 3.9+"></a>
   <a href="https://github.com/auraflaa/yolf/stargazers"><img src="https://img.shields.io/github/stars/auraflaa/yolf?style=flat-square" alt="GitHub stars"></a>
   <a href="https://github.com/auraflaa/yolf/forks"><img src="https://img.shields.io/github/forks/auraflaa/yolf?style=flat-square" alt="GitHub forks"></a>
@@ -402,9 +402,9 @@ preview. You can also build any image locally from this repository.
 | OpenVINO | Intel CPU or GPU | `docker/Dockerfile.openvino` | `yolf:openvino` |
 | XPU | Intel Arc / Data Center GPU | `docker/Dockerfile.xpu` | `yolf:xpu` |
 
-CI publishes `<image>:0.1.0` for CPU, plus `<image>:cpu-0.1.0`,
-`<image>:gpu-0.1.0`, `<image>:rocm-0.1.0`, `<image>:openvino-0.1.0`, and
-`<image>:xpu-0.1.0`. Moving tags such as `:cpu`, `:gpu`, `:rocm`,
+CI publishes `<image>:<version>` for CPU, plus `<image>:cpu-<version>`,
+`<image>:gpu-<version>`, `<image>:rocm-<version>`, `<image>:openvino-<version>`,
+and `<image>:xpu-<version>`. Moving tags such as `:cpu`, `:gpu`, `:rocm`,
 `:openvino`, and `:xpu` point at the newest release for each runtime.
 
 Every image requires `YOLF_MODEL`. It downloads that checkpoint into

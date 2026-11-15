@@ -30,11 +30,12 @@ This runs YOLF-S once and writes:
 - `docs-src/assets/yolf-demo.gif` at `900x506`
 
 The banner automatically selects the horizontal strip with the highest
-detection coverage. The GIF walks through the actual YOLF-S dynamic refinement
-crops, the static coverage tiles, and the final fused detections. Only the
-active tile is outlined. When the active tile changes, the outline slides to
-the next tile before that tile's detections are revealed. No counts or metric
-text is drawn in the GIF overlay.
+detection coverage. The GIF walks through dynamic refinement crops, static
+coverage tiles, and the final fusion. Dynamic crops appear first for
+readability; this is an illustration, not a literal replay of one inference
+run. Only the active tile is outlined. When the active tile changes, the
+outline slides to the next tile before that tile's detections are revealed.
+No counts or metric text is drawn in the GIF overlay.
 
 Defaults:
 
