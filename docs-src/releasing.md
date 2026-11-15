@@ -6,8 +6,8 @@ description: "Tag-driven YOLF package and Docker releases, setuptools-scm versio
 # Releasing YOLF
 
 YOLF uses a single version source: the Git release tag. The same resolved
-version is attached to the Python package, the GitHub release, and (when
-Docker publication is enabled) the Docker Hub image, so
+version is attached to the Python package, the GitHub release, and (when Docker
+publication is enabled) the Docker Hub image, so
 `pip install yolf==X.Y.Z` and `docker pull <image>:X.Y.Z` always refer to the
 same code.
 
@@ -72,8 +72,10 @@ then runs:
 - **publish-docker-cpu** — optionally builds `docker/Dockerfile.cpu` with
   `YOLF_BUILD_VERSION` set to the resolved version and pushes the CPU tags.
 - **publish-docker-gpu** — builds `docker/Dockerfile.gpu` with the same version
-  and pushes the CUDA tags. The CUDA runtime is verified in the published image
-  before the job succeeds.
+  and pushes the CUDA tags. The job asserts that CUDA is present and the server
+  imports; that is a build check, not a hardware smoke test. The CUDA tags
+  remain **under review and testing** until a published image passes the
+  backend smoke check.
 
 A tag push and a published GitHub Release both trigger the workflow. Production
 PyPI publishing is refused for manual runs that do not point at a `v*` tag.
@@ -108,18 +110,19 @@ credentials and lets you publish the image only when you choose to.
 
 ## Docker Hub tags
 
-The Docker jobs publish:
+Only the CPU tags are published today. The GPU job is under review and
+testing; do not assume the CUDA tags are available.
 
-| Tag | Runtime | Meaning |
-|---|---|---|
-| `<image>:0.0.1` | CPU | Immutable release tag (use this in production) |
-| `<image>:latest` | CPU | Most recent CPU release |
-| `<image>:cpu` | CPU | Most recent CPU release |
-| `<image>:cpu-0.0.1` | CPU | Immutable CPU release tag |
-| `<image>:gpu` | CUDA | Most recent CUDA release |
-| `<image>:cuda` | CUDA | Alias for `:gpu` |
-| `<image>:gpu-0.0.1` | CUDA | Immutable CUDA release tag |
-| `<image>:cuda-0.0.1` | CUDA | Alias for `:gpu-0.0.1` |
+| Tag | Runtime | Status | Meaning |
+|---|---|---|---|
+| `<image>:0.0.1` | CPU | **Published / verified** | Immutable release tag (use this in production) |
+| `<image>:latest` | CPU | **Published / verified** | Most recent CPU release |
+| `<image>:cpu` | CPU | **Published / verified** | Most recent CPU release |
+| `<image>:cpu-0.0.1` | CPU | **Published / verified** | Immutable CPU release tag |
+| `<image>:gpu` | CUDA | Under review and testing | Most recent CUDA release |
+| `<image>:cuda` | CUDA | Under review and testing | Alias for `:gpu` |
+| `<image>:gpu-0.0.1` | CUDA | Under review and testing | Immutable CUDA release tag |
+| `<image>:cuda-0.0.1` | CUDA | Under review and testing | Alias for `:gpu-0.0.1` |
 
 The image name defaults to `auraflaa/yolf`. Set the `DOCKERHUB_IMAGE`
 repository variable to use another namespace, for example
@@ -130,18 +133,20 @@ Tag-triggered Docker publication is opt-in. Set the **repository variable**
 the package and GitHub Release still publish and Docker is skipped. Manual
 workflow runs use the `publish_docker` input instead.
 
-Each published image is verified after the push: the workflow pulls it back,
-asserts `importlib.metadata.version("yolf")` and `yolf.__version__` equal the
-release version, and checks the `org.opencontainers.image.version` label. The
-CUDA image additionally asserts that its PyTorch build has `torch.version.cuda`
-set and that `yolf.server.create_app` imports.
+Each published image is build-verified after the push: the workflow pulls it
+back, asserts `importlib.metadata.version("yolf")` and `yolf.__version__` equal
+the release version, and checks the `org.opencontainers.image.version` label.
+The CUDA image additionally asserts that its PyTorch build has
+`torch.version.cuda` set and that `yolf.server.create_app` imports. These checks
+prove the image is intact, not that CUDA inference has been validated on real
+hardware.
 
 ```bash
-# CPU
+# CPU (published and verified)
 docker pull auraflaa/yolf:cpu
 docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:cpu
 
-# CUDA
+# CUDA (under review and testing)
 docker pull auraflaa/yolf:gpu
 docker run --gpus all -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:gpu
 ```
@@ -156,7 +161,7 @@ docker build --build-arg YOLF_BUILD_VERSION=0.0.1 \
   -t yolf:0.0.1-gpu -f docker/Dockerfile.gpu .
 ```
 
-The CUDA image can start on a CPU-only host with `-e YOLF_DEVICE=cpu`, but the
+The CUDA build can start on a CPU-only host with `-e YOLF_DEVICE=cpu`, but the
 CPU image is smaller and is the correct choice there.
 
 ## Docker Hub secrets

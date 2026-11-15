@@ -40,10 +40,15 @@ only when one is available.
 
 ### Which devices and runtimes are supported?
 
-CUDA, ROCm, Apple MPS, Intel XPU, Intel OpenVINO, Windows DirectML/Qualcomm,
-and CPU. ONNX Runtime providers, TensorRT engines, and Rockchip RKNN are
-available through the edge backend path. See [Hardware acceleration](guide/hardware.md)
-and [Edge deployment](guide/edge-deployment.md).
+Only **CPU** and **OpenVINO CPU** are verified today. CUDA, ROCm, Apple MPS,
+Intel XPU, Windows DirectML/Qualcomm, ONNX Runtime providers, TensorRT engines,
+CoreML, QNN, and Rockchip RKNN are **under review and testing**: the routing and unit
+tests exist, but they have not passed a real-hardware smoke check here. See
+[Backend validation](guide/backend-validation.md), [Hardware acceleration](guide/hardware.md),
+and [Edge deployment](guide/edge-deployment.md). If you run one of the
+under-review backends, please open a
+[Backend Validation Report](https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml);
+a passing run can be promoted to Verified.
 
 ### Does YOLF work with any object detector?
 
@@ -76,7 +81,7 @@ All three share the same public API and deployment surfaces.
 
 ```bash
 pip install "yolf[detect,server]"
-yolf serve --host 0.0.0.0 --port 8000 --device cuda
+yolf serve --host 0.0.0.0 --port 8000 --device cpu
 ```
 
 The server exposes prediction, health, runtime information, and metrics
@@ -85,11 +90,11 @@ endpoints. See [CLI: serve](cli.md) and the [server API](api.md#http-rest-server
 ### How do I run YOLF in Docker?
 
 ```bash
-# CPU
+# CPU (verified)
 docker pull auraflaa/yolf:cpu
 docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:cpu
 
-# CUDA
+# CUDA (under review and testing)
 docker pull auraflaa/yolf:gpu
 docker run --gpus all -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:gpu
 ```

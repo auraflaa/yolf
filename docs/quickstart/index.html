@@ -754,6 +754,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/backend-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -828,6 +856,34 @@
     
   
     How YOLF works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hyperparameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hyperparameters
   
 
     
@@ -1464,17 +1520,21 @@
 
 <h1 id="yolf-quickstart-guide">YOLF Quickstart Guide<a class="headerlink" href="#yolf-quickstart-guide" title="Permanent link">&para;</a></h1>
 <p>Get up and running with YOLF across its 3 distinct execution modalities.</p>
+<div class="admonition note">
+<p class="admonition-title">Accelerator status</p>
+<p>Only CPU and OpenVINO CPU are verified. CUDA, ROCm, MPS, XPU, and DirectML
+are under review and testing. If you run one, please open a
+<a href="https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml">Backend Validation Report</a>.</p>
+</div>
 <hr />
 <h2 id="1-installation">1. Installation<a class="headerlink" href="#1-installation" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/auraflaa/yolf.git
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>yolf
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[detect]"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect]"</span>
 </code></pre></div>
-<p>Add the <code>server</code> extra for the REST service, or use <code>".[detect,server]"</code> for
+<p>Add the <code>server</code> extra for the REST service, or use <code>"yolf[detect,server]"</code> for
 both:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[server]"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect,server]"</span>
 </code></pre></div>
-<p>The bare <code>pip install -e .</code> installs only the core package: the CLI starts, but
+<p>The bare <code>pip install yolf</code> installs only the core package: the CLI starts, but
 detector construction raises <code>MissingDependencyError</code> with an install hint.</p>
 <p>Verify your installation and GPU acceleration compatibility:
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>yolf<span class="w"> </span>--env
@@ -1494,7 +1554,7 @@ detector construction raises <code>MissingDependencyError</code> with an install
 <a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="n">grid_size</span><span class="o">=</span><span class="mi">640</span><span class="p">,</span>
 <a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="n">zoom_size</span><span class="o">=</span><span class="mi">320</span><span class="p">,</span>
 <a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="n">enable_zoom</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="n">device</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">,</span>                <span class="c1"># Auto-detected if None</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="n">device</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">,</span>                <span class="c1"># under review and testing; "cpu" is verified</span>
 <a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="p">)</span>
 <a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>
 <a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="c1"># 2. Run inference on file paths, NumPy arrays (BGR), or PIL Images</span>
@@ -1525,8 +1585,9 @@ detector construction raises <code>MissingDependencyError</code> with an install
 <h3 id="released-cpu-and-cuda-images-docker-hub">Released CPU and CUDA Images (Docker Hub)<a class="headerlink" href="#released-cpu-and-cuda-images-docker-hub" title="Permanent link">&para;</a></h3>
 <p>CPU and CUDA server images are published on Docker Hub with the same version as
 the PyPI release. Pin an exact tag in production; <code>latest</code> tracks the newest
-CPU release.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># CPU — any x86_64 Docker host</span>
+CPU release. The CUDA image is published for evaluation and remains <strong>under
+review and testing</strong>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># CPU (verified) — any x86_64 Docker host</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:cpu
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span><span class="se">\</span>
@@ -1538,7 +1599,7 @@ CPU release.</p>
 <a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span>--name<span class="w"> </span>yolf-cpu-server<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">  </span>auraflaa/yolf:cpu
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># CUDA — NVIDIA GPU + NVIDIA Container Toolkit</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># CUDA (under review and testing) — NVIDIA GPU + NVIDIA Container Toolkit</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:gpu
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span><span class="se">\</span>
@@ -1550,16 +1611,18 @@ CPU release.</p>
 <a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span>--name<span class="w"> </span>yolf-gpu-server<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span>auraflaa/yolf:gpu
 </code></pre></div>
-<p>Tags: <code>:0.0.1</code>, <code>:latest</code>, <code>:cpu</code>, <code>:cpu-0.0.1</code> are CPU; <code>:gpu</code>, <code>:cuda</code>,
-<code>:gpu-0.0.1</code>, <code>:cuda-0.0.1</code> are CUDA. The CUDA image can run on a CPU-only
-host with <code>-e YOLF_DEVICE=cpu</code>, but the CPU tag is the correct choice there.</p>
+<p>Tags <code>:0.0.1</code>, <code>:latest</code>, <code>:cpu</code>, and <code>:cpu-0.0.1</code> are CPU. CUDA tags <code>:gpu</code>,
+<code>:cuda</code>, <code>:gpu-0.0.1</code>, and <code>:cuda-0.0.1</code> are under review and testing. The
+CUDA image can run on a CPU-only host with <code>-e YOLF_DEVICE=cpu</code>, but the CPU
+tag is the correct choice there.</p>
 <p>If the weights volume is empty, the server downloads <code>YOLF_MODEL</code> on first
 start and reuses the cached file afterwards. Set <code>YOLF_SERVER_API_KEY</code> to
 require bearer authentication. The available tags and the Docker Hub secret
 setup are documented in <a href="../releasing/#docker-hub-tags">Releasing &amp; Versioning</a>.</p>
 <h3 id="build-the-gpu-container-locally">Build the GPU Container Locally<a class="headerlink" href="#build-the-gpu-container-locally" title="Permanent link">&para;</a></h3>
-<p>The CUDA image is also built from source at the tagged commit. Pass the same
-version so the installed package and OCI labels stay aligned with PyPI:</p>
+<p>The CUDA image is built from source at the tagged commit (under review and
+testing). Pass the same version so the installed package and OCI labels stay
+aligned with PyPI:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>docker<span class="w"> </span>build<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span>--build-arg<span class="w"> </span><span class="nv">YOLF_BUILD_VERSION</span><span class="o">=</span><span class="m">0</span>.0.1<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span>-t<span class="w"> </span>yolf:0.0.1-gpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.gpu<span class="w"> </span>.

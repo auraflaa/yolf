@@ -1,9 +1,17 @@
 ---
 title: "Edge deployment"
-description: "Run YOLF on NVIDIA Jetson, Intel OpenVINO, ONNX Runtime execution providers, Rockchip RK3588 NPUs, Qualcomm, CoreML, and DirectML."
+description: "Plan and verify YOLF on NVIDIA Jetson, Intel OpenVINO, ONNX Runtime execution providers, Rockchip RK3588 NPUs, Qualcomm, CoreML, and DirectML. Only CPU and OpenVINO CPU are verified today."
 ---
 
 # Edge deployment
+
+!!! warning "Only CPU and OpenVINO CPU are verified"
+    This page describes planned and under review and testing edge paths. Their
+    routing and unit tests exist, but they have not passed a real-hardware
+    smoke check here. See [Backend validation](backend-validation.md) before
+    treating any row as production support. If you run one, please open a
+    [Backend Validation Report](https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml);
+    a passing run can be promoted to Verified.
 
 YOLF's adaptive tiling, coordinate mapping, and Centrality NMS stay in
 hardware-independent NumPy/Python code. Only the detector runtime changes.
@@ -12,22 +20,25 @@ workstation and an edge board.
 
 ## Backend matrix
 
-| Runtime | Model | `backend` | Provider or device | Typical target |
+| Runtime | Model | `backend` | Provider or device | Status |
 |---|---|---|---|---|
-| PyTorch / Ultralytics | `.pt`, `.onnx`, `.engine`, OpenVINO IR | `ultralytics` or `auto` | `cuda`, `cpu`, `xpu` | Research and development |
-| ONNX Runtime | `.onnx`, `.ort` | `onnxruntime` | `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, `rocm` | Portable CPU/GPU/NPU deployment |
-| TensorRT | `.engine`, `.plan` | `tensorrt` | `cuda` | NVIDIA Jetson and discrete GPUs |
-| OpenVINO | IR directory | `openvino` | `intel:gpu`, `intel:cpu` | Intel CPUs, iGPUs, Arc |
-| RKNN | `.rknn` | `rknn` | RK3588/RK3588S NPU | Rockchip SBCs |
-| CoreML | `.onnx` | `coreml` or `onnxruntime` | `coreml` provider | Apple Silicon |
-| DirectML | `.onnx` | `directml` or `onnxruntime` | `dml` provider | Windows DX12 GPUs |
-| Qualcomm QNN | `.onnx` | `qnn` or `onnxruntime` | `qnn` provider | Snapdragon / Hexagon |
+| PyTorch / Ultralytics | `.pt`, `.onnx`, `.engine`, OpenVINO IR | `ultralytics` or `auto` | `cuda`, `cpu`, `xpu` | CPU verified; accelerators under review and testing |
+| ONNX Runtime | `.onnx`, `.ort` | `onnxruntime` | `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, `rocm` | Under review and testing |
+| TensorRT | `.engine`, `.plan` | `tensorrt` | `cuda` | Under review and testing |
+| OpenVINO | IR directory | `openvino` | `intel:gpu`, `intel:cpu` | CPU verified; GPU under review and testing |
+| RKNN | `.rknn` | `rknn` | RK3588/RK3588S NPU | Under review and testing |
+| CoreML | `.onnx` | `coreml` or `onnxruntime` | `coreml` provider | Under review and testing |
+| DirectML | `.onnx` | `directml` or `onnxruntime` | `dml` provider | Under review and testing |
+| Qualcomm QNN | `.onnx` | `qnn` or `onnxruntime` | `qnn` provider | Under review and testing |
 
 `backend="auto"` selects ONNX Runtime for `.onnx` files when ONNX Runtime is
 installed, TensorRT for `.engine`/`.plan`, OpenVINO for IR directories, RKNN
 for `.rknn`, and Ultralytics for `.pt` checkpoints.
 
 ## Device priorities
+
+These are validation priorities, not support claims. Each target is promoted
+only after its smoke check passes.
 
 1. **NVIDIA Jetson Orin Nano Super 8GB.** The best first edge target: Ampere
    GPU, CUDA and TensorRT in JetPack, and enough memory for a small detector
@@ -70,20 +81,20 @@ pip install "yolf[detect]"
 ### NVIDIA Jetson
 
 JetPack supplies CUDA, cuDNN, and TensorRT. Install a Jetson-compatible
-PyTorch wheel from NVIDIA, then install YOLF from the checkout:
+PyTorch wheel from NVIDIA, then install YOLF with the required extra:
 
 ```bash
 # ONNX Runtime edge path
-pip install -e ".[onnx]"
+pip install "yolf[onnx]"
 
 # Ultralytics .pt or TensorRT .engine loading path
-pip install -e ".[detect]"
+pip install "yolf[detect]"
 ```
 
 For ONNX Runtime on Jetson, use NVIDIA's `onnxruntime-gpu` wheel or build ONNX
 Runtime with the TensorRT execution provider. If your board's package index has
 no ONNX Runtime wheel, install the NVIDIA runtime first and then install YOLF
-with `pip install -e .`; YOLF imports the runtime only when the backend is
+with `pip install yolf`; YOLF imports the runtime only when the backend is
 requested. If that build is unavailable, use a serialized TensorRT engine
 instead; it is the recommended production path on Jetson.
 

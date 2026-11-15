@@ -53,8 +53,10 @@ nav:
       - Cheat sheet: cheatsheet.md
       - Hardware acceleration: guide/hardware.md
       - Edge deployment: guide/edge-deployment.md
+      - Backend validation: guide/backend-validation.md
   - User guide:
       - How YOLF works: architecture.md
+      - Hyperparameters: hyperparameters.md
       - Adapting detectors: guide/adapting-detectors.md
       - YOLF-S small-object preset: yolf_s_spec.md
       - Reproducible benchmarks: benchmarking.md

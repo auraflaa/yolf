@@ -555,6 +555,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/backend-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -629,6 +657,34 @@
     
   
     How YOLF works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hyperparameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hyperparameters
   
 
     
@@ -2355,53 +2411,73 @@ detector-specific</strong>; if your head or suppression method differs, see the
 </code></pre></div>
 <hr />
 <h2 id="hardware-acceleration-device-matrix">Hardware Acceleration &amp; Device Matrix<a class="headerlink" href="#hardware-acceleration-device-matrix" title="Permanent link">&para;</a></h2>
-<p>YOLF natively supports execution across all major hardware compute devices:</p>
+<div class="admonition warning">
+<p class="admonition-title">Support status</p>
+<p>Only <strong>CPU</strong> and <strong>OpenVINO CPU</strong> are verified. The CUDA, ROCm, MPS, XPU,
+DirectML, OpenVINO GPU, ONNX Runtime provider, TensorRT, and RKNN rows are
+<strong>under review and testing</strong>. See <a href="../guide/backend-validation/">Backend validation</a>
+for the current evidence and promotion process. If you run one of these
+targets, please open a
+<a href="https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml">Backend Validation Report</a>.</p>
+</div>
+<p>YOLF has routing for the following device targets:</p>
 <table>
 <thead>
 <tr>
 <th>Device Target</th>
 <th>Identifier</th>
-<th>Hardware Accelerator</th>
+<th>Status</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td><strong>CPU Fallback</strong></td>
+<td><code>device="cpu"</code></td>
+<td><strong>Verified</strong></td>
+</tr>
+<tr>
+<td><strong>OpenVINO CPU</strong></td>
+<td><code>device="intel:cpu"</code> or <code>"openvino:cpu"</code></td>
+<td><strong>Verified</strong></td>
+</tr>
+<tr>
+<td><strong>OpenVINO GPU</strong></td>
+<td><code>device="intel:gpu"</code> or <code>"openvino:gpu"</code></td>
+<td>Under review and testing</td>
+</tr>
+<tr>
 <td><strong>NVIDIA GPU</strong></td>
 <td><code>device="cuda"</code> or <code>"cuda:0"</code></td>
-<td>NVIDIA GeForce, RTX, Quadro, Tesla, A100, H100 via PyTorch CUDA.</td>
+<td>Under review and testing</td>
 </tr>
 <tr>
 <td><strong>AMD GPU</strong></td>
 <td><code>device="rocm"</code>, <code>"hip"</code>, <code>"amd"</code>, or <code>"cuda"</code></td>
-<td>AMD Radeon/Instinct via a ROCm PyTorch build. ROCm exposes the CUDA API, so it normalizes to <code>cuda:0</code>.</td>
+<td>Under review and testing</td>
 </tr>
 <tr>
 <td><strong>Apple Silicon</strong></td>
 <td><code>device="mps"</code></td>
-<td>Apple M1/M2/M3/M4 Metal Performance Shaders.</td>
+<td>Under review and testing</td>
 </tr>
 <tr>
 <td><strong>Intel GPU (XPU)</strong></td>
 <td><code>device="xpu"</code> or <code>"xpu:0"</code></td>
-<td>Intel Arc GPUs via a PyTorch build with XPU support.</td>
-</tr>
-<tr>
-<td><strong>OpenVINO</strong></td>
-<td><code>device="openvino"</code>, <code>"openvino:cpu"</code>, <code>"openvino:gpu"</code>, <code>"intel:cpu"</code>, or <code>"intel:gpu"</code></td>
-<td>Intel CPUs and Intel Arc/integrated GPUs through the Ultralytics OpenVINO backend. <code>"openvino"</code> selects the OpenVINO GPU when the GPU plugin is present and otherwise OpenVINO CPU; explicit <code>"intel:gpu"</code> requests raise <code>HardwareDeviceError</code> when no GPU plugin is available. Requires <code>pip install "yolf[openvino]"</code>. <code>.pt</code> checkpoints are exported to OpenVINO IR on first use and reloaded; export/reload failures raise instead of silently falling back to CPU.</td>
+<td>Under review and testing</td>
 </tr>
 <tr>
 <td><strong>Windows DirectML</strong></td>
 <td><code>device="qualcomm"</code>, <code>"dml"</code>, <code>"directml"</code>, <code>"adreno"</code>, or <code>"privateuseone:0"</code></td>
-<td>Qualcomm Adreno and other DX12 GPUs through <code>torch-directml</code>. <code>qualcomm</code> selects the matching adapter and raises <code>QUALCOMM_GPU_UNAVAILABLE</code> when none is present. Requires Windows and <code>pip install "yolf[directml]"</code>.</td>
-</tr>
-<tr>
-<td><strong>CPU Fallback</strong></td>
-<td><code>device="cpu"</code></td>
-<td>Universal multi-threaded PyTorch CPU fallback for all architectures.</td>
+<td>Under review and testing</td>
 </tr>
 </tbody>
 </table>
+<p>The OpenVINO path is Ultralytics-only. <code>"openvino"</code> selects the OpenVINO GPU
+when the GPU plugin is present and otherwise OpenVINO CPU; explicit
+<code>"intel:gpu"</code> requests raise <code>HardwareDeviceError</code> when no GPU plugin is
+available. It requires <code>pip install "yolf[openvino]"</code>. <code>.pt</code> checkpoints are
+exported to OpenVINO IR on first use and reloaded; export/reload failures raise
+instead of silently falling back to CPU.</p>
 <p>Runtime selection is independent of the device table:</p>
 <table>
 <thead>
@@ -2410,6 +2486,7 @@ detector-specific</strong>; if your head or suppression method differs, see the
 <th><code>backend</code></th>
 <th>Model</th>
 <th><code>provider</code></th>
+<th>Status</th>
 </tr>
 </thead>
 <tbody>
@@ -2418,41 +2495,57 @@ detector-specific</strong>; if your head or suppression method differs, see the
 <td><code>auto</code>, <code>ultralytics</code></td>
 <td><code>.pt</code>, Ultralytics-managed exports</td>
 <td>-</td>
+<td>CPU verified; accelerators under review and testing</td>
 </tr>
 <tr>
 <td>ONNX Runtime</td>
 <td><code>onnxruntime</code></td>
 <td><code>.onnx</code>, <code>.ort</code></td>
 <td><code>cpu</code>, <code>cuda</code>, <code>tensorrt</code>, <code>openvino</code>, <code>dml</code>, <code>coreml</code>, <code>qnn</code>, <code>rocm</code></td>
+<td>Under review and testing</td>
 </tr>
 <tr>
 <td>TensorRT</td>
 <td><code>tensorrt</code></td>
 <td><code>.engine</code>, <code>.plan</code></td>
 <td>-</td>
+<td>Under review and testing</td>
 </tr>
 <tr>
 <td>Intel OpenVINO</td>
 <td><code>openvino</code></td>
 <td>OpenVINO IR directory</td>
 <td>-</td>
+<td>CPU verified; GPU under review and testing</td>
 </tr>
 <tr>
 <td>Rockchip RKNN</td>
 <td><code>rknn</code></td>
 <td><code>.rknn</code></td>
 <td>-</td>
+<td>Under review and testing</td>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s.engine"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"tensorrt"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s.onnx"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"onnxruntime"</span><span class="p">,</span> <span class="n">provider</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s_openvino_model"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"openvino"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"intel:gpu"</span><span class="p">)</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s-rk3588.rknn"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"rknn"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Targets under review and testing; verify with scripts/backend_smoke.py first.</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s.engine"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"tensorrt"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s.onnx"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"onnxruntime"</span><span class="p">,</span> <span class="n">provider</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s_openvino_model"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"openvino"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"intel:gpu"</span><span class="p">)</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s-rk3588.rknn"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"rknn"</span><span class="p">)</span>
 </code></pre></div>
 <p>See <a href="../guide/edge-deployment/">Edge deployment</a> for export commands and
-Jetson/RK3588 guidance.</p>
-<p>Device selection is automatic by default (<code>device=None</code>), discovering available hardware in priority order: CUDA/ROCm → MPS → XPU → OpenVINO <code>intel:gpu</code> → DirectML → CPU. Auto-detection never selects OpenVINO CPU, because it offers no speedup over PyTorch CPU; request <code>device="openvino"</code> or <code>"intel:cpu"</code> explicitly to use it. Explicit <code>intel:gpu</code>, <code>rocm</code>, <code>dml</code>, and <code>qualcomm</code> requests fail fast instead of silently running on CPU. Torchvision, Hugging Face, and custom PyTorch adapters reject <code>intel:*</code>; OpenVINO is Ultralytics-only.</p>
+Jetson/RK3588 guidance, and <a href="../guide/backend-validation/">Backend validation</a>
+for the verified-versus-development status.</p>
+<p>Device selection is automatic by default (<code>device=None</code>), discovering available
+hardware in priority order: CUDA/ROCm → MPS → XPU → OpenVINO <code>intel:gpu</code> →
+DirectML → CPU. Auto-detection is best-effort routing, not a validation claim;
+it can select a target under review and testing. For a verified path, pass
+<code>device="cpu"</code> or <code>device="intel:cpu"</code> explicitly. Auto-detection never selects
+OpenVINO CPU because it is an optional dependency; request <code>device="openvino"</code>
+or <code>"intel:cpu"</code> explicitly to use it. Explicit <code>intel:gpu</code>, <code>rocm</code>, <code>dml</code>, and
+<code>qualcomm</code> requests fail fast instead of silently running on CPU. Torchvision,
+Hugging Face, and custom PyTorch adapters reject <code>intel:*</code>; OpenVINO is
+Ultralytics-only.</p>
 <hr />
 <h2 id="universal-output-normalization">Universal Output Normalization<a class="headerlink" href="#universal-output-normalization" title="Permanent link">&para;</a></h2>
 <p>Different detection libraries produce varied output formats: Ultralytics outputs <code>Results</code> objects with <code>.boxes</code>, Torchvision produces lists of dictionaries <code>[{"boxes": Tensor, "scores": Tensor, "labels": Tensor}]</code>, Hugging Face produces dictionary prediction outputs, and custom models may emit raw 2D NumPy/PyTorch tensors of shape <code>(N, 6)</code>.</p>

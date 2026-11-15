@@ -1,0 +1,127 @@
+name: Backend Validation Report
+description: Report a run of an accelerator or runtime that is under review and testing
+title: "[BACKEND] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to report a real inference on hardware that YOLF has not
+        verified yet. The status matrix and the smoke command are in the
+        [Backend validation guide](https://auraflaa.github.io/yolf/guide/backend-validation/).
+
+        Run `python scripts/backend_smoke.py ... --json-out report.json` and
+        paste the report below. If the run passes, a PR that moves the row to
+        **Verified** is welcome. If it fails, the report is the evidence needed
+        to fix it.
+
+  - type: dropdown
+    id: backend
+    attributes:
+      label: Backend / accelerator
+      options:
+        - NVIDIA CUDA
+        - AMD ROCm
+        - Intel XPU
+        - Apple MPS
+        - Intel OpenVINO GPU
+        - Intel OpenVINO NPU
+        - ONNX Runtime provider
+        - TensorRT
+        - Rockchip RKNN
+        - Windows DirectML
+        - Apple CoreML
+        - Qualcomm QNN
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Device / provider string
+      description: The exact `device=` or `provider=` value used.
+      placeholder: 'device="cuda", provider="cuda"'
+    validations:
+      required: true
+
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware and operating system
+      placeholder: "RTX 4090, Ubuntu 24.04, driver 550; or Orin Nano, JetPack 6"
+    validations:
+      required: true
+
+  - type: input
+    id: model
+    attributes:
+      label: Model and export format
+      description: Checkpoint, ONNX, OpenVINO IR, TensorRT engine, or RKNN file.
+      placeholder: "yolo26n.pt, ONNX static 640, TensorRT FP16"
+    validations:
+      required: true
+
+  - type: textarea
+    id: command
+    attributes:
+      label: Smoke command
+      description: Paste the exact command you ran.
+      render: shell
+      placeholder: |
+        python scripts/backend_smoke.py --model yolo26n.pt \
+          --backend ultralytics --device cuda \
+          --warmup 1 --repeat 3 \
+          --expected-backend ultralytics --expected-device cuda
+    validations:
+      required: true
+
+  - type: textarea
+    id: env_output
+    attributes:
+      label: yolf env --json
+      description: Paste the JSON output of `yolf env --json`.
+      render: json
+    validations:
+      required: true
+
+  - type: textarea
+    id: smoke_report
+    attributes:
+      label: Smoke report JSON
+      description: Paste the JSON written by `--json-out` or printed by the script.
+      render: json
+    validations:
+      required: true
+
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Outcome
+      options:
+        - Passed; ready to promote to Verified
+        - Failed at model load
+        - Failed at inference
+        - Fell back to another device
+        - Produced no detections
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Error, logs, or notes
+      description: Include the traceback or the unexpected output.
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and the Backend validation page.
+          required: true
+        - label: I can open a PR updating the status table if this run passes.
+          required: false

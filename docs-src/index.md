@@ -44,8 +44,9 @@ benchmarks, and the tooling used to build the published media.
 
 - **Deploy with Docker**
 
-    Pull the published CPU or CUDA image, or build the CPU, CUDA, or ROCm
-    variants from the included Dockerfiles and Compose file.
+    Pull the verified CPU image, or build the CUDA/ROCm variant from the
+    included Dockerfiles and Compose file. CUDA and ROCm are under review and
+    testing.
 
     [Docker guide](quickstart.md#3-modality-2-containerized-docker-server-volume-weights) · [Installation](installation.md)
 
@@ -75,6 +76,12 @@ benchmarks, and the tooling used to build the published media.
 
 ## Run it
 
+!!! note "Accelerator status"
+    Only CPU and OpenVINO CPU are verified. The CUDA/ROCm/MPS/XPU examples are
+    under review and testing; use `device="cpu"` or `device="intel:cpu"` for a
+    verified path. If you run one, please open a
+    [Backend Validation Report](https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml).
+
 === "Python package"
 
     ```bash
@@ -84,7 +91,8 @@ benchmarks, and the tooling used to build the published media.
     ```python
     from yolf import YOLF
 
-    detector = YOLF(model="yolov8x.pt", device="cuda")
+    # "yolov8x.pt" is an example checkpoint; use any supported detector.
+    detector = YOLF(model="yolov8x.pt", device="cpu")
     result = detector.predict("high_resolution_image.jpg")
     result.save("annotated.jpg")
     ```
@@ -109,7 +117,7 @@ benchmarks, and the tooling used to build the published media.
 
     ```bash
     pip install "yolf[detect,server]"
-    yolf serve --host 0.0.0.0 --port 8000 --device cuda
+    yolf serve --host 0.0.0.0 --port 8000 --device cpu
     ```
 
     The server exposes a small operational surface for inference, health,
@@ -121,22 +129,23 @@ benchmarks, and the tooling used to build the published media.
 === "Docker"
 
     ```bash
-    # CPU
+    # CPU (verified)
     docker pull auraflaa/yolf:cpu
     docker run -d -p 5000:5000 -v /path/to/weights:/app/weights \
       -e YOLF_MODEL=yolov8x.pt -e YOLF_DEVICE=cpu \
       --name yolf auraflaa/yolf:cpu
 
-    # CUDA
+    # CUDA (under review and testing)
     docker pull auraflaa/yolf:gpu
     docker run -d --gpus all -p 5000:5000 -v /path/to/weights:/app/weights \
       -e YOLF_MODEL=yolov8x.pt -e YOLF_DEVICE=cuda \
       --name yolf-gpu auraflaa/yolf:gpu
     ```
 
-    CPU and CUDA images are published on Docker Hub. The repository also
-    contains `docker/Dockerfile.rocm` and `docker/docker-compose.yml` for AMD
-    deployments. Mount a weights directory to keep checkpoints outside the
+    The CPU image is verified; the CUDA image is under review and testing. The
+    repository also contains `docker/Dockerfile.rocm` and
+    `docker/docker-compose.yml` for AMD deployments, also under review and
+    testing. Mount a weights directory to keep checkpoints outside the
     container and set the server API key when the service is exposed beyond
     localhost.
 
@@ -159,7 +168,7 @@ benchmarks, and the tooling used to build the published media.
 | **Python package** | Import `YOLF`, `YOLFA`, `YOLFS`, or the one-line `detect` helper. Works with local files, NumPy arrays, and PIL images. |
 | **CLI** | Run predictions, launch the server, inspect devices, and open documentation from one entry point. |
 | **REST server** | Serve predictions over HTTP with startup configuration, request overrides, authentication, rate limits, and input controls. |
-| **Docker** | Pull the CPU or CUDA server from Docker Hub, or build CPU/CUDA/ROCm images from the repository. |
+| **Docker** | Pull the verified CPU image, or build the CUDA/ROCm images from the repository; CUDA and ROCm are under review and testing. |
 | **Docs site** | MkDocs Material pages for installation, API, CLI, hardware, deployment, benchmarks, errors, and detector adaptation. |
 | **Benchmarks** | Protocol-driven evaluation harness and result ledger for reproducible comparisons. |
 

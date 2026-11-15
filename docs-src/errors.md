@@ -198,7 +198,7 @@ time. The full release procedure is in [Releasing & Versioning](releasing.md).
 | Symptom | Cause and fix |
 |---|---|
 | `Tag vX.Y.Z resolved to A.B.C` | The tag and the setuptools-scm version disagree. Fetch tags and re-tag the intended commit. |
-| Docker image reports the fallback `0.0.1` | The image was built without `--build-arg YOLF_BUILD_VERSION=<version>` and without Git metadata. Rebuild or pull the published versioned tag. |
+| Docker image reports the fallback `0.0.1` | The image was built without `--build-arg YOLF_BUILD_VERSION=<version>` and without Git metadata. Rebuild or pull the published CPU versioned tag. |
 | `Docker Hub credentials are missing` | Add the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets. |
 | `is not a namespaced Docker Hub repository` | Set `DOCKERHUB_IMAGE` to `<account>/<repository>`. |
 | PyPI rejects the version | Use a PEP 440 tag such as `v0.0.1`; local `+` segments are disabled by design. |

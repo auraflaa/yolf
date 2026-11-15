@@ -15,6 +15,11 @@ YOLF-S evaluates a full static grid and routes tiles to direct or refinement
 processing. It is the right starting point for drone, satellite, and high-altitude
 frames where most targets are tiny.
 
+!!! note "Accelerator status"
+    The CUDA examples on this page are under review and testing. CPU and
+    OpenVINO CPU are verified. If you run CUDA, open a
+    [Backend Validation Report](https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml).
+
 ```python
 from yolf import YOLFS
 
@@ -141,13 +146,13 @@ yolf predict scene.jpg --preset campaign_v3
 ```
 
 Presets provide reproducible starting points. Explicit API, CLI, or request
-values still win. See [Named presets](https://github.com/auraflaa/yolf#named-presets).
+values still win. See [Named presets](hyperparameters.md#named-presets).
 
 ## Run the server
 
 ```bash
 pip install "yolf[detect,server]"
-yolf serve --host 0.0.0.0 --port 8000 --device cuda
+yolf serve --host 0.0.0.0 --port 8000 --device cpu
 ```
 
 ```bash
@@ -162,7 +167,7 @@ Set `YOLF_SERVER_API_KEY` to require authentication, and review the
 ## Run in Docker
 
 ```bash
-# CPU; use auraflaa/yolf:gpu with --gpus all for CUDA
+# CPU (verified)
 docker pull auraflaa/yolf:cpu
 docker run -d \
   -p 5000:5000 \
@@ -173,7 +178,8 @@ docker run -d \
 ```
 
 Use `docker/Dockerfile.gpu` or `docker/Dockerfile.rocm` for accelerator
-builds, and `docker/docker-compose.yml` for a multi-service layout.
+builds (both under review and testing), and `docker/docker-compose.yml` for a
+multi-service layout.
 
 ## Inspect diagnostics
 

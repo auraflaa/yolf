@@ -14,6 +14,12 @@ published number auditable.
 This page explains how to run the harness, what it records, and which claims
 the output does **not** support.
 
+!!! note "Backend status"
+    Only CPU and OpenVINO CPU are verified. Benchmarks on CUDA, ROCm, XPU, MPS,
+    DirectML, TensorRT, RKNN, or the non-CPU ONNX Runtime providers are
+    exploratory until that backend is verified. See
+    [Backend validation](guide/backend-validation.md).
+
 !!! warning "Only `current` entries are citable"
     A benchmark is exploratory until its protocol is frozen. The ledger's
     `status` field distinguishes `development`, `current`, `ablation`, and

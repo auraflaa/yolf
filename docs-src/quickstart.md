@@ -7,24 +7,27 @@ description: "Run adaptive small-object detection in Python, from the CLI, throu
 
 Get up and running with YOLF across its 3 distinct execution modalities.
 
+!!! note "Accelerator status"
+    Only CPU and OpenVINO CPU are verified. CUDA, ROCm, MPS, XPU, and DirectML
+    are under review and testing. If you run one, please open a
+    [Backend Validation Report](https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml).
+
 ---
 
 ## 1. Installation
 
 ```bash
-git clone https://github.com/auraflaa/yolf.git
-cd yolf
-pip install -e ".[detect]"
+pip install "yolf[detect]"
 ```
 
-Add the `server` extra for the REST service, or use `".[detect,server]"` for
+Add the `server` extra for the REST service, or use `"yolf[detect,server]"` for
 both:
 
 ```bash
-pip install -e ".[server]"
+pip install "yolf[detect,server]"
 ```
 
-The bare `pip install -e .` installs only the core package: the CLI starts, but
+The bare `pip install yolf` installs only the core package: the CLI starts, but
 detector construction raises `MissingDependencyError` with an install hint.
 
 Verify your installation and GPU acceleration compatibility:
@@ -51,7 +54,7 @@ detector = YOLF(
     grid_size=640,
     zoom_size=320,
     enable_zoom=True,
-    device="cuda",                # Auto-detected if None
+    device="cuda",                # under review and testing; "cpu" is verified
 )
 
 # 2. Run inference on file paths, NumPy arrays (BGR), or PIL Images
@@ -87,10 +90,11 @@ Deploy YOLF as an isolated microservice container with local model checkpoints a
 
 CPU and CUDA server images are published on Docker Hub with the same version as
 the PyPI release. Pin an exact tag in production; `latest` tracks the newest
-CPU release.
+CPU release. The CUDA image is published for evaluation and remains **under
+review and testing**.
 
 ```bash
-# CPU — any x86_64 Docker host
+# CPU (verified) — any x86_64 Docker host
 docker pull auraflaa/yolf:cpu
 
 docker run -d \
@@ -104,7 +108,7 @@ docker run -d \
 ```
 
 ```bash
-# CUDA — NVIDIA GPU + NVIDIA Container Toolkit
+# CUDA (under review and testing) — NVIDIA GPU + NVIDIA Container Toolkit
 docker pull auraflaa/yolf:gpu
 
 docker run -d --gpus all \
@@ -117,9 +121,10 @@ docker run -d --gpus all \
   auraflaa/yolf:gpu
 ```
 
-Tags: `:0.0.1`, `:latest`, `:cpu`, `:cpu-0.0.1` are CPU; `:gpu`, `:cuda`,
-`:gpu-0.0.1`, `:cuda-0.0.1` are CUDA. The CUDA image can run on a CPU-only
-host with `-e YOLF_DEVICE=cpu`, but the CPU tag is the correct choice there.
+Tags `:0.0.1`, `:latest`, `:cpu`, and `:cpu-0.0.1` are CPU. CUDA tags `:gpu`,
+`:cuda`, `:gpu-0.0.1`, and `:cuda-0.0.1` are under review and testing. The
+CUDA image can run on a CPU-only host with `-e YOLF_DEVICE=cpu`, but the CPU
+tag is the correct choice there.
 
 If the weights volume is empty, the server downloads `YOLF_MODEL` on first
 start and reuses the cached file afterwards. Set `YOLF_SERVER_API_KEY` to
@@ -128,8 +133,9 @@ setup are documented in [Releasing & Versioning](releasing.md#docker-hub-tags).
 
 ### Build the GPU Container Locally
 
-The CUDA image is also built from source at the tagged commit. Pass the same
-version so the installed package and OCI labels stay aligned with PyPI:
+The CUDA image is built from source at the tagged commit (under review and
+testing). Pass the same version so the installed package and OCI labels stay
+aligned with PyPI:
 
 ```bash
 docker build \

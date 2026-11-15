@@ -1,8 +1,6 @@
-<div align="center">
+<h1 align="center">YOLF — You Only Look Focused</h1>
 
-# YOLF — You Only Look Focused
-
-**Adaptive Small-Object Detection for High-Resolution Imagery**
+<h3 align="center">Adaptive Small-Object Detection for High-Resolution Imagery</h3>
 
 <p align="center">
   <a href="https://github.com/auraflaa/yolf/actions/workflows/tests.yml"><img src="https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white" alt="CI"></a>
@@ -12,26 +10,30 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
 </p>
 
-[Overview](#overview) •
-[How It Works](#how-it-works) •
-[Installation](#installation) •
-[Quickstart](#quickstart) •
-[Paradigms](#paradigms) •
-[Hyperparameters](#hyperparameters) •
-[CLI Reference](#cli-reference) •
-[Python API](#python-api) •
-[Server](#rest-server) •
-[Devices](#devices-and-platforms) •
-[Documentation](#documentation)
+<p align="center">
+  <a href="#overview">Overview</a> ·
+  <a href="#installation">Install</a> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#paradigms">Variants</a> ·
+  <a href="#python-api">API</a> ·
+  <a href="#devices-and-platforms">Backend status</a> ·
+  <a href="#documentation">Docs</a>
+</p>
 
-</div>
+> **Model examples:** checkpoint names in commands are illustrative
+> placeholders. YOLF is model-agnostic; pass any supported detector checkpoint.
+> The media example below was generated with YOLO26s.
+>
+> **Backend status:** CPU and OpenVINO CPU are verified. CUDA, ROCm, MPS, XPU,
+> DirectML, OpenVINO GPU, ONNX Runtime providers, TensorRT, and RKNN are under
+> review and testing. See [Backend validation](https://auraflaa.github.io/yolf/guide/backend-validation/).
 
 <p align="center">
   <img src="docs/assets/yolf-banner.jpg" alt="YOLF detections at a VisDrone intersection with cars, pedestrians, and a tricycle" width="100%">
 </p>
 
 <p align="center">
-  <sub>YOLF detections at a VisDrone intersection: cars, pedestrians, and a tricycle. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. Detections by YOLF with <strong>YOLO26s</strong>. <a href="docs/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
+  <sub>YOLF detections at a VisDrone intersection: cars, pedestrians, and a tricycle. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. Example media generated with YOLF using <strong>YOLO26s</strong>. Illustration only — not a literal inference replay. <a href="docs/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
 </p>
 
 ---
@@ -69,7 +71,7 @@ YOLF does **not** retrain or modify the detector weights. It changes *where* and
 - **Boundary-aware fusion:** Centrality NMS, grid-edge dropping, and fragment suppression resolve partial and duplicate detections.
 - **Three paradigms:** balanced base YOLF, refinement-first YOLF-A, and static-first YOLF-S.
 - **Three execution modes:** Python API, CLI, and a container-friendly REST server.
-- **Hardware aware:** CUDA, ROCm, Apple MPS, Intel XPU, Intel OpenVINO, Windows DirectML, ONNX Runtime execution providers, TensorRT engines, Rockchip RKNN NPUs, and CPU.
+- **Hardware aware:** CPU and Intel OpenVINO CPU are verified. CUDA, ROCm, Apple MPS, Intel XPU, Windows DirectML, ONNX Runtime providers, TensorRT engines, and Rockchip RKNN are under review and testing.
 - **Structured output:** `DetectionResult` objects, JSON envelopes, pandas DataFrames, COCO-style records, and annotated images.
 - **Reproducible presets:** `campaign_v3`, `paper`, `reproduce_v3`, and `fast` capture named operating points.
 
@@ -107,7 +109,7 @@ The core package is import-light and installs the CLI, configuration system, and
 pip install yolf
 ```
 
-Pin an exact release in production (`pip install "yolf==0.0.1"`). The package version is derived from the Git release tag, so PyPI versions and the CPU image's `:<version>` tag match exactly. CUDA images use `:gpu-<version>` and `:cuda-<version>` (plus `:gpu` / `:cuda`). See [Releasing & Versioning](https://auraflaa.github.io/yolf/releasing/).
+Pin an exact release in production (`pip install "yolf==0.0.1"`). The package version is derived from the Git release tag, so PyPI versions and the CPU image's `:<version>` tag match exactly. CUDA tags (`:gpu-<version>`, `:cuda-<version>`, `:gpu`, `:cuda`) are under review and testing. See [Releasing & Versioning](https://auraflaa.github.io/yolf/releasing/).
 
 The detector stack is optional because it is large and platform-specific:
 
@@ -135,6 +137,7 @@ pip install "yolf[detect,server]"
 | `all` | all of the above | Full development environment |
 
 ```bash
+pip install "yolf[server]"
 pip install "yolf[bench]"
 pip install "yolf[hf]"
 pip install "yolf[onnx]"
@@ -142,6 +145,8 @@ pip install "yolf[openvino]"
 pip install "yolf[directml]"      # Windows only
 pip install "yolf[all]"
 ```
+
+
 
 CUDA, ROCm, Apple MPS, Intel XPU, and CPU execution come from the installed PyTorch build; there is no separate GPU extra. Install the PyTorch build that matches your hardware first if you need a specific accelerator.
 
@@ -156,8 +161,9 @@ Calling `YOLF(...)` without the detector extra raises `MissingDependencyError` w
 ```python
 from yolf import YOLF
 
-# 1. Initialize a detector with frozen weights
-detector = YOLF(model="yolov8x.pt", device="cuda")
+# 1. Initialize a detector with frozen weights.
+# "yolov8x.pt" is an example checkpoint; CPU and OpenVINO CPU are verified.
+detector = YOLF(model="yolov8x.pt", device="cpu")
 
 # 2. Run adaptive inference
 results = detector.predict("high_resolution_image.jpg")
@@ -187,16 +193,16 @@ results = detect("image.jpg", model="yolov8n.pt", variant="base")
 
 ```bash
 # Annotated image
-yolf predict image.jpg --model yolov8x.pt --output output.jpg
+yolf predict image.jpg --model yolov8x.pt --device cpu --output output.jpg
 
 # Machine-readable JSON on stdout (logs stay on stderr)
 yolf predict image.jpg --json | jq '.detections'
 
-# Small-object aerial preset on Intel OpenVINO
-yolf predict aerial.tif --variant s --device openvino
+# Small-object aerial preset on verified OpenVINO CPU
+yolf predict aerial.tif --variant s --device intel:cpu
 
 # Launch the REST server
-yolf serve --port 8000 --variant base --device cuda
+yolf serve --port 8000 --variant base --device cpu
 ```
 
 ### Server
@@ -218,11 +224,11 @@ CPU and CUDA images are published separately. Pull the runtime your host can act
 | `auraflaa/yolf:gpu`, `:cuda`, `:gpu-0.0.1`, `:cuda-0.0.1` | CUDA | NVIDIA GPU + NVIDIA Container Toolkit |
 
 ```bash
-# CPU
+# CPU (verified)
 docker pull auraflaa/yolf:cpu
 docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:cpu
 
-# GPU (CUDA)
+# GPU (CUDA; under review and testing)
 docker pull auraflaa/yolf:gpu
 docker run --gpus all -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:gpu
 ```
@@ -294,101 +300,30 @@ CLI: `yolf predict image.jpg --preset campaign_v3`.
 
 ## Hyperparameters
 
-All parameters are resolved in this order:
+Values resolve in this order: explicit API/CLI/HTTP value → named preset →
+variant defaults → variant YAML. Canonical names win over aliases.
 
-1. Explicit API/CLI/HTTP value.
-2. Named preset.
-3. Variant defaults (`DEFAULT_BASE_CONFIG`, `DEFAULT_A_CONFIG`, `DEFAULT_S_CONFIG`).
-4. Variant YAML (`src/yolf/config.yaml`, `src/yolf_a/config.yaml`, `src/yolf_s/config.yaml`).
+| Parameter | Default | Purpose |
+|---|---|---|
+| `confidence` | `0.25` | Final candidate threshold |
+| `iou_threshold` | `0.4` | Per-patch detector NMS IoU |
+| `base_pass_conf` | `0.05` | Discovery threshold |
+| `base_pass_iou` | `0.25` | Discovery NMS IoU |
+| `global_nms_threshold` | `0.4` | Fusion/global NMS IoU |
+| `grid_size` | `640` | Coverage/static tile size (px) |
+| `target_tile_size` | `320` | Zoom crop size (px) |
+| `enable_zoom` | `true` | Layer-2 zoom refinement |
+| `overlap` | `0.2` base / `0.0` A/S | Tile overlap fraction |
+| `max_targets` | `6` | Zoom crop budget |
+| `gnms_mode` | `centrality` | Fusion kernel |
+| `fusion_centrality_weight` | `0.5` | Centrality/confidence rank weight |
 
-Canonical names win when an alias and a canonical name are both supplied. The CLI registers shared flags for both `predict` and `serve`.
-
-### Thresholds and confidence
-
-| Parameter | Aliases / CLI | Effective default | Meaning |
-|---|---|---|---|
-| `confidence` | `conf`; `--confidence`, `--conf`, `-c` | `0.25` | Final candidate confidence threshold |
-| `base_pass_conf` | `base_pass_confidence`; `--base-pass-conf` | `0.05` | Discovery confidence. Low-score priors seed zoom tiles but are filtered from final output |
-| `iou_threshold` | `threshold`, `iou`; `--iou-threshold`, `--iou`, `--threshold` | `0.4` | Per-patch detector NMS IoU |
-| `base_pass_iou` | `base_pass_iou_threshold`; `--base-pass-iou` | `0.25` | Detector NMS IoU for the discovery pass |
-| `global_nms_threshold` | `fusion_iou_threshold`, `gnms_iou_threshold`; `--global-nms-threshold`, `--fusion-iou-threshold` | `0.4` | Fusion/global NMS IoU |
-
-### Tiling and refinement
-
-| Parameter | Aliases / CLI | Base | A | S | Meaning |
-|---|---|---|---|---|---|
-| `grid_size` | `--grid-size`, `--tile-size` | `640` | `640` | `640` | Coverage/static tile size in pixels |
-| `tile_size` | `--static-tile-size` | — | — | `640` | YOLF-S static tile size; `"cell"` uses grid-cell dimensions |
-| `target_tile_size` | `zoom_size`, `zoom_tile_size`; `--zoom-size`, `--target-tile-size` | `320` | `320` | `320` | Zoom crop size |
-| `grid` | `--grid`, `--no-grid` | `true` | `true` | ignored | Enable the native-resolution coverage grid |
-| `enable_zoom` | `--enable-zoom`, `--no-zoom` | `true` | `true` | ignored | Enable Layer-2 zoom refinement |
-| `overlap` | `overlap_ratio`, `static_overlap`; `--overlap-ratio`, `--overlap`, `--static-overlap` | `0.2` | `0.0` | `0.0` | Fractional overlap between adjacent tiles |
-| `max_targets` | `--max-targets` | `6` | `6` | `6` | Maximum targeted/zoom crop budget; `0` disables |
-| `max_patch` | `max_patches`, `patches`; `--max-patch` | `null` | `null` | ignored | Total patch ceiling; `"grid"` means coverage-grid only |
-| `target_select` | `--target-select` | `uncertain` | `uncertain` | — | Base/A zoom policy: `uncertain` or `score` |
-| `target_min_count` | `--target-min-count` | `2` | `2` | — | Minimum priors required to anchor a window |
-| `uncertain_max_score` | `--uncertain-max-score` | `0.5` | `0.5` | — | Upper confidence bound for uncertain priors |
-| `uncertain_max_size` | `--uncertain-max-size` | `64` | `64` | — | Upper box side (px) for uncertain priors |
-| `zoom_skip_large` | `--zoom-skip-large` | `0` | `0` | — | Skip zoom windows over confident large objects; `0` = off |
-| `zoom_skip_score` | `--zoom-skip-score` | `0.25` | `0.25` | — | Confidence threshold for `zoom_skip_large` |
-| `zoom_filter` | `--zoom-filter`, `--no-zoom-filter` | `true` | `true` | `true` | Reject truncated/oversized zoom boxes |
-| `zoom_max_box` | `--zoom-max-box` | `160` | `160` | `160` | Maximum kept box side from zoom crops |
-| `edge_px` | `--edge-px` | `2` | `2` | `2` | Border margin for detecting truncated boxes |
-
-### Fusion and suppression
-
-| Parameter | CLI | Base | A | S | Meaning |
-|---|---|---|---|---|---|
-| `fusion` | `--fusion` | `centrality_nms` | `centrality_nms` | always centrality | `centrality_nms` or `legacy_gnms` |
-| `fusion_centrality_weight` | `--fusion-centrality-weight` | `0.5` | `0.5` | `0.5` | Rank weight: `score * ((1-w) + w*clip(centrality, 0, 1.5))` |
-| `gnms_mode` | `--centrality-mode`, `--gnms-mode` | `centrality` | `centrality` | `centrality` | Centrality kernel |
-| `base_trust_px` | `--base-trust-px` | `160` | `160` | — | Base detections above this side get centrality `1.1` |
-| `base_centrality_scale` | `--base-centrality-scale` | `0.5` | `0.5` | — | Centrality multiplier for smaller base boxes |
-| `grid_edge_drop` | `--grid-edge-drop`, `--no-grid-edge-drop` | `true` | ignored | ignored | Drop grid boxes cut by inner seams |
-| `fragment_contain` | `--fragment-contain` | `0.8` | ignored | ignored | Drop fused boxes contained in trusted base boxes; `0` disables |
-| `frs` | `--frs`, `--no-frs` | `true` | `true` | `true` | Foveated Redundancy Suppression |
-| `frs_dynamic` | `--frs-dynamic`, `--no-frs-dynamic` | `true` | `true` | `true` | Dynamic FRS radius from object scale |
-
-> **FRS is selection-dependent.** With the default `target_select="uncertain"` (base/A) or `dynamic_select="uncertain"` (S), the FRS radius branch is bypassed. FRS becomes active when you choose `target_select="score"` (base/A) or `dynamic_select="score"` / `"frs"` (S).
-
-### Centrality kernels
-
-| Parameter | CLI | Default | Used by |
-|---|---|---|---|
-| `sigma_scale` | `--sigma-scale` | `0.25` | Gaussian kernel scale |
-| `beta` | `--beta` | `0.5` | `projection` scale exponent |
-| `s_min` | `--s-min` | `0.05` | `projection` scale floor |
-| `lambda_pe` | `--lambda-pe` | `1.0` | `projection` penalty; negative returns score |
-
-Valid kernels: `centrality` (default), `projection`, and `gaussian`. Legacy spellings (`distance`, `co*`, `corridor*`, `pe*`, `projection_raw`, `projection_soft`) remain accepted; corridor aliases resolve to `projection`.
-
-### Radius, routing, and YOLF-S controls
-
-| Parameter | CLI | Base | A | S | Meaning |
-|---|---|---|---|---|---|
-| `alpha_c` | `--alpha-c` | `1.0` | `1.0` | `1.0` | Density coefficient: `alpha = alpha_c * log10(10 + N)` |
-| `alpha` | `--alpha` | `null` | `null` | `null` | Manual density-alpha override |
-| `radius` | `--radius` | `null` | `null` | `null` | Manual foveal/routing radius |
-| `ocl` | `--ocl`, `--route-ocl` | `image` | `image` | `tile` | Operation calculation level: `image` or `tile` |
-| `routing` | `--routing`, `--no-routing` | ignored | ignored | `true` | YOLF-S tile-level Effective Radius routing |
-| `route_conf` | `--route-conf` | — | — | `0.05` | Minimum confidence considered for routing |
-| `dynamic` | `--dynamic`, `--no-dynamic` | ignored | ignored | `true` | YOLF-S dynamic refinement pass |
-| `dynamic_select` | `--dynamic-select` | — | — | `uncertain` | `uncertain`/`cover` or `score`/`frs` |
-| `class_aware` | `--class-aware`, `--class-agnostic` | per-class | per-class | `true` | YOLF-S NMS grouping |
-| `sort_by_centrality` | `--sort-by-centrality` | `false` | `false` | — | Legacy GNMS candidate sorting |
-| `diagnostics` | `--diagnostics` | ignored | ignored | `false` | Add YOLF-S routing provenance to results/JSON/API metadata |
-
-### Parameter precedence details
-
-- `YOLF.get_config()` returns the API-level resolved configuration, including defaults such as `max_targets`, `target_select`, `fusion`, and `zoom_max_box`. Raw pipeline YAML may still add internal-only keys that are not part of this public view.
-- A per-call variant switch (`detector.predict(image, variant="s")`) starts from the target variant's defaults and carries only user-supplied instance values and presets. It no longer inherits unrelated base defaults.
-- The raw pipelines load `config.yaml` first, then server configuration, then request payload values.
+Aliases, variant-specific controls, centrality kernels, routing parameters, and
+named presets are in the [full hyperparameter reference](https://auraflaa.github.io/yolf/hyperparameters/).
 
 ---
 
 ## CLI Reference
-
-### Commands
 
 | Command | Purpose |
 |---|---|
@@ -396,318 +331,105 @@ Valid kernels: `centrality` (default), `projection`, and `gaussian`. Legacy spel
 | `yolf serve [OPTIONS]` | Start the REST server |
 | `yolf env [--json]` | Hardware/environment diagnostics |
 | `yolf docs [TOPIC] [--url]` | Open or print documentation URLs |
-| `yolf update [--check\|--yes\|--force\|--json]` | Check PyPI or upgrade the current environment |
+| `yolf update [--check\|--yes\|--force\|--json]` | Check PyPI or upgrade |
 | `yolf version` / `yolf --version` | Print the package version |
-| `yolf` / `yolf --help` | Rich navigation overview |
-| `yolf help TOPIC` / `yolf help all` | Detailed help pages |
-| `yolf COMMAND --help` | Every flag for one command |
+| `yolf help TOPIC` | Layered help |
 
-Global flags: `--debug` (full traceback), `--quiet` / `-q` (suppress non-error logs).
-
-Running `yolf` with no arguments opens a small numbered navigation menu when
-attached to a terminal. In CI or a pipe it prints the same overview without
-prompting. Help is deliberately layered: the overview stays short, while
-`yolf help detect`, `yolf help runtime`, and `yolf COMMAND --help` provide the
-details on request.
-
-### `yolf predict`
-
-| Argument | Default | Description |
-|---|---|---|
-| `SOURCE` | required | Local path, `http(s)` URL, or `data:` URI |
-| `--model`, `-m` | `$YOLF_MODEL` or `yolov8x.pt` | Ultralytics/Torchvision/Hugging Face identifier or local checkpoint |
-| `--variant`, `-V` | `$YOLF_VARIANT` or `base` | `base`, `a`, or `s` |
-| `--device`, `-d` | `$YOLF_DEVICE` or auto | See [Devices](#devices-and-platforms) |
-| `--output`, `-o` | none | Write an annotated image |
-| `--json` | off | Emit one JSON envelope on stdout; backend logs go to stderr |
-| shared hyperparameter flags | variant defaults | See [Hyperparameters](#hyperparameters) |
-
-### `yolf serve`
-
-| Flag | Default | Description |
-|---|---|---|
-| `--host` | `$YOLF_SERVER_HOST` / `$YOLF_HOST` / `0.0.0.0` | Bind address |
-| `--port`, `-p` | `$YOLF_SERVER_PORT` / `5000` | Port |
-| `--model`, `-m` | `$YOLF_MODEL` / `yolov8x.pt` | Detector fixed at startup |
-| `--variant`, `-V` | `$YOLF_VARIANT` / `base` | Server baseline variant |
-| `--device`, `-d` | `$YOLF_DEVICE` / auto | Execution device |
-| `--api-key` | `$YOLF_SERVER_API_KEY` / `$YOLF_API_KEY` | Bearer token; unset disables auth |
-| `--rate-limit` | `$YOLF_SERVER_RATE_LIMIT` / `120` | Requests/minute/client; `0` disables |
-| `--max-upload-bytes` | `$YOLF_MAX_UPLOAD_BYTES` / 32 MiB | Request body cap |
-| `--max-image-pixels` | `$YOLF_MAX_IMAGE_PIXELS` / 100 MP | Decoded-image cap |
-| `--allow-local-paths` | `$YOLF_ALLOW_LOCAL_PATHS` / false | Permit `image_path` |
-| `--input-dir` | `$YOLF_SERVER_INPUT_DIR` | Confine local paths to a directory |
-| `--allow-remote-images` | `$YOLF_ALLOW_REMOTE_IMAGES` / false | Permit `image_url` |
-| `--allowed-hosts` | `$YOLF_ALLOWED_HOSTS` | Comma-separated remote host allowlist |
-| shared hyperparameter flags | variant defaults | Server baseline overrides |
-
-The server fixes the model and device at startup. Per-request `model` and `device` fields are not applied.
-
-### Exit codes
-
-| Code | Meaning |
-|---|---|
-| `0` | Success |
-| `1` | Runtime/inference/model/image/device error |
-| `2` | Configuration error or invalid CLI arguments |
-| `130` | `KeyboardInterrupt` |
-
-### `--json` envelope
-
-```json
-{
-  "schema_version": "1.0",
-  "status": "success",
-  "variant": "base",
-  "model": "yolov8x.pt",
-  "device": "cuda:0",
-  "backend": "ultralytics",
-  "provider": null,
-  "image": {
-    "source": "image.jpg",
-    "shape": [1080, 1920],
-    "pixels": 2073600
-  },
-  "total_detections": 2,
-  "labels": ["car", "person"],
-  "class_counts": {"car": 1, "person": 1},
-  "detections": [
-    {
-      "box": [15.0, 22.0, 108.0, 96.0],
-      "bbox": [15.0, 22.0, 93.0, 74.0],
-      "score": 0.91,
-      "label": "car",
-      "class_id": 2,
-      "area": 6882.0
-    }
-  ],
-  "diagnostics": null,
-  "telemetry": {
-    "latency_ms": 842.1,
-    "fps": 1.19,
-    "small_objects": 1,
-    "medium_objects": 1,
-    "large_objects": 0,
-    "small_object_ratio": 0.5,
-    "mean_confidence": 0.88,
-    "density_per_mp": 0.96,
-    "coverage_ratio": 0.02,
-    "tiles_evaluated": 6,
-    "zoom_crops": 1,
-    "total_patches": 8
-  },
-  "artifacts": {"annotated_image": "output.jpg"}
-}
+```bash
+yolf predict image.jpg --model yolov8x.pt --device cpu --output output.jpg
+yolf predict image.jpg --json | jq '.detections'
+yolf serve --host 0.0.0.0 --port 8000 --model yolov8x.pt --device cpu
+yolf env --json
 ```
 
-`box` is `[x1, y1, x2, y2]`; `bbox` is COCO `[x, y, width, height]`. The `diagnostics` field is `null` unless YOLF-S runs with `--diagnostics`; then it contains static tile windows/radii, dynamic crop windows, and per-detection routing provenance. The same object is returned by the Python API in `result.metadata["diagnostics"]` and by the REST server when diagnostics are enabled.
+Global flags: `--debug` for full tracebacks, `--quiet` to suppress non-error
+logs. Exit codes: `0` success, `1` runtime/inference error, `2` configuration
+or CLI error, `130` interrupt. Full flag tables, the `--json` envelope, and
+per-command details are in the [CLI reference](https://auraflaa.github.io/yolf/cli/).
 
 ---
 
 ## Python API
 
-### `YOLF`, `YOLFA`, `YOLFS`
-
 ```python
-YOLF(
+from yolf import YOLF, YOLFA, YOLFS, detect
+
+# "yolov8x.pt" is an example checkpoint.
+detector = YOLF(
     model="yolov8x.pt",
     variant="base",
-    confidence=None,
-    iou_threshold=None,
-    grid_size=None,
-    target_tile_size=None,
-    enable_zoom=None,
-    overlap=None,
-    alpha_c=None,
-    gnms_mode=None,
-    base_trust_px=None,
-    fragment_contain=None,
-    frs=None,
-    frs_dynamic=None,
-    routing=None,
-    device=None,
-    backend=None,
-    *,
-    provider=None,
-    backend_options=None,
-    preset=None,
-    base_pass_iou=None,
-    base_pass_conf=None,
-    global_nms_threshold=None,
-    max_history=1000,
-    retain_source_image=True,
-    **kwargs,
+    confidence=0.25,
+    iou_threshold=0.4,
+    grid_size=640,
+    target_tile_size=320,
+    enable_zoom=True,
+    device="cpu",
 )
+result = detector.predict("image.jpg")
+print(result.count, result.latency_ms)
+result.save("annotated.jpg")
 ```
 
-- `model`: Ultralytics checkpoint/name, local path, `torchvision:<name>`, Hugging Face ID, `BaseDetectionModel`, `nn.Module`, or callable.
-- `variant`: `"base"`, `"a"`, or `"s"`.
-- `preset`: `default`, `campaign_v3`, `campaign`, `paper`, `reproduce_v3`, or `fast`.
-- All other keywords are normalized and forwarded to the pipeline. Unknown keys are preserved for forward compatibility.
-- `device=None` auto-selects the best available backend.
-- `backend`: `auto`, `ultralytics`, `onnxruntime`, `tensorrt`, `openvino`, or `rknn` (plus the ONNX Runtime aliases `coreml`, `directml`, and `qnn`).
-- `provider`: ONNX Runtime execution provider (`cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, or `rocm`).
-- `backend_options`: runtime-specific keyword arguments such as `provider_options`, `session_options`, `class_names`, or `max_det`.
-- `max_history`: number of per-run telemetry entries kept in `history`; default `1000`. Use `None` for unbounded history or `0` to disable it.
-- `retain_source_image`: keep the decoded image on the result for `result.plot()`; set `False` in long-running services.
+`YOLF` is the balanced base class; `YOLFA` and `YOLFS` are the aggressive and
+static-first variants. All three share the same interface. `detect(...)` is a
+one-shot helper that constructs a detector per call.
 
-`YOLFA(model, *, preset=None, **kwargs)` and `YOLFS(model, *, preset=None, **kwargs)` force their variant.
-
-### Methods and attributes
-
-| Member | Description |
+| Member | Purpose |
 |---|---|
-| `predict(source, **overrides)` | Run inference; returns `DetectionResult` |
-| `__call__(source, **overrides)` | Alias for `predict` |
-| `get_config()` | Return the API-level resolved configuration |
-| `metadata` | Detector snapshot: model, resolved path, variant, device, backend, provider, preset, class names, and config |
-| `class_names` | Resolved detector class-name list |
-| `get_analytics()` | All-time aggregate counts/latency/FPS, independent of the bounded history |
-| `reset_analytics()` | Clear history, counters, and last result |
-| `last_result`, `last_run_stats`, `history` | Telemetry state; `history` retains up to `max_history` runs |
-| `variant`, `device`, `confidence`, `iou_threshold`, `base_pass_conf`, `base_pass_iou`, `global_nms_threshold`, `grid_size`, `target_tile_size`, `overlap`, `gnms_mode`, `frs`, `routing` | Resolved attributes |
+| `predict(source, conf=0.25, iou=0.45)` | Run inference on a path, array, or PIL image |
+| `get_config()` | Return the resolved API configuration |
+| `get_analytics()` | Return run telemetry history |
+| `last_result` | Most recent `DetectionResult` |
+| `DetectionResult.count` | Number of detections |
+| `DetectionResult.to_dict()` / `to_coco()` / `to_pandas()` | Export records |
+| `DetectionResult.save(path)` / `plot()` | Annotated image |
 
-`get_config()` returns the resolved public configuration. Raw pipeline YAML may add internal-only keys outside this view; use the hyperparameter table for the documented defaults.
-
-### `DetectionResult`
-
-| Field | Meaning |
-|---|---|
-| `boxes` | `(N, 4)` float32 array in `[x1, y1, x2, y2]` |
-| `scores` | `(N,)` confidence array |
-| `labels` | Class-name list |
-| `class_ids` | Integer class IDs |
-| `count`, `num_detections` | Number of detections |
-| `class_counts` | `{label: count}` |
-| `mean_confidence`, `std_confidence`, `min_confidence`, `max_confidence` | Confidence statistics |
-| `box_areas`, `mean_box_area`, `median_box_area`, `min_box_area`, `max_box_area` | Area statistics |
-| `small_objects`, `medium_objects`, `large_objects` | COCO area buckets |
-| `small_object_ratio` | Fraction below 32² px |
-| `density_per_mp`, `coverage_ratio` | Spatial density and image coverage |
-| `latency_ms`, `fps` | End-to-end timing |
-| `tiles_evaluated`, `zoom_crops`, `total_patches` | Tile telemetry |
-| `pixels_processed`, `pixel_amplification` | Pixels passed through the detector vs original image pixels |
-| `analytics` | Dictionary of all numeric telemetry |
-| `metadata` | Run metadata: model, variant, device, backend, provider, image ID, schema version, class names, config, diagnostics |
-| `variant`, `model`, `device`, `backend`, `provider`, `image_id`, `schema_version`, `class_names`, `config`, `diagnostics` | Convenience accessors for the same run metadata |
-
-| Method | Description |
-|---|---|
-| `to_dict()` | List of `box`, `bbox`, `score`, `label`, `class_id`, `area` |
-| `to_pandas()` | DataFrame (`xmin`, `ymin`, `xmax`, `ymax`, `score`, `label`, `class_id`, `area`); requires `yolf[bench]` |
-| `to_coco()` | COCO-style prediction records (`bbox` = xywh) |
-| `to_evaluation(image_id=None)` | Evaluation wrapper with `[x1, y1, x2, y2]` boxes |
-| `summary()` | Formatted telemetry summary |
-| `plot(image=None)` | Annotated BGR image |
-| `save(path, image=None)` | Write annotated image |
-| `validate()` | Raise `InferenceError` on inconsistent arrays |
-
-### `detect` / `predict`
-
-```python
-from yolf import detect, predict
-
-result = detect("image.jpg", model="yolov8n.pt", variant="base", device="cpu")
-```
-
-`detect` constructs a new `YOLF` each call. For batches, reuse a `YOLF` instance.
-
-### Model adapters
-
-| Model input | Adapter | Notes |
-|---|---|---|
-| Ultralytics `.pt`/`.onnx`/`.engine`, YOLO, RT-DETR | `UltralyticsModelAdapter` | Also supports `intel:*` OpenVINO execution |
-| ONNX Runtime `.onnx`/`.ort` | `ONNXRuntimeAdapter` | `backend="onnxruntime"`; choose `provider=` |
-| TensorRT `.engine`/`.plan` | `TensorRTModelAdapter` | `backend="tensorrt"`; NVIDIA CUDA devices |
-| Rockchip `.rknn` | `RKNNLiteAdapter` | `backend="rknn"`; RK3588/RK3588S NPU |
-| `torchvision:<name>` or bare Torchvision detection name | `TorchvisionDetectionAdapter` | `intel:*` is rejected; use CPU/CUDA/MPS/XPU/DirectML |
-| `hf:<id>` or `org/repo` | `HuggingFaceModelAdapter` | `intel:*` is rejected |
-| `nn.Module` | `TorchvisionDetectionAdapter` | Task compatibility depends on the module |
-| Callable | `CallableDetectionAdapter` | Must return YOLF-compatible detections |
-| `BaseDetectionModel` | used directly | For tests and custom backends |
-
-Task guards reject non-detection Ultralytics tasks and classifier architectures.
+Detector adapters cover Ultralytics YOLO/RT-DETR, Torchvision, Hugging Face,
+and custom PyTorch/callable models. See the [API reference](https://auraflaa.github.io/yolf/api/)
+for full signatures, `DetectionResult` fields, and adapter contracts.
 
 ---
 
 ## REST Server
 
-### Endpoints
+The server fixes the model and device at startup; per-request `model` and
+`device` are ignored.
 
-| Method | Path | Purpose |
-|---|---|---|
-| `GET` | `/` | Server metadata and endpoint map |
-| `GET` | `/health` | Public liveness probe (no auth, no rate limit) |
-| `GET` | `/info` | Version, model, device, resolved config, device info, analytics |
-| `GET` | `/metrics` | Prometheus text metrics |
-| `POST` | `/predict` | Inference using the server's baseline variant |
-| `POST` | `/predict_yolf` | Force base variant |
-| `POST` | `/predict_yolf_a` | Force YOLF-A |
-| `POST` | `/predict_yolf_s` | Force YOLF-S |
+| Endpoint | Purpose |
+|---|---|
+| `POST /predict` | Run inference |
+| `GET /health` | Liveness/readiness |
+| `GET /info` | Runtime and model information |
+| `GET /metrics` | Prometheus metrics |
 
-All routes except `/health` require auth when an API key is configured:
+`POST /predict` accepts JSON with `image_base64` or a `data:` URL, multipart
+file upload, or (when enabled) `image_path` / `image_url`. Request fields can
+override inference parameters such as `confidence` and `variant`.
 
-```http
-Authorization: Bearer <key>
-X-API-Key: <key>
+```bash
+yolf serve --host 0.0.0.0 --port 8000 --model yolov8x.pt --device cpu
+curl -X POST http://127.0.0.1:8000/predict \
+  -H "Content-Type: application/json" \
+  -d '{"image_base64": "...", "confidence": 0.25}'
 ```
 
-### Request formats
-
-- **Multipart:** file field `file` or `image`, plus optional hyperparameter form fields.
-- **Raw body:** image bytes (`cv2.imdecode`).
-- **JSON:** `image_base64` / `base64` / `image` (base64 or data URI), `image_path`, or `image_url` / `url`.
-- **Query string:** hyperparameters applied to any format.
-
-Local paths are disabled unless `--allow-local-paths`; remote URLs are disabled unless `--allow-remote-images`. Remote URL resolution blocks loopback, private, link-local, reserved, multicast, and `.localhost`/`.local`/`.internal` hosts.
-
-### Response
-
-```json
-{
-  "status": "success",
-  "success": true,
-  "schema_version": "1.0",
-  "variant": "base",
-  "image_shape": [1080, 1920],
-  "total_detections": 2,
-  "bounding_boxes": [
-    {"box": [15.0, 22.0, 108.0, 96.0], "bbox": [15.0, 22.0, 93.0, 74.0],
-     "score": 0.91, "label": "car", "class_id": 2, "area": 6882.0}
-  ],
-  "analytics": {"...": "DetectionResult.analytics"},
-  "effective_parameters": {"...": "server defaults + request overrides"},
-  "timings": {"total_latency_ms": 842.1, "inference_latency_ms": 790.0, "fusion_latency_ms": 20.0},
-  "stats": {"num_tiles": 6, "num_zoom_windows": 1, "total_pixels_processed": 3400000, "final_detections": 2},
-  "diagnostics": null
-}
-```
-
-Errors use:
-
-```json
-{
-  "error": {
-    "type": "HardwareDeviceError",
-    "code": "OPENVINO_GPU_UNAVAILABLE",
-    "message": "...",
-    "details": {"...": "..."},
-    "remediation": "..."
-  },
-  "status": "error",
-  "success": false
-}
-```
-
-Status codes: `400` validation, `401` auth, `403` path/URL policy, `404` route/model, `405` method, `413` payload cap, `429` rate limit, `500` inference/runtime.
-
-### Metrics
-
-`GET /metrics` exposes `yolf_server_info`, `yolf_server_uptime_seconds`, `yolf_server_requests_total`, `yolf_inference_requests_total`, `yolf_inference_errors_total`, `yolf_detections_total`, and latency summaries.
+Responses include detections (`box`, `bbox`, `score`, `label`, `class_id`,
+`area`), `total_detections`, `timings`, `stats`, and `metadata`. Authentication,
+input limits, rate limits, and the full request/response schema are in the
+[server API reference](https://auraflaa.github.io/yolf/api/#http-rest-server-api-precedence-hierarchy).
 
 ---
 
 ## Docker
+
+CPU, CUDA, and ROCm images are built from the included Dockerfiles. The CPU
+image is the verified default; the CUDA and ROCm images are under review and
+testing.
+
+| Tag | Runtime | Status |
+|---|---|---|
+| `auraflaa/yolf:cpu`, `:cpu-0.0.1`, `:latest`, `:0.0.1` | CPU | Published / verified |
+| `auraflaa/yolf:gpu`, `:gpu-0.0.1`, `:cuda`, `:cuda-0.0.1` | CUDA | Published; under review and testing |
 
 ### CPU server
 
@@ -746,7 +468,7 @@ docker compose -f docker/docker-compose.yml --profile gpu up -d
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `YOLF_MODEL` | `yolov8x.pt` | Model downloaded into `/app/weights` |
+| `YOLF_MODEL` | `yolov8x.pt` (example) | Checkpoint downloaded into `/app/weights`; override with your model |
 | `YOLF_DEVICE` | `cpu` / `cuda` / `rocm` by image | Device string |
 | `YOLF_VARIANT` | `base` | Baseline variant |
 | `YOLF_SERVER_PORT` | `5000` | Container port |
@@ -766,15 +488,19 @@ The CPU, CUDA, and ROCm images run one Gunicorn worker with multiple threads. Sc
 
 ## Devices and Platforms
 
-| Platform | Backend | Device string | Notes |
-|---|---|---|---|
-| NVIDIA GPU | CUDA | `cuda`, `cuda:0`, `cuda:1` | Requires a CUDA PyTorch build |
-| AMD GPU | ROCm/HIP | `rocm`, `hip`, `amd`, `cuda` | ROCm exposes the CUDA API; `rocm` fails fast if no HIP build/device |
-| Apple Silicon | MPS | `mps` | Requires an MPS-enabled PyTorch build |
-| Intel Arc/Data Center GPU | XPU | `xpu`, `xpu:0` | Requires an XPU-enabled PyTorch build |
-| Intel GPU/CPU | OpenVINO | `openvino`, `intel:gpu`, `intel:cpu`, `openvino:cpu` | Ultralytics checkpoints only; exports IR on first use |
-| Qualcomm Adreno / other DX12 GPU | DirectML | `qualcomm`, `dml`, `directml`, `adreno`, `privateuseone:0` | Windows + `torch-directml`; Qualcomm aliases select the matching adapter |
-| Any platform | CPU | `cpu` | Always available with PyTorch |
+> **Status:** only CPU and OpenVINO CPU are verified. The other rows are under
+> review and testing; see [Backend validation](https://auraflaa.github.io/yolf/guide/backend-validation/).
+> Auto-selection is best-effort routing, not a validation claim.
+
+| Platform | Backend | Device string | Status | Notes |
+|---|---|---|---|---|
+| Any platform | CPU | `cpu` | **Verified** | Always available with PyTorch |
+| Intel GPU/CPU | OpenVINO | `openvino`, `intel:cpu`, `openvino:cpu` | **CPU verified**; GPU under review | Ultralytics checkpoints only; exports IR on first use |
+| NVIDIA GPU | CUDA | `cuda`, `cuda:0`, `cuda:1` | Under review and testing | Requires a CUDA PyTorch build |
+| AMD GPU | ROCm/HIP | `rocm`, `hip`, `amd`, `cuda` | Under review and testing | ROCm exposes the CUDA API; `rocm` fails fast if no HIP build/device |
+| Apple Silicon | MPS | `mps` | Under review and testing | Requires an MPS-enabled PyTorch build |
+| Intel Arc/Data Center GPU | XPU | `xpu`, `xpu:0` | Under review and testing | Requires an XPU-enabled PyTorch build |
+| Qualcomm Adreno / other DX12 GPU | DirectML | `qualcomm`, `dml`, `directml`, `adreno`, `privateuseone:0` | Under review and testing | Windows + `torch-directml`; Qualcomm aliases select the matching adapter |
 
 Runtime selection is separate from device selection:
 
@@ -880,7 +606,7 @@ The package does not bundle model weights. Checkpoints are resolved from an expl
 The `campaign_v3`/`paper` preset captures the v3 operating point:
 
 ```bash
-yolf predict image.jpg --preset campaign_v3 --device cuda
+yolf predict image.jpg --preset campaign_v3 --device cpu
 ```
 
 Benchmark protocols, result ledgers, and caveats live under [`benchmarks/`](benchmarks/) and the [Benchmarking guide](https://auraflaa.github.io/yolf/benchmarking/). Named presets are defaults, not magic: explicit values always override them.

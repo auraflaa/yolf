@@ -555,6 +555,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/backend-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -629,6 +657,34 @@
     
   
     How YOLF works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hyperparameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hyperparameters
   
 
     
@@ -1432,6 +1488,12 @@ knob.</p>
 <p>YOLF-S evaluates a full static grid and routes tiles to direct or refinement
 processing. It is the right starting point for drone, satellite, and high-altitude
 frames where most targets are tiny.</p>
+<div class="admonition note">
+<p class="admonition-title">Accelerator status</p>
+<p>The CUDA examples on this page are under review and testing. CPU and
+OpenVINO CPU are verified. If you run CUDA, open a
+<a href="https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml">Backend Validation Report</a>.</p>
+</div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yolf</span><span class="w"> </span><span class="kn">import</span> <span class="n">YOLFS</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLFS</span><span class="p">(</span>
@@ -1524,10 +1586,10 @@ schema.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>scene.jpg<span class="w"> </span>--preset<span class="w"> </span>campaign_v3
 </code></pre></div>
 <p>Presets provide reproducible starting points. Explicit API, CLI, or request
-values still win. See <a href="https://github.com/auraflaa/yolf#named-presets">Named presets</a>.</p>
+values still win. See <a href="../hyperparameters/#named-presets">Named presets</a>.</p>
 <h2 id="run-the-server">Run the server<a class="headerlink" href="#run-the-server" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect,server]"</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span>--device<span class="w"> </span>cuda
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span>--device<span class="w"> </span>cpu
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://127.0.0.1:8000/predict<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
@@ -1536,7 +1598,7 @@ values still win. See <a href="https://github.com/auraflaa/yolf#named-presets">N
 <p>Set <code>YOLF_SERVER_API_KEY</code> to require authentication, and review the
 <a href="../security/#built-in-server-security-controls">server security controls</a>.</p>
 <h2 id="run-in-docker">Run in Docker<a class="headerlink" href="#run-in-docker" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># CPU; use auraflaa/yolf:gpu with --gpus all for CUDA</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># CPU (verified)</span>
 <a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:cpu
 <a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span><span class="se">\</span>
@@ -1546,7 +1608,8 @@ values still win. See <a href="https://github.com/auraflaa/yolf#named-presets">N
 <a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="w">  </span>auraflaa/yolf:cpu
 </code></pre></div>
 <p>Use <code>docker/Dockerfile.gpu</code> or <code>docker/Dockerfile.rocm</code> for accelerator
-builds, and <code>docker/docker-compose.yml</code> for a multi-service layout.</p>
+builds (both under review and testing), and <code>docker/docker-compose.yml</code> for a
+multi-service layout.</p>
 <h2 id="inspect-diagnostics">Inspect diagnostics<a class="headerlink" href="#inspect-diagnostics" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>scene.jpg<span class="w"> </span>--variant<span class="w"> </span>s<span class="w"> </span>--diagnostics<span class="w"> </span>--json<span class="w"> </span>&gt;<span class="w"> </span>capture.json
 </code></pre></div>

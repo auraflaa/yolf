@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Run YOLF on NVIDIA CUDA, AMD ROCm, Apple MPS, Intel XPU, Intel OpenVINO, Qualcomm DirectML, ONNX Runtime, TensorRT, Rockchip RKNN, or CPU, with the full device matrix.">
+        <meta name="description" content="Device routing and verification status for NVIDIA CUDA, AMD ROCm, Apple MPS, Intel XPU, Intel OpenVINO, DirectML, ONNX Runtime, TensorRT, Rockchip RKNN, and CPU. Only CPU and OpenVINO CPU are verified today.">
       
       
       
@@ -70,7 +70,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="YOLF">
   <meta property="og:title" content="Hardware acceleration">
-  <meta property="og:description" content="Run YOLF on NVIDIA CUDA, AMD ROCm, Apple MPS, Intel XPU, Intel OpenVINO, Qualcomm DirectML, ONNX Runtime, TensorRT, Rockchip RKNN, or CPU, with the full device matrix.">
+  <meta property="og:description" content="Device routing and verification status for NVIDIA CUDA, AMD ROCm, Apple MPS, Intel XPU, Intel OpenVINO, DirectML, ONNX Runtime, TensorRT, Rockchip RKNN, and CPU. Only CPU and OpenVINO CPU are verified today.">
   <meta property="og:url" content="https://auraflaa.github.io/yolf/guide/hardware/">
   <meta property="og:image" content="https://auraflaa.github.io/yolf/assets/social-card.png?v=6">
   <meta property="og:image:width" content="1200">
@@ -78,7 +78,7 @@
   <meta property="og:image:alt" content="YOLF: training-free adaptive small-object detection">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Hardware acceleration">
-  <meta name="twitter:description" content="Run YOLF on NVIDIA CUDA, AMD ROCm, Apple MPS, Intel XPU, Intel OpenVINO, Qualcomm DirectML, ONNX Runtime, TensorRT, Rockchip RKNN, or CPU, with the full device matrix.">
+  <meta name="twitter:description" content="Device routing and verification status for NVIDIA CUDA, AMD ROCm, Apple MPS, Intel XPU, Intel OpenVINO, DirectML, ONNX Runtime, TensorRT, Rockchip RKNN, and CPU. Only CPU and OpenVINO CPU are verified today.">
   <meta name="twitter:image" content="https://auraflaa.github.io/yolf/assets/social-card.png?v=6">
   
 
@@ -659,6 +659,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backend-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -733,6 +761,34 @@
     
   
     How YOLF works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hyperparameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hyperparameters
   
 
     
@@ -1273,6 +1329,16 @@
 
 
 <h1 id="hardware-acceleration-gpu-compatibility">Hardware Acceleration &amp; GPU Compatibility<a class="headerlink" href="#hardware-acceleration-gpu-compatibility" title="Permanent link">&para;</a></h1>
+<div class="admonition warning">
+<p class="admonition-title">Only CPU and OpenVINO CPU are verified</p>
+<p>The CUDA, ROCm, MPS, XPU, DirectML, and OpenVINO GPU rows below are
+<strong>under review and testing</strong>. Their routing and unit tests exist, but they have
+not passed a real-hardware smoke check here. See
+<a href="../backend-validation/">Backend validation</a> for the current status and the
+check used to promote a row. If you run one of these targets, please open a
+<a href="https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml">Backend Validation Report</a>;
+a passing run can be promoted to Verified.</p>
+</div>
 <p>YOLF selects an execution backend from the installed runtimes and the requested
 device string.</p>
 <table>
@@ -1281,56 +1347,68 @@ device string.</p>
 <th>Hardware Platform</th>
 <th>Backend</th>
 <th>Device strings</th>
+<th>Status</th>
 <th>Notes</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td><strong>Universal fallback</strong></td>
+<td>Multi-threaded CPU</td>
+<td><code>cpu</code></td>
+<td><strong>Verified</strong></td>
+<td>Always available</td>
+</tr>
+<tr>
+<td><strong>Intel GPU / CPU</strong></td>
+<td>OpenVINO</td>
+<td><code>openvino</code>, <code>intel:gpu</code>, <code>intel:cpu</code>, <code>openvino:cpu</code></td>
+<td><strong>CPU verified</strong>; GPU under review and testing</td>
+<td>Ultralytics checkpoints only; exports IR on first use</td>
+</tr>
+<tr>
 <td><strong>NVIDIA RTX / A100 / H100</strong></td>
 <td>CUDA</td>
 <td><code>cuda</code>, <code>cuda:0</code>, <code>cuda:1</code></td>
+<td>Under review and testing</td>
 <td>CUDA PyTorch build</td>
 </tr>
 <tr>
 <td><strong>AMD Radeon / Instinct</strong></td>
 <td>ROCm / HIP</td>
 <td><code>rocm</code>, <code>hip</code>, <code>amd</code>, <code>cuda</code></td>
+<td>Under review and testing</td>
 <td>ROCm exposes the CUDA API; <code>rocm</code> fails fast when no HIP device is visible</td>
 </tr>
 <tr>
 <td><strong>Apple Silicon (M1–M4)</strong></td>
 <td>Metal Performance Shaders</td>
 <td><code>mps</code></td>
+<td>Under review and testing</td>
 <td>MPS-enabled PyTorch build</td>
 </tr>
 <tr>
 <td><strong>Intel Arc / Data Center GPU</strong></td>
 <td>Intel XPU</td>
 <td><code>xpu</code>, <code>xpu:0</code></td>
+<td>Under review and testing</td>
 <td>XPU-enabled PyTorch build</td>
-</tr>
-<tr>
-<td><strong>Intel GPU / CPU</strong></td>
-<td>OpenVINO</td>
-<td><code>openvino</code>, <code>intel:gpu</code>, <code>intel:cpu</code>, <code>openvino:cpu</code></td>
-<td>Ultralytics checkpoints only; exports IR on first use</td>
 </tr>
 <tr>
 <td><strong>Qualcomm Adreno / other DX12 GPU</strong></td>
 <td>Windows DirectML</td>
 <td><code>qualcomm</code>, <code>dml</code>, <code>directml</code>, <code>adreno</code>, <code>privateuseone:0</code></td>
+<td>Under review and testing</td>
 <td>Windows + <code>torch-directml</code>; <code>qualcomm</code> selects the matching adapter</td>
-</tr>
-<tr>
-<td><strong>Universal fallback</strong></td>
-<td>Multi-threaded CPU</td>
-<td><code>cpu</code></td>
-<td>Always available</td>
 </tr>
 </tbody>
 </table>
-<p>Auto-selection order: CUDA/ROCm → MPS → XPU → OpenVINO GPU → DirectML → CPU.</p>
+<p>Auto-selection order: CUDA/ROCm → MPS → XPU → OpenVINO GPU → DirectML → CPU.
+Auto-selection is best-effort routing, not a validation claim. For a verified
+path, pin <code>device="cpu"</code> or <code>device="intel:cpu"</code> explicitly.</p>
 <h2 id="fallback-behaviour">Fallback behaviour<a class="headerlink" href="#fallback-behaviour" title="Permanent link">&para;</a></h2>
+<p>These rules describe routing; they do not promote a row under review and testing
+to supported.</p>
 <ul>
 <li>Explicit <code>cuda</code>, <code>mps</code>, and <code>xpu</code> requests warn and fall back when the backend
   is unavailable.</li>
@@ -1412,15 +1490,16 @@ CoreML, QNN, DirectML, export commands, and benchmarking guidance.</p>
 <a href="https://pytorch.org/get-started/locally/">https://pytorch.org/get-started/locally/</a>.</p>
 <h2 id="execution-notes">Execution notes<a class="headerlink" href="#execution-notes" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Intel XPU:</strong> the detector forward pass runs on the GPU. NMS runs on the CPU
-  because some Level Zero drivers raise a spurious out-of-resources error on
-  the non-contiguous box slice Ultralytics uses there. On integrated Arc GPUs,
-  small tile batches can be slower on XPU than on CPU; benchmark before
-  choosing, and pass <code>device="cpu"</code> when CPU wins.</li>
-<li><strong>OpenVINO:</strong> <code>intel:gpu</code> and <code>intel:cpu</code> execute Ultralytics IR exports. The
-  first inference after loading can include kernel compilation, so benchmark
-  steady-state latency only after a warmup run. On Intel iGPUs, OpenVINO GPU is
-  typically faster than both XPU and CPU for Ultralytics IR inference.</li>
+<li><strong>Intel XPU (under review and testing):</strong> the detector forward pass runs on the GPU.
+  NMS runs on the CPU because some Level Zero drivers raise a spurious
+  out-of-resources error on the non-contiguous box slice Ultralytics uses
+  there. On integrated Arc GPUs, small tile batches can be slower on XPU than
+  on CPU; benchmark before choosing, and pass <code>device="cpu"</code> when CPU wins.</li>
+<li><strong>OpenVINO:</strong> OpenVINO CPU is verified. OpenVINO GPU is under review and testing.
+  Both execute Ultralytics IR exports. The first inference after loading can
+  include kernel compilation, so benchmark steady-state latency only after a
+  warmup run. On Intel iGPUs, OpenVINO GPU may be faster than CPU, but measure
+  it on your host before relying on it.</li>
 </ul>
 
 

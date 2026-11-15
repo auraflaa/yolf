@@ -700,6 +700,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guide/backend-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -774,6 +802,34 @@
     
   
     How YOLF works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="hyperparameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hyperparameters
   
 
     
@@ -1370,8 +1426,9 @@ prediction endpoints.</p>
 </li>
 <li>
 <p><strong>Deploy with Docker</strong></p>
-<p>Pull the published CPU or CUDA image, or build the CPU, CUDA, or ROCm
-variants from the included Dockerfiles and Compose file.</p>
+<p>Pull the verified CPU image, or build the CUDA/ROCm variant from the
+included Dockerfiles and Compose file. CUDA and ROCm are under review and
+testing.</p>
 <p><a href="quickstart/#3-modality-2-containerized-docker-server-volume-weights">Docker guide</a> · <a href="installation/">Installation</a></p>
 </li>
 <li>
@@ -1434,6 +1491,13 @@ adapt the detector layer.</p>
 </tbody>
 </table>
 <h2 id="run-it">Run it<a class="headerlink" href="#run-it" title="Permanent link">&para;</a></h2>
+<div class="admonition note">
+<p class="admonition-title">Accelerator status</p>
+<p>Only CPU and OpenVINO CPU are verified. The CUDA/ROCm/MPS/XPU examples are
+under review and testing; use <code>device="cpu"</code> or <code>device="intel:cpu"</code> for a
+verified path. If you run one, please open a
+<a href="https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml">Backend Validation Report</a>.</p>
+</div>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:5"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><input id="__tabbed_1_5" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Python package</label><label for="__tabbed_1_2">CLI</label><label for="__tabbed_1_3">REST server</label><label for="__tabbed_1_4">Docker</label><label for="__tabbed_1_5">From source</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -1441,9 +1505,10 @@ adapt the detector layer.</p>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yolf</span><span class="w"> </span><span class="kn">import</span> <span class="n">YOLF</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8x.pt"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">result</span> <span class="o">=</span> <span class="n">detector</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="s2">"high_resolution_image.jpg"</span><span class="p">)</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">result</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"annotated.jpg"</span><span class="p">)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># "yolov8x.pt" is an example checkpoint; use any supported detector.</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8x.pt"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"cpu"</span><span class="p">)</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">result</span> <span class="o">=</span> <span class="n">detector</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="s2">"high_resolution_image.jpg"</span><span class="p">)</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">result</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"annotated.jpg"</span><span class="p">)</span>
 </code></pre></div>
 <p>The core package is import-light. <code>[detect]</code> adds the detector stack;
 <code>[server]</code> adds Flask/gunicorn, so pair it with <code>[detect]</code> to run the REST
@@ -1460,7 +1525,7 @@ the documentation or a specific topic.</p>
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"yolf[detect,server]"</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span>--device<span class="w"> </span>cuda
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span>--device<span class="w"> </span>cpu
 </code></pre></div>
 <p>The server exposes a small operational surface for inference, health,
 runtime information, and metrics. Server startup arguments provide
@@ -1469,21 +1534,22 @@ parameters. See the <a href="api/#http-rest-server-api-precedence-hierarchy">ser
 for authentication, input modes, and security controls.</p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># CPU</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># CPU (verified)</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:cpu
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>/path/to/weights:/app/weights<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolov8x.pt<span class="w"> </span>-e<span class="w"> </span><span class="nv">YOLF_DEVICE</span><span class="o">=</span>cpu<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span>--name<span class="w"> </span>yolf<span class="w"> </span>auraflaa/yolf:cpu
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="c1"># CUDA</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="c1"># CUDA (under review and testing)</span>
 <a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:gpu
 <a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>/path/to/weights:/app/weights<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolov8x.pt<span class="w"> </span>-e<span class="w"> </span><span class="nv">YOLF_DEVICE</span><span class="o">=</span>cuda<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">  </span>--name<span class="w"> </span>yolf-gpu<span class="w"> </span>auraflaa/yolf:gpu
 </code></pre></div>
-<p>CPU and CUDA images are published on Docker Hub. The repository also
-contains <code>docker/Dockerfile.rocm</code> and <code>docker/docker-compose.yml</code> for AMD
-deployments. Mount a weights directory to keep checkpoints outside the
+<p>The CPU image is verified; the CUDA image is under review and testing. The
+repository also contains <code>docker/Dockerfile.rocm</code> and
+<code>docker/docker-compose.yml</code> for AMD deployments, also under review and
+testing. Mount a weights directory to keep checkpoints outside the
 container and set the server API key when the service is exposed beyond
 localhost.</p>
 </div>
@@ -1521,7 +1587,7 @@ before submitting documentation changes.</p>
 </tr>
 <tr>
 <td><strong>Docker</strong></td>
-<td>Pull the CPU or CUDA server from Docker Hub, or build CPU/CUDA/ROCm images from the repository.</td>
+<td>Pull the verified CPU image, or build the CUDA/ROCm images from the repository; CUDA and ROCm are under review and testing.</td>
 </tr>
 <tr>
 <td><strong>Docs site</strong></td>

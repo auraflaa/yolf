@@ -254,29 +254,46 @@ detector = YOLF(model=my_custom_detector, variant="base")
 
 ## Hardware Acceleration & Device Matrix
 
-YOLF natively supports execution across all major hardware compute devices:
+!!! warning "Support status"
+    Only **CPU** and **OpenVINO CPU** are verified. The CUDA, ROCm, MPS, XPU,
+    DirectML, OpenVINO GPU, ONNX Runtime provider, TensorRT, and RKNN rows are
+    **under review and testing**. See [Backend validation](guide/backend-validation.md)
+    for the current evidence and promotion process. If you run one of these
+    targets, please open a
+    [Backend Validation Report](https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml).
 
-| Device Target | Identifier | Hardware Accelerator |
+YOLF has routing for the following device targets:
+
+| Device Target | Identifier | Status |
 |---|---|---|
-| **NVIDIA GPU** | `device="cuda"` or `"cuda:0"` | NVIDIA GeForce, RTX, Quadro, Tesla, A100, H100 via PyTorch CUDA. |
-| **AMD GPU** | `device="rocm"`, `"hip"`, `"amd"`, or `"cuda"` | AMD Radeon/Instinct via a ROCm PyTorch build. ROCm exposes the CUDA API, so it normalizes to `cuda:0`. |
-| **Apple Silicon** | `device="mps"` | Apple M1/M2/M3/M4 Metal Performance Shaders. |
-| **Intel GPU (XPU)** | `device="xpu"` or `"xpu:0"` | Intel Arc GPUs via a PyTorch build with XPU support. |
-| **OpenVINO** | `device="openvino"`, `"openvino:cpu"`, `"openvino:gpu"`, `"intel:cpu"`, or `"intel:gpu"` | Intel CPUs and Intel Arc/integrated GPUs through the Ultralytics OpenVINO backend. `"openvino"` selects the OpenVINO GPU when the GPU plugin is present and otherwise OpenVINO CPU; explicit `"intel:gpu"` requests raise `HardwareDeviceError` when no GPU plugin is available. Requires `pip install "yolf[openvino]"`. `.pt` checkpoints are exported to OpenVINO IR on first use and reloaded; export/reload failures raise instead of silently falling back to CPU. |
-| **Windows DirectML** | `device="qualcomm"`, `"dml"`, `"directml"`, `"adreno"`, or `"privateuseone:0"` | Qualcomm Adreno and other DX12 GPUs through `torch-directml`. `qualcomm` selects the matching adapter and raises `QUALCOMM_GPU_UNAVAILABLE` when none is present. Requires Windows and `pip install "yolf[directml]"`. |
-| **CPU Fallback** | `device="cpu"` | Universal multi-threaded PyTorch CPU fallback for all architectures. |
+| **CPU Fallback** | `device="cpu"` | **Verified** |
+| **OpenVINO CPU** | `device="intel:cpu"` or `"openvino:cpu"` | **Verified** |
+| **OpenVINO GPU** | `device="intel:gpu"` or `"openvino:gpu"` | Under review and testing |
+| **NVIDIA GPU** | `device="cuda"` or `"cuda:0"` | Under review and testing |
+| **AMD GPU** | `device="rocm"`, `"hip"`, `"amd"`, or `"cuda"` | Under review and testing |
+| **Apple Silicon** | `device="mps"` | Under review and testing |
+| **Intel GPU (XPU)** | `device="xpu"` or `"xpu:0"` | Under review and testing |
+| **Windows DirectML** | `device="qualcomm"`, `"dml"`, `"directml"`, `"adreno"`, or `"privateuseone:0"` | Under review and testing |
+
+The OpenVINO path is Ultralytics-only. `"openvino"` selects the OpenVINO GPU
+when the GPU plugin is present and otherwise OpenVINO CPU; explicit
+`"intel:gpu"` requests raise `HardwareDeviceError` when no GPU plugin is
+available. It requires `pip install "yolf[openvino]"`. `.pt` checkpoints are
+exported to OpenVINO IR on first use and reloaded; export/reload failures raise
+instead of silently falling back to CPU.
 
 Runtime selection is independent of the device table:
 
-| Runtime | `backend` | Model | `provider` |
-|---|---|---|---|
-| PyTorch / Ultralytics | `auto`, `ultralytics` | `.pt`, Ultralytics-managed exports | - |
-| ONNX Runtime | `onnxruntime` | `.onnx`, `.ort` | `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, `rocm` |
-| TensorRT | `tensorrt` | `.engine`, `.plan` | - |
-| Intel OpenVINO | `openvino` | OpenVINO IR directory | - |
-| Rockchip RKNN | `rknn` | `.rknn` | - |
+| Runtime | `backend` | Model | `provider` | Status |
+|---|---|---|---|---|
+| PyTorch / Ultralytics | `auto`, `ultralytics` | `.pt`, Ultralytics-managed exports | - | CPU verified; accelerators under review and testing |
+| ONNX Runtime | `onnxruntime` | `.onnx`, `.ort` | `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, `rocm` | Under review and testing |
+| TensorRT | `tensorrt` | `.engine`, `.plan` | - | Under review and testing |
+| Intel OpenVINO | `openvino` | OpenVINO IR directory | - | CPU verified; GPU under review and testing |
+| Rockchip RKNN | `rknn` | `.rknn` | - | Under review and testing |
 
 ```python
+# Targets under review and testing; verify with scripts/backend_smoke.py first.
 YOLF(model="yolov8s.engine", backend="tensorrt", device="cuda")
 YOLF(model="yolov8s.onnx", backend="onnxruntime", provider="cuda")
 YOLF(model="yolov8s_openvino_model", backend="openvino", device="intel:gpu")
@@ -284,9 +301,19 @@ YOLF(model="yolov8s-rk3588.rknn", backend="rknn")
 ```
 
 See [Edge deployment](guide/edge-deployment.md) for export commands and
-Jetson/RK3588 guidance.
+Jetson/RK3588 guidance, and [Backend validation](guide/backend-validation.md)
+for the verified-versus-development status.
 
-Device selection is automatic by default (`device=None`), discovering available hardware in priority order: CUDA/ROCm → MPS → XPU → OpenVINO `intel:gpu` → DirectML → CPU. Auto-detection never selects OpenVINO CPU, because it offers no speedup over PyTorch CPU; request `device="openvino"` or `"intel:cpu"` explicitly to use it. Explicit `intel:gpu`, `rocm`, `dml`, and `qualcomm` requests fail fast instead of silently running on CPU. Torchvision, Hugging Face, and custom PyTorch adapters reject `intel:*`; OpenVINO is Ultralytics-only.
+Device selection is automatic by default (`device=None`), discovering available
+hardware in priority order: CUDA/ROCm → MPS → XPU → OpenVINO `intel:gpu` →
+DirectML → CPU. Auto-detection is best-effort routing, not a validation claim;
+it can select a target under review and testing. For a verified path, pass
+`device="cpu"` or `device="intel:cpu"` explicitly. Auto-detection never selects
+OpenVINO CPU because it is an optional dependency; request `device="openvino"`
+or `"intel:cpu"` explicitly to use it. Explicit `intel:gpu`, `rocm`, `dml`, and
+`qualcomm` requests fail fast instead of silently running on CPU. Torchvision,
+Hugging Face, and custom PyTorch adapters reject `intel:*`; OpenVINO is
+Ultralytics-only.
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: "Install YOLF"
-description: "Install YOLF from PyPI or source, choose CPU, CUDA, ROCm, MPS, XPU, OpenVINO, or DirectML, and verify the runtime with yolf env."
+description: "Install YOLF from PyPI, choose CPU, CUDA, ROCm, MPS, XPU, OpenVINO, or DirectML, and verify the runtime with yolf env."
 ---
 
 # Installation Guide
@@ -36,6 +36,11 @@ Flask. `import yolf` still works, and detector access raises
 `MissingDependencyError` with the appropriate install hint.
 
 ## 2. Hardware Acceleration Options
+
+!!! note "Accelerator status"
+    Only CPU and OpenVINO CPU are verified. CUDA, ROCm, MPS, XPU, and DirectML
+    are under review and testing. If you run one, please open a
+    [Backend Validation Report](https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml).
 
 Accelerator support comes from the installed PyTorch build; there is no separate
 GPU extra.
@@ -92,18 +97,19 @@ CPU and CUDA server images are published on Docker Hub with the same version as
 the PyPI release. Pin an exact version in production:
 
 ```bash
-# CPU
+# CPU (verified)
 docker pull auraflaa/yolf:cpu
 docker run -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:cpu
 
-# CUDA (NVIDIA GPU + NVIDIA Container Toolkit)
+# CUDA (under review and testing)
 docker pull auraflaa/yolf:gpu
 docker run --gpus all -p 5000:5000 -v ./weights:/app/weights auraflaa/yolf:gpu
 ```
 
 Tags `:0.0.1`, `:latest`, `:cpu`, and `:cpu-0.0.1` are CPU. Tags `:gpu`,
-`:cuda`, `:gpu-0.0.1`, and `:cuda-0.0.1` are CUDA. Both containers auto-download
-`YOLF_MODEL` into `/app/weights` on first start. See
+`:cuda`, `:gpu-0.0.1`, and `:cuda-0.0.1` are CUDA (under review and testing).
+Both containers auto-download `YOLF_MODEL` into `/app/weights` on first start.
+See
 [Docker deployment](quickstart.md#3-modality-2-containerized-docker-server-volume-weights)
 for Compose variants and local builds, and
 [Releasing & Versioning](releasing.md#docker-hub-tags) for the full tag list.

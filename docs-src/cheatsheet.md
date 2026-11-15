@@ -21,7 +21,8 @@ pip install "yolf[dev,docs]"          # development + documentation
 from yolf import YOLF, YOLFA, YOLFS, detect
 
 # Base, A, and S profiles share the same interface.
-model = YOLF("yolov8x.pt", device="cuda", confidence=0.25)
+# "yolov8x.pt" is an example checkpoint.
+model = YOLF("yolov8x.pt", device="cpu", confidence=0.25)
 result = model.predict("aerial.jpg")
 
 # One-line helper (constructs a detector for the call).
@@ -46,7 +47,7 @@ yolf update --check
 
 ```bash
 pip install "yolf[detect,server]"
-yolf serve --host 0.0.0.0 --port 8000 --device cuda
+yolf serve --host 0.0.0.0 --port 8000 --device cpu
 ```
 
 ```bash
@@ -61,9 +62,10 @@ See the [server API](api.md#http-rest-server-api-precedence-hierarchy).
 ## Docker
 
 ```bash
-# CPU
+# CPU (verified)
 docker pull auraflaa/yolf:cpu
-# CUDA: docker pull auraflaa/yolf:gpu
+# CUDA (under review and testing)
+docker pull auraflaa/yolf:gpu
 
 docker run -d \
   -p 5000:5000 \
@@ -74,8 +76,8 @@ docker run -d \
   auraflaa/yolf:cpu
 ```
 
-Build CPU, CUDA, or ROCm variants from `docker/Dockerfile.cpu`,
-`docker/Dockerfile.gpu`, and `docker/Dockerfile.rocm`.
+The CPU image is verified. CUDA and ROCm remain under review and testing; the
+repository includes the corresponding Dockerfiles.
 
 ## Variants and presets
 
@@ -113,17 +115,23 @@ and [CLI reference](cli.md).
 
 ## Devices
 
+!!! note "Accelerator status"
+    Only CPU and OpenVINO CPU are verified. CUDA, MPS, XPU, and OpenVINO GPU
+    are under review and testing. If you run one, open a
+    [Backend Validation Report](https://github.com/auraflaa/yolf/issues/new?template=backend_validation.yml).
+
 ```bash
 yolf env
 yolf predict image.jpg --device cpu
-yolf predict image.jpg --device cuda
-yolf predict image.jpg --device mps
-yolf predict image.jpg --device xpu
-yolf predict image.jpg --device openvino
-yolf predict image.jpg --device intel:gpu
+yolf predict image.jpg --device cuda          # under review and testing
+yolf predict image.jpg --device mps           # under review and testing
+yolf predict image.jpg --device xpu           # under review and testing
+yolf predict image.jpg --device openvino      # CPU verified; GPU under review
+yolf predict image.jpg --device intel:gpu     # under review and testing
 ```
 
-See [Hardware acceleration](guide/hardware.md) and [Edge deployment](guide/edge-deployment.md).
+See [Hardware acceleration](guide/hardware.md), [Edge deployment](guide/edge-deployment.md),
+and [Backend validation](guide/backend-validation.md).
 
 ## Outputs
 

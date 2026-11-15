@@ -555,6 +555,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/backend-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -629,6 +657,34 @@
     
   
     How YOLF works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hyperparameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hyperparameters
   
 
     
@@ -1362,8 +1418,8 @@
 
 <h1 id="releasing-yolf">Releasing YOLF<a class="headerlink" href="#releasing-yolf" title="Permanent link">&para;</a></h1>
 <p>YOLF uses a single version source: the Git release tag. The same resolved
-version is attached to the Python package, the GitHub release, and (when
-Docker publication is enabled) the Docker Hub image, so
+version is attached to the Python package, the GitHub release, and (when Docker
+publication is enabled) the Docker Hub image, so
 <code>pip install yolf==X.Y.Z</code> and <code>docker pull &lt;image&gt;:X.Y.Z</code> always refer to the
 same code.</p>
 <p>The first public release is <strong><code>v0.0.1</code></strong>.</p>
@@ -1428,8 +1484,10 @@ then runs:</p>
 <li><strong>publish-docker-cpu</strong> — optionally builds <code>docker/Dockerfile.cpu</code> with
   <code>YOLF_BUILD_VERSION</code> set to the resolved version and pushes the CPU tags.</li>
 <li><strong>publish-docker-gpu</strong> — builds <code>docker/Dockerfile.gpu</code> with the same version
-  and pushes the CUDA tags. The CUDA runtime is verified in the published image
-  before the job succeeds.</li>
+  and pushes the CUDA tags. The job asserts that CUDA is present and the server
+  imports; that is a build check, not a hardware smoke test. The CUDA tags
+  remain <strong>under review and testing</strong> until a published image passes the
+  backend smoke check.</li>
 </ul>
 <p>A tag push and a published GitHub Release both trigger the workflow. Production
 PyPI publishing is refused for manual runs that do not point at a <code>v*</code> tag.</p>
@@ -1511,12 +1569,14 @@ Release publication.</p>
 <code>PUBLISH_DOCKER=true</code>. This keeps a package release independent from Docker Hub
 credentials and lets you publish the image only when you choose to.</p>
 <h2 id="docker-hub-tags">Docker Hub tags<a class="headerlink" href="#docker-hub-tags" title="Permanent link">&para;</a></h2>
-<p>The Docker jobs publish:</p>
+<p>Only the CPU tags are published today. The GPU job is under review and
+testing; do not assume the CUDA tags are available.</p>
 <table>
 <thead>
 <tr>
 <th>Tag</th>
 <th>Runtime</th>
+<th>Status</th>
 <th>Meaning</th>
 </tr>
 </thead>
@@ -1524,41 +1584,49 @@ credentials and lets you publish the image only when you choose to.</p>
 <tr>
 <td><code>&lt;image&gt;:0.0.1</code></td>
 <td>CPU</td>
+<td><strong>Published / verified</strong></td>
 <td>Immutable release tag (use this in production)</td>
 </tr>
 <tr>
 <td><code>&lt;image&gt;:latest</code></td>
 <td>CPU</td>
+<td><strong>Published / verified</strong></td>
 <td>Most recent CPU release</td>
 </tr>
 <tr>
 <td><code>&lt;image&gt;:cpu</code></td>
 <td>CPU</td>
+<td><strong>Published / verified</strong></td>
 <td>Most recent CPU release</td>
 </tr>
 <tr>
 <td><code>&lt;image&gt;:cpu-0.0.1</code></td>
 <td>CPU</td>
+<td><strong>Published / verified</strong></td>
 <td>Immutable CPU release tag</td>
 </tr>
 <tr>
 <td><code>&lt;image&gt;:gpu</code></td>
 <td>CUDA</td>
+<td>Under review and testing</td>
 <td>Most recent CUDA release</td>
 </tr>
 <tr>
 <td><code>&lt;image&gt;:cuda</code></td>
 <td>CUDA</td>
+<td>Under review and testing</td>
 <td>Alias for <code>:gpu</code></td>
 </tr>
 <tr>
 <td><code>&lt;image&gt;:gpu-0.0.1</code></td>
 <td>CUDA</td>
+<td>Under review and testing</td>
 <td>Immutable CUDA release tag</td>
 </tr>
 <tr>
 <td><code>&lt;image&gt;:cuda-0.0.1</code></td>
 <td>CUDA</td>
+<td>Under review and testing</td>
 <td>Alias for <code>:gpu-0.0.1</code></td>
 </tr>
 </tbody>
@@ -1570,16 +1638,18 @@ repository variable to use another namespace, for example
 <code>PUBLISH_DOCKER=true</code> when you want a tag push to publish the image. Without it,
 the package and GitHub Release still publish and Docker is skipped. Manual
 workflow runs use the <code>publish_docker</code> input instead.</p>
-<p>Each published image is verified after the push: the workflow pulls it back,
-asserts <code>importlib.metadata.version("yolf")</code> and <code>yolf.__version__</code> equal the
-release version, and checks the <code>org.opencontainers.image.version</code> label. The
-CUDA image additionally asserts that its PyTorch build has <code>torch.version.cuda</code>
-set and that <code>yolf.server.create_app</code> imports.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># CPU</span>
+<p>Each published image is build-verified after the push: the workflow pulls it
+back, asserts <code>importlib.metadata.version("yolf")</code> and <code>yolf.__version__</code> equal
+the release version, and checks the <code>org.opencontainers.image.version</code> label.
+The CUDA image additionally asserts that its PyTorch build has
+<code>torch.version.cuda</code> set and that <code>yolf.server.create_app</code> imports. These checks
+prove the image is intact, not that CUDA inference has been validated on real
+hardware.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># CPU (published and verified)</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:cpu
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>auraflaa/yolf:cpu
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="c1"># CUDA</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="c1"># CUDA (under review and testing)</span>
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:gpu
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>docker<span class="w"> </span>run<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>auraflaa/yolf:gpu
 </code></pre></div>
@@ -1590,7 +1660,7 @@ so the installed package and OCI labels stay aligned with PyPI:</p>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">YOLF_BUILD_VERSION</span><span class="o">=</span><span class="m">0</span>.0.1<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span>-t<span class="w"> </span>yolf:0.0.1-gpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.gpu<span class="w"> </span>.
 </code></pre></div>
-<p>The CUDA image can start on a CPU-only host with <code>-e YOLF_DEVICE=cpu</code>, but the
+<p>The CUDA build can start on a CPU-only host with <code>-e YOLF_DEVICE=cpu</code>, but the
 CPU image is smaller and is the correct choice there.</p>
 <h2 id="docker-hub-secrets">Docker Hub secrets<a class="headerlink" href="#docker-hub-secrets" title="Permanent link">&para;</a></h2>
 <p>Add these <strong>repository secrets</strong> (Settings → Secrets and variables → Actions):</p>
