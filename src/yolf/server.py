@@ -43,6 +43,7 @@ from __future__ import annotations
 import base64
 import binascii
 import hmac
+import io
 import os
 import threading
 import time
@@ -331,6 +332,31 @@ def _decode_image_bytes(
             details={"bytes": len(data), "max_bytes": max_bytes},
             status_code=413,
         )
+    if max_pixels:
+        try:
+            with Image.open(io.BytesIO(data)) as probe:
+                width, height = probe.size
+        except Image.DecompressionBombError as exc:
+            raise InvalidImageError(
+                "Image payload exceeds the server pixel limit.",
+                code="IMAGE_TOO_LARGE",
+                details={"max_pixels": max_pixels},
+                status_code=413,
+            ) from exc
+        except Exception:
+            pass
+        else:
+            if width * height > max_pixels:
+                raise InvalidImageError(
+                    "Image payload exceeds the server pixel limit.",
+                    code="IMAGE_TOO_LARGE",
+                    details={
+                        "width": width,
+                        "height": height,
+                        "max_pixels": max_pixels,
+                    },
+                    status_code=413,
+                )
     nparr = np.frombuffer(data, np.uint8)
     image = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
     if image is None:
