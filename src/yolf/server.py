@@ -394,9 +394,8 @@ def _decode_base64_image(
             )
         text = text.split(";base64,", 1)[1]
     # RFC 4648 permits line breaks in encoded data, but not arbitrary
-    # characters.  Avoid rebuilding compact payloads that have no whitespace.
-    if any(character.isspace() for character in text):
-        text = "".join(text.split())
+    # characters. Strip whitespace, then validate the alphabet strictly.
+    text = "".join(text.split())
     try:
         data = base64.b64decode(text, validate=True)
     except (binascii.Error, ValueError) as exc:

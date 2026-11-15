@@ -520,11 +520,11 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                 for bbox, bclass, score in zip(boxes, det[:, 5], det[:, 4]):
                     xywh = int(bbox[0]), int(bbox[1]), int(bbox[2] - bbox[0]), int(bbox[3] - bbox[1])
 
-                    bclass_label = dataset_instance.label(int(bclass))
+                    bclass_label = label_fn(int(bclass))
                     if bclass_label == 'p':
                         bclass_label = 'person'
 
-                    if bclass_label not in dataset_instance.include:
+                    if bclass_label not in include:
                         continue
 
                     # Apply scale-aware filter on targeted zoom crops (batch_im_id >= n1)

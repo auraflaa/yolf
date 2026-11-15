@@ -690,10 +690,12 @@ def select_uncertain_windows(candidates, width, height, tile, budget, min_count=
 
     while len(windows) < budget and remaining.any():
         best, best_mask = None, None
+        best_count = -1
         for i in np.flatnonzero(remaining):
             mask = covered(clip_window(pts[i, 0], pts[i, 1]))
-            if best_mask is None or mask.sum() > best_mask.sum():
-                best, best_mask = i, mask
+            count = int(mask.sum())
+            if count > best_count:
+                best, best_mask, best_count = i, mask, count
         if best_mask is None or best_mask.sum() < max(1, int(min_count)):
             break
         win = clip_window(*pts[best_mask].mean(axis=0))

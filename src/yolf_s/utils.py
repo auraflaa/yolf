@@ -202,9 +202,15 @@ def tile_radii(
                               alpha_c, manual_alpha, manual_radius)
         return {t['id']: ar for t in tiles}
     out = {}
+    by_source = {}
+    for candidate in population:
+        by_source.setdefault(candidate['source_id'], []).append(
+            _obj_scale(candidate['bbox'], input_size)
+        )
     for t in tiles:
-        own = [_obj_scale(c['bbox'], input_size) for c in population if c['source_id'] == t['id']]
-        out[t['id']] = effective_radius(own, alpha_c, manual_alpha, manual_radius)
+        out[t['id']] = effective_radius(
+            by_source.get(t['id'], []), alpha_c, manual_alpha, manual_radius
+        )
     return out
 
 
@@ -269,10 +275,12 @@ def select_uncertain_windows(
 
     while len(windows) < budget and remaining.any():
         best, best_mask = None, None
+        best_count = -1
         for i in np.flatnonzero(remaining):
             mask = covered(clip_window(pts[i, 0], pts[i, 1]))
-            if best_mask is None or mask.sum() > best_mask.sum():
-                best, best_mask = i, mask
+            count = int(mask.sum())
+            if count > best_count:
+                best, best_mask, best_count = i, mask, count
         if best_mask is None or best_mask.sum() < max(1, int(min_count)):
             break
         win = clip_window(*pts[best_mask].mean(axis=0))

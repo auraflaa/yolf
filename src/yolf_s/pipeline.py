@@ -87,11 +87,13 @@ def _extract_crops_results(
 ) -> List[List[Tuple[int, int, int, int, float, str]]]:
     """Parse detector batch outputs into list of [x1, y1, x2, y2, score, label] per crop."""
     out = []
+    include = dataset_instance.include
+    label_fn = dataset_instance.label
     for det, ratio, dwdh in zip(detections_list, ratios, dwdhs):
-        det_np = det.detach().cpu().numpy().reshape(-1, 6)
-        if det_np.size == 0:
+        if det.numel() == 0:
             out.append([])
             continue
+        det_np = det.detach().cpu().numpy().reshape(-1, 6)
         offset = np.asarray(dwdh, dtype=np.float64).reshape(-1)
         if offset.size == 2:
             offset = np.concatenate((offset, offset))
@@ -99,10 +101,10 @@ def _extract_crops_results(
         boxes = np.round((det_np[:, :4] - offset) / ratio).astype(np.int32)
         rows = []
         for box, class_id, score in zip(boxes, det_np[:, 5], det_np[:, 4]):
-            label = dataset_instance.label(int(class_id))
+            label = label_fn(int(class_id))
             if label == 'p':
                 label = 'person'
-            if label not in dataset_instance.include:
+            if label not in include:
                 continue
             rows.append(
                 (int(box[0]), int(box[1]), int(box[2]), int(box[3]), float(score), label)
@@ -292,11 +294,16 @@ def run_pipeline(
         # -------------------------------------------------------------------
         t0 = time.perf_counter()
         nms_inputs = direct + refine + unrouted + dyn_cands
-        kept, suppressed, fusion_details = utils.global_nms(
+        nms_result = utils.global_nms(
             nms_inputs, iou_threshold=global_nms_thresh,
             centrality_weight=fusion_weight, class_aware=class_aware,
-            return_details=True,
+            return_details=diagnostics,
         )
+        if diagnostics:
+            kept, suppressed, fusion_details = nms_result
+        else:
+            kept, suppressed = nms_result
+            fusion_details = []
         nms_time = time.perf_counter() - t0
         kept = [c for c in kept if c['score'] >= confidence]
         final_ids = {id(c) for c in kept}
