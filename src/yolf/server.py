@@ -158,6 +158,11 @@ class ServerMetrics:
         self._detections_total = 0
         self._latency_sum = 0.0
         self._latency_count = 0
+        self._info_labels = (
+            f'yolf_server_info{{version="{_metric_label(__version__)}",'
+            f'variant="{_metric_label(self.variant)}",'
+            f'device="{_metric_label(self.device)}"}} 1'
+        )
 
     def record_request(self, method: str, endpoint: str, status: int) -> None:
         key = (str(method), str(endpoint), str(status))
@@ -188,11 +193,7 @@ class ServerMetrics:
         lines = [
             "# HELP yolf_server_info Build and runtime information.",
             "# TYPE yolf_server_info gauge",
-            (
-                f'yolf_server_info{{version="{_metric_label(__version__)}",'
-                f'variant="{_metric_label(self.variant)}",'
-                f'device="{_metric_label(self.device)}"}} 1'
-            ),
+            self._info_labels,
             "# HELP yolf_server_uptime_seconds Seconds since server startup.",
             "# TYPE yolf_server_uptime_seconds gauge",
             f"yolf_server_uptime_seconds {uptime:.3f}",
@@ -240,8 +241,12 @@ class SlidingWindowRateLimiter:
             return True, 0.0
         now = time.monotonic()
         cutoff = now - self.window_seconds
+        key = str(key)
         with self._lock:
-            events = self._events.setdefault(str(key), deque())
+            events = self._events.get(key)
+            if events is None:
+                events = deque()
+                self._events[key] = events
             while events and events[0] <= cutoff:
                 events.popleft()
             if len(events) >= self.limit:
@@ -389,8 +394,9 @@ def _decode_base64_image(
             )
         text = text.split(";base64,", 1)[1]
     # RFC 4648 permits line breaks in encoded data, but not arbitrary
-    # characters. Strip whitespace, then validate the alphabet strictly.
-    text = "".join(text.split())
+    # characters.  Avoid rebuilding compact payloads that have no whitespace.
+    if any(character.isspace() for character in text):
+        text = "".join(text.split())
     try:
         data = base64.b64decode(text, validate=True)
     except (binascii.Error, ValueError) as exc:
@@ -972,7 +978,8 @@ def create_app(
     @app.route("/predict_yolf_a", methods=["POST"])
     @app.route("/predict_yolf_s", methods=["POST"])
     def predict_endpoint():
-        active_detector = app.config["YOLF_DETECTOR"]
+        cfg = app.config
+        active_detector = cfg["YOLF_DETECTOR"]
         client_ip = request.remote_addr or "unknown"
         source_desc = "unknown"
         source = None
@@ -980,7 +987,7 @@ def create_app(
 
         variant_override = _variant_for_path(request.path)
         effective_params: Dict[str, Any] = dict(
-            app.config.get("SERVER_DEFAULTS", {})
+            cfg.get("SERVER_DEFAULTS", {})
         )
 
         # 1. Query-string overrides.
@@ -997,21 +1004,21 @@ def create_app(
                 source_desc = f"multipart_file({filename})"
                 source = _decode_image_bytes(
                     file_obj.read(),
-                    max_pixels=app.config["YOLF_MAX_IMAGE_PIXELS"],
+                    max_pixels=cfg["YOLF_MAX_IMAGE_PIXELS"],
                     source_desc=source_desc,
-                    max_bytes=app.config["YOLF_MAX_UPLOAD_BYTES"],
+                    max_bytes=cfg["YOLF_MAX_UPLOAD_BYTES"],
                 )
             if request.form:
                 effective_params.update(_api_params(request.form.to_dict()))
             if source is None and request.form:
                 source, source_desc = _source_from_mapping(
                     request.form,
-                    allow_local_paths=app.config["YOLF_ALLOW_LOCAL_PATHS"],
-                    allow_remote_images=app.config["YOLF_ALLOW_REMOTE_IMAGES"],
-                    input_dir=app.config["YOLF_SERVER_INPUT_DIR"],
-                    allowed_hosts=app.config["YOLF_ALLOWED_HOSTS"],
-                    max_pixels=app.config["YOLF_MAX_IMAGE_PIXELS"],
-                    max_upload_bytes=app.config["YOLF_MAX_UPLOAD_BYTES"],
+                    allow_local_paths=cfg["YOLF_ALLOW_LOCAL_PATHS"],
+                    allow_remote_images=cfg["YOLF_ALLOW_REMOTE_IMAGES"],
+                    input_dir=cfg["YOLF_SERVER_INPUT_DIR"],
+                    allowed_hosts=cfg["YOLF_ALLOWED_HOSTS"],
+                    max_pixels=cfg["YOLF_MAX_IMAGE_PIXELS"],
+                    max_upload_bytes=cfg["YOLF_MAX_UPLOAD_BYTES"],
                 )
 
         # 3. JSON body.
@@ -1038,12 +1045,12 @@ def create_app(
                 )
             source, source_desc = _source_from_mapping(
                 json_data,
-                allow_local_paths=app.config["YOLF_ALLOW_LOCAL_PATHS"],
-                allow_remote_images=app.config["YOLF_ALLOW_REMOTE_IMAGES"],
-                input_dir=app.config["YOLF_SERVER_INPUT_DIR"],
-                allowed_hosts=app.config["YOLF_ALLOWED_HOSTS"],
-                max_pixels=app.config["YOLF_MAX_IMAGE_PIXELS"],
-                max_upload_bytes=app.config["YOLF_MAX_UPLOAD_BYTES"],
+                allow_local_paths=cfg["YOLF_ALLOW_LOCAL_PATHS"],
+                allow_remote_images=cfg["YOLF_ALLOW_REMOTE_IMAGES"],
+                input_dir=cfg["YOLF_SERVER_INPUT_DIR"],
+                allowed_hosts=cfg["YOLF_ALLOWED_HOSTS"],
+                max_pixels=cfg["YOLF_MAX_IMAGE_PIXELS"],
+                max_upload_bytes=cfg["YOLF_MAX_UPLOAD_BYTES"],
             )
             effective_params.update(_api_params(json_data))
 
@@ -1059,9 +1066,9 @@ def create_app(
                 source_desc = f"raw_bytes({len(data)} bytes)"
                 source = _decode_image_bytes(
                     data,
-                    max_pixels=app.config["YOLF_MAX_IMAGE_PIXELS"],
+                    max_pixels=cfg["YOLF_MAX_IMAGE_PIXELS"],
                     source_desc=source_desc,
-                    max_bytes=app.config["YOLF_MAX_UPLOAD_BYTES"],
+                    max_bytes=cfg["YOLF_MAX_UPLOAD_BYTES"],
                 )
 
         if source is None:
@@ -1089,7 +1096,7 @@ def create_app(
             path=request.path,
             client_ip=client_ip,
             source_info=source_desc,
-            variant=effective_params.get("variant", app.config["YOLF_VARIANT"]),
+            variant=effective_params.get("variant", cfg["YOLF_VARIANT"]),
             overrides=effective_params,
         )
 
@@ -1108,13 +1115,13 @@ def create_app(
         )
         log_inference_summary(
             logger,
-            variant=res.metadata.get("variant", app.config["YOLF_VARIANT"]),
+            variant=res.metadata.get("variant", cfg["YOLF_VARIANT"]),
             shape=res.orig_shape,
             count=res.count,
             small_count=res.small_objects,
             latency_ms=res.latency_ms,
             fps=res.fps,
-            device=res.metadata.get("device", app.config["YOLF_DEVICE"]),
+            device=res.metadata.get("device", cfg["YOLF_DEVICE"]),
         )
 
         return jsonify(
@@ -1122,7 +1129,7 @@ def create_app(
                 "status": "success",
                 "success": True,
                 "schema_version": SCHEMA_VERSION,
-                "variant": res.metadata.get("variant", app.config["YOLF_VARIANT"]),
+                "variant": res.metadata.get("variant", cfg["YOLF_VARIANT"]),
                 "image_shape": res.orig_shape,
                 "total_detections": res.count,
                 "bounding_boxes": res.to_dict(),
