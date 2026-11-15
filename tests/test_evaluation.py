@@ -3,8 +3,9 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from yolf.evaluation.ap import evaluate_ap
+from yolf.evaluation.ap import compute_map, evaluate_ap
 from yolf.evaluation.iou import box_iou as calculate_iou
+from yolf.evaluation.size_metrics import compute_ap_by_size
 
 
 class EvaluationTest(unittest.TestCase):
@@ -74,6 +75,38 @@ class EvaluationTest(unittest.TestCase):
         self.assertAlmostEqual(prec, 0.5)
         self.assertAlmostEqual(rec, 0.5)
         self.assertAlmostEqual(f1, 0.5)
+
+    def test_prediction_only_image_counts_as_false_positive(self):
+        predictions = {
+            "pred_only.jpg": {
+                "bounding_boxes": [
+                    {"label": "car", "bbox": [0, 0, 10, 10], "score": 0.9}
+                ]
+            }
+        }
+        groundtruths = {
+            "gt_only.jpg": [{"label": "person", "bbox": [0, 0, 10, 10]}]
+        }
+        metrics = compute_map(predictions, groundtruths)
+        self.assertEqual(metrics["per_class"]["car"]["AP"], 0.0)
+
+    def test_size_ap_filters_tps_by_matched_gt_size(self):
+        predictions = {
+            "img.jpg": {
+                "bounding_boxes": [
+                    {"label": "car", "bbox": [100, 100, 100, 100], "score": 0.9}
+                ]
+            }
+        }
+        groundtruths = {
+            "img.jpg": [
+                {"label": "car", "bbox": [0, 0, 10, 10]},
+                {"label": "car", "bbox": [100, 100, 100, 100]},
+            ]
+        }
+        result = compute_ap_by_size(predictions, groundtruths)
+        self.assertEqual(result["AP_small"], 0.0)
+        self.assertEqual(result["AP_large"], 1.0)
 
     def test_zero_area_boxes(self):
         box1 = [0, 0, 0, 0]

@@ -49,8 +49,8 @@ PRESETS: Dict[str, Dict[str, Any]] = {
         "target_select": "score",
     },
 }
-PRESETS["paper"] = PRESETS["campaign_v3"]
-PRESETS["reproduce_v3"] = PRESETS["campaign_v3"]
+PRESETS["paper"] = dict(PRESETS["campaign_v3"])
+PRESETS["reproduce_v3"] = dict(PRESETS["campaign_v3"])
 
 
 def list_presets():

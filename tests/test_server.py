@@ -30,7 +30,8 @@ import cv2
 import numpy as np
 
 from yolf.common.models import MockDetectionModel
-from yolf.server import create_app, resolve_model_path
+from yolf.errors import InvalidImageError
+from yolf.server import _decode_base64_image, create_app, resolve_model_path
 
 
 def _jpeg_bytes(width: int = 320, height: int = 320) -> bytes:
@@ -184,6 +185,22 @@ class TestYOLFServerEndpoints(unittest.TestCase):
         resp = self.client.post("/predict", json=payload)
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.get_json()["status"], "success")
+
+    def test_base64_byte_cap_is_enforced_before_decode(self):
+        with self.assertRaises(InvalidImageError) as ctx:
+            _decode_base64_image(
+                "A" * 100, max_pixels=100, max_bytes=10
+            )
+        self.assertEqual(ctx.exception.code, "IMAGE_TOO_LARGE")
+
+    def test_malformed_data_url_is_rejected(self):
+        resp = self.client.post(
+            "/predict", json={"image_base64": "data:text/plain,hello"}
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(
+            resp.get_json()["error"]["code"], "BASE64_DECODE_FAILED"
+        )
 
     def test_predict_raw_binary_image(self):
         """POST /predict with raw image bytes in HTTP request body."""

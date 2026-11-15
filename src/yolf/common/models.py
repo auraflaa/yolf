@@ -90,7 +90,9 @@ def normalize_detection_output(
             ...
         ]
     """
-    if raw_output is None:
+    if raw_output is None or (
+        isinstance(raw_output, (list, tuple)) and len(raw_output) == 0
+    ):
         return [[] for _ in image_shapes]
 
     batch_output: List[List[Dict[str, Any]]] = []
@@ -104,7 +106,10 @@ def normalize_detection_output(
     # Helper to resolve class label
     def _get_label(cls_id: int) -> str:
         if isinstance(class_names, dict):
-            return class_names.get(cls_id, str(cls_id))
+            # Hugging Face configs may preserve JSON string keys.
+            return class_names.get(
+                cls_id, class_names.get(str(cls_id), str(cls_id))
+            )
         elif isinstance(class_names, (list, tuple)) and 0 <= cls_id < len(class_names):
             return str(class_names[cls_id])
         return str(cls_id)
@@ -178,8 +183,18 @@ def normalize_detection_output(
             batch_output.append(dets)
             continue
 
-        # Format 3: Tuple or List of (boxes, scores, [labels])
-        if isinstance(item, (tuple, list)) and len(item) in (2, 3):
+        # Format 3: Tuple or List of (boxes, scores, [labels]).  A list of
+        # detection dictionaries is handled by Format 5 below; without this
+        # guard, a list of exactly two or three records is mistaken for a
+        # (boxes, scores, labels) tuple.
+        if (
+            isinstance(item, (tuple, list))
+            and len(item) in (2, 3)
+            and not (
+                len(item) > 0
+                and isinstance(item[0], dict)
+            )
+        ):
             boxes_raw = item[0]
             scores_raw = item[1]
             labels_raw = item[2] if len(item) >= 3 else None
@@ -221,7 +236,7 @@ def normalize_detection_output(
             continue
 
         # Format 5: List of existing dictionary records
-        if isinstance(item, list) and len(item) > 0 and isinstance(item[0], dict):
+        if isinstance(item, (list, tuple)) and len(item) > 0 and isinstance(item[0], dict):
             for d in item:
                 score = round(float(d.get("score", d.get("confidence", 1.0))), 4)
                 if score >= conf_threshold:
@@ -292,12 +307,16 @@ def _cpu_nms_on_xpu():
 
     def _cpu_nms(prediction, *args, **kwargs):
         if isinstance(prediction, (list, tuple)):
-            prediction = type(prediction)(
-                item.cpu()
-                if torch.is_tensor(item) and item.device.type == "xpu"
-                else item
+            if any(
+                torch.is_tensor(item) and item.device.type == "xpu"
                 for item in prediction
-            )
+            ):
+                prediction = type(prediction)(
+                    item.cpu()
+                    if torch.is_tensor(item) and item.device.type == "xpu"
+                    else item
+                    for item in prediction
+                )
         elif torch.is_tensor(prediction) and prediction.device.type == "xpu":
             prediction = prediction.cpu()
         return original(prediction, *args, **kwargs)
@@ -891,7 +910,9 @@ class HuggingFaceModelAdapter(BaseDetectionModel):
 
         from PIL import Image
 
-        pil_images = [Image.fromarray(img[:, :, ::-1]) for img in images]
+        pil_images = [
+            Image.fromarray(img[:, :, ::-1].copy()) for img in images
+        ]
         inputs = self.processor(images=pil_images, return_tensors="pt")
         target_device = to_torch_device(self.device)
         if target_device is not None:
@@ -997,10 +1018,21 @@ class CallableDetectionAdapter(BaseDetectionModel):
         self.fn = fn
 
     def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
+        if not images:
+            return []
         try:
-            raw_output = self.fn(images, conf=conf, **kwargs)
-        except TypeError:
-            raw_output = self.fn(images)
+            signature = inspect.signature(self.fn)
+            accepts_conf = "conf" in signature.parameters or any(
+                parameter.kind == parameter.VAR_KEYWORD
+                for parameter in signature.parameters.values()
+            )
+        except (TypeError, ValueError):
+            accepts_conf = True
+        try:
+            if accepts_conf:
+                raw_output = self.fn(images, conf=conf, **kwargs)
+            else:
+                raw_output = self.fn(images)
         except Exception as err:
             raise InferenceError(f"Callable model failed: {err}", code="CALLABLE_FAILED") from err
 

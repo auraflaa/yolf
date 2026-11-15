@@ -140,8 +140,8 @@ class Dataset:
                 det = torch.empty((0, 6), dtype=torch.float32, device=self.torch_device)
             detections_list.append(det)
 
-        ratios = [1.0] * len(images)
-        dwdhs = [(0.0, 0.0)] * len(images)
+        ratios = [1.0] * len(bgr_images)
+        dwdhs = [(0.0, 0.0)] * len(bgr_images)
 
         return detections_list, ratios, dwdhs
 

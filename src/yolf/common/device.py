@@ -173,16 +173,24 @@ def is_mps_available() -> bool:
     """Check if Apple Silicon Metal Performance Shaders (MPS) is available."""
     if torch is None:
         return False
-    return bool(
-        getattr(torch.backends, "mps", None) and torch.backends.mps.is_available()
-    )
+    try:
+        backend = getattr(getattr(torch, "backends", None), "mps", None)
+        probe = getattr(backend, "is_available", None)
+        return bool(probe and probe())
+    except Exception:  # pragma: no cover - defensive against partial builds
+        return False
 
 
 def is_xpu_available() -> bool:
     """Check if Intel Arc / Data Center GPU (XPU) is available."""
     if torch is None:
         return False
-    return bool(hasattr(torch, "xpu") and torch.xpu.is_available())
+    try:
+        backend = getattr(torch, "xpu", None)
+        probe = getattr(backend, "is_available", None)
+        return bool(probe and probe())
+    except Exception:  # pragma: no cover - defensive against partial builds
+        return False
 
 
 def is_rocm_available() -> bool:
@@ -315,7 +323,7 @@ def _resolve_directml_device(device_str: str) -> str:
             index = int(device_str.split(":", 1)[1]) if ":" in device_str else 0
         except (TypeError, ValueError):
             index = 0
-        if index >= len(devices):
+        if index < 0 or index >= len(devices):
             raise _directml_error(
                 f"DirectML device index {index} is not available (found "
                 f"{len(devices)} adapter(s)).",
@@ -335,9 +343,15 @@ def to_torch_device(device: str) -> Optional[torch.device]:
     return ``None``.  PrivateUseOne (DirectML) and XPU devices are regular
     ``torch.device`` objects and are passed through to model adapters.
     """
-    if torch is None or device.startswith("intel:"):
+    if torch is None or not device:
         return None
-    return torch.device(device)
+    text = str(device)
+    if text.startswith("intel:") or text in OPENVINO_DEVICE_ALIASES:
+        return None
+    try:
+        return torch.device(text)
+    except (RuntimeError, ValueError):
+        return None
 
 
 def select_device(device: Optional[Union[str, Any]] = None) -> str:
@@ -490,7 +504,9 @@ def get_device_info() -> Dict[str, Any]:
             "inference_backends": inference_backends,
         }
 
-    cuda_avail = torch.cuda.is_available()
+    cuda_backend = getattr(torch, "cuda", None)
+    cuda_is_available = getattr(cuda_backend, "is_available", None)
+    cuda_avail = bool(cuda_is_available and cuda_is_available())
     rocm_avail = is_rocm_available()
     mps_avail = is_mps_available()
     xpu_avail = is_xpu_available()
@@ -542,7 +558,11 @@ def get_device_info() -> Dict[str, Any]:
         "device_name": dev_name,
         "cuda_available": cuda_avail,
         "cuda_version": torch.version.cuda if cuda_avail and not rocm_avail else None,
-        "cuda_device_count": torch.cuda.device_count() if cuda_avail else 0,
+        "cuda_device_count": (
+            cuda_backend.device_count()
+            if cuda_avail and callable(getattr(cuda_backend, "device_count", None))
+            else 0
+        ),
         "rocm_available": rocm_avail,
         "rocm_version": getattr(getattr(torch, "version", None), "hip", None),
         "mps_available": mps_avail,
@@ -561,7 +581,11 @@ def get_device_info() -> Dict[str, Any]:
         "torch_version": torch.__version__,
         "os": f"{platform.system()} {platform.release()} ({platform.machine()})",
         "python_version": platform.python_version(),
-        "cpu_threads": torch.get_num_threads(),
+        "cpu_threads": (
+            torch.get_num_threads()
+            if callable(getattr(torch, "get_num_threads", None))
+            else (os.cpu_count() or 1)
+        ),
         "bf16_supported": bool(
             cuda_avail
             and hasattr(torch.cuda, "is_bf16_supported")

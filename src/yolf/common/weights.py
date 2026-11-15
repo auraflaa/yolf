@@ -31,10 +31,11 @@ Weight Lookup Priority:
 import hashlib
 import logging
 import os
+import re
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, Optional, Tuple, Union
 
 logger = logging.getLogger("yolf.weights")
 
@@ -99,6 +100,83 @@ def verify_checkpoint_checksum(
             raise ValueError(msg)
         return False
     return True
+
+
+_CHECKSUM_CACHE: Dict[Tuple[str, int, int, int], str] = {}
+
+
+def _cached_sha256(path: Path) -> str:
+    """Hash a checkpoint once per (path, size, mtime) in this process."""
+    stat = path.stat()
+    key = (
+        str(path.resolve()),
+        int(stat.st_size),
+        int(stat.st_mtime_ns),
+        int(stat.st_ctime_ns),
+    )
+    cached = _CHECKSUM_CACHE.get(key)
+    if cached is not None:
+        return cached
+    digest = compute_file_sha256(path)
+    _CHECKSUM_CACHE[key] = digest
+    return digest
+
+
+def _checkpoint_is_valid(
+    path: Path,
+    expected_sha256: Optional[str] = None,
+    *,
+    verify: bool = True,
+) -> bool:
+    """Return whether a local checkpoint matches its known/expected hash."""
+    if not verify:
+        return True
+    expected = (
+        expected_sha256 or KNOWN_CHECKPOINT_SHA256.get(path.name, "")
+    ).lower().strip()
+    if not expected:
+        return True
+    try:
+        actual = _cached_sha256(path)
+    except OSError:
+        return False
+    if actual != expected:
+        logger.error(
+            "Checksum mismatch for cached checkpoint '%s': expected %s, got %s",
+            path,
+            expected,
+            actual,
+        )
+        return False
+    return True
+
+
+def _looks_like_hf_identifier(value: str) -> bool:
+    """Return whether a string is an ``org/repo`` Hugging Face identifier."""
+    if value.startswith("hf:"):
+        return True
+    if (
+        "/" not in value
+        or "\\" in value
+        or re.match(r"^[A-Za-z]:", value)
+        or os.path.isabs(value)
+        or os.path.exists(value)
+    ):
+        return False
+    suffix = Path(value).suffix.lower()
+    return suffix not in {
+        ".pt",
+        ".pth",
+        ".onnx",
+        ".ort",
+        ".engine",
+        ".plan",
+        ".rknn",
+        ".xml",
+        ".tflite",
+        ".mlpackage",
+        ".pb",
+    }
 
 
 def get_weights_dir(custom_dir: Optional[Union[str, Path]] = None) -> Path:
@@ -169,15 +247,26 @@ def download_model_weights(
         Path to the downloaded checkpoint file.
     """
     filename = os.path.basename(model_name)
-    if not filename.endswith(".pt"):
+    if "." not in filename:
         filename = f"{filename}.pt"
 
     target_dir = get_weights_dir(dest_dir)
     target_path = target_dir / filename
 
     if target_path.is_file() and target_path.stat().st_size > 0:
-        logger.info(f"Model weights already present: {target_path}")
-        return target_path
+        if _checkpoint_is_valid(
+            target_path, expected_sha256, verify=verify_checksum
+        ):
+            logger.info(f"Model weights already present: {target_path}")
+            return target_path
+        logger.warning(
+            "Cached checkpoint %s failed checksum validation; re-downloading.",
+            target_path,
+        )
+        try:
+            target_path.unlink()
+        except OSError:
+            pass
 
     # First attempt: Ultralytics native asset downloader if available
     try:
@@ -187,11 +276,35 @@ def download_model_weights(
         res_path = Path(res)
         if res_path.is_file() and res_path.stat().st_size > 0:
             if verify_checksum:
-                verify_checkpoint_checksum(res_path, expected_sha256=expected_sha256, raise_on_mismatch=True)
-            # If downloaded into a different location, copy into target_dir and clean up cwd duplicate
+                verify_checkpoint_checksum(
+                    res_path,
+                    expected_sha256=expected_sha256,
+                    raise_on_mismatch=True,
+                )
+            # If downloaded into a different location, copy atomically into
+            # target_dir so an interrupted copy cannot leave a usable-looking
+            # partial checkpoint behind.
             if res_path.resolve() != target_path.resolve():
                 import shutil
-                shutil.copy2(res_path, target_path)
+
+                temp_target = target_path.with_suffix(
+                    target_path.suffix + ".copy.tmp"
+                )
+                try:
+                    shutil.copy2(res_path, temp_target)
+                    if verify_checksum:
+                        verify_checkpoint_checksum(
+                            temp_target,
+                            expected_sha256=expected_sha256,
+                            raise_on_mismatch=True,
+                        )
+                    os.replace(temp_target, target_path)
+                finally:
+                    if temp_target.exists():
+                        try:
+                            temp_target.unlink()
+                        except OSError:
+                            pass
                 try:
                     if res_path.resolve() == (Path.cwd() / filename).resolve():
                         res_path.unlink()
@@ -295,7 +408,7 @@ def resolve_model_weights(
 
 
     # 2. Check for Hugging Face identifiers (e.g. facebook/detr-resnet-50)
-    if str_model.startswith("hf:") or ("/" in str_model and not os.path.exists(str_model)):
+    if _looks_like_hf_identifier(str_model):
         return str_model
 
     # 3. Check if already an existing file path directly
@@ -320,26 +433,33 @@ def resolve_model_weights(
     if not filename.endswith(".pt") and "." not in filename:
         filename = f"{filename}.pt"
 
+    def _valid_candidate(candidate: Path) -> bool:
+        return (
+            candidate.is_file()
+            and candidate.stat().st_size > 0
+            and _checkpoint_is_valid(candidate, expected_sha256)
+        )
+
     candidate_target = target_weights_dir / filename
-    if candidate_target.is_file() and candidate_target.stat().st_size > 0:
+    if _valid_candidate(candidate_target):
         logger.info(f"Resolved model weights from weights folder: {candidate_target}")
         return str(candidate_target.resolve())
 
     # 5. Check in local ./weights directory if different from target_weights_dir
     local_candidate = Path("weights") / filename
-    if local_candidate.is_file() and local_candidate.stat().st_size > 0:
+    if _valid_candidate(local_candidate):
         logger.info(f"Resolved model weights from local ./weights: {local_candidate}")
         return str(local_candidate.resolve())
 
     # 6. Check in user cache directory (~/.cache/yolf/weights)
     cache_candidate = Path.home() / ".cache" / "yolf" / "weights" / filename
-    if cache_candidate.is_file() and cache_candidate.stat().st_size > 0:
+    if _valid_candidate(cache_candidate):
         logger.info(f"Resolved model weights from user cache: {cache_candidate}")
         return str(cache_candidate.resolve())
 
     # 7. Check in current working directory
     cwd_candidate = Path(filename)
-    if cwd_candidate.is_file() and cwd_candidate.stat().st_size > 0:
+    if _valid_candidate(cwd_candidate):
         logger.info(f"Resolved model weights from working directory: {cwd_candidate}")
         return str(cwd_candidate.resolve())
 
@@ -377,9 +497,12 @@ def get_openvino_export_path(model_path: str) -> str:
     base_dir = os.path.dirname(abs_model)
     stem = Path(abs_model).stem
 
-    if os.path.basename(base_dir) == "weights":
-        weights_dir = base_dir
-    else:
+    try:
+        if Path(base_dir).resolve() == get_weights_dir().resolve():
+            weights_dir = base_dir
+        else:
+            weights_dir = str(get_weights_dir())
+    except OSError:
         weights_dir = str(get_weights_dir())
 
     ov_dir = os.path.join(weights_dir, "openvino")

@@ -80,6 +80,8 @@ def _load(name: str) -> Any:
     module_name = _LAZY_EXPORTS[name]
     try:
         module = importlib.import_module(module_name)
+    except MissingDependencyError:
+        raise
     except ImportError as exc:  # pragma: no cover - depends on optional stack
         hint = _OPTIONAL_HINT.get(module_name, 'pip install "yolf[detect]"')
         raise MissingDependencyError(
@@ -113,8 +115,16 @@ def get_version() -> str:
 
 def run_yolf(*args, **kwargs):
     """Execute the standard YOLF pipeline (lazy import of the detection stack)."""
-    from yolf.pipeline import run_pipeline
-
+    try:
+        from yolf.pipeline import run_pipeline
+    except ImportError as exc:  # pragma: no cover - optional dependency path
+        raise MissingDependencyError(
+            f"YOLF requires the detection dependencies ({exc}).",
+            remediation=(
+                'Install them with: pip install "yolf[detect]". '
+                "See docs-src/installation.md (Installation options)."
+            ),
+        ) from exc
     return run_pipeline(*args, **kwargs)
 
 

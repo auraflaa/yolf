@@ -34,7 +34,7 @@ class _FakeResponse:
     def __exit__(self, *_args):
         return False
 
-    def read(self):
+    def read(self, _limit: int = -1):
         return json.dumps(self._payload).encode("utf-8")
 
 
@@ -53,6 +53,14 @@ class TestUpdateChecker(unittest.TestCase):
             return_value=_FakeResponse({"info": {"version": "1.2.3"}}),
         ):
             self.assertEqual(updater.fetch_latest_version(), "1.2.3")
+
+    def test_invalid_version_is_rejected(self):
+        with patch(
+            "yolf.updater.urllib.request.urlopen",
+            return_value=_FakeResponse({"info": {"version": "1.0; --index-url evil"}}),
+        ):
+            self.assertIsNone(updater.fetch_latest_version())
+        self.assertFalse(updater._is_newer("garbage", "1.0.0"))
 
     def test_check_for_updates_is_cached(self):
         with patch(

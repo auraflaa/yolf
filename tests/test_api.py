@@ -302,6 +302,61 @@ class TestPackageAPI(unittest.TestCase):
         self.assertEqual(result.class_names, metadata["class_names"])
         self.assertEqual(result.config["confidence"], detector.confidence)
 
+    def test_validate_config_applies_params_preset(self):
+        from yolf.api import validate_config
+
+        config = validate_config({"preset": "fast"})
+        self.assertEqual(config["max_targets"], 2)
+
+    def test_none_kwargs_do_not_override_defaults(self):
+        """A None alias in **kwargs must be ignored, not validated as a value."""
+        from yolf.common.models import MockDetectionModel
+
+        detector = YOLF(
+            model=MockDetectionModel(device="cpu"),
+            variant="base",
+            device="cpu",
+            enable_zoom=False,
+            **{"overlap_ratio": None},
+        )
+        self.assertEqual(detector.overlap, 0.2)
+
+    def test_empty_or_none_pipeline_detections_are_valid(self):
+        """A pipeline returning None/empty detections yields an empty result."""
+        from unittest.mock import patch
+
+        from yolf.common.models import MockDetectionModel
+
+        detector = YOLF(
+            model=MockDetectionModel(device="cpu"),
+            variant="base",
+            device="cpu",
+            enable_zoom=False,
+        )
+        with patch.object(
+            detector,
+            "_run_variant_pipeline",
+            return_value={"bounding_boxes": None, "stage_metrics": {}},
+        ):
+            result = detector.predict(np.zeros((64, 64, 3), dtype=np.uint8))
+        self.assertEqual(result.count, 0)
+
+    def test_per_call_preset_is_recorded(self):
+        """A per-call preset affects config and run metadata."""
+        from yolf.common.models import MockDetectionModel
+
+        detector = YOLF(
+            model=MockDetectionModel(device="cpu"),
+            variant="base",
+            device="cpu",
+            enable_zoom=False,
+        )
+        result = detector.predict(
+            np.zeros((64, 64, 3), dtype=np.uint8), preset="fast"
+        )
+        self.assertEqual(result.metadata["preset"], "fast")
+        self.assertEqual(result.config["max_targets"], 2)
+
     def test_predict_variant_override_dispatches_pipeline(self):
         """A per-call variant override selects the pipeline, not the instance."""
         from yolf.common.models import MockDetectionModel

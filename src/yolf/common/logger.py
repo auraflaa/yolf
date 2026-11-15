@@ -28,6 +28,7 @@ import logging
 import logging.handlers
 import os
 import sys
+import threading
 import traceback
 from typing import Any, Dict, Optional, Tuple
 
@@ -43,6 +44,7 @@ LOG_LEVEL = getattr(logging, _ENV_LEVEL, logging.INFO)
 LOG_FORMAT = '[%(asctime)s] [%(levelname)-7s] [%(name)s] %(message)s'
 DATE_FORMAT = '%Y-%m-%d %H:%M:%S'
 _FORMATTER = logging.Formatter(LOG_FORMAT, datefmt=DATE_FORMAT)
+_LOGGER_LOCK = threading.Lock()
 
 
 def get_logger(name: str = "yolf") -> logging.Logger:
@@ -58,30 +60,32 @@ def get_logger(name: str = "yolf") -> logging.Logger:
     log = logging.getLogger(name)
     log.setLevel(LOG_LEVEL)
 
-    # Avoid duplicate handlers if already configured
-    if not log.handlers:
-        # Console handler writes to stderr so stdout stays machine-readable
-        # (for example ``yolf predict --json``).
-        console_handler = logging.StreamHandler(sys.stderr)
-        console_handler.setFormatter(_FORMATTER)
-        console_handler.setLevel(LOG_LEVEL)
-        log.addHandler(console_handler)
+    # Avoid duplicate handlers if already configured.  The lock keeps two
+    # first-use threads from installing a console/file handler each.
+    with _LOGGER_LOCK:
+        if not log.handlers:
+            # Console handler writes to stderr so stdout stays machine-readable
+            # (for example ``yolf predict --json``).
+            console_handler = logging.StreamHandler(sys.stderr)
+            console_handler.setFormatter(_FORMATTER)
+            console_handler.setLevel(LOG_LEVEL)
+            log.addHandler(console_handler)
 
-        # File rotating handler with Windows multi-process delay protection
-        if LOG_FILENAME:
-            try:
-                file_handler = logging.handlers.TimedRotatingFileHandler(
-                    LOG_FILENAME,
-                    when="midnight",
-                    backupCount=7,
-                    delay=True,
-                    encoding="utf-8"
-                )
-                file_handler.setFormatter(_FORMATTER)
-                file_handler.setLevel(LOG_LEVEL)
-                log.addHandler(file_handler)
-            except Exception:
-                pass
+            # File rotating handler with Windows multi-process delay protection
+            if LOG_FILENAME:
+                try:
+                    file_handler = logging.handlers.TimedRotatingFileHandler(
+                        LOG_FILENAME,
+                        when="midnight",
+                        backupCount=7,
+                        delay=True,
+                        encoding="utf-8"
+                    )
+                    file_handler.setFormatter(_FORMATTER)
+                    file_handler.setLevel(LOG_LEVEL)
+                    log.addHandler(file_handler)
+                except Exception:
+                    pass
 
     return log
 
@@ -103,7 +107,7 @@ Logger = get_logger("common")
 
 def log_exception(e: Exception, title: str = "Unhandled Exception") -> None:
     """Log an exception with reversed stack trace for deep debugging."""
-    exc_type, exc_value, exc_traceback = sys.exc_info()
+    exc_type, exc_value, exc_traceback = type(e), e, e.__traceback__
     exception_data = traceback.format_exception(exc_type, exc_value, exc_traceback)
     exception_data.reverse()
 

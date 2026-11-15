@@ -119,8 +119,23 @@ class Config:
     ) -> Dict[str, Any]:
         """Merge configuration layers in precedence order."""
         merged = deepcopy(self._defaults)
-        merged = self._apply_layer(merged, server_config, server_layer=True)
-        merged = self._apply_layer(merged, request_payload, server_layer=False)
+        # Named presets are a low-precedence layer: apply any preset supplied by
+        # either layer before the explicit server/request values so that server
+        # CLI values and explicit request values keep precedence over presets.
+        for layer in (server_config, request_payload):
+            if not layer:
+                continue
+            normalized = normalize_params(layer)
+            preset_name = normalized.get("preset")
+            if preset_name:
+                for key, value in resolve_preset(str(preset_name)).items():
+                    merged[canonical_name(key)] = value
+        merged = self._apply_layer(
+            merged, server_config, server_layer=True, apply_preset=False
+        )
+        merged = self._apply_layer(
+            merged, request_payload, server_layer=False, apply_preset=False
+        )
         return merged
 
     def _apply_layer(
@@ -129,16 +144,18 @@ class Config:
         layer: Optional[Mapping[str, Any]],
         *,
         server_layer: bool,
+        apply_preset: bool = True,
     ) -> Dict[str, Any]:
         if not layer:
             return base
 
         normalized = normalize_params(layer)
 
-        preset_name = normalized.get('preset')
-        if preset_name:
-            for key, value in resolve_preset(str(preset_name)).items():
-                base[canonical_name(key)] = value
+        if apply_preset:
+            preset_name = normalized.get('preset')
+            if preset_name:
+                for key, value in resolve_preset(str(preset_name)).items():
+                    base[canonical_name(key)] = value
 
         if not server_layer:
             for key, value in normalized.items():

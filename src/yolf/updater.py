@@ -89,7 +89,7 @@ def _is_newer(latest: str, current: str) -> bool:
     try:
         return Version(latest) > Version(current)
     except InvalidVersion:
-        return latest != current
+        return False
 
 
 def _read_cache() -> Optional[Dict[str, Any]]:
@@ -134,9 +134,15 @@ def fetch_latest_version(timeout: float = DEFAULT_TIMEOUT_SECONDS) -> Optional[s
     )
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
-            payload = json.loads(response.read().decode("utf-8"))
+            payload = json.loads(response.read(1_000_000).decode("utf-8"))
         version = payload.get("info", {}).get("version")
-        return str(version).strip() if version else None
+        if not version:
+            return None
+        candidate = str(version).strip()
+        Version(candidate)
+        return candidate
+    except InvalidVersion:
+        return None
     except (
         urllib.error.URLError,
         TimeoutError,
@@ -169,6 +175,10 @@ def check_for_updates(
                 fresh = False
             if fresh:
                 latest = str(cached.get("latest_version") or "")
+                try:
+                    Version(latest)
+                except InvalidVersion:
+                    latest = ""
                 if latest:
                     return UpdateInfo(current, latest, _is_newer(latest, current))
 
@@ -221,7 +231,11 @@ def upgrade_command(
     target_version: Optional[str] = None, *, force: bool = False
 ) -> list[str]:
     """Build the pip command used by :func:`perform_update`."""
-    spec = f"yolf=={target_version}" if target_version else "yolf"
+    if target_version:
+        Version(str(target_version))
+        spec = f"yolf=={target_version}"
+    else:
+        spec = "yolf"
     command = [
         sys.executable,
         "-m",

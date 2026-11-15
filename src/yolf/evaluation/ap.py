@@ -24,7 +24,7 @@ def compute_ap(tp, fp, num_gt):
     fp_cum = np.cumsum(fp)
 
     recall = tp_cum / num_gt
-    precision = tp_cum / (tp_cum + fp_cum)
+    precision = tp_cum / np.maximum(tp_cum + fp_cum, 1e-10)
 
     precision_interp = np.zeros(101)
     for i, r_target in enumerate(np.linspace(0.0, 1.0, 101)):
@@ -97,7 +97,10 @@ def compute_map(predictions, groundtruths, iou_thresholds=None):
         dict with keys: mAP, mAP50, mAP75, per_class
     """
     if iou_thresholds is None:
-        iou_thresholds = np.arange(0.50, 1.00, 0.05).tolist()
+        iou_thresholds = [
+            round(float(value), 2)
+            for value in np.arange(0.50, 1.00, 0.05)
+        ]
 
     preds_xyxy = {}
     for fname, pred_data in predictions.items():
@@ -126,6 +129,10 @@ def compute_map(predictions, groundtruths, iou_thresholds=None):
         for box in predictions[fname].get("bounding_boxes", []):
             all_classes.add(box["label"])
 
+    ap75_index = min(
+        range(len(iou_thresholds)),
+        key=lambda index: abs(float(iou_thresholds[index]) - 0.75),
+    )
     per_class = {}
     for cls in sorted(all_classes):
         cls_preds = {}
@@ -147,7 +154,7 @@ def compute_map(predictions, groundtruths, iou_thresholds=None):
         per_class[cls] = {
             "AP": float(np.mean(cls_aps)),
             "AP50": cls_aps[0],
-            "AP75": cls_aps[5] if len(cls_aps) > 5 else 0.0,
+            "AP75": cls_aps[ap75_index] if cls_aps else 0.0,
         }
 
     all_aps = [per_class[c]["AP"] for c in per_class]

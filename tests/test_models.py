@@ -248,6 +248,24 @@ class TestModelAdapters(unittest.TestCase):
         norm4 = normalize_detection_output(raw_low_conf, shapes, conf_threshold=0.5)
         self.assertEqual(len(norm4[0]), 0)
 
+        # 5. A list of two detection dictionaries must not be mistaken for a
+        # (boxes, scores, labels) tuple.
+        records = [
+            {"box": [0, 0, 10, 10], "score": 0.9, "label": "a", "class_id": 0},
+            {"box": [5, 5, 15, 15], "score": 0.8, "label": "b", "class_id": 1},
+        ]
+        norm5 = normalize_detection_output([records], shapes, conf_threshold=0.5)
+        self.assertEqual([d["label"] for d in norm5[0]], ["a", "b"])
+
+        # 6. Hugging Face configs may serialize id2label keys as strings.
+        string_names = normalize_detection_output(
+            [{"boxes": np.array([[0, 0, 10, 10]]), "scores": np.array([0.9]), "labels": np.array([2])}],
+            shapes,
+            conf_threshold=0.5,
+            class_names={"2": "bicycle"},
+        )
+        self.assertEqual(string_names[0][0]["label"], "bicycle")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -25,84 +25,30 @@ Implements the 6-stage pipeline:
 6. Single Shared Centrality NMS Fusion
 """
 
-import base64
 import os
 import time
 import traceback
 from typing import Any, Dict, List, Optional, Tuple
 
-import cv2
 import numpy as np
-import requests
 import torch
 
+from yolf.common.image_loader import load_image_from_mapping
 from yolf.common.logger import Logger
-from yolf.errors import InferenceError, InvalidImageError, YOLFError
-from yolf.params import coalesce, to_bool
+from yolf.errors import InferenceError, YOLFError
+from yolf.params import coalesce, normalize_params, to_bool
 from yolf_s import utils
 from yolf_s.config import Config
 from yolf_s.predictor import Dataset, Predictor
 
 
 def load_image(json_data: Dict[str, Any]) -> Tuple[np.ndarray, str]:
-    """Load an image from local file path, Base64 data, URL, or in-memory numpy array."""
-    # 0. Direct in-memory numpy array
-    if 'image' in json_data and isinstance(json_data['image'], np.ndarray):
-        return json_data['image'], json_data.get('image_path', 'memory_image')
+    """Load an image from the pipeline payload fields.
 
-    # 1. Local path
-    if 'image_path' in json_data and json_data['image_path']:
-        image_path = json_data['image_path']
-        if os.path.exists(image_path):
-            img = cv2.imread(image_path)
-            if img is not None:
-                return img, image_path
-            raise InvalidImageError(
-                f"Failed to decode image at path: {image_path}",
-                code="IMAGE_DECODE_FAILED",
-                details={"path": image_path},
-                remediation="Verify that the file is a readable JPEG/PNG/TIFF image.",
-            )
-
-    # 2. Base64 encoded string
-    for key in ['image_base64', 'image']:
-        if key in json_data and json_data[key]:
-            data_str = json_data[key]
-            if isinstance(data_str, str):
-                if data_str.startswith('data:image'):
-                    header, data_str = data_str.split(';base64,', 1)
-                try:
-                    img_bytes = base64.b64decode(data_str)
-                    nparr = np.frombuffer(img_bytes, np.uint8)
-                    img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-                    if img is not None:
-                        return img, "base64_upload"
-                except Exception:
-                    pass
-
-    # 3. URL
-    if 'image_url' in json_data and json_data['image_url']:
-        url = json_data['image_url']
-        try:
-            resp = requests.get(url, timeout=10)
-            if resp.status_code == 200:
-                nparr = np.frombuffer(resp.content, np.uint8)
-                img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-                if img is not None:
-                    return img, url
-        except Exception as e:
-            raise InvalidImageError(
-                f"Failed to download image from URL: {url}",
-                code="IMAGE_DOWNLOAD_FAILED",
-                details={"url": url, "error": str(e)},
-                remediation="Check the URL, network access, and that the response is an image.",
-            ) from e
-
-    raise InvalidImageError(
-        "No valid image input found in request (provide image_path, image_base64, or image_url).",
-        code="NO_IMAGE_INPUT",
-        remediation="Pass a local path, a base64 payload, or an image URL.",
-    )
+    Delegates to the shared loader so remote URLs receive the same DNS-pinned
+    SSRF checks and byte limits as the public API and REST server.
+    """
+    return load_image_from_mapping(json_data)
 
 
 def _to_candidates(
@@ -142,17 +88,25 @@ def _extract_crops_results(
     """Parse detector batch outputs into list of [x1, y1, x2, y2, score, label] per crop."""
     out = []
     for det, ratio, dwdh in zip(detections_list, ratios, dwdhs):
-        det_np = det.detach().cpu().numpy()
+        det_np = det.detach().cpu().numpy().reshape(-1, 6)
+        if det_np.size == 0:
+            out.append([])
+            continue
+        offset = np.asarray(dwdh, dtype=np.float64).reshape(-1)
+        if offset.size == 2:
+            offset = np.concatenate((offset, offset))
+        offset = offset[:4] * 2.0
+        boxes = np.round((det_np[:, :4] - offset) / ratio).astype(np.int32)
         rows = []
-        for d in det_np.reshape(-1, 6):
-            bbox = (d[:4] - np.array(dwdh * 2)) / ratio
-            x1, y1, x2, y2 = bbox.round().astype(np.int32).tolist()
-            label = dataset_instance.label(int(d[5]))
+        for box, class_id, score in zip(boxes, det_np[:, 5], det_np[:, 4]):
+            label = dataset_instance.label(int(class_id))
             if label == 'p':
                 label = 'person'
             if label not in dataset_instance.include:
                 continue
-            rows.append((x1, y1, x2, y2, float(d[4]), label))
+            rows.append(
+                (int(box[0]), int(box[1]), int(box[2]), int(box[3]), float(score), label)
+            )
         out.append(rows)
     return out
 
@@ -165,7 +119,7 @@ def run_pipeline(
 ) -> Dict[str, Any]:
     """Execute the YOLF-S Static-First adaptive inference pipeline."""
     pipeline_start = time.perf_counter()
-    request_keys = set(json_data.keys())
+    request_keys = set(normalize_params(json_data))
     try:
         # Resolve dataset instance
         if dataset_instance is None:
@@ -185,6 +139,7 @@ def run_pipeline(
         tile_size = cfg.get('static_tile_size', cfg.get('tile_size', 640))
         target_tile = int(cfg.get('target_tile_size', 320))
         overlap = float(cfg.get('static_overlap', cfg.get('overlap', 0.0)))
+        overlap = min(max(overlap, 0.0), 0.9)
         budget = max(0, int(cfg.get('max_targets', 6)))
         route_conf = float(cfg.get('route_conf', 0.05))
         alpha_c = float(cfg.get('alpha_c', 1.0))
@@ -195,7 +150,7 @@ def run_pipeline(
         use_dynamic = bool(str(cfg.get('dynamic', True)).lower() in ('1', 'true', 'yes'))
         dynamic_select = str(cfg.get('dynamic_select', 'uncertain')).lower()
         zoom_filter = bool(str(cfg.get('zoom_filter', True)).lower() in ('1', 'true', 'yes'))
-        zoom_max_box = float(cfg.get('zoom_max_box', target_tile / 2.0))
+        zoom_max_box = cfg.get('zoom_max_box')
         edge_px = int(cfg.get('edge_px', 2))
         fusion_weight = float(cfg.get('fusion_centrality_weight', 0.5))
         global_nms_thresh = float(coalesce(
@@ -229,11 +184,21 @@ def run_pipeline(
         decode_time = time.perf_counter() - t_decode_start
         height, width, _ = image.shape
         target_tile = max(64, min(target_tile, max(width, height)))
+        zoom_max_box = float(
+            zoom_max_box if zoom_max_box is not None else target_tile / 2.0
+        )
+        grid_reference = (
+            int(tile_size)
+            if isinstance(tile_size, (int, float)) and int(tile_size) > 0
+            else input_size
+        )
 
         # -------------------------------------------------------------------
         # Stage 1: Static Grid Generation
         # -------------------------------------------------------------------
-        cols, rows = utils.parse_grid_size(cfg.get('grid_size'), width, height, input_size)
+        cols, rows = utils.parse_grid_size(
+            cfg.get('grid_size'), width, height, grid_reference
+        )
         tiles = utils.static_grid(width, height, cols, rows, tile_size, overlap)
 
         # -------------------------------------------------------------------
@@ -270,7 +235,16 @@ def run_pipeline(
         # Stage 4: Dynamic Object-Focused Zoom Window Placement
         # -------------------------------------------------------------------
         t0 = time.perf_counter()
-        frs_radius = 0.0 if not frs_enabled else 0.85
+        if not frs_enabled:
+            frs_radius = 0.0
+        elif manual_radius is not None and str(manual_radius).lower() not in (
+            'auto',
+            'none',
+            '',
+        ):
+            frs_radius = float(manual_radius)
+        else:
+            frs_radius = 0.85
         if frs_enabled and frs_dynamic and refine:
             _, frs_radius = utils.effective_radius(
                 [utils._obj_scale(c['bbox'], input_size) for c in direct + refine],
@@ -289,6 +263,7 @@ def run_pipeline(
         dyn_cands = []
         dyn_dropped = 0
         dyn_pixels = 0
+        dyn_start = time.perf_counter()
         if windows:
             dyn_crops = [image[w[1]:w[3], w[0]:w[2]] for w in windows]
             dyn_pixels = sum((w[2] - w[0]) * (w[3] - w[1]) for w in windows)
@@ -310,7 +285,7 @@ def run_pipeline(
                 dyn_raw, windows, [f'd{k}' for k in range(len(windows))],
                 'dynamic', gnms_mode, cfg
             )
-        dynamic_time = time.perf_counter() - t0
+        dynamic_time = time.perf_counter() - dyn_start
 
         # -------------------------------------------------------------------
         # Stage 6: Single Shared Centrality NMS Fusion
@@ -322,11 +297,16 @@ def run_pipeline(
             centrality_weight=fusion_weight, class_aware=class_aware,
             return_details=True,
         )
+        nms_time = time.perf_counter() - t0
         kept = [c for c in kept if c['score'] >= confidence]
         final_ids = {id(c) for c in kept}
-        nms_time = time.perf_counter() - t0
         bounding_boxes = utils.to_output(kept)
         total_latency = time.perf_counter() - pipeline_start
+        refinement_uncovered = (
+            sum(1 for c in refine if c.get('crop_id') is None)
+            if use_dynamic and budget > 0
+            else 0
+        )
 
         # Stage Metrics
         stage_metrics = {
@@ -344,7 +324,7 @@ def run_pipeline(
             'direct_candidates': len(direct),
             'refinement_candidates': len(refine),
             'unrouted_candidates': len(unrouted),
-            'refinement_uncovered': sum(1 for c in refine if c.get('crop_id') is None),
+            'refinement_uncovered': refinement_uncovered,
             'dynamic_crops': len(windows),
             'dynamic_detections': len(dyn_cands),
             'dynamic_dropped': dyn_dropped,

@@ -88,9 +88,10 @@ def get_log_dir() -> Optional[Path]:
 def get_log_file(filename: str) -> Optional[str]:
     """Return a full log-file path, or ``None`` when file logging is unavailable."""
     directory = get_log_dir()
-    if directory is None:
+    safe_name = Path(str(filename)).name
+    if directory is None or not safe_name:
         return None
-    return str(directory / filename)
+    return str(directory / safe_name)
 
 
 __all__ = ["file_logging_enabled", "get_log_dir", "get_log_file"]

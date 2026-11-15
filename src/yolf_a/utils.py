@@ -51,6 +51,9 @@ def nms(dets, thresh, sort_by_centrality=False):
     Geometry-Aware Fusion: Resolves overlapping observations based on tile centrality to construct a highly reliable multi-view consensus.
     Returns (keep_indices, suppressed_centralities).
     """
+    dets = np.asarray(dets, dtype=float)
+    if dets.size == 0 or dets.ndim != 2:
+        return [], []
     x1 = dets[:, 0]
     y1 = dets[:, 1]
     x2 = dets[:, 2]
@@ -404,7 +407,9 @@ def merge_patch_predictions(bounding_boxes, label, image, global_nms_threshold=0
         final_bboxes_before_nms.append(bbox)
 
     """ Step 4 - Finally apply NMS to overlapping and non-overlapping predictions """
-    final_bboxes_before_nms = np.array(final_bboxes_before_nms)
+    final_bboxes_before_nms = np.asarray(
+        final_bboxes_before_nms, dtype=float
+    ).reshape(-1, 6)
     final_bboxes_after_nms_idxs, suppressed_c2 = nms(
         final_bboxes_before_nms,
         global_nms_threshold,
@@ -469,12 +474,17 @@ def is_box_contained_within_other_boxes(box, other_boxes):
 
 
 def find_contained_boxes(boxes):
-    boxes = boxes.tolist()
+    boxes = np.asarray(boxes).tolist()
     mask = []
 
-    for i in range(len(boxes)):
-        other_boxes = boxes[:i] + boxes[i + 1:]
-        mask.append(is_box_contained_within_other_boxes(boxes[i], other_boxes))
+    for i, box in enumerate(boxes):
+        mask.append(
+            any(
+                is_smaller_box_contained(target_box=box, other_box=other)
+                for j, other in enumerate(boxes)
+                if j != i
+            )
+        )
     return mask
 
 

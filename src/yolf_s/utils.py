@@ -114,9 +114,9 @@ def parse_grid_size(req_grid: Any, width: int, height: int, input_size: int) -> 
         return auto
     if isinstance(req_grid, (list, tuple)) and len(req_grid) >= 2:
         c, r = int(req_grid[0]), int(req_grid[1])
-        if c >= 32 or r >= 32:
-            return max(1, math.ceil(width / float(c))), max(1, math.ceil(height / float(r)))
-        return max(1, c), max(1, r)
+        cols = max(1, math.ceil(width / float(c))) if c >= 32 else max(1, c)
+        rows = max(1, math.ceil(height / float(r))) if r >= 32 else max(1, r)
+        return cols, rows
     if isinstance(req_grid, (int, float)):
         if req_grid >= 32:
             return max(1, math.ceil(width / float(req_grid))), max(1, math.ceil(height / float(req_grid)))
@@ -148,8 +148,9 @@ def static_grid(
     Returns list of dicts: [{'id', 'row', 'col', 'window', 'center'}].
     Guarantees full image coverage with optional overlap.
     """
-    cols, rows = max(1, int(cols)), max(1, int(rows))
-    pw, ph = width // cols, height // rows
+    cols = min(max(1, int(cols)), max(1, int(width)))
+    rows = min(max(1, int(rows)), max(1, int(height)))
+    pw, ph = max(1, width // cols), max(1, height // rows)
     tiles = []
     for j in range(rows):
         for i in range(cols):

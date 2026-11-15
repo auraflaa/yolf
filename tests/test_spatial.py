@@ -63,6 +63,15 @@ class GridWindowTests(unittest.TestCase):
         self.assertEqual(len(windows), 6)
         self.assertTrue(coverage_of(windows, 1920, 1080).all())
 
+    def test_non_divisible_grid_still_covers_whole_image(self):
+        windows = grid_windows(1000, 1000, (3, 3), 100, 100, 0.0)
+        self.assertEqual(len(windows), 9)
+        self.assertTrue(coverage_of(windows, 1000, 1000).all())
+
+    def test_fractional_tile_bounds_do_not_leave_edge_gaps(self):
+        windows = grid_windows(50, 130, (2, 2), 64, 64, 0.0)
+        self.assertTrue(coverage_of(windows, 50, 130).all())
+
 
 class ResidualWindowTests(unittest.TestCase):
     def test_covered_windows_are_not_enqueued_twice(self):

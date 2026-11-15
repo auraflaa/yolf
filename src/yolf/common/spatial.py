@@ -18,6 +18,7 @@ Keeping these routines in one place makes the base and A pipelines use the
 same boundary, grid-count, and residual-coverage rules.
 """
 
+import math
 from typing import Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -59,8 +60,11 @@ def grid_windows(
     """
     cols = max(1, int(grid_size[0]))
     rows = max(1, int(grid_size[1]))
-    patch_w = max(1, width // cols)
-    patch_h = max(1, height // rows)
+    # Ceiling division keeps the final row/column inside the image instead of
+    # leaving a one-to-several-pixel uncovered band when the dimensions are
+    # not evenly divisible by the grid counts.
+    patch_w = max(1, (width + cols - 1) // cols)
+    patch_h = max(1, (height + rows - 1) // rows)
     tile_w = max(float(tile_w), patch_w)
     tile_h = max(float(tile_h), patch_h)
     span_x = tile_w * (1.0 + float(overlap))
@@ -68,13 +72,13 @@ def grid_windows(
 
     windows: List[Window] = []
     for j in range(rows):
-        cy = int((j + 0.5) * patch_h)
+        cy = (j + 0.5) * patch_h
         for i in range(cols):
-            cx = int((i + 0.5) * patch_w)
-            x1 = max(0, int(cx - span_x / 2))
-            y1 = max(0, int(cy - span_y / 2))
-            x2 = min(width, int(cx + span_x / 2))
-            y2 = min(height, int(cy + span_y / 2))
+            cx = (i + 0.5) * patch_w
+            x1 = max(0, math.floor(cx - span_x / 2))
+            y1 = max(0, math.floor(cy - span_y / 2))
+            x2 = min(width, math.ceil(cx + span_x / 2))
+            y2 = min(height, math.ceil(cy + span_y / 2))
             windows.append((x1, y1, x2, y2))
     return windows
 
@@ -100,8 +104,11 @@ def residual_windows(
 
     cols = max(1, int(grid_size[0]))
     rows = max(1, int(grid_size[1]))
-    patch_w = max(1, width // cols)
-    patch_h = max(1, height // rows)
+    # Ceiling division keeps the final row/column inside the image instead of
+    # leaving a one-to-several-pixel uncovered band when the dimensions are
+    # not evenly divisible by the grid counts.
+    patch_w = max(1, (width + cols - 1) // cols)
+    patch_h = max(1, (height + rows - 1) // rows)
     tile_w = max(float(tile_w), patch_w)
     tile_h = max(float(tile_h), patch_h)
     span_x = tile_w * (1.0 + float(overlap))
@@ -112,25 +119,25 @@ def residual_windows(
     for j in range(rows):
         if remaining is not None and remaining <= 0:
             break
-        gcy = int((j + 0.5) * patch_h)
+        gcy = (j + 0.5) * patch_h
         for i in range(cols):
             if remaining is not None and remaining <= 0:
                 break
-            gcx = int((i + 0.5) * patch_w)
+            gcx = (i + 0.5) * patch_w
 
-            gx1 = int(gcx - span_x / 2)
-            gy1 = int(gcy - span_y / 2)
-            gx2 = int(gcx + span_x / 2)
-            gy2 = int(gcy + span_y / 2)
+            gx1 = math.floor(gcx - span_x / 2)
+            gy1 = math.floor(gcy - span_y / 2)
+            gx2 = math.ceil(gcx + span_x / 2)
+            gy2 = math.ceil(gcy + span_y / 2)
 
             if gx1 < 0:
-                gx1, gx2 = 0, min(width, int(span_x))
+                gx1, gx2 = 0, min(width, math.ceil(span_x))
             if gy1 < 0:
-                gy1, gy2 = 0, min(height, int(span_y))
+                gy1, gy2 = 0, min(height, math.ceil(span_y))
             if gx2 > width:
-                gx2, gx1 = width, max(0, width - int(span_x))
+                gx2, gx1 = width, max(0, width - math.ceil(span_x))
             if gy2 > height:
-                gy2, gy1 = height, max(0, height - int(span_y))
+                gy2, gy1 = height, max(0, height - math.ceil(span_y))
 
             if coverage[gy1:gy2, gx1:gx2].all():
                 continue

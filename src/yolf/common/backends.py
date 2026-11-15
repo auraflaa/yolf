@@ -311,7 +311,7 @@ def resolve_backend_plan(
     """
     raw_backend = "auto" if backend is None else str(backend).strip().lower()
     implied_provider = BACKEND_PROVIDER_DEFAULTS.get(raw_backend)
-    if implied_provider and provider is None:
+    if implied_provider and (provider is None or str(provider).strip() == ""):
         provider = implied_provider
     resolved = normalize_backend(backend, model)
 
@@ -356,7 +356,7 @@ def resolve_backend_plan(
         return BackendPlan(resolved, None, device)
 
     if resolved == "tensorrt":
-        if device is None:
+        if device is None or str(device).strip().lower() in ("", "auto", "default"):
             device = "cuda"
         if not str(device).strip().lower().startswith("cuda"):
             raise ConfigurationError(
@@ -374,7 +374,9 @@ def resolve_backend_plan(
         # The RKNN runtime owns the NPU.  The PyTorch device layer is not used.
         return BackendPlan(resolved, None, "rknn")
 
-    return BackendPlan(resolved, provider, device)
+    # Ultralytics does not use an ONNX Runtime execution provider; reporting
+    # one in metadata would be misleading.
+    return BackendPlan(resolved, None, device)
 
 
 def backend_diagnostics() -> Dict[str, Any]:

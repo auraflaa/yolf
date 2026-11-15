@@ -36,6 +36,7 @@ from yolf.common.onnx_backend import (
     RKNNLiteAdapter,
     _class_aware_nms,
     _decode_yolo_output,
+    _input_shape,
     _letterbox,
     _metadata_flag,
     _parse_names,
@@ -132,6 +133,39 @@ class TestEdgeDecoding(unittest.TestCase):
         boxes = np.array([[10.0, 20.0, 4.0, 6.0]], dtype=np.float32)
         converted = _xywh_to_xyxy(boxes)
         np.testing.assert_allclose(converted, [[8.0, 17.0, 12.0, 23.0]])
+
+    def test_nms_class_offsets_handle_negative_boxes(self):
+        """Boxes from different classes never collide after class shifting."""
+        boxes = np.array(
+            [[-100.0, -100.0, 100.0, 100.0], [-100.0, -100.0, 100.0, 100.0]]
+        )
+        scores = np.array([0.9, 0.8], dtype=np.float32)
+        classes = np.array([0, 1], dtype=np.int32)
+        keep = _class_aware_nms(boxes, scores, classes, 0.5, 300)
+        self.assertEqual(keep.tolist(), [0, 1])
+
+    def test_input_shape_accepts_scalar_imgsz(self):
+        layout, size, batch = _input_shape((1, 3, 0, 0), 64)
+        self.assertEqual(layout, "nchw")
+        self.assertEqual(size, (64, 64))
+        self.assertEqual(batch, 1)
+
+    def test_decode_small_bcn_standard_output(self):
+        """A standard BCN head with fewer anchors than channels is transposed."""
+        output = np.zeros((1, 7, 1), dtype=np.float32)
+        output[0, :4, 0] = [10.0, 10.0, 2.0, 2.0]
+        output[0, 5, 0] = 0.9
+        detections = _decode_yolo_output(
+            output,
+            conf_threshold=0.25,
+            iou_threshold=0.45,
+            original_shapes=[(640, 640)],
+            ratios=[1.0],
+            pads=[(0.0, 0.0)],
+            class_names={1: "car"},
+        )
+        self.assertEqual(len(detections[0]), 1)
+        self.assertEqual(detections[0][0]["class_id"], 1)
 
     def test_nms_is_class_aware(self):
         boxes = np.array(

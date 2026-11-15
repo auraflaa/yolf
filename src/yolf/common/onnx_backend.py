@@ -135,7 +135,9 @@ def _class_aware_nms(
         return np.empty((0,), dtype=np.int64)
 
     max_coord = float(np.max(np.abs(boxes))) + 1.0
-    offsets = class_ids.astype(np.float32) * (max_coord + 1.0)
+    # The offset must exceed twice the largest possible coordinate span so
+    # boxes from different classes can never overlap after shifting.
+    offsets = class_ids.astype(np.float32) * (2.0 * max_coord + 1.0)
     shifted = boxes + offsets[:, None]
     order = np.argsort(scores)[::-1]
 
@@ -210,7 +212,10 @@ def _decode_yolo_output(
         # Standard YOLO heads are BCN; transpose to BNC when needed.  A
         # six-channel tensor is already BNC when the anchor axis is small,
         # so never treat that known two-class layout as BCN.
-        if predictions.shape[1] < predictions.shape[2] and predictions.shape[2] != 6:
+        if predictions.shape[2] < 5 or (
+            predictions.shape[1] < predictions.shape[2]
+            and predictions.shape[2] != 6
+        ):
             predictions = predictions.transpose(0, 2, 1)
         if predictions.shape[2] < 5:
             raise InferenceError(
@@ -229,25 +234,18 @@ def _decode_yolo_output(
 
         if end2end:
             scores = frame[:, 4].astype(np.float32)
-            class_ids = frame[:, 5].astype(np.int32)
-            boxes = frame[:, :4].astype(np.float32)
             keep = scores >= conf_threshold
+            class_ids = frame[keep, 5].astype(np.int32)
+            boxes = frame[keep, :4].astype(np.float32)
+            scores = scores[keep]
         else:
-            boxes = _xywh_to_xyxy(frame[:, :4])
             class_scores = frame[:, 4:]
             class_ids = np.argmax(class_scores, axis=1).astype(np.int32)
-            scores = class_scores[np.arange(class_scores.shape[0]), class_ids].astype(
-                np.float32
-            )
+            scores = class_scores.max(axis=1).astype(np.float32)
             keep = scores >= conf_threshold
-            boxes = boxes[keep]
-            scores = scores[keep]
             class_ids = class_ids[keep]
-
-        if end2end:
-            boxes = boxes[keep]
             scores = scores[keep]
-            class_ids = class_ids[keep]
+            boxes = _xywh_to_xyxy(frame[keep, :4])
 
         if boxes.size == 0:
             batch_output.append([])
@@ -355,6 +353,8 @@ def _input_shape(
     shape: Sequence[Any], imgsz: Optional[Sequence[int]]
 ) -> Tuple[str, Tuple[int, int], Optional[int]]:
     """Return layout, (height, width), and fixed batch size."""
+    if isinstance(imgsz, (int, np.integer)):
+        imgsz = (int(imgsz), int(imgsz))
     if len(shape) != 4:
         raise ModelLoadError(
             f"Expected a 4-D detector input, got {tuple(shape)}.",

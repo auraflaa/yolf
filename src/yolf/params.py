@@ -117,10 +117,14 @@ def parse_param_value(key: str, value: Any) -> Any:
     if target is bool:
         if isinstance(value, bool):
             return value
-        return str(value).strip().lower() in ("1", "true", "yes", "on", "enable")
+        if isinstance(value, (int, float)):
+            return bool(value)
+        return str(value).strip().lower() in (
+            "1", "true", "yes", "on", "enable", "enabled",
+        )
     if target is int:
         try:
-            return int(value)
+            return int(float(value))
         except (TypeError, ValueError):
             return value
     if target is float:
@@ -212,16 +216,25 @@ def coalesce(
     This lets a canonical request key (``iou_threshold``) win over a default
     internal key (``threshold``) that the config layer injects later.
     """
-    explicit_set = set(explicit or ())
+    lookup_names: list[str] = []
+    for name in names:
+        for candidate in (name, canonical_name(name)):
+            if candidate not in lookup_names:
+                lookup_names.append(candidate)
+    explicit_set = {
+        candidate
+        for name in (explicit or ())
+        for candidate in (name, canonical_name(name))
+    }
     if explicit_set:
-        for name in names:
+        for name in lookup_names:
             if name in explicit_set and params.get(name) is not None:
                 return params[name]
-    for name in names:
+    for name in lookup_names:
         if params.get(name) is not None:
             return params[name]
     if merged:
-        for name in names:
+        for name in lookup_names:
             if merged.get(name) is not None:
                 return merged[name]
     return default

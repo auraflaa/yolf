@@ -43,19 +43,17 @@ from __future__ import annotations
 import base64
 import binascii
 import hmac
-import ipaddress
 import os
-import socket
 import threading
 import time
 from collections import deque
 from pathlib import Path
 from typing import Any, Deque, Dict, Iterable, Mapping, Optional, Tuple
-from urllib.parse import urlparse
 
 import cv2
 import numpy as np
 from flask import Flask, Response, jsonify, request
+from PIL import Image
 
 from yolf import __version__
 from yolf.api import SCHEMA_VERSION, YOLF, DetectionResult
@@ -88,20 +86,8 @@ DEFAULT_MAX_UPLOAD_BYTES = 32 * 1024 * 1024
 #: Default maximum decoded image size (100 megapixels).
 DEFAULT_MAX_IMAGE_PIXELS = 100_000_000
 
-#: Maximum accepted remote image URL length.
-MAX_URL_LENGTH = 4096
-
 #: Request paths that never require authentication or rate limiting.
 PUBLIC_PATHS = frozenset({"/health"})
-
-#: Hostname suffixes that are always treated as internal.
-_BLOCKED_HOST_SUFFIXES = (
-    ".localhost",
-    ".local",
-    ".internal",
-    ".home.arpa",
-    ".lan",
-)
 
 
 def resolve_model_path(model_identifier: Any, weights_dir: Optional[str] = None) -> Any:
@@ -325,13 +311,25 @@ def _validate_image_size(image: np.ndarray, max_pixels: int) -> None:
 
 
 def _decode_image_bytes(
-    data: bytes, *, max_pixels: int, source_desc: str
+    data: bytes,
+    *,
+    max_pixels: int,
+    source_desc: str,
+    max_bytes: Optional[int] = None,
 ) -> np.ndarray:
     if not data:
         raise InvalidImageError(
             f"Empty image payload from {source_desc}.",
             code="EMPTY_IMAGE",
             remediation="Provide a non-empty JPEG, PNG, or BMP image.",
+        )
+    if max_bytes and len(data) > max_bytes:
+        raise InvalidImageError(
+            f"Image payload from {source_desc} exceeds the "
+            f"{max_bytes} byte limit.",
+            code="IMAGE_TOO_LARGE",
+            details={"bytes": len(data), "max_bytes": max_bytes},
+            status_code=413,
         )
     nparr = np.frombuffer(data, np.uint8)
     image = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
@@ -346,8 +344,17 @@ def _decode_image_bytes(
     return image
 
 
-def _decode_base64_image(raw: str, *, max_pixels: int) -> np.ndarray:
+def _decode_base64_image(
+    raw: str, *, max_pixels: int, max_bytes: Optional[int] = None
+) -> np.ndarray:
     text = raw.strip()
+    if max_bytes is not None and len(text) > (max_bytes * 4 // 3) + 4:
+        raise InvalidImageError(
+            "Base64 image payload exceeds the server byte limit.",
+            code="IMAGE_TOO_LARGE",
+            details={"max_bytes": max_bytes},
+            status_code=413,
+        )
     if text.startswith("data:"):
         if ";base64," not in text:
             raise InvalidImageError(
@@ -355,8 +362,11 @@ def _decode_base64_image(raw: str, *, max_pixels: int) -> np.ndarray:
                 code="BASE64_DECODE_FAILED",
             )
         text = text.split(";base64,", 1)[1]
+    # RFC 4648 permits line breaks in encoded data, but not arbitrary
+    # characters. Strip whitespace, then validate the alphabet strictly.
+    text = "".join(text.split())
     try:
-        data = base64.b64decode(text, validate=False)
+        data = base64.b64decode(text, validate=True)
     except (binascii.Error, ValueError) as exc:
         raise InvalidImageError(
             f"Base64 image decode failed: {exc}",
@@ -365,11 +375,20 @@ def _decode_base64_image(raw: str, *, max_pixels: int) -> np.ndarray:
             remediation="Ensure image is valid RFC 4648 base64-encoded image data.",
         ) from exc
     return _decode_image_bytes(
-        data, max_pixels=max_pixels, source_desc="base64_string"
+        data,
+        max_pixels=max_pixels,
+        source_desc="base64_string",
+        max_bytes=max_bytes,
     )
 
 
-def _validate_local_path(path_value: Any, input_dir: Optional[str]) -> str:
+def _validate_local_path(
+    path_value: Any,
+    input_dir: Optional[str],
+    *,
+    max_pixels: int = 0,
+    max_bytes: int = 0,
+) -> str:
     if not isinstance(path_value, (str, os.PathLike)):
         raise ConfigurationError(
             "image_path must be a filesystem path string.",
@@ -405,106 +424,44 @@ def _validate_local_path(path_value: Any, input_dir: Optional[str]) -> str:
             )
     if not resolved.is_file():
         raise InvalidImageError(
-            f"Local image path does not exist or is not a file: {resolved}",
+            "Local image path does not exist or is not a file.",
             code="IMAGE_NOT_FOUND",
-            details={"path": str(resolved)},
+            details={"path": _safe_log_value(path_value)},
             remediation="Verify the path or upload the image bytes.",
         )
-    return str(resolved)
-
-
-def _validate_remote_url(
-    url_value: Any, allowed_hosts: Iterable[str]
-) -> str:
-    url = str(url_value).strip()
-    if len(url) > MAX_URL_LENGTH:
-        raise ConfigurationError(
-            f"Image URL exceeds the {MAX_URL_LENGTH} character limit.",
-            code="URL_TOO_LONG",
-            details={"length": len(url)},
-        )
-    parsed = urlparse(url)
-    if parsed.scheme not in ("http", "https"):
-        raise ServerRuntimeError(
-            "Only http:// and https:// image URLs are allowed.",
-            code="URL_SCHEME_NOT_ALLOWED",
-            details={"scheme": parsed.scheme},
-            status_code=403,
-            remediation="Use an http(s) URL or upload image bytes.",
-        )
-    if parsed.username or parsed.password:
-        raise ServerRuntimeError(
-            "Image URLs may not contain embedded credentials.",
-            code="URL_CREDENTIALS_NOT_ALLOWED",
-            status_code=403,
-            remediation="Remove the user:password section from the URL.",
-        )
-    host = (parsed.hostname or "").strip().lower().rstrip(".")
-    if not host:
+    if max_bytes and resolved.stat().st_size > max_bytes:
         raise InvalidImageError(
-            "Image URL has no hostname.",
-            code="INVALID_URL",
-            details={"url": url},
+            "Local image file exceeds the server byte limit.",
+            code="IMAGE_TOO_LARGE",
+            details={"max_bytes": max_bytes},
+            status_code=413,
         )
-    allowlist = {str(h).strip().lower().rstrip(".") for h in allowed_hosts if h}
-    if allowlist and host not in allowlist:
-        raise ServerRuntimeError(
-            f"Image URL host {host!r} is not in YOLF_ALLOWED_HOSTS.",
-            code="URL_HOST_NOT_ALLOWED",
-            details={"host": host},
-            status_code=403,
-            remediation="Add the host to YOLF_ALLOWED_HOSTS or upload image bytes.",
-        )
-    if any(host.endswith(suffix) for suffix in _BLOCKED_HOST_SUFFIXES):
-        raise ServerRuntimeError(
-            f"Image URL host {host!r} resolves to a private/internal name.",
-            code="URL_HOST_NOT_ALLOWED",
-            details={"host": host},
-            status_code=403,
-            remediation="Use a public host or upload image bytes.",
-        )
-
-    try:
-        literal_ip = ipaddress.ip_address(host)
-        addresses = {literal_ip}
-    except ValueError:
+    if max_pixels:
         try:
-            infos = socket.getaddrinfo(host, None)
-        except socket.gaierror as exc:
+            with Image.open(resolved) as probe:
+                width, height = probe.size
+        except Image.DecompressionBombError as exc:
             raise InvalidImageError(
-                f"Could not resolve image URL host {host!r}.",
-                code="URL_HOST_UNRESOLVED",
-                details={"host": host, "error": str(exc)},
+                "Local image exceeds the server pixel limit.",
+                code="IMAGE_TOO_LARGE",
+                details={"max_pixels": max_pixels},
+                status_code=413,
             ) from exc
-        addresses = set()
-        for info in infos:
-            try:
-                addresses.add(ipaddress.ip_address(info[4][0]))
-            except ValueError:
-                continue
-    for address in addresses:
-        if (
-            address.is_private
-            or address.is_loopback
-            or address.is_link_local
-            or address.is_reserved
-            or address.is_multicast
-            or address.is_unspecified
-        ):
-            raise ServerRuntimeError(
-                "Image URL resolves to a private, loopback, or otherwise "
-                "non-public address.",
-                code="URL_HOST_NOT_ALLOWED",
-                details={"host": host, "address": str(address)},
-                status_code=403,
-                remediation=(
-                    "Use a public host or upload image bytes. Loopback, "
-                    "private, and link-local targets are always refused; "
-                    "narrowly allow hosts with YOLF_ALLOWED_HOSTS. See "
-                    "docs-src/security.md (Remote image inputs)."
-                ),
-            )
-    return url
+        except Exception:
+            pass
+        else:
+            if width * height > max_pixels:
+                raise InvalidImageError(
+                    "Local image exceeds the server pixel limit.",
+                    code="IMAGE_TOO_LARGE",
+                    details={
+                        "width": width,
+                        "height": height,
+                        "max_pixels": max_pixels,
+                    },
+                    status_code=413,
+                )
+    return str(resolved)
 
 
 def _source_from_mapping(
@@ -531,9 +488,12 @@ def _source_from_mapping(
                     "(Built-in Server Security Controls)."
                 ),
             )
-        return _validate_local_path(mapping["image_path"], input_dir), (
-            f"path({_safe_log_value(mapping['image_path'])})"
-        )
+        return _validate_local_path(
+            mapping["image_path"],
+            input_dir,
+            max_pixels=max_pixels,
+            max_bytes=max_upload_bytes,
+        ), (f"path({_safe_log_value(mapping['image_path'])})")
 
     url_value = mapping.get("image_url") or mapping.get("url")
     if url_value:
@@ -583,7 +543,11 @@ def _source_from_mapping(
     )
     if isinstance(raw_data, str) and raw_data.strip():
         return (
-            _decode_base64_image(raw_data, max_pixels=max_pixels),
+            _decode_base64_image(
+                raw_data,
+                max_pixels=max_pixels,
+                max_bytes=max_upload_bytes,
+            ),
             "base64_string",
         )
     return None, "unknown"
@@ -999,7 +963,9 @@ def create_app(
 
         # 2. Multipart uploads and form fields.
         if request.files or request.form:
-            file_obj = request.files.get("file") or request.files.get("image")
+            file_obj = request.files.get("file")
+            if file_obj is None:
+                file_obj = request.files.get("image")
             if file_obj is not None:
                 filename = _safe_log_value(file_obj.filename or "upload")
                 source_desc = f"multipart_file({filename})"
@@ -1007,6 +973,7 @@ def create_app(
                     file_obj.read(),
                     max_pixels=app.config["YOLF_MAX_IMAGE_PIXELS"],
                     source_desc=source_desc,
+                    max_bytes=app.config["YOLF_MAX_UPLOAD_BYTES"],
                 )
             if request.form:
                 effective_params.update(_api_params(request.form.to_dict()))
@@ -1068,6 +1035,7 @@ def create_app(
                     data,
                     max_pixels=app.config["YOLF_MAX_IMAGE_PIXELS"],
                     source_desc=source_desc,
+                    max_bytes=app.config["YOLF_MAX_UPLOAD_BYTES"],
                 )
 
         if source is None:

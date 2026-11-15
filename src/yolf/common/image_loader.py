@@ -20,7 +20,7 @@ import os
 import socket
 import ssl
 import urllib.parse
-from typing import Iterable, Optional, Tuple
+from typing import Iterable, Mapping, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -216,6 +216,12 @@ def fetch_remote_image(
                     code="URL_FETCH_FAILED",
                 )
             new_url = urllib.parse.urljoin(url, redirect_target)
+            if scheme == "https" and new_url.lower().startswith("http://"):
+                raise InvalidImageError(
+                    "Refusing to downgrade an HTTPS image redirect to HTTP.",
+                    code="URL_SCHEME_NOT_ALLOWED",
+                    details={"url": url, "redirect": new_url},
+                )
             return fetch_remote_image(
                 new_url,
                 allowed_hosts=allowed_hosts,
@@ -304,6 +310,47 @@ def fetch_remote_image(
     return bgr_img, w, h
 
 
+def load_image_from_mapping(
+    mapping: Mapping[str, object],
+    default_identifier: str = "memory_image.jpg",
+) -> Tuple[np.ndarray, str]:
+    """Load the image fields used by the pipeline payloads.
+
+    This is the single implementation shared by the base, A, and S pipelines.
+    It preserves the historical field precedence (in-memory array, path, base64,
+    URL) while routing every string source through :func:`load_image`, so remote
+    URLs get the same SSRF and size protections as the public API and server.
+    """
+    image = mapping.get("image")
+    if isinstance(image, np.ndarray):
+        return image, str(mapping.get("image_path") or default_identifier)
+
+    path_value = mapping.get("image_path")
+    if path_value:
+        path = os.fspath(path_value)
+        img, _, _ = load_image(path)
+        return img, path
+
+    for key in ("image_base64", "image"):
+        value = mapping.get(key)
+        if isinstance(value, str) and value.strip():
+            img, _, _ = load_image(value)
+            return img, "base64_upload"
+
+    url_value = mapping.get("image_url")
+    if url_value:
+        url = str(url_value)
+        img, _, _ = load_image(url)
+        return img, url
+
+    raise InvalidImageError(
+        "No valid image input found. Provide 'image_path', "
+        "'image_base64' / 'image', or 'image_url'.",
+        code="NO_IMAGE_INPUT",
+        remediation="Pass a local path, a base64 payload, or an image URL.",
+    )
+
+
 def load_image(image_input):
     """Load image from file path, URL, base64 string, PIL Image, or OpenCV numpy array.
 
@@ -360,17 +407,31 @@ def load_image(image_input):
     if isinstance(image_input, str):
         trimmed = image_input.strip()
 
-        # Base64 string
-        if trimmed.startswith("data:image") or len(trimmed) > 512:
+        def _decode_base64(data: str) -> Tuple[np.ndarray, int, int]:
+            # Data URLs may carry a MIME header; plain base64 may contain
+            # RFC 4648 line breaks but no other stray characters.
+            if "base64," in data:
+                data = data.split("base64,", 1)[1]
+            data = "".join(data.split())
+            if len(data) > (DEFAULT_MAX_BYTES * 4 // 3) + 4:
+                raise InvalidImageError(
+                    "Base64 image payload exceeds the maximum allowed size.",
+                    code="IMAGE_TOO_LARGE",
+                    details={"max_bytes": DEFAULT_MAX_BYTES},
+                )
+            img_bytes = base64.b64decode(data, validate=True)
+            pil_img = Image.open(io.BytesIO(img_bytes)).convert("RGB")
+            bgr_img = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
+            h, w = bgr_img.shape[:2]
+            return bgr_img, w, h
+
+        # A data URL or a long bare payload is base64.  Check URLs and real
+        # files first so a long path or URL is not misclassified as base64.
+        if trimmed.startswith("data:image"):
             try:
-                base64_data = trimmed
-                if "base64," in trimmed:
-                    base64_data = trimmed.split("base64,")[1]
-                img_bytes = base64.b64decode(base64_data)
-                pil_img = Image.open(io.BytesIO(img_bytes)).convert("RGB")
-                bgr_img = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
-                h, w = bgr_img.shape[:2]
-                return bgr_img, w, h
+                return _decode_base64(trimmed)
+            except InvalidImageError:
+                raise
             except Exception as err:
                 raise InvalidImageError(
                     f"Failed to decode base64 image data: {err}",
@@ -405,13 +466,27 @@ def load_image(image_input):
                 )
             h, w = bgr_img.shape[:2]
             return bgr_img, w, h
-        else:
-            raise InvalidImageError(
-                f"Image file not found: {trimmed}",
-                code="IMAGE_FILE_NOT_FOUND",
-                details={"path": trimmed},
-                remediation=f"Ensure '{trimmed}' exists and is accessible.",
-            )
+
+        # Bare base64 payload (no data: prefix) is only plausible when long.
+        if len(trimmed) > 512:
+            try:
+                return _decode_base64(trimmed)
+            except InvalidImageError:
+                raise
+            except Exception as err:
+                raise InvalidImageError(
+                    f"Failed to decode base64 image data: {err}",
+                    code="BASE64_DECODE_FAILED",
+                    details={"error": str(err)},
+                    remediation="Verify base64 payload encoding and MIME prefix.",
+                ) from err
+
+        raise InvalidImageError(
+            f"Image file not found: {trimmed}",
+            code="IMAGE_FILE_NOT_FOUND",
+            details={"path": trimmed},
+            remediation=f"Ensure '{trimmed}' exists and is accessible.",
+        )
 
     raise InvalidImageError(
         f"Unsupported image input type: {type(image_input).__name__}",

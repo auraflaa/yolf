@@ -29,6 +29,8 @@ from unittest.mock import MagicMock, patch
 try:
     from yolf.common.models import MockDetectionModel
     from yolf.common.weights import (
+        _checkpoint_is_valid,
+        _looks_like_hf_identifier,
         compute_file_sha256,
         download_model_weights,
         get_weights_dir,
@@ -39,6 +41,8 @@ try:
 except ImportError:
     from yolf.common.models import MockDetectionModel
     from yolf.common.weights import (
+        _checkpoint_is_valid,
+        _looks_like_hf_identifier,
         compute_file_sha256,
         download_model_weights,
         get_weights_dir,
@@ -152,6 +156,19 @@ class TestWeightsManagement(unittest.TestCase):
         import hashlib
         expected = hashlib.sha256(b"hello yolf checksum test").hexdigest().lower()
         self.assertEqual(compute_file_sha256(test_file), expected)
+
+    def test_cached_known_checkpoint_is_checked(self):
+        """A cached file with a known name but wrong bytes fails validation."""
+        fake = self.weights_path / "yolov8x.pt"
+        fake.write_bytes(b"not the official checkpoint")
+        self.assertFalse(_checkpoint_is_valid(fake))
+
+    def test_huggingface_identifier_detection(self):
+        """Local nested paths are not mistaken for Hugging Face repo IDs."""
+        self.assertTrue(_looks_like_hf_identifier("facebook/detr-resnet-50"))
+        self.assertTrue(_looks_like_hf_identifier("hf:ultralytics/yolov8"))
+        self.assertFalse(_looks_like_hf_identifier("weights/sub.pt"))
+        self.assertFalse(_looks_like_hf_identifier("C:/models/yolo.pt"))
 
     def test_verify_checkpoint_checksum(self):
         """Verify checksum matching and mismatch handling."""

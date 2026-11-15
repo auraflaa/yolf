@@ -24,6 +24,8 @@ from __future__ import annotations
 import importlib
 from typing import Any, Dict
 
+from yolf.errors import MissingDependencyError
+
 _LAZY: Dict[str, str] = {
     "Logger": "yolf.common.logger",
     "log_exception": "yolf.common.logger",
@@ -58,7 +60,18 @@ _LAZY: Dict[str, str] = {
 def __getattr__(name: str) -> Any:
     if name not in _LAZY:
         raise AttributeError(f"module 'yolf.common' has no attribute {name!r}")
-    module = importlib.import_module(_LAZY[name])
+    module_name = _LAZY[name]
+    try:
+        module = importlib.import_module(module_name)
+    except MissingDependencyError:
+        raise
+    except ImportError as exc:  # pragma: no cover - optional dependency path
+        raise MissingDependencyError(
+            f"'{name}' requires an optional YOLF dependency ({exc}).",
+            code="MISSING_OPTIONAL_DEPENDENCY",
+            details={"attribute": name, "module": module_name, "error": str(exc)},
+            remediation='Install the detection stack with: pip install "yolf[detect]".',
+        ) from exc
     value = getattr(module, name)
     globals()[name] = value
     return value

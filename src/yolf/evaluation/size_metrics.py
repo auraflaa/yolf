@@ -69,13 +69,26 @@ def compute_ap_by_size(predictions_xywh, groundtruths_xywh, iou_threshold=0.5):
 
     tp_arr = np.array(full_result["tp"], dtype=np.int32)
     fp_arr = np.array(full_result["fp"], dtype=np.int32)
+    matched_bboxes = full_result.get(
+        "matched_bboxes", [None] * len(tp_arr)
+    )
 
     results = {}
     for size_name in ["small", "medium", "large"]:
         if size_gt_counts[size_name] == 0:
             results[f"AP_{size_name}"] = 0.0
             continue
-        ap = compute_ap(tp_arr.tolist(), fp_arr.tolist(), size_gt_counts[size_name])
+        size_tp = []
+        for is_tp, matched_bbox in zip(tp_arr, matched_bboxes):
+            if is_tp and matched_bbox is not None:
+                x1, y1, x2, y2 = matched_bbox
+                bbox_xywh = [x1, y1, x2 - x1, y2 - y1]
+                size_tp.append(
+                    1 if classify_size(bbox_xywh) == size_name else 0
+                )
+            else:
+                size_tp.append(0)
+        ap = compute_ap(size_tp, fp_arr.tolist(), size_gt_counts[size_name])
         results[f"AP_{size_name}"] = ap
 
     return results

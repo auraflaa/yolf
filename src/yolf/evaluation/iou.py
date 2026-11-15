@@ -35,8 +35,12 @@ def box_iou_matrix(boxes_a, boxes_b):
     boxes_a = np.asarray(boxes_a, dtype=np.float64)
     boxes_b = np.asarray(boxes_b, dtype=np.float64)
 
-    areas_a = (boxes_a[:, 2] - boxes_a[:, 0]) * (boxes_a[:, 3] - boxes_a[:, 1])
-    areas_b = (boxes_b[:, 2] - boxes_b[:, 0]) * (boxes_b[:, 3] - boxes_b[:, 1])
+    areas_a = np.maximum(0.0, boxes_a[:, 2] - boxes_a[:, 0]) * np.maximum(
+        0.0, boxes_a[:, 3] - boxes_a[:, 1]
+    )
+    areas_b = np.maximum(0.0, boxes_b[:, 2] - boxes_b[:, 0]) * np.maximum(
+        0.0, boxes_b[:, 3] - boxes_b[:, 1]
+    )
 
     inter_x1 = np.maximum(boxes_a[:, None, 0], boxes_b[None, :, 0])
     inter_y1 = np.maximum(boxes_a[:, None, 1], boxes_b[None, :, 1])
@@ -48,6 +52,6 @@ def box_iou_matrix(boxes_a, boxes_b):
     inter_area = inter_w * inter_h
 
     union_area = areas_a[:, None] + areas_b[None, :] - inter_area
-    union_area = np.maximum(union_area, 1e-10)
-
-    return inter_area / union_area
+    result = np.zeros_like(union_area)
+    np.divide(inter_area, union_area, out=result, where=union_area > 0)
+    return result

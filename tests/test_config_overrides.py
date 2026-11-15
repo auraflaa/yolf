@@ -69,6 +69,21 @@ class TestConfigOverrides(unittest.TestCase):
         self.assertEqual(cfg3['alpha_c'], 0.5)
         self.assertEqual(cfg3['ocl'], 'box')
 
+    def test_preset_does_not_override_explicit_server_or_request_values(self):
+        """Presets are defaults; explicit server and request values win."""
+        from yolf.config import Config
+
+        server_wins = Config().merge_params(
+            server_config={'confidence': 0.9},
+            request_payload={'preset': 'campaign_v3'},
+        )
+        self.assertEqual(server_wins['confidence'], 0.9)
+
+        request_wins = Config().merge_params(
+            request_payload={'preset': 'campaign_v3', 'confidence': 0.3}
+        )
+        self.assertEqual(request_wins['confidence'], 0.3)
+
     def test_yolf_a_merge_params_hierarchy(self):
         """Test YOLF-A config hierarchy."""
         from yolf_a.config import Config

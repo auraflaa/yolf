@@ -20,10 +20,13 @@ def match_detections(predictions, groundtruths, iou_threshold=0.5):
     """
     all_scores = []
     all_matched_gt = []
+    all_matched_bboxes = []
 
     total_gt_count = 0
 
-    for image_name in groundtruths:
+    # Predictions on images without ground truth still count as false
+    # positives; iterate the union rather than the GT keys alone.
+    for image_name in sorted(set(groundtruths) | set(predictions)):
         gts = groundtruths.get(image_name, [])
         preds_data = predictions.get(image_name, {})
         pred_boxes = preds_data.get("bounding_boxes", []) if isinstance(preds_data, dict) else []
@@ -36,7 +39,7 @@ def match_detections(predictions, groundtruths, iou_threshold=0.5):
 
         total_gt_count += len(gts)
 
-        for cls in classes:
+        for cls in sorted(classes):
             cls_gts = [gt for gt in gts if gt["label"] == cls]
             cls_preds = [p for p in pred_boxes if p["label"] == cls]
 
@@ -54,6 +57,7 @@ def match_detections(predictions, groundtruths, iou_threshold=0.5):
                     }
                     all_scores.append(scores_entry)
                     all_matched_gt.append(False)
+                    all_matched_bboxes.append(None)
                 continue
 
             gt_bboxes = np.array([gt["bbox"] for gt in cls_gts], dtype=np.float64)
@@ -85,6 +89,19 @@ def match_detections(predictions, groundtruths, iou_threshold=0.5):
                     matched = True
 
                 all_matched_gt.append(matched)
+                all_matched_bboxes.append(
+                    cls_gts[best_gt_idx]["bbox"] if best_gt_idx >= 0 else None
+                )
+
+    # AP is computed from a global score ranking, not per-image/class order.
+    order = sorted(
+        range(len(all_scores)),
+        key=lambda index: all_scores[index]["score"],
+        reverse=True,
+    )
+    all_matched_gt = [all_matched_gt[index] for index in order]
+    all_matched_bboxes = [all_matched_bboxes[index] for index in order]
+    all_scores = [all_scores[index] for index in order]
 
     tp = [1 if m else 0 for m in all_matched_gt]
     fp = [0 if m else 1 for m in all_matched_gt]
@@ -95,4 +112,6 @@ def match_detections(predictions, groundtruths, iou_threshold=0.5):
         "fp": fp,
         "scores": scores,
         "num_gt": total_gt_count,
+        "fn": total_gt_count - int(sum(tp)),
+        "matched_bboxes": all_matched_bboxes,
     }

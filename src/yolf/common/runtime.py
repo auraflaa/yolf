@@ -79,5 +79,10 @@ def max_batch():
 def chunked(seq, size):
     """Yield consecutive slices of seq with at most size items."""
     size = max(1, int(size))
-    for i in range(0, len(seq), size):
+    try:
+        length = len(seq)
+    except TypeError:
+        seq = list(seq)
+        length = len(seq)
+    for i in range(0, length, size):
         yield seq[i:i + size]

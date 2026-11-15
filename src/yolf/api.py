@@ -461,12 +461,13 @@ def validate_config(
             details={"variant": variant},
             remediation="Choose 'base' (balanced), 'a' (aggressive), or 's' (small-object aerial).",
         )
-    config: Dict[str, Any] = dict(_VARIANT_DEFAULTS[variant_key])
-    if preset:
-        config.update(_preset_config(str(preset)))
     overrides = _normalize_api_params(dict(params or {}))
-    overrides.pop("preset", None)
+    params_preset = overrides.pop("preset", None)
     overrides.pop("variant", None)
+    config: Dict[str, Any] = dict(_VARIANT_DEFAULTS[variant_key])
+    effective_preset = preset or params_preset
+    if effective_preset:
+        config.update(_preset_config(str(effective_preset)))
     config.update({k: v for k, v in overrides.items() if v is not None})
     _coerce_config(config)
     _validate_config(config)
@@ -539,7 +540,7 @@ class DetectionResult:
             counts[label] = counts.get(label, 0) + 1
         self.class_counts: Dict[str, int] = counts
 
-        if self.count > 0:
+        if self.count > 0 and len(self.scores) == self.count:
             self.mean_confidence: float = round(float(np.mean(self.scores)), 4)
             self.std_confidence: float = round(float(np.std(self.scores)), 4)
             self.min_confidence: float = round(float(np.min(self.scores)), 4)
@@ -663,6 +664,7 @@ class DetectionResult:
             "pixels_processed": self.pixels_processed,
             "pixel_amplification": self.pixel_amplification,
         }
+        self.validate()
 
     @property
     def variant(self) -> Optional[str]:
@@ -970,17 +972,28 @@ class ModelDatasetBridge:
         self.torch_device = torch.device("cpu")
         self.dname = "model"
         names_dict = (
-            getattr(model_adapter, "id2label", None)
-            or getattr(model_adapter, "names", None)
-            or {}
+            getattr(model_adapter, "names", None)
+            or getattr(model_adapter, "class_names", None)
+            or getattr(model_adapter, "id2label", None)
         )
+        if not names_dict:
+            inner_model = getattr(model_adapter, "model", None)
+            names_dict = getattr(inner_model, "names", None) or getattr(
+                getattr(inner_model, "config", None), "id2label", None
+            )
         if isinstance(names_dict, dict):
+            normalized_names: Dict[int, str] = {}
+            for key, value in names_dict.items():
+                try:
+                    normalized_names[int(key)] = str(value)
+                except (TypeError, ValueError):
+                    continue
+            size = max(max(normalized_names, default=-1) + 1, 80)
             self.names = [
-                names_dict.get(i, str(i))
-                for i in range(max(len(names_dict), 80))
+                normalized_names.get(i, str(i)) for i in range(size)
             ]
-        elif isinstance(names_dict, list):
-            self.names = list(names_dict)
+        elif isinstance(names_dict, (list, tuple)):
+            self.names = [str(name) for name in names_dict]
         else:
             self.names = [str(i) for i in range(80)]
         self._seen_labels = set(self.names)
@@ -1195,7 +1208,7 @@ class YOLF:
         config: Dict[str, Any] = dict(_VARIANT_DEFAULTS[self.variant])
         if preset:
             config.update(_preset_config(preset))
-        config.update(extra)
+        config.update({k: v for k, v in extra.items() if v is not None})
         # Explicit named arguments always win over aliases in **kwargs.
         config.update(explicit)
         config.pop("variant", None)
@@ -1209,7 +1222,9 @@ class YOLF:
         self._instance_overrides: Dict[str, Any] = {}
         if preset:
             self._instance_overrides.update(_preset_config(preset))
-        self._instance_overrides.update(extra)
+        self._instance_overrides.update(
+            {k: v for k, v in extra.items() if v is not None}
+        )
         self._instance_overrides.update(explicit)
 
         self.raw_model = model
@@ -1398,7 +1413,7 @@ class YOLF:
         config.update(self._instance_overrides)
         if preset_name:
             config.update(_preset_config(str(preset_name)))
-        config.update(normalized)
+        config.update({k: v for k, v in normalized.items() if v is not None})
         config["variant"] = variant
 
         _coerce_config(config)
@@ -1481,6 +1496,8 @@ class YOLF:
         h, w = img.shape[:2]
 
         config = self._resolve_run_config(dict(overrides))
+        run_preset = overrides.get("preset", self.preset)
+        run_preset = str(run_preset) if run_preset else None
         variant = str(config.pop("variant", self.variant)).lower().strip()
         if variant not in _VARIANT_DEFAULTS:
             raise ConfigurationError(
@@ -1493,6 +1510,8 @@ class YOLF:
         # The endpoint alias (or a direct ``variant=`` override) wins over the
         # detector instance's default pipeline.
         payload["variant"] = variant
+        if run_preset:
+            payload["preset"] = run_preset
 
         try:
             raw_output = self._run_variant_pipeline(variant, payload)
@@ -1529,9 +1548,11 @@ class YOLF:
                 details={"variant": variant, "response": raw_output},
             )
 
-        raw_dets = raw_output.get(
-            "bounding_boxes", raw_output.get("detections", [])
-        )
+        raw_dets = raw_output.get("bounding_boxes")
+        if raw_dets is None:
+            raw_dets = raw_output.get("detections")
+        if raw_dets is None:
+            raw_dets = []
         stage_metrics = raw_output.get("stage_metrics", {}) or {}
 
         boxes: List[List[float]] = []
@@ -1603,7 +1624,7 @@ class YOLF:
                 "provider": self.provider,
                 "model": str(self.raw_model),
                 "image_id": image_id,
-                "preset": self.preset,
+                "preset": run_preset,
                 "gnms_mode": payload["gnms_mode"],
                 "iou_threshold": payload["iou_threshold"],
                 "global_nms_threshold": payload["global_nms_threshold"],

@@ -49,8 +49,11 @@ class Dataset:
         with open(data_config_path) as f:
             self.data = yaml.safe_load(f)
 
-        self.include = [canonical_label(n) for n in self.data.get('include', [])]
         self.names = [canonical_label(n) for n in self.data.get('names', [])]
+        self.include = [
+            canonical_label(n)
+            for n in (self.data.get('include') or self.data.get('names', []))
+        ]
 
         # Select device
         device_str = device if device is not None else DEFAULT_DEVICE
@@ -96,6 +99,8 @@ class Dataset:
 
         if hasattr(self.model, 'names') and self.model.names:
             self.names = [canonical_label(self.model.names[i]) for i in sorted(self.model.names.keys())]
+        if not self.include:
+            self.include = list(self.names)
 
         Logger.info(f"{self.dname} loaded successfully using Ultralytics YOLO.")
 
@@ -109,6 +114,7 @@ class Dataset:
         CRITICAL: Passes BGR image array directly to Ultralytics YOLO.
         Ultralytics handles internal BGR->RGB conversion automatically.
         """
+        images = list(images)
         if not images:
             return [], [], []
 

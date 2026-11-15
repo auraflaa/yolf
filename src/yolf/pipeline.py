@@ -20,92 +20,31 @@ Includes Global Discovery, Coverage-First Grid, and Object-Centric Targeted Refi
 Supports local paths, URLs, and Base64-encoded image input formats.
 """
 
-import base64
 import math
 import os
 import time
 import traceback
 
-import cv2
 import numpy as np
-import requests
 import torch
 import yaml
 
 from yolf import utils
+from yolf.common.image_loader import load_image_from_mapping
 from yolf.common.logger import Logger
 from yolf.common.spatial import grid_windows, target_window
-from yolf.errors import ConfigurationError, InferenceError, InvalidImageError, YOLFError
-from yolf.params import coalesce, to_bool
+from yolf.errors import ConfigurationError, InferenceError, YOLFError
+from yolf.params import coalesce, normalize_params, to_bool
 from yolf.predictor import Dataset, Predictor
 
 
 def load_image(json_data):
+    """Load an image from the pipeline payload fields.
+
+    Delegates to the shared loader so remote URLs receive the same DNS-pinned
+    SSRF checks and byte limits as the public API and REST server.
     """
-    Load an image from various JSON input forms:
-    0. 'image' as direct numpy.ndarray (in-memory execution).
-    1. 'image_path' (str): Local path to the image file.
-    2. 'image_base64' (str) or 'image' (str starting with base64 data): Base64 encoded image data.
-    3. 'image_url' (str): URL to download the image from.
-    """
-    # 0. Direct in-memory numpy array
-    if 'image' in json_data and isinstance(json_data['image'], np.ndarray):
-        return json_data['image'], json_data.get('image_path') or 'memory_image.jpg'
-
-    # 1. Local path
-    if 'image_path' in json_data and json_data['image_path']:
-        image_path = json_data['image_path']
-        if os.path.exists(image_path):
-            img = cv2.imread(image_path)
-            if img is not None:
-                return img, image_path
-            raise InvalidImageError(
-                f"Failed to decode image at path: {image_path}",
-                code="IMAGE_DECODE_FAILED",
-                details={"path": image_path},
-                remediation="Verify that the file is a readable JPEG/PNG/TIFF image.",
-            )
-
-    # 2. Base64 encoded string
-    for key in ['image_base64', 'image']:
-        if key in json_data and json_data[key]:
-            data_str = json_data[key]
-            if isinstance(data_str, str):
-                if data_str.startswith('data:image'):
-                    # Strip mime type header
-                    header, data_str = data_str.split(';base64,', 1)
-                try:
-                    img_bytes = base64.b64decode(data_str)
-                    nparr = np.frombuffer(img_bytes, np.uint8)
-                    img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-                    if img is not None:
-                        return img, "base64_upload"
-                except Exception:
-                    pass
-
-    # 3. URL
-    if 'image_url' in json_data and json_data['image_url']:
-        url = json_data['image_url']
-        try:
-            resp = requests.get(url, timeout=10)
-            if resp.status_code == 200:
-                nparr = np.frombuffer(resp.content, np.uint8)
-                img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-                if img is not None:
-                    return img, url
-        except Exception as e:
-            raise InvalidImageError(
-                f"Failed to download image from URL: {url}",
-                code="IMAGE_DOWNLOAD_FAILED",
-                details={"url": url, "error": str(e)},
-                remediation="Check the URL, network access, and that the response is an image.",
-            ) from e
-
-    raise InvalidImageError(
-        "No valid image input found. Provide 'image_path', 'image_base64' / 'image', or 'image_url'.",
-        code="NO_IMAGE_INPUT",
-        remediation="Pass a local path, a base64 payload, or an image URL.",
-    )
+    return load_image_from_mapping(json_data)
 
 
 
@@ -130,7 +69,9 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
 
         return run_pipeline_s(json_data, dataset, dataset_instance, server_config)
 
-    request_keys = set(json_data.keys())
+    # Canonical request keys make the per-dataset override guards see aliases
+    # such as ``conf``/``iou`` as their canonical spellings.
+    request_keys = set(normalize_params(json_data))
     try:
         t_decode_start = time.perf_counter()
         image, image_identifier = load_image(json_data)
@@ -182,7 +123,9 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         ))
         per_dataset_cfg = {}
         if isinstance(json_data.get('models'), dict):
-            per_dataset_cfg = json_data['models'].get(dataset) or {}
+            per_dataset_cfg = normalize_params(
+                json_data['models'].get(dataset) or {}
+            )
         if 'confidence' not in request_keys and 'confidence' in per_dataset_cfg:
             confidence = float(per_dataset_cfg['confidence'])
 
@@ -193,8 +136,15 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             json_data, merged_cfg, 'iou_threshold', 'threshold',
             default=0.45, explicit=request_keys,
         ))
-        if 'threshold' not in request_keys and 'iou_threshold' not in request_keys and 'threshold' in per_dataset_cfg:
-            threshold = float(per_dataset_cfg['threshold'])
+        per_dataset_threshold = per_dataset_cfg.get(
+            'threshold', per_dataset_cfg.get('iou_threshold')
+        )
+        if (
+            'threshold' not in request_keys
+            and 'iou_threshold' not in request_keys
+            and per_dataset_threshold is not None
+        ):
+            threshold = float(per_dataset_threshold)
         base_pass_iou = float(coalesce(
             json_data, merged_cfg, 'base_pass_iou',
             default=threshold, explicit=request_keys,
@@ -244,17 +194,18 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             masked, conf=base_pass_conf, iou=base_pass_iou
         )
 
-        # Parse discovery results
+        # Parse discovery results.  Convert each detection tensor once and
+        # round the whole box array instead of allocating per box.
+        offset = np.asarray(dwdh, dtype=np.float64).reshape(-1)
+        if offset.size == 2:
+            offset = np.concatenate((offset, offset))
+        offset = offset[:4] * 2.0
         for det in detections:
-            det = det.detach().cpu().numpy()
-            if det.shape == (0,):
+            arr = det.detach().cpu().numpy()
+            if arr.size == 0:
                 continue
-            bboxes, scores, classes = det[:, :4], det[:, 4], det[:, 5]
-            for bbox, bclass, score in zip(bboxes, classes, scores):
-                bbox -= np.array(dwdh * 2)
-                bbox /= ratio
-                bbox = bbox.round().astype(np.int32).tolist()
-
+            boxes = np.round((arr[:, :4] - offset) / ratio).astype(np.int32)
+            for bbox, bclass, score in zip(boxes, arr[:, 5], arr[:, 4]):
                 bclass_label = dataset_instance.label(int(bclass))
                 if bclass_label == 'p':
                     bclass_label = 'person'
@@ -265,7 +216,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                 base_detections.append({
                     'label': bclass_label,
                     'score': float(score),
-                    'orig_bbox': [bbox[0], bbox[1], bbox[2], bbox[3]]
+                    'orig_bbox': [int(bbox[0]), int(bbox[1]), int(bbox[2]), int(bbox[3])]
                 })
 
         # Sort target queue by centrality if enabled, otherwise by score
@@ -306,7 +257,6 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         win_size_y = Predictor.input_size
         slide_window = []
         batch_im_id_list = []
-        batch_im_name_list = []
         batch_img_bytes_list = []
 
         # Only the legacy debug plotter mutates its image argument.
@@ -368,8 +318,16 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             )
 
         # Dynamic targeted tile placement (Layer 2)
-        enable_zoom = json_data.get('enable_zoom', True)
-        tile_budget_raw = json_data.get('max_patch') or json_data.get('patches')
+        enable_zoom = to_bool(
+            json_data.get('enable_zoom', merged_cfg.get('enable_zoom', True)),
+            default=True,
+        )
+        if json_data.get('max_patch') is not None:
+            tile_budget_raw = json_data.get('max_patch')
+        elif json_data.get('patches') is not None:
+            tile_budget_raw = json_data.get('patches')
+        else:
+            tile_budget_raw = None
         n1 = len(slide_window)
         min_coverage_tiles = grid_size[0] * grid_size[1] if use_grid else 0
 
@@ -492,7 +450,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                     ratio = max(obj_w, obj_h) / max(1.0, float(target_tile))
                     half_central = max(0.0, min(1.0, 1.0 - ALPHA_C * ratio)) / 2.0
                 effective_x1, effective_y1, effective_x2, effective_y2 = utils.foveal_suppression_zone(
-                    x1, y1, x2, y2, half_central
+                    tx1, ty1, tx2, ty2, half_central
                 )
 
                 new_queue = []
@@ -505,9 +463,8 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
 
         # Crop sliding windows
         for (x1, y1, x2, y2) in slide_window:
-            img_crop = masked[y1:y2, x1:x2, :]
+            img_crop = masked[y1:y2, x1:x2]
             batch_im_id_list.append(indx)
-            batch_im_name_list.append(f'frame_{indx}')
             batch_img_bytes_list.append(img_crop)
             indx += 1
 
@@ -520,7 +477,12 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
 
         # Scale-aware filter for targeted (zoom) windows
         zoom_filter = str(json_data.get('zoom_filter', merged_cfg.get('zoom_filter', True))).lower() in ('1', 'true', 'yes')
-        zoom_max_box = float(json_data.get('zoom_max_box', merged_cfg.get('zoom_max_box', 160.0)) or target_tile / 2.0)
+        zoom_max_value = json_data.get(
+            'zoom_max_box', merged_cfg.get('zoom_max_box', 160.0)
+        )
+        zoom_max_box = float(
+            zoom_max_value if zoom_max_value is not None else target_tile / 2.0
+        )
         edge_px = int(json_data.get('edge_px', merged_cfg.get('edge_px', 2)))
         stage_metrics['zoom_filter'] = zoom_filter
         zoom_dropped = 0
@@ -532,8 +494,8 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         raw_src = []  # trace_fragments: (label, image xywh, origin, touches inner edge)
 
         tile_predictions = []
-        for batch_im_id, _batch_im_name, batch_win_pos, detections, ratio, dwdh in zip(
-            batch_im_id_list, batch_im_name_list, slide_window, detections_list, ratios_list, dwdhs_list
+        for batch_im_id, batch_win_pos, detections, ratio, dwdh in zip(
+            batch_im_id_list, slide_window, detections_list, ratios_list, dwdhs_list
         ):
             frame_def = {
                 'frame_id': batch_im_id,
@@ -542,12 +504,15 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             bbox_list = []
             det = detections.detach().cpu().numpy()
             if det.shape[0] > 0:
-                bboxes, scores, classes = det[:, :4], det[:, 4], det[:, 5]
-                for bbox, bclass, score in zip(bboxes, classes, scores):
-                    bbox -= np.array(dwdh * 2)
-                    bbox /= ratio
-                    bbox = bbox.round().astype(np.int32).tolist()
-                    xywh = bbox[0], bbox[1], bbox[2] - bbox[0], bbox[3] - bbox[1]
+                tile_offset = np.asarray(dwdh, dtype=np.float64).reshape(-1)
+                if tile_offset.size == 2:
+                    tile_offset = np.concatenate((tile_offset, tile_offset))
+                tile_offset = tile_offset[:4] * 2.0
+                boxes = np.round(
+                    (det[:, :4] - tile_offset) / ratio
+                ).astype(np.int32)
+                for bbox, bclass, score in zip(boxes, det[:, 5], det[:, 4]):
+                    xywh = int(bbox[0]), int(bbox[1]), int(bbox[2] - bbox[0]), int(bbox[3] - bbox[1])
 
                     bclass_label = dataset_instance.label(int(bclass))
                     if bclass_label == 'p':
@@ -628,7 +593,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         stage_metrics['zoom_dropped'] = zoom_dropped
         stage_metrics['base_pass_inference'] = 1
 
-        del batch_img_bytes_list
+        del batch_img_bytes_list, detections_list, ratios_list, dwdhs_list
 
         # Merge patch predictions using Centrality NMS (or legacy GNMS)
         start1 = time.perf_counter()
@@ -689,7 +654,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         }
 
         # Cleanup
-        del masked, image_copy, tile_predictions, batch_im_id_list, batch_im_name_list, slide_window
+        del masked, image, image_copy, tile_predictions, batch_im_id_list, slide_window
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
