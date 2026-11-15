@@ -137,7 +137,7 @@ jobs:
       - name: Require a tag for production releases
         if: ${{ !inputs.dry_run && github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/v') && (inputs.pypi_target == 'pypi' || inputs.publish_docker == true) }}
         run: |
-          echo "::error::Production PyPI releases must run from a v* tag. Push a tag (for example v0.0.1) or choose testpypi. See docs-src/releasing.md."
+          echo "::error::Production PyPI releases must run from a v* tag. Push a tag (for example v0.1.0) or choose testpypi. See docs-src/releasing.md."
           exit 1
 
       - name: Resolve and verify version from Git
