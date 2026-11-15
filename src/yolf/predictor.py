@@ -32,7 +32,7 @@ from yolf.common.logger import Logger
 from yolf.common.model_guards import raise_load_failure
 from yolf.common.runtime import chunked, effective_dataset_files, max_batch
 from yolf.common.weights import download_weight_file, get_openvino_export_path
-from yolf.errors import ModelLoadError
+from yolf.errors import ConfigurationError, ModelLoadError
 from yolf.evaluation.labels import canonical_label
 
 
@@ -200,12 +200,16 @@ class Predictor:
                 with open(yaml_path) as f:
                     dataset_config = yaml.safe_load(f)
 
-                if model_name is not None:
-                    model_path = model_name
-                elif config.get('model') is not None:
-                    model_path = config['model']
-                else:
-                    model_path = dataset_config['model']
+                model_path = model_name or config.get('model')
+                if not model_path:
+                    raise ConfigurationError(
+                        "A model is required to initialize the predictor.",
+                        code="MODEL_REQUIRED",
+                        remediation=(
+                            "Pass model_name= with a checkpoint path or model "
+                            "identifier."
+                        ),
+                    )
 
                 if not os.path.isabs(model_path) and not any(model_path.lower().startswith(p) for p in ("yolov3", "yolov5", "yolov8", "yolov9", "yolov10", "yolov11", "yolo11")):
                     model_path = os.path.normpath(os.path.join(base_dir, model_path))

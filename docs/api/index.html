@@ -2321,6 +2321,8 @@
 <a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>    <span class="n">device</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>                  <span class="c1"># 'cuda', 'mps', 'xpu', 'cpu', or None (auto-detect)</span>
 <a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="p">)</span>
 </code></pre></div>
+<p><code>model</code> is a required argument. It can be a checkpoint path, a supported model
+identifier, or a detector instance. YOLF does not choose a checkpoint.</p>
 <p><code>iou_threshold</code> is detector NMS. It is not the fusion threshold and not the
 evaluation IoU. Use <code>global_nms_threshold</code> (or its alias
 <code>fusion_iou_threshold</code>) for centrality fusion, <code>base_pass_iou</code> for the global
@@ -2544,7 +2546,8 @@ boundary. <code>max_history</code> caps the per-run telemetry list (default <cod
 adapters normalize varied framework outputs into a standard detection format.
 The global YOLF stages are model-agnostic, but <strong>local tile decode/NMS is
 detector-specific</strong>; if your head or suppression method differs, see the
-<a href="https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md">adapting detectors guide</a>.</p>
+<a href="../guide/custom-models/">Custom models guide</a> for the adapter boundary and
+validation checklist.</p>
 <h3 id="1-ultralytics-models-ultralyticsmodeladapter">1. Ultralytics Models (<code>UltralyticsModelAdapter</code>)<a class="headerlink" href="#1-ultralytics-models-ultralyticsmodeladapter" title="Permanent link">&para;</a></h3>
 <ul>
 <li>YOLOv5, YOLOv8, YOLOv9, YOLOv10, YOLO11 (<code>yolo26s.pt</code>, <code>yolo11x.pt</code>, etc.)</li>
@@ -2618,8 +2621,8 @@ detector-specific</strong>; if your head or suppression method differs, see the
 <li><strong><code>CallableDetectionAdapter</code></strong>: Wraps any Python function or callable conforming to <code>fn(images, conf=...) -&gt; List[List[Dict[str, Any]]]</code>.</li>
 </ul>
 <p>Custom callables receive an image batch and return normalized detections.
-See the adapting-detectors guide in the repository for the full adapter
-contract and validation steps.</p>
+See <a href="../guide/custom-models/">Custom models</a> for the adapter boundary and
+validation steps.</p>
 <hr />
 <h2 id="hardware-acceleration-device-matrix">Hardware Acceleration &amp; Device Matrix<a class="headerlink" href="#hardware-acceleration-device-matrix" title="Permanent link">&para;</a></h2>
 <div class="admonition note">
@@ -2905,7 +2908,7 @@ Authenticate with <code>Authorization: Bearer &lt;key&gt;</code> or <code>X-API-
 </table>
 <h3 id="hyperparameter-overriding-precedence-hierarchy">Hyperparameter Overriding &amp; Precedence Hierarchy<a class="headerlink" href="#hyperparameter-overriding-precedence-hierarchy" title="Permanent link">&para;</a></h3>
 <p>When the server is launched, command-line arguments and environment variables establish the <strong>baseline server defaults</strong>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--confidence<span class="w"> </span><span class="m">0</span>.35<span class="w"> </span>--grid-size<span class="w"> </span><span class="m">800</span><span class="w"> </span>--no-zoom
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--confidence<span class="w"> </span><span class="m">0</span>.35<span class="w"> </span>--grid-size<span class="w"> </span><span class="m">800</span><span class="w"> </span>--no-zoom
 </code></pre></div>
 <p>Per-request arguments strictly <strong>override</strong> server baseline settings. Precedence is evaluated in strict order (priority on what comes last):</p>
 <ol>

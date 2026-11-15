@@ -146,24 +146,24 @@ need from the included Dockerfiles:
 ```bash
 # CPU (supported)
 docker build -f docker/Dockerfile.cpu -t yolf:cpu .
-docker run -p 5000:5000 -v ./weights:/app/weights yolf:cpu
+docker run -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:/app/weights yolf:cpu
 
 # OpenVINO CPU (supported); add --device=/dev/dri and
 # -e YOLF_DEVICE=intel:gpu for an Intel GPU.
 docker build -f docker/Dockerfile.openvino -t yolf:openvino .
-docker run -p 5000:5000 -v ./weights:/app/weights yolf:openvino
+docker run -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:/app/weights yolf:openvino
 
 # CUDA (in preview)
 docker build -f docker/Dockerfile.gpu -t yolf:gpu .
-docker run --gpus all -p 5000:5000 -v ./weights:/app/weights yolf:gpu
+docker run --gpus all -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:/app/weights yolf:gpu
 
 # Intel XPU (in preview)
 docker build -f docker/Dockerfile.xpu -t yolf:xpu .
-docker run --device=/dev/dri -p 5004:5000 -v ./weights:/app/weights yolf:xpu
+docker run --device=/dev/dri -p 5004:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:/app/weights yolf:xpu
 ```
 
-Every image defaults to `YOLF_MODEL=yolo26s.pt` and downloads it into
-`/app/weights` on first start. See
+Every image requires `YOLF_MODEL`; there is no bundled or default checkpoint.
+The server downloads it into `/app/weights` on first start. See
 [Docker deployment](quickstart.md#3-modality-2-containerized-docker-server-volume-weights)
 for Compose profiles, ROCm details, and runtime-specific device flags. When
 images are published, tags will follow the same version as the package release.

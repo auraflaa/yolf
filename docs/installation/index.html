@@ -1793,23 +1793,23 @@ need from the included Dockerfiles:</p>
 </table>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># CPU (supported)</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>docker<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.cpu<span class="w"> </span>-t<span class="w"> </span>yolf:cpu<span class="w"> </span>.
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>yolf:cpu
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>yolf:cpu
 <a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
 <a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="c1"># OpenVINO CPU (supported); add --device=/dev/dri and</span>
 <a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="c1"># -e YOLF_DEVICE=intel:gpu for an Intel GPU.</span>
 <a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>docker<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.openvino<span class="w"> </span>-t<span class="w"> </span>yolf:openvino<span class="w"> </span>.
-<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>yolf:openvino
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>yolf:openvino
 <a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>
 <a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="c1"># CUDA (in preview)</span>
 <a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>docker<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.gpu<span class="w"> </span>-t<span class="w"> </span>yolf:gpu<span class="w"> </span>.
-<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>docker<span class="w"> </span>run<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>yolf:gpu
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>docker<span class="w"> </span>run<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>yolf:gpu
 <a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>
 <a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="c1"># Intel XPU (in preview)</span>
 <a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>docker<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.xpu<span class="w"> </span>-t<span class="w"> </span>yolf:xpu<span class="w"> </span>.
-<a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>docker<span class="w"> </span>run<span class="w"> </span>--device<span class="o">=</span>/dev/dri<span class="w"> </span>-p<span class="w"> </span><span class="m">5004</span>:5000<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>yolf:xpu
+<a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>docker<span class="w"> </span>run<span class="w"> </span>--device<span class="o">=</span>/dev/dri<span class="w"> </span>-p<span class="w"> </span><span class="m">5004</span>:5000<span class="w"> </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>yolf:xpu
 </code></pre></div>
-<p>Every image defaults to <code>YOLF_MODEL=yolo26s.pt</code> and downloads it into
-<code>/app/weights</code> on first start. See
+<p>Every image requires <code>YOLF_MODEL</code>; there is no bundled or default checkpoint.
+The server downloads it into <code>/app/weights</code> on first start. See
 <a href="../quickstart/#3-modality-2-containerized-docker-server-volume-weights">Docker deployment</a>
 for Compose profiles, ROCm details, and runtime-specific device flags. When
 images are published, tags will follow the same version as the package release.</p>

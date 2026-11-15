@@ -116,7 +116,7 @@ neighbouring objects.
 8. Validate with diagnostics:
 
    ```bash
-   yolf predict scene.jpg --variant s --diagnostics --json > capture.json
+   yolf predict --model yolo26s.pt scene.jpg --variant s --diagnostics --json > capture.json
    ```
 
    Check `diagnostics.candidates` and `diagnostics.fusion`, then compare the

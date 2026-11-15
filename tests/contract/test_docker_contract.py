@@ -49,18 +49,25 @@ class DockerfileContractTests(unittest.TestCase):
         self.assertIn("ARG ROCM_PYTORCH_IMAGE=", text)
         self.assertIn("FROM ${ROCM_PYTORCH_IMAGE}", text)
         self.assertIn("YOLF_DEVICE=rocm", text)
-        self.assertIn("YOLF_MODEL=yolo26s.pt", text)
 
-    def test_cpu_cuda_rocm_default_to_yolo26s(self):
-        for name in ("Dockerfile.cpu", "Dockerfile.gpu", "Dockerfile.rocm"):
+    def test_images_require_model_at_runtime(self):
+        for name in (
+            "Dockerfile.cpu",
+            "Dockerfile.gpu",
+            "Dockerfile.rocm",
+            "Dockerfile.openvino",
+            "Dockerfile.xpu",
+        ):
             text = (DOCKER / name).read_text(encoding="utf-8")
-            self.assertIn("YOLF_MODEL=yolo26s.pt", text)
+            self.assertNotIn("YOLF_MODEL=yolo26s.pt", text)
+            self.assertIn("YOLF_MODEL is required at runtime", text)
+        entrypoint = (DOCKER / "entrypoint.sh").read_text(encoding="utf-8")
+        self.assertIn("YOLF_MODEL is required", entrypoint)
 
     def test_openvino_image_is_cpu_by_default(self):
         text = (DOCKER / "Dockerfile.openvino").read_text(encoding="utf-8")
         self.assertIn("FROM python:", text)
         self.assertIn("YOLF_DEVICE=intel:cpu", text)
-        self.assertIn("YOLF_MODEL=yolo26s.pt", text)
         self.assertIn("openvino", text)
         self.assertIn("EXPOSE 5000", text)
         self.assertIn("HEALTHCHECK", text)
@@ -69,7 +76,6 @@ class DockerfileContractTests(unittest.TestCase):
         text = (DOCKER / "Dockerfile.xpu").read_text(encoding="utf-8")
         self.assertIn("FROM python:", text)
         self.assertIn("YOLF_DEVICE=xpu", text)
-        self.assertIn("YOLF_MODEL=yolo26s.pt", text)
         self.assertIn("whl/xpu", text)
         self.assertIn("EXPOSE 5000", text)
         self.assertIn("HEALTHCHECK", text)
@@ -102,10 +108,11 @@ class ComposeContractTests(unittest.TestCase):
         self.assertIn("yolf-xpu", services)
         self.assertEqual(services["yolf-xpu"]["profiles"], ["xpu"])
         self.assertEqual(services["yolf-xpu"]["environment"]["YOLF_DEVICE"], "xpu")
-        self.assertEqual(
-            services["yolf-xpu"]["environment"]["YOLF_MODEL"],
-            "${YOLF_MODEL:-yolo26s.pt}",
+        required_model = (
+            "${YOLF_MODEL:?set YOLF_MODEL to a checkpoint path or name}"
         )
+        for service in services.values():
+            self.assertEqual(service["environment"]["YOLF_MODEL"], required_model)
 
 
 class ReleaseWorkflowContractTests(unittest.TestCase):

@@ -31,6 +31,7 @@ from yolf.common.logger import Logger
 from yolf.common.model_guards import raise_load_failure
 from yolf.common.runtime import chunked, effective_dataset_files, max_batch
 from yolf.common.weights import download_weight_file, get_openvino_export_path
+from yolf.errors import ConfigurationError
 from yolf.evaluation.labels import canonical_label
 
 
@@ -161,7 +162,15 @@ class Predictor:
         with open(config_path) as f:
             cfg = yaml.safe_load(f)
 
-        active_model = model_name or cfg.get('model', 'yolo26s.pt')
+        active_model = model_name or cfg.get('model')
+        if not active_model:
+            raise ConfigurationError(
+                "A model is required to initialize the predictor.",
+                code="MODEL_REQUIRED",
+                remediation=(
+                    "Pass model_name= with a checkpoint path or model identifier."
+                ),
+            )
         dataset_files = effective_dataset_files(cfg)
 
         cls.datasets = {}

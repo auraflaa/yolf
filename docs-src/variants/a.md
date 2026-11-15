@@ -52,7 +52,7 @@ result.save("annotated.jpg")
 ```
 
 ```bash
-yolf predict crowded_scene.jpg --variant a --device cpu
+yolf predict --model yolo26s.pt crowded_scene.jpg --variant a --device cpu
 ```
 
 ## Trade-offs

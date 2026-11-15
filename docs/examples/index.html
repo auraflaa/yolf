@@ -1718,7 +1718,7 @@ frames where most targets are tiny.</p>
 <a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">count</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">small_objects</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">density_per_mp</span><span class="p">)</span>
 <a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="n">result</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"dota_scene_yolf.jpg"</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>dota_scene.tif<span class="w"> </span>--variant<span class="w"> </span>s<span class="w"> </span>--confidence<span class="w"> </span><span class="m">0</span>.2<span class="w"> </span>--device<span class="w"> </span>cuda
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>dota_scene.tif<span class="w"> </span>--variant<span class="w"> </span>s<span class="w"> </span>--confidence<span class="w"> </span><span class="m">0</span>.2<span class="w"> </span>--device<span class="w"> </span>cuda
 </code></pre></div>
 <h2 id="maritime-and-port-scenes">Maritime and port scenes<a class="headerlink" href="#maritime-and-port-scenes" title="Permanent link">&para;</a></h2>
 <p>Boats and docks create many partial boxes at tile boundaries. Enable the
@@ -1791,13 +1791,13 @@ schema.</p>
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="s2">"yolo26s.pt"</span><span class="p">,</span> <span class="n">preset</span><span class="o">=</span><span class="s2">"fast"</span><span class="p">)</span>
 <a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">result</span> <span class="o">=</span> <span class="n">detector</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="s2">"scene.jpg"</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>scene.jpg<span class="w"> </span>--preset<span class="w"> </span>fast
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>scene.jpg<span class="w"> </span>--preset<span class="w"> </span>fast
 </code></pre></div>
 <p>Presets provide starting points; explicit API, CLI, or request values still
 win. See <a href="../hyperparameters/#named-presets">Named presets</a>.</p>
 <h2 id="run-the-server">Run the server<a class="headerlink" href="#run-the-server" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[detect,server]"</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span>--device<span class="w"> </span>cpu
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span>--device<span class="w"> </span>cpu
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://127.0.0.1:8000/predict<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
@@ -1819,7 +1819,7 @@ win. See <a href="../hyperparameters/#named-presets">Named presets</a>.</p>
 for accelerator builds (all in preview). <code>docker/docker-compose.yml</code> provides a
 multi-service layout.</p>
 <h2 id="inspect-diagnostics">Inspect diagnostics<a class="headerlink" href="#inspect-diagnostics" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>scene.jpg<span class="w"> </span>--variant<span class="w"> </span>s<span class="w"> </span>--diagnostics<span class="w"> </span>--json<span class="w"> </span>&gt;<span class="w"> </span>capture.json
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>scene.jpg<span class="w"> </span>--variant<span class="w"> </span>s<span class="w"> </span>--diagnostics<span class="w"> </span>--json<span class="w"> </span>&gt;<span class="w"> </span>capture.json
 </code></pre></div>
 <p>The capture contains the per-tile candidates and the global fusion trace. It
 is also the input used by <code>scripts/media/make_assets.py</code> to rebuild the demo
@@ -1827,7 +1827,7 @@ without re-running inference.</p>
 <h2 id="custom-detector">Custom detector<a class="headerlink" href="#custom-detector" title="Permanent link">&para;</a></h2>
 <p>YOLF's orchestration is detector-independent; the adapter owns local decode and
 suppression. For a new head, NMS, or set-prediction model, see
-<a href="https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md">Adapting detectors</a>.</p>
+<a href="../guide/custom-models/">Custom models</a>.</p>
 
 
 

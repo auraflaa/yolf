@@ -1718,16 +1718,16 @@
 <a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="n">result</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"annotated.jpg"</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="cli">CLI<a class="headerlink" href="#cli" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>image.jpg<span class="w"> </span>--output<span class="w"> </span>annotated.jpg
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>yolf<span class="w"> </span>predict<span class="w"> </span>image.jpg<span class="w"> </span>--json<span class="w"> </span>&gt;<span class="w"> </span>result.json
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>image.jpg<span class="w"> </span>--output<span class="w"> </span>annotated.jpg
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>image.jpg<span class="w"> </span>--json<span class="w"> </span>&gt;<span class="w"> </span>result.json
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>yolf<span class="w"> </span>env
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>yolf<span class="w"> </span>docs
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>yolf<span class="w"> </span>update<span class="w"> </span>--check
 </code></pre></div>
 <h2 id="rest-server">REST server<a class="headerlink" href="#rest-server" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[detect,server]"</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span>--device<span class="w"> </span>cpu
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span>--device<span class="w"> </span>cpu
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://127.0.0.1:8000/predict<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
@@ -1843,12 +1843,12 @@ in preview; the repository includes a Dockerfile for each runtime.</p>
 and <a href="../cli/">CLI reference</a>.</p>
 <h2 id="devices">Devices<a class="headerlink" href="#devices" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>yolf<span class="w"> </span>env
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>yolf<span class="w"> </span>predict<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>cpu
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>yolf<span class="w"> </span>predict<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>cuda<span class="w">          </span><span class="c1"># preview</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>yolf<span class="w"> </span>predict<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>mps<span class="w">           </span><span class="c1"># preview</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>yolf<span class="w"> </span>predict<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>xpu<span class="w">           </span><span class="c1"># preview</span>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>yolf<span class="w"> </span>predict<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>intel:cpu<span class="w">     </span><span class="c1"># supported</span>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>yolf<span class="w"> </span>predict<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>intel:gpu<span class="w">     </span><span class="c1"># preview</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>cpu
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>cuda<span class="w">          </span><span class="c1"># preview</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>mps<span class="w">           </span><span class="c1"># preview</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>xpu<span class="w">           </span><span class="c1"># preview</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>intel:cpu<span class="w">     </span><span class="c1"># supported</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>intel:gpu<span class="w">     </span><span class="c1"># preview</span>
 </code></pre></div>
 <p>See <a href="../guide/hardware/">Hardware acceleration</a>, <a href="../guide/edge-deployment/">Edge deployment</a>,
 and <a href="../guide/backend-validation/">Runtime support</a>.</p>
@@ -1863,7 +1863,7 @@ and <a href="../guide/backend-validation/">Runtime support</a>.</p>
 <a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="n">result</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"annotated.jpg"</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="diagnostics-and-media">Diagnostics and media<a class="headerlink" href="#diagnostics-and-media" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>scene.jpg<span class="w"> </span>--variant<span class="w"> </span>s<span class="w"> </span>--diagnostics<span class="w"> </span>--json<span class="w"> </span>&gt;<span class="w"> </span>capture.json
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>scene.jpg<span class="w"> </span>--variant<span class="w"> </span>s<span class="w"> </span>--diagnostics<span class="w"> </span>--json<span class="w"> </span>&gt;<span class="w"> </span>capture.json
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>python<span class="w"> </span>scripts/media/make_assets.py<span class="w"> </span>gif<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span>--image<span class="w"> </span>scene.jpg<span class="w"> </span>--detections<span class="w"> </span>capture.json<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">  </span>--output<span class="w"> </span>docs-src/assets/yolf-demo.gif
@@ -1871,7 +1871,7 @@ and <a href="../guide/backend-validation/">Runtime support</a>.</p>
 <p>Diagnostics include the candidate/fusion trace used by the media generator.</p>
 <h2 id="custom-detectors">Custom detectors<a class="headerlink" href="#custom-detectors" title="Permanent link">&para;</a></h2>
 <p>YOLF's core is detector-agnostic; local tile decode/NMS belongs in the adapter.
-See <a href="https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md">Adapting detectors</a>.</p>
+See <a href="../guide/custom-models/">Custom models</a>.</p>
 <h2 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../installation/">Installation</a></li>

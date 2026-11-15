@@ -30,7 +30,7 @@ subcommand. `--quiet` suppresses non-error output; logs always go to `stderr`.
 
 ## 1. `yolf serve` (HTTP REST Endpoint Server)
 
-Launch an isolated HTTP REST inference server. The shared hyperparameter flags can be passed as command-line arguments to establish server defaults, including the YOLF-S routing, dynamic-select, class-aware, and diagnostics controls.
+Launch an isolated HTTP REST inference server. The shared hyperparameter flags can be passed as command-line arguments to establish server defaults, including the YOLF-S routing, dynamic-select, class-aware, and diagnostics controls. `--model` is required; it may also be supplied through `YOLF_MODEL`.
 
 ### Basic Syntax
 
@@ -51,7 +51,7 @@ python -m yolf.server [OPTIONS]
 | `--host` | `str` | `0.0.0.0` | Bind IP address for incoming requests. |
 | `--port`, `-p` | `int` | `5000` | Port to listen on. |
 | `--variant`, `-V` | `str` | `base` | YOLF pipeline variant (`base`, `a`, or `s`). |
-| `--model`, `-m` | `str` | `yolo26s.pt` | Model checkpoint path, name, or Hugging Face ID. Resolved against `YOLF_WEIGHTS_DIR` if mounted. |
+| `--model`, `-m` | `str` | **required** | Model checkpoint path, name, or Hugging Face ID. Resolved against `YOLF_WEIGHTS_DIR` if mounted. May also be set with `$YOLF_MODEL`; there is no default checkpoint. |
 | `--device`, `-d` | `str` | `$YOLF_DEVICE` or auto | Execution device (`cuda`, `rocm`/`hip`, `mps`, `xpu`, `openvino`/`intel:gpu`/`intel:cpu`, `qualcomm`/`dml`, `cpu`). `openvino` picks the Intel GPU when available and OpenVINO CPU otherwise; `intel:gpu`, `rocm`, `dml`, and `qualcomm` fail fast when unavailable. |
 | `--backend` | `str` | `$YOLF_BACKEND` or auto | `auto`, `ultralytics`, `onnxruntime`, `tensorrt`, `openvino`, `rknn`, or an accelerator alias (`coreml`, `directml`, `qnn`). |
 | `--provider` | `str` | `$YOLF_PROVIDER` or auto | ONNX Runtime provider: `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, or `rocm`. |
@@ -111,7 +111,7 @@ yolf serve --variant base --port 5000 --model yolo26s.pt --confidence 0.3 --no-z
 yolf serve --variant s --port 5002 --model yolo26s.pt --static-tile-size 800 --route-conf 0.1 --device cuda
 
 # 3. Base YOLF with custom fragment and grid-edge suppression
-yolf serve --variant base --port 5001 --fragment-contain 0.8 --grid-edge-drop
+yolf serve --model yolo26s.pt --variant base --port 5001 --fragment-contain 0.8 --grid-edge-drop
 ```
 
 ---
@@ -126,16 +126,16 @@ detection preview table:
 yolf predict aerial.jpg --model yolo26s.pt --output annotated.jpg
 
 # Machine-readable JSON envelope (detections, telemetry, artifacts)
-yolf predict aerial.jpg --json
+yolf predict --model yolo26s.pt aerial.jpg --json
 
 # Extract only the detections with jq
-yolf predict aerial.jpg --json | jq '.detections'
+yolf predict --model yolo26s.pt aerial.jpg --json | jq '.detections'
 
 # Run YOLF-S with custom confidence and slice size
 yolf predict aerial.jpg --variant s --model yolo26s.pt --confidence 0.2 --grid-size 800
 
 # Script-friendly: no summary or preview, errors still go to stderr
-yolf predict aerial.jpg --quiet --output annotated.jpg
+yolf predict --model yolo26s.pt aerial.jpg --quiet --output annotated.jpg
 
 # Edge runtimes
 yolf predict aerial.jpg --model weights/yolo26s.engine --backend tensorrt --device cuda
@@ -305,7 +305,7 @@ The CLI provides clean, actionable error messages on `stderr` and uses standard 
 When a failure occurs, YOLF suppresses messy tracebacks and prints an actionable remediation block:
 
 ```bash
-$ yolf predict non_existent.jpg
+$ yolf predict --model yolo26s.pt non_existent.jpg
 
 [ERROR] InvalidImageError (IMAGE_FILE_NOT_FOUND):
   Image file not found: non_existent.jpg
@@ -315,6 +315,6 @@ $ yolf predict non_existent.jpg
 To display full Python stack tracebacks for deeper debugging, use `--debug`:
 
 ```bash
-yolf predict aerial.jpg --debug
+yolf predict --model yolo26s.pt aerial.jpg --debug
 ```
 

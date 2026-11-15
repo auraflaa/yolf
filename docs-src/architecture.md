@@ -93,16 +93,16 @@ and global fusion detector-independent. The detector adapter and its
 **local tile suppression** are not universal: YOLO NMS, DETR query selection,
 segmentation mask NMS, and custom heads all behave differently.
 
-If your detector is not covered by the shipped adapters, clone the repository
-and adapt the adapter + local post-processing while keeping the global YOLF
-components. See [Adapting YOLF to a detector](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md) for
-the keep/replace map, adapter contract, recipes, and validation checklist.
+If your detector is not covered by the shipped adapters, wrap it with its own
+library's inference and post-processing and pass normalized detections to YOLF.
+See [Custom models](guide/custom-models.md) for the keep/replace boundary and
+validation checklist.
 
 ---
 
 ## 6. Next Steps
 
-- [Adapting detectors](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md) — Swap the detector and local tile inference without losing global GNMS.
+- [Custom models](guide/custom-models.md) — Keep the library's decode and NMS; YOLF owns coverage and global fusion.
 - [Quickstart Guide](quickstart.md) — Get up and running in 5 minutes.
 - [Python API Reference](api.md) — Comprehensive SDK reference.
 - [CLI Reference](cli.md) — Command-line interface and flags.

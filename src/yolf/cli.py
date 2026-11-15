@@ -296,9 +296,9 @@ Variants   base (balanced) | a (aggressive) | s (small-object aerial)
 """,
         epilog=f"""
 Quick start:
-  yolf predict aerial.jpg --output annotated.jpg
-  yolf predict aerial.jpg --json
-  yolf serve --port 5000 --variant base
+  yolf predict --model yolo26s.pt aerial.jpg --output annotated.jpg
+  yolf predict --model yolo26s.pt aerial.jpg --json
+  yolf serve --model yolo26s.pt --port 5000 --variant base
   yolf env
   yolf docs api
 
@@ -332,9 +332,9 @@ overlapping detections are fused with Centrality NMS.
 """,
         epilog="""
 Examples:
-  yolf predict aerial.jpg --output output.jpg
-  yolf predict aerial.jpg --json
-  yolf predict image.tif --variant s --grid-size 800 --confidence 0.2
+  yolf predict --model yolo26s.pt aerial.jpg --output output.jpg
+  yolf predict --model yolo26s.pt aerial.jpg --json
+  yolf predict --model yolo26s.pt image.tif --variant s --grid-size 800 --confidence 0.2
   yolf predict scene.jpg --model torchvision:fasterrcnn_resnet50_fpn --device cuda
 """,
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -343,12 +343,12 @@ Examples:
     pred_parser.add_argument(
         "--model",
         "-m",
-        default=os.environ.get("YOLF_MODEL", "yolo26s.pt"),
+        default=os.environ.get("YOLF_MODEL"),
         help=(
-            "Model checkpoint path, name, or identifier: Ultralytics "
+            "Required. Model checkpoint path, name, or identifier: Ultralytics "
             "(yolo26s.pt), Torchvision (torchvision:fasterrcnn_resnet50_fpn), "
             "or Hugging Face (facebook/detr-resnet-50). "
-            "Default: $YOLF_MODEL or yolo26s.pt."
+            "May also be set with $YOLF_MODEL."
         ),
     )
     pred_parser.add_argument(
@@ -423,9 +423,9 @@ Endpoints:
 """,
         epilog="""
 Examples:
-  yolf serve --port 5000 --variant base --confidence 0.35
+  yolf serve --model yolo26s.pt --port 5000 --variant base --confidence 0.35
   yolf serve --port 5002 --variant s --model yolo26s.pt --device cuda
-  yolf serve --host 127.0.0.1 --port 8080 --no-zoom
+  yolf serve --model yolo26s.pt --host 127.0.0.1 --port 8080 --no-zoom
   yolf serve --preset fast --model yolo26s.pt
 """,
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -433,7 +433,7 @@ Examples:
     serve_parser.add_argument("--port", "-p", type=int, default=_env_int("YOLF_SERVER_PORT", 5000), help="Server port to listen on. Default: $YOLF_SERVER_PORT or 5000")
     serve_parser.add_argument("--host", default=os.environ.get("YOLF_SERVER_HOST") or os.environ.get("YOLF_HOST") or "0.0.0.0", help="Bind IP address for incoming requests. Default: $YOLF_SERVER_HOST or 0.0.0.0")
     serve_parser.add_argument("--variant", "-V", choices=["base", "a", "s"], default=os.environ.get("YOLF_VARIANT", "base"), help="Default server pipeline preset: 'base', 'a', or 's'. Default: $YOLF_VARIANT or base")
-    serve_parser.add_argument("--model", "-m", default=os.environ.get("YOLF_MODEL", "yolo26s.pt"), help="Model checkpoint path, name, or HF ID. Resolved against YOLF_WEIGHTS_DIR if mounted. Default: $YOLF_MODEL or yolo26s.pt")
+    serve_parser.add_argument("--model", "-m", default=os.environ.get("YOLF_MODEL"), help="Required. Model checkpoint path, name, or HF ID. Resolved against YOLF_WEIGHTS_DIR if mounted. May also be set with $YOLF_MODEL.")
     _add_device_argument(serve_parser)
     _add_backend_arguments(serve_parser)
     serve_parser.add_argument("--api-key", default=os.environ.get("YOLF_SERVER_API_KEY") or os.environ.get("YOLF_API_KEY"), help="Require this bearer token on all non-health endpoints. Default: $YOLF_SERVER_API_KEY")
@@ -540,6 +540,17 @@ def main(argv=None):
         return 0
 
     try:
+        if args.command in ("predict", "serve") and not (
+            getattr(args, "model", None) or ""
+        ).strip():
+            raise ConfigurationError(
+                "A model is required for this command.",
+                code="MODEL_REQUIRED",
+                remediation=(
+                    "Pass --model with a checkpoint path, a supported model "
+                    "identifier, or set YOLF_MODEL."
+                ),
+            )
         if args.command == "predict":
             detect, validate_config = _load_detect()
             hyperparams = extract_hyperparameters(args)

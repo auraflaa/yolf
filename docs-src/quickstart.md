@@ -68,7 +68,7 @@ print(result.summary())
 boxes   = result.boxes            # np.ndarray shape (N, 4) in [x1, y1, x2, y2]
 scores  = result.scores           # np.ndarray shape (N,)
 labels  = result.labels           # List[str] class names
-df      = result.to_pandas()      # Pandas DataFrame (requires the bench extra)
+df      = result.to_pandas()      # Pandas DataFrame (requires pandas)
 coco    = result.to_coco()        # COCO prediction format
 dict_res= result.to_dict()        # List of detection dicts
 
@@ -80,6 +80,9 @@ annotated_bgr = result.plot()
 res = detect("image.png", model="yolo26s.pt", variant="s", enable_zoom=True)
 ```
 
+`model` is required in every API call; YOLF does not pick a checkpoint for you.
+The same applies to `--model` in the CLI and `YOLF_MODEL` in containers.
+
 ---
 
 ## 3. Modality 2: Containerized Docker Server (Volume Weights)
@@ -89,8 +92,9 @@ Deploy YOLF as an isolated microservice container with local model checkpoints a
 ### Build a runtime container
 
 No server images are published to a public registry yet. Build the runtime your
-host can execute from the included Dockerfiles. Every image defaults to
-`YOLF_MODEL=yolo26s.pt` and downloads it into `/app/weights` on first start.
+host can execute from the included Dockerfiles. Every image requires
+`YOLF_MODEL`; there is no bundled or default checkpoint. The server downloads
+the requested checkpoint into `/app/weights` on first start.
 
 CPU (supported) — any x86_64 Docker host:
 
@@ -151,17 +155,19 @@ docker run -d --device=/dev/dri \
 The AMD ROCm image builds from `docker/Dockerfile.rocm` and needs
 `--device=/dev/kfd --device=/dev/dri --group-add video --ipc=host`.
 
-If the weights volume is empty, the server downloads `YOLF_MODEL` on first
-start and reuses the cached file afterwards. Set `YOLF_SERVER_API_KEY` to
-require bearer authentication. When images are published, tags will follow the
-same version as the package release.
+If the weights volume is empty, the server downloads the checkpoint named by
+`YOLF_MODEL` on first start and reuses the cached file afterwards. Set
+`YOLF_SERVER_API_KEY` to require bearer authentication. When images are
+published, tags will follow the same version as the package release.
 
 ### Multi-Variant Orchestration via Docker Compose
 
-Each runtime has its own profile. Run one at a time unless you change the host
-port, because the CPU and OpenVINO profiles both bind host port `5000`:
+Each runtime has its own profile. Compose requires `YOLF_MODEL`; no checkpoint
+is defaulted. Run one at a time unless you change the host port, because the
+CPU and OpenVINO profiles both bind host port `5000`:
 
 ```bash
+export YOLF_MODEL=yolo26s.pt
 docker compose -f docker/docker-compose.yml --profile cpu up -d
 docker compose -f docker/docker-compose.yml --profile gpu up -d
 docker compose -f docker/docker-compose.yml --profile openvino up -d
@@ -222,13 +228,13 @@ curl -X POST http://localhost:5000/predict \
 
 ```bash
 # Run prediction and save annotated image
-yolf predict aerial.jpg --variant base --conf 0.25 --output output.jpg
+yolf predict --model yolo26s.pt aerial.jpg --variant base --conf 0.25 --output output.jpg
 
 # Print JSON detection output
-yolf predict aerial.jpg --variant s --json
+yolf predict --model yolo26s.pt aerial.jpg --variant s --json
 
 # Run without Layer 2 zoom refinement
-yolf predict aerial.jpg --variant base --no-zoom
+yolf predict --model yolo26s.pt aerial.jpg --variant base --no-zoom
 
 # Explore help without reading a wall of flags
 yolf

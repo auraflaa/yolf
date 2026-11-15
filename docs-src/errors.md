@@ -161,7 +161,7 @@ $ yolf predict missing.jpg --model yolo26s.pt
 To display full Python stack tracebacks for debugging:
 
 ```bash
-yolf predict aerial.jpg --debug
+yolf predict --model yolo26s.pt aerial.jpg --debug
 ```
 
 ---

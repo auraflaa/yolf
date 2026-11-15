@@ -35,6 +35,7 @@ except ImportError:
         _raw_detection_box_xyxy,
     )
 
+from yolf.common.models import MockDetectionModel
 from yolf.errors import ConfigurationError, InvalidImageError
 
 
@@ -92,51 +93,59 @@ class TestPackageAPI(unittest.TestCase):
 
     def test_detector_initialization(self):
         """Test initialization of YOLF, YOLFA, and YOLFS instances."""
-        det_base = YOLF(confidence=0.3, iou_threshold=0.45)
+        det_base = YOLF(model=MockDetectionModel(), confidence=0.3, iou_threshold=0.45)
         self.assertEqual(det_base.confidence, 0.3)
         self.assertEqual(det_base.iou_threshold, 0.45)
         self.assertEqual(det_base.base_pass_conf, 0.05)
         self.assertEqual(det_base.centrality_mode, "centrality")
         self.assertEqual(det_base.gnms_mode, "centrality")
 
-        det_a = YOLFA(confidence=0.2)
+        det_a = YOLFA(model=MockDetectionModel(), confidence=0.2)
         self.assertEqual(det_a.confidence, 0.2)
 
-        det_s = YOLFS(confidence=0.15)
+        det_s = YOLFS(model=MockDetectionModel(), confidence=0.15)
         self.assertEqual(det_s.confidence, 0.15)
 
-        self.assertEqual(YOLF(gnms_mode="co").gnms_mode, "projection")
-        self.assertEqual(YOLF(gnms_mode="pe").gnms_mode, "projection")
-        self.assertEqual(YOLF(gnms_mode="centrality").gnms_mode, "centrality")
+        self.assertEqual(YOLF(model=MockDetectionModel(), gnms_mode="co").gnms_mode, "projection")
+        self.assertEqual(YOLF(model=MockDetectionModel(), gnms_mode="pe").gnms_mode, "projection")
+        self.assertEqual(YOLF(model=MockDetectionModel(), gnms_mode="centrality").gnms_mode, "centrality")
         with self.assertRaises(ConfigurationError):
-            YOLF(gnms_mode="bogus")
+            YOLF(model=MockDetectionModel(), gnms_mode="bogus")
 
     def test_experimental_parameter_coercion(self):
         """New extraction knobs survive API coercion with their special values."""
-        det = YOLF(base_pass_conf=0.02, grid=False, max_patch="grid")
+        det = YOLF(model=MockDetectionModel(), base_pass_conf=0.02, grid=False, max_patch="grid")
         cfg = det.get_config()
         self.assertEqual(cfg["base_pass_conf"], 0.02)
         self.assertFalse(cfg["grid"])
         self.assertEqual(cfg["max_patch"], "grid")
 
-        det_s = YOLFS(tile_size="cell")
+        det_s = YOLFS(model=MockDetectionModel(), tile_size="cell")
         self.assertEqual(det_s.get_config()["tile_size"], "cell")
 
         with self.assertRaises(ConfigurationError) as ctx:
-            YOLF(base_pass_conf=0.0)
+            YOLF(model=MockDetectionModel(), base_pass_conf=0.0)
         self.assertEqual(ctx.exception.code, "INVALID_BASE_PASS_CONF")
 
     def test_variant_switch_uses_target_defaults(self):
         """A per-call variant switch must not inherit unrelated base defaults."""
-        base = YOLF(device="cpu")
+        base = YOLF(model=MockDetectionModel(), device="cpu")
         s_cfg = base._resolve_run_config({"variant": "s"})
         self.assertEqual(s_cfg["variant"], "s")
         self.assertEqual(s_cfg["overlap"], 0.0)
         self.assertEqual(s_cfg["tile_size"], 640)
 
-        custom = YOLF(device="cpu", overlap=0.3)
+        custom = YOLF(model=MockDetectionModel(), device="cpu", overlap=0.3)
         s_cfg = custom._resolve_run_config({"variant": "s"})
         self.assertEqual(s_cfg["overlap"], 0.3)
+
+    def test_model_is_required(self):
+        """The API never chooses a checkpoint on the user's behalf."""
+        with self.assertRaises(TypeError):
+            YOLF()
+        with self.assertRaises(ConfigurationError) as ctx:
+            YOLF(model=None)
+        self.assertEqual(ctx.exception.code, "MODEL_REQUIRED")
 
     def test_post_run_numeric_analytics_variables(self):
         """Verify that DetectionResult computes and stores post-run analysis as pure numbers without charts."""

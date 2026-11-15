@@ -52,7 +52,7 @@ class TestBaseYOLFFramework(unittest.TestCase):
 
     def test_base_yolf_initialization(self):
         """YOLF with variant='base' initializes all base mechanisms."""
-        model = YOLF(variant="base", confidence=0.3, enable_zoom=False)
+        model = YOLF(model=MockDetectionModel(), variant="base", confidence=0.3, enable_zoom=False)
         self.assertEqual(model.variant, "base")
         self.assertEqual(model.confidence, 0.3)
         self.assertFalse(model.enable_zoom)
@@ -82,10 +82,10 @@ class TestBaseYOLFFramework(unittest.TestCase):
 
     def test_enable_zoom_toggle(self):
         """Verify enable_zoom=False disables Layer 2 zoom refinement allocations."""
-        detector_no_zoom = YOLF(variant="base", enable_zoom=False)
+        detector_no_zoom = YOLF(model=MockDetectionModel(), variant="base", enable_zoom=False)
         self.assertFalse(detector_no_zoom.enable_zoom)
 
-        detector_zoom = YOLF(variant="base", enable_zoom=True)
+        detector_zoom = YOLF(model=MockDetectionModel(), variant="base", enable_zoom=True)
         self.assertTrue(detector_zoom.enable_zoom)
 
 
@@ -108,11 +108,11 @@ class TestYOLFAFramework(unittest.TestCase):
 
     def test_yolf_a_initialization_modes(self):
         """YOLFA can be created via YOLFA() or YOLF(variant='a')."""
-        model1 = YOLFA(confidence=0.22)
+        model1 = YOLFA(model=MockDetectionModel(), confidence=0.22)
         self.assertEqual(model1.variant, "a")
         self.assertEqual(model1.confidence, 0.22)
 
-        model2 = YOLF(variant="a", confidence=0.22)
+        model2 = YOLF(model=MockDetectionModel(), variant="a", confidence=0.22)
         self.assertEqual(model2.variant, "a")
 
     def test_yolf_a_prediction_mock(self):

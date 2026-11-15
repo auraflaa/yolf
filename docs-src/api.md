@@ -35,6 +35,9 @@ detector = YOLF(
 )
 ```
 
+`model` is a required argument. It can be a checkpoint path, a supported model
+identifier, or a detector instance. YOLF does not choose a checkpoint.
+
 `iou_threshold` is detector NMS. It is not the fusion threshold and not the
 evaluation IoU. Use `global_nms_threshold` (or its alias
 `fusion_iou_threshold`) for centrality fusion, `base_pass_iou` for the global
@@ -160,7 +163,8 @@ YOLF adapts frozen off-the-shelf detectors without retraining. Built-in
 adapters normalize varied framework outputs into a standard detection format.
 The global YOLF stages are model-agnostic, but **local tile decode/NMS is
 detector-specific**; if your head or suppression method differs, see the
-[adapting detectors guide](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md).
+[Custom models guide](guide/custom-models.md) for the adapter boundary and
+validation checklist.
 
 ### 1. Ultralytics Models (`UltralyticsModelAdapter`)
 - YOLOv5, YOLOv8, YOLOv9, YOLOv10, YOLO11 (`yolo26s.pt`, `yolo11x.pt`, etc.)
@@ -243,8 +247,8 @@ detector = YOLF(model="facebook/detr-resnet-50", variant="base")
 - **`CallableDetectionAdapter`**: Wraps any Python function or callable conforming to `fn(images, conf=...) -> List[List[Dict[str, Any]]]`.
 
 Custom callables receive an image batch and return normalized detections.
-See the adapting-detectors guide in the repository for the full adapter
-contract and validation steps.
+See [Custom models](guide/custom-models.md) for the adapter boundary and
+validation steps.
 
 ---
 
@@ -401,7 +405,7 @@ The server accepts images in multiple formats:
 When the server is launched, command-line arguments and environment variables establish the **baseline server defaults**:
 
 ```bash
-yolf serve --variant base --confidence 0.35 --grid-size 800 --no-zoom
+yolf serve --model yolo26s.pt --variant base --confidence 0.35 --grid-size 800 --no-zoom
 ```
 
 Per-request arguments strictly **override** server baseline settings. Precedence is evaluated in strict order (priority on what comes last):

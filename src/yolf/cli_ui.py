@@ -106,8 +106,8 @@ def render_overview(show_update: bool = False) -> None:
     start = Table.grid(padding=(0, 2))
     start.add_column(style=_ACCENT, no_wrap=True)
     start.add_column(style="white")
-    start.add_row("yolf predict IMAGE", "detect and annotate an image")
-    start.add_row("yolf serve", "start the REST API server")
+    start.add_row("yolf predict --model yolo26s.pt IMAGE", "detect and annotate an image")
+    start.add_row("yolf serve --model yolo26s.pt", "start the REST API server")
     start.add_row("yolf env", "inspect hardware and edge runtimes")
     start.add_row("yolf update", "check for a newer release")
     console.print(Text("START", style="bold"))
@@ -150,11 +150,11 @@ def _quickstart() -> None:
         "   [cyan]" + escape('pip install "yolf[detect]"') + "[/]"
     )
     console.print("[bold]2. Detect[/]")
-    console.print("   [cyan]yolf predict aerial.jpg --output annotated.jpg[/]")
+    console.print("   [cyan]yolf predict --model yolo26s.pt aerial.jpg --output annotated.jpg[/]")
     console.print("[bold]3. Inspect[/]")
     console.print("   [cyan]yolf env[/]")
     console.print("[bold]4. Serve[/]")
-    console.print("   [cyan]yolf serve --port 5000[/]")
+    console.print("   [cyan]yolf serve --model yolo26s.pt --port 5000[/]")
     console.print("[bold]5. Stay current[/]")
     console.print("   [cyan]yolf update --check[/]")
     console.print()
@@ -165,10 +165,10 @@ def _quickstart() -> None:
 def _detect() -> None:
     _title("Detect", "Adaptive tiling, zoom refinement, and Centrality NMS.")
     console.print("[bold]Examples[/]")
-    console.print("   [cyan]yolf predict aerial.jpg --output annotated.jpg[/]")
-    console.print("   [cyan]yolf predict aerial.jpg --json[/]")
-    console.print("   [cyan]yolf predict aerial.tif --variant s --device cuda[/]")
-    console.print("   [cyan]yolf predict aerial.jpg --backend onnxruntime --provider cuda[/]")
+    console.print("   [cyan]yolf predict --model yolo26s.pt aerial.jpg --output annotated.jpg[/]")
+    console.print("   [cyan]yolf predict --model yolo26s.pt aerial.jpg --json[/]")
+    console.print("   [cyan]yolf predict --model yolo26s.pt aerial.tif --variant s --device cuda[/]")
+    console.print("   [cyan]yolf predict --model yolo26s.pt aerial.jpg --backend onnxruntime --provider cuda[/]")
     console.print()
     console.print("[bold]Inputs[/]")
     console.print("   JPEG, PNG, BMP, TIFF, WebP; file paths, URLs, and data URIs.")
@@ -188,14 +188,14 @@ def _detect() -> None:
     flags.add_row("--json", "one machine-readable envelope")
     console.print(flags)
     console.print()
-    console.print("[dim]Every flag:[/] [cyan]yolf predict --help[/]")
+    console.print("[dim]Every flag:[/] [cyan]yolf predict --model yolo26s.pt --help[/]")
 
 
 def _serve() -> None:
     _title("Serve", "The same YOLF pipeline behind a small Flask API.")
     console.print("[bold]Start[/]")
-    console.print("   [cyan]yolf serve --port 5000 --variant base[/]")
-    console.print("   [cyan]yolf serve --port 5002 --variant s --model yolo26s.pt[/]")
+    console.print("   [cyan]yolf serve --model yolo26s.pt --port 5000 --variant base[/]")
+    console.print("   [cyan]yolf serve --model yolo26s.pt --port 5002 --variant s[/]")
     console.print()
     console.print("[bold]Endpoints[/]")
     endpoints = Table.grid(padding=(0, 2))
@@ -214,7 +214,7 @@ def _serve() -> None:
         "[dim]Security flags:[/] --api-key, --rate-limit, --max-upload-bytes, "
         "--allow-local-paths, --allow-remote-images."
     )
-    console.print("[dim]Every flag:[/] [cyan]yolf serve --help[/]")
+    console.print("[dim]Every flag:[/] [cyan]yolf serve --model yolo26s.pt --help[/]")
 
 
 def _runtime() -> None:
@@ -282,7 +282,7 @@ def _troubleshooting() -> None:
     _title("Troubleshooting", "Start with the environment, then the error code.")
     console.print("   [cyan]yolf env[/]                    hardware and runtime availability")
     console.print("   [cyan]yolf update --check[/]        installed vs latest release")
-    console.print("   [cyan]yolf predict IMAGE --debug[/] full traceback")
+    console.print("   [cyan]yolf predict --model yolo26s.pt IMAGE --debug[/] full traceback")
     console.print()
     console.print("[dim]Error guide:[/] " + _DOCS + "/errors/")
     console.print("[dim]Fixes:[/] " + _DOCS + "/troubleshooting/")

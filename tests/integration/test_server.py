@@ -25,12 +25,13 @@ import json
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import cv2
 import numpy as np
 
 from yolf.common.models import MockDetectionModel
-from yolf.errors import InvalidImageError
+from yolf.errors import ConfigurationError, InvalidImageError
 from yolf.server import _decode_base64_image, create_app, resolve_model_path
 
 
@@ -60,6 +61,13 @@ class TestYOLFServerEndpoints(unittest.TestCase):
             enable_zoom=True,
         )
         self.client = self.app.test_client()
+
+    def test_server_requires_model(self):
+        """The server refuses to start without an explicit checkpoint."""
+        with patch.dict(os.environ, {"YOLF_MODEL": ""}):
+            with self.assertRaises(ConfigurationError) as ctx:
+                create_app(variant="base", device="cpu")
+        self.assertEqual(ctx.exception.code, "MODEL_REQUIRED")
 
     def test_root_index(self):
         """GET / returns server metadata, security posture, and endpoints."""

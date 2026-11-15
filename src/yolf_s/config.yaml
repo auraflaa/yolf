@@ -39,7 +39,6 @@ s_min: 0.05         # projection: scale floor
 lambda_pe: 1.0      # projection: penalty scaling
 
 # Model & Detection Thresholds
-model: yolov8x.pt
 confidence: 0.25
 threshold: 0.45             # Detector NMS IoU (public API: iou_threshold)
 base_pass_iou: 0.25         # Retained for API symmetry; YOLF-S skips the base pass

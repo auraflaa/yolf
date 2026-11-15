@@ -59,8 +59,8 @@ result.save("aerial_annotated.jpg")
 ```
 
 ```bash
-yolf predict aerial.tif --variant s --device intel:cpu
-yolf predict aerial.tif --variant s --diagnostics --json
+yolf predict --model yolo26s.pt aerial.tif --variant s --device intel:cpu
+yolf predict --model yolo26s.pt aerial.tif --variant s --diagnostics --json
 ```
 
 ## Trade-offs

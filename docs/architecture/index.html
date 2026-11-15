@@ -1823,14 +1823,14 @@ global suppression pass:
 and global fusion detector-independent. The detector adapter and its
 <strong>local tile suppression</strong> are not universal: YOLO NMS, DETR query selection,
 segmentation mask NMS, and custom heads all behave differently.</p>
-<p>If your detector is not covered by the shipped adapters, clone the repository
-and adapt the adapter + local post-processing while keeping the global YOLF
-components. See <a href="https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md">Adapting YOLF to a detector</a> for
-the keep/replace map, adapter contract, recipes, and validation checklist.</p>
+<p>If your detector is not covered by the shipped adapters, wrap it with its own
+library's inference and post-processing and pass normalized detections to YOLF.
+See <a href="../guide/custom-models/">Custom models</a> for the keep/replace boundary and
+validation checklist.</p>
 <hr />
 <h2 id="6-next-steps">6. Next Steps<a class="headerlink" href="#6-next-steps" title="Permanent link">&para;</a></h2>
 <ul>
-<li><a href="https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md">Adapting detectors</a> — Swap the detector and local tile inference without losing global GNMS.</li>
+<li><a href="../guide/custom-models/">Custom models</a> — Keep the library's decode and NMS; YOLF owns coverage and global fusion.</li>
 <li><a href="../quickstart/">Quickstart Guide</a> — Get up and running in 5 minutes.</li>
 <li><a href="../api/">Python API Reference</a> — Comprehensive SDK reference.</li>
 <li><a href="../cli/">CLI Reference</a> — Command-line interface and flags.</li>

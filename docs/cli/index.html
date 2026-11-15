@@ -1839,7 +1839,7 @@ single command. The root overview intentionally does not dump every flag.</p>
 subcommand. <code>--quiet</code> suppresses non-error output; logs always go to <code>stderr</code>.</p>
 <hr />
 <h2 id="1-yolf-serve-http-rest-endpoint-server">1. <code>yolf serve</code> (HTTP REST Endpoint Server)<a class="headerlink" href="#1-yolf-serve-http-rest-endpoint-server" title="Permanent link">&para;</a></h2>
-<p>Launch an isolated HTTP REST inference server. The shared hyperparameter flags can be passed as command-line arguments to establish server defaults, including the YOLF-S routing, dynamic-select, class-aware, and diagnostics controls.</p>
+<p>Launch an isolated HTTP REST inference server. The shared hyperparameter flags can be passed as command-line arguments to establish server defaults, including the YOLF-S routing, dynamic-select, class-aware, and diagnostics controls. <code>--model</code> is required; it may also be supplied through <code>YOLF_MODEL</code>.</p>
 <h3 id="basic-syntax">Basic Syntax<a class="headerlink" href="#basic-syntax" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>yolf<span class="w"> </span>serve<span class="w"> </span><span class="o">[</span>OPTIONS<span class="o">]</span>
 </code></pre></div>
@@ -1878,8 +1878,8 @@ subcommand. <code>--quiet</code> suppresses non-error output; logs always go to 
 <tr>
 <td><code>--model</code>, <code>-m</code></td>
 <td><code>str</code></td>
-<td><code>yolo26s.pt</code></td>
-<td>Model checkpoint path, name, or Hugging Face ID. Resolved against <code>YOLF_WEIGHTS_DIR</code> if mounted.</td>
+<td><strong>required</strong></td>
+<td>Model checkpoint path, name, or Hugging Face ID. Resolved against <code>YOLF_WEIGHTS_DIR</code> if mounted. May also be set with <code>$YOLF_MODEL</code>; there is no default checkpoint.</td>
 </tr>
 <tr>
 <td><code>--device</code>, <code>-d</code></td>
@@ -2145,7 +2145,7 @@ subcommand. <code>--quiet</code> suppresses non-error output; logs always go to 
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--variant<span class="w"> </span>s<span class="w"> </span>--port<span class="w"> </span><span class="m">5002</span><span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>--static-tile-size<span class="w"> </span><span class="m">800</span><span class="w"> </span>--route-conf<span class="w"> </span><span class="m">0</span>.1<span class="w"> </span>--device<span class="w"> </span>cuda
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
 <a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="c1"># 3. Base YOLF with custom fragment and grid-edge suppression</span>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--port<span class="w"> </span><span class="m">5001</span><span class="w"> </span>--fragment-contain<span class="w"> </span><span class="m">0</span>.8<span class="w"> </span>--grid-edge-drop
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--port<span class="w"> </span><span class="m">5001</span><span class="w"> </span>--fragment-contain<span class="w"> </span><span class="m">0</span>.8<span class="w"> </span>--grid-edge-drop
 </code></pre></div>
 <hr />
 <h2 id="2-yolf-predict-inference-on-images">2. <code>yolf predict</code> (Inference on Images)<a class="headerlink" href="#2-yolf-predict-inference-on-images" title="Permanent link">&para;</a></h2>
@@ -2155,16 +2155,16 @@ detection preview table:</p>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>yolf<span class="w"> </span>predict<span class="w"> </span>aerial.jpg<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>--output<span class="w"> </span>annotated.jpg
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Machine-readable JSON envelope (detections, telemetry, artifacts)</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>yolf<span class="w"> </span>predict<span class="w"> </span>aerial.jpg<span class="w"> </span>--json
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>aerial.jpg<span class="w"> </span>--json
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># Extract only the detections with jq</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>yolf<span class="w"> </span>predict<span class="w"> </span>aerial.jpg<span class="w"> </span>--json<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.detections'</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>aerial.jpg<span class="w"> </span>--json<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.detections'</span>
 <a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
 <a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="c1"># Run YOLF-S with custom confidence and slice size</span>
 <a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>yolf<span class="w"> </span>predict<span class="w"> </span>aerial.jpg<span class="w"> </span>--variant<span class="w"> </span>s<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>--confidence<span class="w"> </span><span class="m">0</span>.2<span class="w"> </span>--grid-size<span class="w"> </span><span class="m">800</span>
 <a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>
 <a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="c1"># Script-friendly: no summary or preview, errors still go to stderr</span>
-<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>yolf<span class="w"> </span>predict<span class="w"> </span>aerial.jpg<span class="w"> </span>--quiet<span class="w"> </span>--output<span class="w"> </span>annotated.jpg
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>aerial.jpg<span class="w"> </span>--quiet<span class="w"> </span>--output<span class="w"> </span>annotated.jpg
 <a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>
 <a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="c1"># Edge runtimes</span>
 <a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>yolf<span class="w"> </span>predict<span class="w"> </span>aerial.jpg<span class="w"> </span>--model<span class="w"> </span>weights/yolo26s.engine<span class="w"> </span>--backend<span class="w"> </span>tensorrt<span class="w"> </span>--device<span class="w"> </span>cuda
@@ -2395,14 +2395,14 @@ without dumping every option. Detailed information is available on demand:</p>
 </table>
 <h3 id="error-output-debugging">Error Output &amp; Debugging<a class="headerlink" href="#error-output-debugging" title="Permanent link">&para;</a></h3>
 <p>When a failure occurs, YOLF suppresses messy tracebacks and prints an actionable remediation block:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>$<span class="w"> </span>yolf<span class="w"> </span>predict<span class="w"> </span>non_existent.jpg
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>$<span class="w"> </span>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>non_existent.jpg
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="o">[</span>ERROR<span class="o">]</span><span class="w"> </span>InvalidImageError<span class="w"> </span><span class="o">(</span>IMAGE_FILE_NOT_FOUND<span class="o">)</span>:
 <a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">  </span>Image<span class="w"> </span>file<span class="w"> </span>not<span class="w"> </span>found:<span class="w"> </span>non_existent.jpg
 <a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">  </span>Remediation:<span class="w"> </span>Ensure<span class="w"> </span><span class="s1">'non_existent.jpg'</span><span class="w"> </span>exists<span class="w"> </span>and<span class="w"> </span>is<span class="w"> </span>accessible.
 </code></pre></div>
 <p>To display full Python stack tracebacks for deeper debugging, use <code>--debug</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>aerial.jpg<span class="w"> </span>--debug
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>aerial.jpg<span class="w"> </span>--debug
 </code></pre></div>
 
 

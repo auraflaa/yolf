@@ -54,17 +54,18 @@ and [Edge deployment](guide/edge-deployment.md).
 YOLF's orchestration is model-agnostic, but a detector is only truly integrated
 when its **local tile post-processing** is handled correctly. YOLO NMS, DETR
 query selection, segmentation mask NMS, and custom heads behave differently.
-The shipped adapters cover common runtimes; for a new head or suppression
-method, clone the repository and adapt the adapter while keeping YOLF's
-coverage geometry, spatial trust, routing, and global fusion. See [Adapting
-YOLF to a detector](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md).
+The shipped adapters cover common runtimes. For a new head or suppression
+method, keep the library's local post-processing in the adapter while YOLF
+retains coverage geometry, spatial trust, routing, and global fusion. See
+[Custom models](guide/custom-models.md).
 
 ### Can I use my own NMS or an end-to-end detector?
 
-Yes. Keep your local suppression or selection inside the detector adapter, then
-let global fusion resolve cross-tile duplicates. Avoid applying the same
-suppression twice with conflicting thresholds. See the [adaptation
-recipes](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md#recipes-by-detector-type).
+Yes, when the detector library owns the local suppression or selection. Keep it
+inside the adapter, then let global fusion resolve cross-tile duplicates. Avoid
+applying the same suppression twice with conflicting thresholds. If the library
+does not expose the model's post-processing, YOLF cannot safely fuse its outputs
+yet. See the [custom models guide](guide/custom-models.md).
 
 ### What is the difference between Base YOLF, YOLF-A, and YOLF-S?
 
@@ -80,7 +81,7 @@ All three share the same public API and deployment surfaces.
 
 ```bash
 pip install ".[detect,server]"
-yolf serve --host 0.0.0.0 --port 8000 --device cpu
+yolf serve --model yolo26s.pt --host 0.0.0.0 --port 8000 --device cpu
 ```
 
 The server exposes prediction, health, runtime information, and metrics
@@ -89,16 +90,16 @@ endpoints. See [CLI: serve](cli.md) and the [server API](api.md#http-rest-server
 ### How do I run YOLF in Docker?
 
 No images are published to a registry yet. Build the runtime you need from the
-repository:
+repository. `YOLF_MODEL` is required; there is no default checkpoint:
 
 ```bash
 # CPU (supported)
 docker build -f docker/Dockerfile.cpu -t yolf:cpu .
-docker run -p 5000:5000 -v ./weights:/app/weights yolf:cpu
+docker run -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:/app/weights yolf:cpu
 
 # OpenVINO CPU (supported)
 docker build -f docker/Dockerfile.openvino -t yolf:openvino .
-docker run -p 5000:5000 -v ./weights:/app/weights yolf:openvino
+docker run -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:/app/weights yolf:openvino
 ```
 
 The repository also contains CUDA, ROCm, and Intel XPU Dockerfiles plus a

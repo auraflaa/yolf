@@ -39,12 +39,15 @@ The first public release will also ship as `pip install "yolf[detect]"`.
 ```python
 from yolf import YOLF
 
-# "yolo26s.pt" is the default example; use any supported detector.
+# "yolo26s.pt" is an example checkpoint; use any supported detector.
 detector = YOLF(model="yolo26s.pt", device="cpu")
 result = detector.predict("high_resolution_image.jpg")
 print(result.count, result.latency_ms)
 result.save("annotated.jpg")
 ```
+
+`model` is required in the Python API, and `--model` is required in the CLI.
+YOLF does not choose a checkpoint for you.
 
 ## What you can do
 

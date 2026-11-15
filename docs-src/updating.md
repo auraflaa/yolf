@@ -102,6 +102,7 @@ the container:
 
 ```bash
 docker pull auraflaa/yolf:0.2.0
+export YOLF_MODEL=yolo26s.pt
 docker compose -f docker/docker-compose.yml --profile cpu up -d
 ```
 

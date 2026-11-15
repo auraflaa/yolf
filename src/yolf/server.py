@@ -633,7 +633,8 @@ def create_app(
 
     Args:
         variant: ``base``, ``a``, or ``s``.  Falls back to ``YOLF_VARIANT``.
-        model: Model identifier, path, or detection-model instance.
+        model: Model identifier, path, or detection-model instance. Required;
+            falls back to ``YOLF_MODEL``. There is no default checkpoint.
         device: Requested compute device; ``None`` auto-selects.
         backend: Inference backend (``auto``, ``ultralytics``,
             ``onnxruntime``, ``tensorrt``, ``openvino``, or ``rknn``).
@@ -661,7 +662,18 @@ def create_app(
     eff_variant = str(
         variant or os.environ.get("YOLF_VARIANT", "base")
     ).strip().lower()
-    raw_model = model or os.environ.get("YOLF_MODEL", "yolo26s.pt")
+    raw_model = model or os.environ.get("YOLF_MODEL")
+    if not raw_model or not str(raw_model).strip():
+        raise ConfigurationError(
+            "A model is required to start the server.",
+            code="MODEL_REQUIRED",
+            details={"model": model},
+            remediation=(
+                "Pass model= to create_app/run_server or set YOLF_MODEL to a "
+                "checkpoint path, a supported model identifier, or a detector "
+                "instance."
+            ),
+        )
     eff_model = resolve_model_path(raw_model)
     eff_device = device or os.environ.get("YOLF_DEVICE", None)
     eff_backend = backend or os.environ.get("YOLF_BACKEND", None)
@@ -1158,7 +1170,7 @@ def run_server(
     host: str = "0.0.0.0",
     port: int = 5000,
     variant: str = "base",
-    model: str = "yolo26s.pt",
+    model: Optional[str] = None,
     device: Optional[str] = None,
     *,
     backend: Optional[str] = None,
@@ -1240,8 +1252,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--model",
         "-m",
-        default=os.environ.get("YOLF_MODEL", "yolo26s.pt"),
-        help="Model checkpoint path or name",
+        default=os.environ.get("YOLF_MODEL"),
+        help="Required. Model checkpoint path or name. May also be set with YOLF_MODEL.",
     )
     parser.add_argument(
         "--device",
@@ -1306,6 +1318,9 @@ if __name__ == "__main__":
     )
     add_hyperparameter_args(parser)
     args = parser.parse_args()
+
+    if not args.model or not str(args.model).strip():
+        parser.error("--model is required (or set YOLF_MODEL)")
 
     allowed_hosts = None
     if args.allowed_hosts:

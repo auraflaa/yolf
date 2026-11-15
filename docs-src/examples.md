@@ -34,7 +34,7 @@ result.save("dota_scene_yolf.jpg")
 ```
 
 ```bash
-yolf predict dota_scene.tif --variant s --confidence 0.2 --device cuda
+yolf predict --model yolo26s.pt dota_scene.tif --variant s --confidence 0.2 --device cuda
 ```
 
 ## Maritime and port scenes
@@ -137,7 +137,7 @@ result = detector.predict("scene.jpg")
 ```
 
 ```bash
-yolf predict scene.jpg --preset fast
+yolf predict --model yolo26s.pt scene.jpg --preset fast
 ```
 
 Presets provide starting points; explicit API, CLI, or request values still
@@ -147,7 +147,7 @@ win. See [Named presets](hyperparameters.md#named-presets).
 
 ```bash
 pip install ".[detect,server]"
-yolf serve --host 0.0.0.0 --port 8000 --device cpu
+yolf serve --model yolo26s.pt --host 0.0.0.0 --port 8000 --device cpu
 ```
 
 ```bash
@@ -180,7 +180,7 @@ multi-service layout.
 ## Inspect diagnostics
 
 ```bash
-yolf predict scene.jpg --variant s --diagnostics --json > capture.json
+yolf predict --model yolo26s.pt scene.jpg --variant s --diagnostics --json > capture.json
 ```
 
 The capture contains the per-tile candidates and the global fusion trace. It
@@ -191,4 +191,4 @@ without re-running inference.
 
 YOLF's orchestration is detector-independent; the adapter owns local decode and
 suppression. For a new head, NMS, or set-prediction model, see
-[Adapting detectors](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md).
+[Custom models](guide/custom-models.md).

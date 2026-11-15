@@ -14,6 +14,7 @@ LABEL org.opencontainers.image.version="${YOLF_BUILD_VERSION}"
 LABEL org.opencontainers.image.source="https://github.com/auraflaa/yolf"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 
+# YOLF_MODEL is required at runtime; no checkpoint is bundled or defaulted.
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -23,7 +24,6 @@ ENV DEBIAN_FRONTEND=noninteractive \
     YOLF_SERVER_PORT=5000 \
     YOLF_SERVER_HOST=0.0.0.0 \
     YOLF_VARIANT=base \
-    YOLF_MODEL=yolo26s.pt \
     YOLF_DEVICE=xpu \
     YOLF_SERVER_RATE_LIMIT=120 \
     YOLF_LOG_TO_FILE=0

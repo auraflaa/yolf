@@ -182,7 +182,9 @@ coco = results.to_coco()          # COCO-style prediction records
 records = results.to_dict()       # box + bbox + score + label + class_id + area
 ```
 
-Reuse the detector instance for multiple images. The one-shot helper constructs a new detector each call and therefore reloads the model:
+Reuse the detector instance for multiple images. `model` is required; YOLF
+never chooses a checkpoint on your behalf. The one-shot helper constructs a new
+detector each call and therefore reloads the model:
 
 ```python
 from yolf import detect
@@ -193,17 +195,18 @@ results = detect("image.jpg", model="yolo26s.pt", variant="base")
 ### CLI
 
 ```bash
+# --model is required; there is no default checkpoint.
 # Annotated image
 yolf predict image.jpg --model yolo26s.pt --device cpu --output output.jpg
 
 # Machine-readable JSON on stdout (logs stay on stderr)
-yolf predict image.jpg --json | jq '.detections'
+yolf predict --model yolo26s.pt image.jpg --json | jq '.detections'
 
 # Small-object aerial preset on supported OpenVINO CPU
-yolf predict aerial.tif --variant s --device intel:cpu
+yolf predict --model yolo26s.pt aerial.tif --variant s --device intel:cpu
 
 # Launch the REST server
-yolf serve --port 8000 --variant base --device cpu
+yolf serve --model yolo26s.pt --port 8000 --variant base --device cpu
 ```
 
 ### Server
@@ -243,9 +246,9 @@ small = YOLFS(model="yolo26s.pt")
 Or via the CLI:
 
 ```bash
-yolf predict aerial.jpg --variant base
-yolf predict aerial.jpg --variant a
-yolf predict aerial.jpg --variant s
+yolf predict --model yolo26s.pt aerial.jpg --variant base
+yolf predict --model yolo26s.pt aerial.jpg --variant a
+yolf predict --model yolo26s.pt aerial.jpg --variant s
 ```
 
 ### What each variant actually changes
@@ -307,7 +310,7 @@ Aliases, variant controls, routing parameters, and named presets are in the
 
 ```bash
 yolf predict image.jpg --model yolo26s.pt --device cpu --output output.jpg
-yolf predict image.jpg --json | jq '.detections'
+yolf predict --model yolo26s.pt image.jpg --json | jq '.detections'
 yolf serve --host 0.0.0.0 --port 8000 --model yolo26s.pt --device cpu
 yolf env --json
 ```
@@ -404,22 +407,26 @@ CPU are supported; CUDA, ROCm, OpenVINO GPU, and Intel XPU are in preview.
 | OpenVINO | Intel CPU or GPU | `docker/Dockerfile.openvino` | `yolf:openvino` |
 | XPU | Intel Arc / Data Center GPU | `docker/Dockerfile.xpu` | `yolf:xpu` |
 
-Every image defaults to `YOLF_MODEL=yolo26s.pt` and downloads it into
-`/app/weights` on first start. Mount a weights directory to reuse the
-checkpoint across containers.
+Every image requires `YOLF_MODEL`. It downloads that checkpoint into
+`/app/weights` on first start; mount a weights directory to reuse it across
+containers. There is no bundled or default checkpoint.
 
 ### CPU server
 
 ```bash
 docker build -f docker/Dockerfile.cpu -t yolf:cpu .
-docker run -p 5000:5000 -v "$PWD/weights:/app/weights" yolf:cpu
+docker run -p 5000:5000 \
+  -e YOLF_MODEL=yolo26s.pt \
+  -v "$PWD/weights:/app/weights" yolf:cpu
 ```
 
 ### CUDA server
 
 ```bash
 docker build -f docker/Dockerfile.gpu -t yolf:gpu .
-docker run --gpus all -p 5000:5000 -v "$PWD/weights:/app/weights" yolf:gpu
+docker run --gpus all -p 5000:5000 \
+  -e YOLF_MODEL=yolo26s.pt \
+  -v "$PWD/weights:/app/weights" yolf:gpu
 ```
 
 ### ROCm server
@@ -428,6 +435,7 @@ docker run --gpus all -p 5000:5000 -v "$PWD/weights:/app/weights" yolf:gpu
 docker build -f docker/Dockerfile.rocm -t yolf:rocm .
 docker run --device=/dev/kfd --device=/dev/dri \
   --group-add video --ipc=host -p 5000:5000 \
+  -e YOLF_MODEL=yolo26s.pt \
   -v "$PWD/weights:/app/weights" yolf:rocm
 ```
 
@@ -440,7 +448,9 @@ OpenVINO runtime. It serves an OpenVINO export of `YOLF_MODEL`.
 
 ```bash
 docker build -f docker/Dockerfile.openvino -t yolf:openvino .
-docker run -p 5000:5000 -v "$PWD/weights:/app/weights" yolf:openvino
+docker run -p 5000:5000 \
+  -e YOLF_MODEL=yolo26s.pt \
+  -v "$PWD/weights:/app/weights" yolf:openvino
 ```
 
 For an Intel GPU, expose the render device and switch the device string:
@@ -448,6 +458,7 @@ For an Intel GPU, expose the render device and switch the device string:
 ```bash
 docker run --device=/dev/dri -p 5003:5000 \
   -e YOLF_DEVICE=intel:gpu \
+  -e YOLF_MODEL=yolo26s.pt \
   -v "$PWD/weights:/app/weights" yolf:openvino
 ```
 
@@ -456,6 +467,7 @@ docker run --device=/dev/dri -p 5003:5000 \
 ```bash
 docker build -f docker/Dockerfile.xpu -t yolf:xpu .
 docker run --device=/dev/dri -p 5004:5000 \
+  -e YOLF_MODEL=yolo26s.pt \
   -v "$PWD/weights:/app/weights" yolf:xpu
 ```
 
@@ -464,10 +476,12 @@ driver and `/dev/dri`.
 
 ### Compose profiles
 
-Each runtime has its own profile. Run one at a time unless you change the host
-port, because the CPU and OpenVINO profiles both bind host port `5000`:
+Each runtime has its own profile. Compose requires `YOLF_MODEL`; no checkpoint
+is defaulted. Run one profile at a time unless you change the host port,
+because the CPU and OpenVINO profiles both bind host port `5000`:
 
 ```bash
+export YOLF_MODEL=yolo26s.pt
 docker compose -f docker/docker-compose.yml --profile cpu up -d
 docker compose -f docker/docker-compose.yml --profile gpu up -d
 docker compose -f docker/docker-compose.yml --profile openvino up -d
@@ -482,7 +496,7 @@ OpenVINO GPU and XPU profiles use ports `5003` and `5004`.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `YOLF_MODEL` | `yolo26s.pt` (example) | Checkpoint downloaded into `/app/weights`; override with your model |
+| `YOLF_MODEL` | **required** | Checkpoint path or name downloaded into `/app/weights`; there is no default |
 | `YOLF_DEVICE` | Runtime-specific: `cpu`, `cuda`, `rocm`, `intel:cpu`, or `xpu` | Device string |
 | `YOLF_VARIANT` | `base` | Baseline variant |
 | `YOLF_SERVER_PORT` | `5000` | Container port |

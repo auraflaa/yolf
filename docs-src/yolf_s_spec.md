@@ -61,7 +61,7 @@ Run inference with the small-object preset directly from your terminal:
 
 ```bash
 # Predict on an aerial image and save annotated output
-yolf predict aerial_survey.jpg --variant s --conf 0.25 --output annotated.jpg
+yolf predict --model yolo26s.pt aerial_survey.jpg --variant s --conf 0.25 --output annotated.jpg
 
 # Launch a dedicated server configured for small-object imagery
 yolf serve --variant s --port 5002 --model yolov8n.pt --device cuda
@@ -110,7 +110,7 @@ parameter surface.
 
 ```bash
 pip install "yolf[detect,server]"
-yolf serve --variant s --host 0.0.0.0 --port 8000 --device cuda
+yolf serve --model yolo26s.pt --variant s --host 0.0.0.0 --port 8000 --device cuda
 ```
 
 Add `YOLF_SERVER_API_KEY` or `--api-key` when the service is reachable beyond
@@ -127,7 +127,7 @@ docker run -d \
   -p 5000:5000 \
   -v /path/to/weights:/app/weights \
   -e YOLF_VARIANT=s \
-  -e YOLF_MODEL=yolov8x.pt \
+  -e YOLF_MODEL=yolo26s.pt \
   -e YOLF_DEVICE=cpu \
   --name yolf-s \
   auraflaa/yolf:0.0.1

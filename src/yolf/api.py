@@ -1108,6 +1108,7 @@ class YOLF:
     Args:
         model: Ultralytics checkpoint/name, Torchvision identifier, Hugging Face
             ID, ``BaseDetectionModel``, ``torch.nn.Module``, or callable.
+            Required; YOLF does not choose a checkpoint for you.
         variant: ``'base'`` (balanced), ``'a'`` (aggressive), or ``'s'``
             (static-first small-object domain preset).
         preset: Optional named preset (e.g. ``fast``).  Explicit values
@@ -1150,7 +1151,7 @@ class YOLF:
 
     def __init__(
         self,
-        model: Union[str, Any] = "yolo26s.pt",
+        model: Union[str, Any],
         variant: str = "base",
         confidence: Optional[float] = None,
         iou_threshold: Optional[float] = None,
@@ -1178,6 +1179,19 @@ class YOLF:
         retain_source_image: bool = True,
         **kwargs,
     ):
+        if model is None or (
+            isinstance(model, str) and not model.strip()
+        ):
+            raise ConfigurationError(
+                "A model is required.",
+                code="MODEL_REQUIRED",
+                details={"model": model},
+                remediation=(
+                    "Pass a checkpoint path, a supported model identifier, or "
+                    "a detector instance, for example "
+                    "YOLF(model='yolo26s.pt')."
+                ),
+            )
         self.variant = str(variant).lower().strip()
         if self.variant not in _VARIANT_DEFAULTS:
             raise ConfigurationError(
@@ -1720,7 +1734,7 @@ class YOLFA(YOLF):
 
     def __init__(
         self,
-        model: Union[str, Any] = "yolo26s.pt",
+        model: Union[str, Any],
         *,
         preset: Optional[str] = None,
         **kwargs,
@@ -1739,7 +1753,7 @@ class YOLFS(YOLF):
 
     def __init__(
         self,
-        model: Union[str, Any] = "yolo26s.pt",
+        model: Union[str, Any],
         *,
         preset: Optional[str] = None,
         **kwargs,
@@ -1752,7 +1766,7 @@ class YOLFS(YOLF):
 
 def detect(
     source: Any,
-    model: Union[str, Any] = "yolo26s.pt",
+    model: Union[str, Any],
     variant: str = "base",
     device: Optional[str] = None,
     preset: Optional[str] = None,

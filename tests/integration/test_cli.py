@@ -286,6 +286,8 @@ class TestCLI(unittest.TestCase):
                         [
                             "predict",
                             source,
+                            "--model",
+                            "mock.pt",
                             "--json",
                             "--output",
                             "annotated.jpg",
@@ -306,6 +308,11 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(payload["diagnostics"], {"routing": []})
         self.assertEqual(payload["artifacts"]["annotated_image"], "annotated.jpg")
         self.assertEqual(saved, ["annotated.jpg"])
+
+    def test_cli_predict_requires_model(self):
+        """The CLI refuses to guess a checkpoint."""
+        with patch.dict(os.environ, {"YOLF_MODEL": ""}):
+            self.assertEqual(main(["predict", "image.jpg"]), 2)
 
     def test_cli_predict_has_device_choices(self):
         """predict --help documents every supported OpenVINO device spelling."""

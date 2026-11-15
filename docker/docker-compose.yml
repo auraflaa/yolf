@@ -14,7 +14,7 @@ services:
       - "5000:5000"
     environment:
       YOLF_VARIANT: ${YOLF_VARIANT:-base}
-      YOLF_MODEL: ${YOLF_MODEL:-yolo26s.pt}
+      YOLF_MODEL: ${YOLF_MODEL:?set YOLF_MODEL to a checkpoint path or name}
       YOLF_DEVICE: cpu
       YOLF_WEIGHTS_DIR: /app/weights
       YOLF_SERVER_HOST: 0.0.0.0
@@ -53,7 +53,7 @@ services:
       - "5000:5000"
     environment:
       YOLF_VARIANT: base
-      YOLF_MODEL: ${YOLF_MODEL:-yolo26s.pt}
+      YOLF_MODEL: ${YOLF_MODEL:?set YOLF_MODEL to a checkpoint path or name}
       YOLF_DEVICE: cuda
       YOLF_WEIGHTS_DIR: /app/weights
       YOLF_SERVER_HOST: 0.0.0.0
@@ -99,7 +99,7 @@ services:
       - "5001:5000"
     environment:
       YOLF_VARIANT: a
-      YOLF_MODEL: ${YOLF_MODEL:-yolo26s.pt}
+      YOLF_MODEL: ${YOLF_MODEL:?set YOLF_MODEL to a checkpoint path or name}
       YOLF_DEVICE: cuda
       YOLF_WEIGHTS_DIR: /app/weights
       YOLF_SERVER_HOST: 0.0.0.0
@@ -143,7 +143,7 @@ services:
       - "5002:5000"
     environment:
       YOLF_VARIANT: s
-      YOLF_MODEL: ${YOLF_MODEL:-yolo26s.pt}
+      YOLF_MODEL: ${YOLF_MODEL:?set YOLF_MODEL to a checkpoint path or name}
       YOLF_DEVICE: cuda
       YOLF_WEIGHTS_DIR: /app/weights
       YOLF_SERVER_HOST: 0.0.0.0
@@ -187,7 +187,7 @@ services:
       - "5000:5000"
     environment:
       YOLF_VARIANT: ${YOLF_VARIANT:-base}
-      YOLF_MODEL: ${YOLF_MODEL:-yolo26s.pt}
+      YOLF_MODEL: ${YOLF_MODEL:?set YOLF_MODEL to a checkpoint path or name}
       YOLF_DEVICE: intel:cpu
       YOLF_WEIGHTS_DIR: /app/weights
       YOLF_SERVER_HOST: 0.0.0.0
@@ -227,7 +227,7 @@ services:
       - /dev/dri:/dev/dri
     environment:
       YOLF_VARIANT: ${YOLF_VARIANT:-base}
-      YOLF_MODEL: ${YOLF_MODEL:-yolo26s.pt}
+      YOLF_MODEL: ${YOLF_MODEL:?set YOLF_MODEL to a checkpoint path or name}
       YOLF_DEVICE: intel:gpu
       YOLF_WEIGHTS_DIR: /app/weights
       YOLF_SERVER_HOST: 0.0.0.0
@@ -267,7 +267,7 @@ services:
       - /dev/dri:/dev/dri
     environment:
       YOLF_VARIANT: ${YOLF_VARIANT:-base}
-      YOLF_MODEL: ${YOLF_MODEL:-yolo26s.pt}
+      YOLF_MODEL: ${YOLF_MODEL:?set YOLF_MODEL to a checkpoint path or name}
       YOLF_DEVICE: xpu
       YOLF_WEIGHTS_DIR: /app/weights
       YOLF_SERVER_HOST: 0.0.0.0

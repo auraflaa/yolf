@@ -138,7 +138,9 @@ class TestErrorHandling(unittest.TestCase):
         """CLI predict with missing image outputs clean remediation and exits non-zero."""
         stderr_buf = io.StringIO()
         with patch("sys.stderr", stderr_buf):
-            code = cli_main(["predict", "missing_file_for_cli_test.jpg"])
+            code = cli_main(
+                ["predict", "missing_file_for_cli_test.jpg", "--model", "mock.pt"]
+            )
             self.assertEqual(code, 1)
             err_output = stderr_buf.getvalue()
             self.assertIn("[ERROR] InvalidImageError", err_output)

@@ -69,7 +69,7 @@ server, Docker images, and media tooling.
 ## See also
 
 - [How YOLF works](architecture.md)
-- [Adapting detectors](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md)
+- [Custom models](guide/custom-models.md)
 - [Python API](api.md)
 - [CLI reference](cli.md)
 - [Installation](installation.md)

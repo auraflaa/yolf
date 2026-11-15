@@ -38,9 +38,9 @@ result.save("annotated.jpg")
 ## CLI
 
 ```bash
-yolf predict image.jpg --output annotated.jpg
-yolf predict image.jpg --json > result.json
-yolf serve --host 0.0.0.0 --port 8000
+yolf predict --model yolo26s.pt image.jpg --output annotated.jpg
+yolf predict --model yolo26s.pt image.jpg --json > result.json
+yolf serve --model yolo26s.pt --host 0.0.0.0 --port 8000
 yolf env
 yolf docs
 yolf update --check
@@ -50,7 +50,7 @@ yolf update --check
 
 ```bash
 pip install ".[detect,server]"
-yolf serve --host 0.0.0.0 --port 8000 --device cpu
+yolf serve --model yolo26s.pt --host 0.0.0.0 --port 8000 --device cpu
 ```
 
 ```bash
@@ -118,12 +118,12 @@ and [CLI reference](cli.md).
 
 ```bash
 yolf env
-yolf predict image.jpg --device cpu
-yolf predict image.jpg --device cuda          # preview
-yolf predict image.jpg --device mps           # preview
-yolf predict image.jpg --device xpu           # preview
-yolf predict image.jpg --device intel:cpu     # supported
-yolf predict image.jpg --device intel:gpu     # preview
+yolf predict --model yolo26s.pt image.jpg --device cpu
+yolf predict --model yolo26s.pt image.jpg --device cuda          # preview
+yolf predict --model yolo26s.pt image.jpg --device mps           # preview
+yolf predict --model yolo26s.pt image.jpg --device xpu           # preview
+yolf predict --model yolo26s.pt image.jpg --device intel:cpu     # supported
+yolf predict --model yolo26s.pt image.jpg --device intel:gpu     # preview
 ```
 
 See [Hardware acceleration](guide/hardware.md), [Edge deployment](guide/edge-deployment.md),
@@ -145,7 +145,7 @@ result.save("annotated.jpg")
 ## Diagnostics and media
 
 ```bash
-yolf predict scene.jpg --variant s --diagnostics --json > capture.json
+yolf predict --model yolo26s.pt scene.jpg --variant s --diagnostics --json > capture.json
 python scripts/media/make_assets.py gif \
   --image scene.jpg --detections capture.json \
   --output docs-src/assets/yolf-demo.gif
@@ -156,7 +156,7 @@ Diagnostics include the candidate/fusion trace used by the media generator.
 ## Custom detectors
 
 YOLF's core is detector-agnostic; local tile decode/NMS belongs in the adapter.
-See [Adapting detectors](https://github.com/auraflaa/yolf/blob/main/docs-src/guide/adapting-detectors.md).
+See [Custom models](guide/custom-models.md).
 
 ## Documentation
 

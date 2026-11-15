@@ -1734,7 +1734,7 @@ PyPI, for example <code>pip install "yolf[detect]"</code>.</p>
 <a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="n">boxes</span>   <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">boxes</span>            <span class="c1"># np.ndarray shape (N, 4) in [x1, y1, x2, y2]</span>
 <a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="n">scores</span>  <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">scores</span>           <span class="c1"># np.ndarray shape (N,)</span>
 <a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a><span class="n">labels</span>  <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">labels</span>           <span class="c1"># List[str] class names</span>
-<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="n">df</span>      <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>      <span class="c1"># Pandas DataFrame (requires the bench extra)</span>
+<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="n">df</span>      <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>      <span class="c1"># Pandas DataFrame (requires pandas)</span>
 <a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="n">coco</span>    <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">to_coco</span><span class="p">()</span>        <span class="c1"># COCO prediction format</span>
 <a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a><span class="n">dict_res</span><span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>        <span class="c1"># List of detection dicts</span>
 <a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>
@@ -1745,13 +1745,16 @@ PyPI, for example <code>pip install "yolf[detect]"</code>.</p>
 <a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a><span class="c1"># 6. Direct one-line detection</span>
 <a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a><span class="n">res</span> <span class="o">=</span> <span class="n">detect</span><span class="p">(</span><span class="s2">"image.png"</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s2">"yolo26s.pt"</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"s"</span><span class="p">,</span> <span class="n">enable_zoom</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
+<p><code>model</code> is required in every API call; YOLF does not pick a checkpoint for you.
+The same applies to <code>--model</code> in the CLI and <code>YOLF_MODEL</code> in containers.</p>
 <hr />
 <h2 id="3-modality-2-containerized-docker-server-volume-weights">3. Modality 2: Containerized Docker Server (Volume Weights)<a class="headerlink" href="#3-modality-2-containerized-docker-server-volume-weights" title="Permanent link">&para;</a></h2>
 <p>Deploy YOLF as an isolated microservice container with local model checkpoints attached via volume mounts.</p>
 <h3 id="build-a-runtime-container">Build a runtime container<a class="headerlink" href="#build-a-runtime-container" title="Permanent link">&para;</a></h3>
 <p>No server images are published to a public registry yet. Build the runtime your
-host can execute from the included Dockerfiles. Every image defaults to
-<code>YOLF_MODEL=yolo26s.pt</code> and downloads it into <code>/app/weights</code> on first start.</p>
+host can execute from the included Dockerfiles. Every image requires
+<code>YOLF_MODEL</code>; there is no bundled or default checkpoint. The server downloads
+the requested checkpoint into <code>/app/weights</code> on first start.</p>
 <p>CPU (supported) — any x86_64 Docker host:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>yolf:cpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.cpu<span class="w"> </span>.
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span><span class="se">\</span>
@@ -1797,18 +1800,20 @@ non-conflicting host port such as <code>-p 5003:5000</code>.</p>
 </code></pre></div>
 <p>The AMD ROCm image builds from <code>docker/Dockerfile.rocm</code> and needs
 <code>--device=/dev/kfd --device=/dev/dri --group-add video --ipc=host</code>.</p>
-<p>If the weights volume is empty, the server downloads <code>YOLF_MODEL</code> on first
-start and reuses the cached file afterwards. Set <code>YOLF_SERVER_API_KEY</code> to
-require bearer authentication. When images are published, tags will follow the
-same version as the package release.</p>
+<p>If the weights volume is empty, the server downloads the checkpoint named by
+<code>YOLF_MODEL</code> on first start and reuses the cached file afterwards. Set
+<code>YOLF_SERVER_API_KEY</code> to require bearer authentication. When images are
+published, tags will follow the same version as the package release.</p>
 <h3 id="multi-variant-orchestration-via-docker-compose">Multi-Variant Orchestration via Docker Compose<a class="headerlink" href="#multi-variant-orchestration-via-docker-compose" title="Permanent link">&para;</a></h3>
-<p>Each runtime has its own profile. Run one at a time unless you change the host
-port, because the CPU and OpenVINO profiles both bind host port <code>5000</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>cpu<span class="w"> </span>up<span class="w"> </span>-d
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>gpu<span class="w"> </span>up<span class="w"> </span>-d
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>openvino<span class="w"> </span>up<span class="w"> </span>-d
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>openvino-gpu<span class="w"> </span>up<span class="w"> </span>-d
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>xpu<span class="w"> </span>up<span class="w"> </span>-d
+<p>Each runtime has its own profile. Compose requires <code>YOLF_MODEL</code>; no checkpoint
+is defaulted. Run one at a time unless you change the host port, because the
+CPU and OpenVINO profiles both bind host port <code>5000</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>cpu<span class="w"> </span>up<span class="w"> </span>-d
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>gpu<span class="w"> </span>up<span class="w"> </span>-d
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>openvino<span class="w"> </span>up<span class="w"> </span>-d
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>openvino-gpu<span class="w"> </span>up<span class="w"> </span>-d
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>xpu<span class="w"> </span>up<span class="w"> </span>-d
 </code></pre></div>
 <p>The GPU profile starts Base, A, and S servers on ports <code>5000</code>-<code>5002</code>. The
 OpenVINO GPU and XPU profiles use ports <code>5003</code> and <code>5004</code>.</p>
@@ -1849,13 +1854,13 @@ OpenVINO GPU and XPU profiles use ports <code>5003</code> and <code>5004</code>.
 <hr />
 <h2 id="5-cli-quick-commands">5. CLI Quick Commands<a class="headerlink" href="#5-cli-quick-commands" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># Run prediction and save annotated image</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>yolf<span class="w"> </span>predict<span class="w"> </span>aerial.jpg<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--conf<span class="w"> </span><span class="m">0</span>.25<span class="w"> </span>--output<span class="w"> </span>output.jpg
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>aerial.jpg<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--conf<span class="w"> </span><span class="m">0</span>.25<span class="w"> </span>--output<span class="w"> </span>output.jpg
 <a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>
 <a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="c1"># Print JSON detection output</span>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>yolf<span class="w"> </span>predict<span class="w"> </span>aerial.jpg<span class="w"> </span>--variant<span class="w"> </span>s<span class="w"> </span>--json
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>aerial.jpg<span class="w"> </span>--variant<span class="w"> </span>s<span class="w"> </span>--json
 <a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>
 <a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="c1"># Run without Layer 2 zoom refinement</span>
-<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>yolf<span class="w"> </span>predict<span class="w"> </span>aerial.jpg<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--no-zoom
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>aerial.jpg<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--no-zoom
 <a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>
 <a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="c1"># Explore help without reading a wall of flags</span>
 <a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>yolf

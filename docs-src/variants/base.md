@@ -56,7 +56,7 @@ result.save("annotated.jpg")
 ```
 
 ```bash
-yolf predict high_resolution_image.jpg --variant base --device cpu
+yolf predict --model yolo26s.pt high_resolution_image.jpg --variant base --device cpu
 ```
 
 ## Trade-offs
