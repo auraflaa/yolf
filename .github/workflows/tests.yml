@@ -63,6 +63,11 @@ jobs:
       - name: Core package tests
         run: python -m unittest tests.test_core_package -v
 
+      - name: Public compatibility contract
+        run: |
+          python -m unittest tests.test_compatibility_contract -v
+          python scripts/check_compatibility_claims.py
+
       - name: CLI smoke tests
         run: |
           yolf --version
@@ -90,6 +95,127 @@ jobs:
           PY
 
   # ---------------------------------------------------------------------------
+  # Bare ``pip install yolf`` contract: no extras, no torch/OpenCV/Flask.
+  # ---------------------------------------------------------------------------
+  core-pure:
+    name: "Core-only pip install (no extras)"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: pyproject.toml
+
+      - name: Install bare package into a clean venv
+        run: |
+          python -m venv core-pure
+          ./core-pure/bin/python -m pip install --upgrade pip
+          ./core-pure/bin/pip install .
+
+      - name: Verify core-only contract
+        run: |
+          ./core-pure/bin/python - <<'PY'
+          import sys
+          from importlib.metadata import version
+
+          import yolf
+          from yolf.errors import MissingDependencyError
+
+          assert "torch" not in sys.modules, "torch imported eagerly"
+          assert "cv2" not in sys.modules, "cv2 imported eagerly"
+          assert "flask" not in sys.modules, "flask imported eagerly"
+          assert yolf.__version__ == version("yolf")
+          try:
+              yolf.YOLF
+          except MissingDependencyError as exc:
+              assert "yolf[detect]" in (exc.remediation or "")
+          else:
+              raise SystemExit("expected MissingDependencyError for yolf.YOLF")
+          print("bare core install OK:", yolf.__version__)
+          PY
+          ./core-pure/bin/yolf --version
+          ./core-pure/bin/yolf --help
+          ./core-pure/bin/yolf docs --url
+
+  # ---------------------------------------------------------------------------
+  # Resolve every documented optional extra.  This catches missing extras,
+  # broken dependency markers, and packaging drift without installing GPUs.
+  # ---------------------------------------------------------------------------
+  extras:
+    name: "Extra: ${{ matrix.extra }} on ${{ matrix.os }}"
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, extra: detect }
+          - { os: ubuntu-latest, extra: server }
+          - { os: ubuntu-latest, extra: bench }
+          - { os: ubuntu-latest, extra: hf }
+          - { os: ubuntu-latest, extra: onnx }
+          - { os: ubuntu-latest, extra: openvino }
+          - { os: windows-latest, extra: directml }
+          - { os: ubuntu-latest, extra: all }
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: pyproject.toml
+
+      - name: Resolve documented extra
+        run: |
+          python -m pip install --upgrade pip
+          pip install --dry-run ".[${{ matrix.extra }}]"
+
+  # ---------------------------------------------------------------------------
+  # Check the compatibility table in README.md against pyproject.toml, the
+  # public API, CLI commands, backend/provider aliases, package data, and the
+  # documented REST routes.
+  # ---------------------------------------------------------------------------
+  compatibility:
+    name: "README compatibility contract"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: pyproject.toml
+
+      - name: Install detection and server extras
+        run: |
+          python -m pip install --upgrade pip
+          pip install ".[detect,server,dev]"
+
+      - name: Verify compatibility claims
+        run: |
+          python scripts/check_compatibility_claims.py
+          python -m unittest tests.test_compatibility_contract -v
+
+  # ---------------------------------------------------------------------------
   # Full test suite with the detection stack and server extras.
   # ---------------------------------------------------------------------------
   test:
@@ -111,6 +237,8 @@ jobs:
             python: "3.11"
           - os: ubuntu-latest
             python: "3.12"
+          - os: ubuntu-latest
+            python: "3.13"
           - os: windows-latest
             python: "3.11"
           - os: macos-latest
@@ -328,10 +456,15 @@ jobs:
               "yolf/_version_scm.py",
               "yolf/config.yaml",
               "yolf/py.typed",
+              "yolf/data/visdrone.yaml",
               "yolf/common/exceptions.py",
               "yolf/evaluation/ap.py",
               "yolf_a/config.yaml",
+              "yolf_a/py.typed",
+              "yolf_a/data/person.yaml",
               "yolf_s/config.yaml",
+              "yolf_s/py.typed",
+              "yolf_s/data/person.yaml",
           ]
           missing = [name for name in required if name not in names]
           forbidden = [

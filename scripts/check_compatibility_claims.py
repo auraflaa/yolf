@@ -1,0 +1,264 @@
+# Copyright 2026 Anonymous Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Verify the compatibility claims made by README.md and pyproject.toml.
+
+This script is intentionally lightweight enough for the core-only CI job.  It
+checks the machine-readable claims that are easy to let drift:
+
+* minimum Python version and classifiers;
+* documented optional extras;
+* public Python API names;
+* CLI command names;
+* documented backend/provider aliases;
+* package data shipped in all three distributions;
+* documented REST endpoints when Flask and the detection stack are installed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import io
+import re
+import sys
+from pathlib import Path
+from typing import Iterable, List
+
+try:
+    import tomllib
+except ImportError:  # pragma: no cover - the compatibility CI job uses 3.11+
+    tomllib = None
+
+ROOT = Path(__file__).resolve().parents[1]
+README = ROOT / "README.md"
+PYPROJECT = ROOT / "pyproject.toml"
+
+DOCUMENTED_EXTRAS = (
+    "detect",
+    "server",
+    "bench",
+    "hf",
+    "onnx",
+    "openvino",
+    "directml",
+    "all",
+)
+DOCUMENTED_CLI = ("predict", "serve", "env", "docs", "update", "help")
+DOCUMENTED_API = (
+    "YOLF",
+    "YOLFA",
+    "YOLFS",
+    "DetectionResult",
+    "detect",
+    "predict",
+    "validate_config",
+)
+DOCUMENTED_BACKENDS = (
+    "auto",
+    "ultralytics",
+    "onnxruntime",
+    "tensorrt",
+    "openvino",
+    "rknn",
+    "coreml",
+    "directml",
+    "qnn",
+)
+DOCUMENTED_PROVIDERS = (
+    "cpu",
+    "cuda",
+    "tensorrt",
+    "openvino",
+    "dml",
+    "coreml",
+    "qnn",
+    "rocm",
+)
+DOCUMENTED_ROUTES = ("/predict", "/health", "/info", "/metrics")
+
+failures: List[str] = []
+
+
+def check(condition: bool, message: str) -> None:
+    if not condition:
+        failures.append(message)
+
+
+def _read_pyproject() -> dict:
+    if tomllib is None:
+        raise RuntimeError("Python 3.11+ is required to parse pyproject.toml")
+    return tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
+
+
+def _check_python_contract(project: dict, readme: str) -> None:
+    requires = str(project.get("requires-python", ""))
+    check(">=3.9" in requires, f"requires-python does not promise 3.9+: {requires!r}")
+    check(
+        re.search(r"python[- ]3\.9\+", readme, re.IGNORECASE) is not None,
+        "README does not advertise Python 3.9+",
+    )
+    for minor in ("3.9", "3.10", "3.11", "3.12", "3.13"):
+        classifier = f"Programming Language :: Python :: {minor}"
+        check(
+            classifier in project.get("classifiers", []),
+            f"missing pyproject classifier: {classifier}",
+        )
+
+
+def _check_extras(project: dict, readme: str) -> None:
+    extras = project.get("optional-dependencies", {})
+    for extra in DOCUMENTED_EXTRAS:
+        check(extra in extras, f"pyproject is missing documented extra: {extra}")
+        # Extras may be shown alone or combined: ``yolf[detect,server]``.
+        documented = re.search(
+            rf"yolf\[[^\]]*\b{re.escape(extra)}\b[^\]]*\]", readme
+        )
+        check(
+            documented is not None,
+            f"README does not show install command for extra: {extra}",
+        )
+
+
+def _check_public_api() -> None:
+    import yolf
+
+    exported = set(dir(yolf))
+    for name in DOCUMENTED_API:
+        check(
+            name in exported,
+            f"documented public API name is missing: {name}",
+        )
+    check(bool(getattr(yolf, "__version__", "")), "yolf.__version__ is empty")
+    check(
+        bool(getattr(yolf, "DOCS_URL", "")),
+        "yolf.DOCS_URL is missing",
+    )
+
+
+def _check_cli() -> None:
+    from yolf.cli import build_parser, main
+
+    parser = build_parser()
+    actions = [
+        action
+        for action in parser._actions
+        if isinstance(action, argparse._SubParsersAction)
+    ]
+    check(bool(actions), "CLI parser has no subcommands")
+    choices = set(actions[0].choices) if actions else set()
+    for command in DOCUMENTED_CLI:
+        # ``yolf help`` is dispatched before argparse (like ``--help``), so it
+        # is intentionally not a subparser.
+        check(
+            command in choices or command == "help",
+            f"documented CLI command is missing: {command}",
+        )
+
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output):
+        code = main(["--version"])
+    check(code == 0, "`yolf --version` did not exit successfully")
+    check("yolf" in output.getvalue().lower(), "`yolf --version` printed no version")
+
+
+def _check_backends_and_providers() -> None:
+    from yolf.common.backends import (
+        BACKEND_ALIASES,
+        ORT_PROVIDER_ALIASES,
+    )
+
+    for backend in DOCUMENTED_BACKENDS:
+        check(
+            backend in BACKEND_ALIASES,
+            f"documented backend alias is missing: {backend}",
+        )
+    for provider in DOCUMENTED_PROVIDERS:
+        check(
+            provider in ORT_PROVIDER_ALIASES,
+            f"documented ONNX Runtime provider alias is missing: {provider}",
+        )
+
+
+def _check_package_data() -> None:
+    for package in ("yolf", "yolf_a", "yolf_s"):
+        base = ROOT / "src" / package
+        check((base / "config.yaml").is_file(), f"{package}/config.yaml missing")
+        check((base / "py.typed").is_file(), f"{package}/py.typed missing")
+        data_dir = base / "data"
+        check(
+            data_dir.is_dir() and any(data_dir.glob("*.yaml")),
+            f"{package}/data/*.yaml missing",
+        )
+
+
+def _check_server_routes() -> None:
+    try:
+        from yolf.common.models import MockDetectionModel
+        from yolf.server import create_app
+    except ImportError:
+        print("skip: server/detect extras are not installed")
+        return
+
+    app = create_app(
+        variant="base",
+        model=MockDetectionModel(device="cpu"),
+        device="cpu",
+        enable_zoom=False,
+    )
+    routes = {rule.rule for rule in app.url_map.iter_rules()}
+    for route in DOCUMENTED_ROUTES:
+        check(route in routes, f"documented REST endpoint is missing: {route}")
+
+
+def main(argv: Iterable[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--quiet",
+        action="store_true",
+        help="Only print failures.",
+    )
+    args = parser.parse_args(list(argv) if argv is not None else None)
+
+    if not README.is_file() or not PYPROJECT.is_file():
+        print("README.md or pyproject.toml is missing", file=sys.stderr)
+        return 2
+
+    readme = README.read_text(encoding="utf-8")
+    project = _read_pyproject()["project"]
+
+    _check_python_contract(project, readme)
+    _check_extras(project, readme)
+    _check_public_api()
+    _check_cli()
+    _check_backends_and_providers()
+    _check_package_data()
+    _check_server_routes()
+
+    if failures:
+        print("Compatibility claim failures:", file=sys.stderr)
+        for failure in failures:
+            print(f"  - {failure}", file=sys.stderr)
+        return 1
+
+    if not args.quiet:
+        print(
+            "Compatibility claims verified: Python, extras, API, CLI, "
+            "backends/providers, package data, and REST endpoints."
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

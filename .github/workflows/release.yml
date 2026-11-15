@@ -90,6 +90,11 @@ jobs:
           yolf help runtime
           python scripts/release.py --help
 
+      - name: Verify README compatibility claims
+        run: |
+          python scripts/check_compatibility_claims.py
+          python -m unittest tests.test_compatibility_contract -v
+
       - name: Detector import smoke test
         run: |
           python - <<'PY'
