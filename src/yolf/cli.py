@@ -61,6 +61,41 @@ def resolve_docs_url(topic: str = None) -> str:
     return DOCS_TOPICS.get(clean, DOCS_BASE_URL)
 
 
+@contextlib.contextmanager
+def _redirect_native_stdout_to_stderr():
+    """Redirect OS-level stdout to stderr for native backend logging.
+
+    Native libraries such as TensorRT write directly to file descriptor 1 and
+    bypass :func:`contextlib.redirect_stdout`.  ``yolf predict --json`` needs
+    stdout to contain exactly one JSON envelope, so temporarily point the
+    process stdout descriptor at stderr while inference runs.
+    """
+    try:
+        stdout_fd = sys.stdout.fileno()
+        stderr_fd = sys.stderr.fileno()
+    except (AttributeError, OSError, ValueError):
+        yield
+        return
+    if stdout_fd == stderr_fd:
+        yield
+        return
+    saved_stdout = os.dup(stdout_fd)
+    try:
+        try:
+            sys.stdout.flush()
+        except Exception:
+            pass
+        os.dup2(stderr_fd, stdout_fd)
+        yield
+    finally:
+        try:
+            sys.stdout.flush()
+        except Exception:
+            pass
+        os.dup2(saved_stdout, stdout_fd)
+        os.close(saved_stdout)
+
+
 def _error_docs_url(code: str) -> str:
     """Return the most useful documentation page for an error code."""
     code = str(code).upper()
@@ -650,13 +685,20 @@ def main(argv=None):
             # In JSON mode keep stdout reserved for the envelope.  Detector
             # backends (notably Ultralytics asset downloaders) write progress
             # bars to stdout, which would otherwise corrupt machine output.
+            # Native libraries such as TensorRT write to fd 1 directly, so
+            # redirect the descriptor as well as Python's stdout object.
             json_stdout = sys.stdout if args.json else None
             redirect = (
                 contextlib.redirect_stdout(sys.stderr)
                 if args.json
                 else contextlib.nullcontext()
             )
-            with redirect:
+            native_redirect = (
+                _redirect_native_stdout_to_stderr()
+                if args.json
+                else contextlib.nullcontext()
+            )
+            with native_redirect, redirect:
                 res = detect(
                     source=source,
                     model=args.model,

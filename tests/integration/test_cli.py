@@ -14,6 +14,7 @@
 
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import types
@@ -297,6 +298,31 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(payload["diagnostics"], {"routing": []})
         self.assertEqual(payload["artifacts"]["annotated_image"], "annotated.jpg")
         self.assertEqual(saved, ["annotated.jpg"])
+
+    def test_json_mode_redirects_native_stdout(self):
+        """Native fd-1 writes go to stderr while --json is active."""
+        repo_src = os.path.abspath(
+            os.path.join(os.path.dirname(__file__), "..", "..", "src")
+        )
+        env = os.environ.copy()
+        env["PYTHONPATH"] = repo_src + os.pathsep + env.get("PYTHONPATH", "")
+        code = (
+            "import os\n"
+            "from yolf.cli import _redirect_native_stdout_to_stderr\n"
+            "with _redirect_native_stdout_to_stderr():\n"
+            "    os.write(1, b'native backend log\\n')\n"
+            "print('{\"ok\": true}')\n"
+        )
+        completed = subprocess.run(
+            [sys.executable, "-c", code],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        self.assertEqual(completed.returncode, 0, msg=completed.stderr)
+        self.assertEqual(completed.stdout.strip(), '{"ok": true}')
+        self.assertIn("native backend log", completed.stderr)
 
     def test_cli_predict_requires_model(self):
         """The CLI refuses to guess a checkpoint."""
