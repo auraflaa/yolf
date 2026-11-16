@@ -20,7 +20,7 @@ OpenVINO NPU has no device alias.
 | Intel OpenVINO GPU | **Supported** | Install the OpenVINO GPU plugin; select `device="intel:gpu"`. Validated on Intel Arc integrated graphics |
 | NVIDIA CUDA | **Supported** | Requires a CUDA PyTorch build. Validated on Tesla T4 with CUDA 13.0 |
 | Intel XPU | **Supported** | Requires an XPU-enabled PyTorch build. Validated on Intel Arc integrated graphics; NMS runs on CPU |
-| ONNX Runtime | **Supported** | CPU, CUDA, and TensorRT execution providers. Use `onnxruntime-gpu` for GPU providers |
+| ONNX Runtime | **Supported** | CPU, CUDA, and TensorRT execution providers. Use `onnxruntime-gpu` for GPU providers. TensorRT EP requires matching TensorRT 10.x libraries |
 | TensorRT | **Supported** | Native serialized engines. Validated with TensorRT 11.4 on Tesla T4 |
 | AMD ROCm | Preview | Requires a ROCm PyTorch build |
 | Apple MPS | Preview | Requires macOS and an MPS-enabled PyTorch build |

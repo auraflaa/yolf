@@ -40,6 +40,11 @@ description: "Fix common YOLF installation, dependency, device, OpenVINO, Direct
 - **Cause**: ONNX Runtime execution providers are compiled into the installed wheel/build. The CPU wheel does not include GPU or NPU providers.
 - **Fix**: Install the matching build (`onnxruntime-gpu`, `onnxruntime-directml`, `onnxruntime-qnn`, or a Jetson build), or run `provider="cpu"` to isolate the failure. Check `yolf env` for the active provider list. See [Edge deployment](guide/edge-deployment.md).
 
+### ONNX Runtime TensorRT Provider Fails to Load
+- **Symptom**: `ONNX_PROVIDER_INACTIVE`, or a loader error for `libnvinfer.so.10` when using `provider="tensorrt"`.
+- **Cause**: ONNX Runtime's TensorRT execution provider is built against a specific TensorRT major version. ONNX Runtime 1.32 expects TensorRT 10.x; TensorRT 11 installs `libnvinfer.so.11`, which that provider cannot load.
+- **Fix**: Put matching TensorRT 10.x libraries on `LD_LIBRARY_PATH`, or use YOLF's native TensorRT backend (`backend="tensorrt"`) with the installed TensorRT runtime. The native backend validated with TensorRT 11.4.
+
 ### TensorRT Engine Fails to Load
 - **Symptom**: `ModelLoadError` when loading a `.engine`/`.plan` file.
 - **Cause**: TensorRT engines are tied to the TensorRT version, GPU architecture, and usually the JetPack release.

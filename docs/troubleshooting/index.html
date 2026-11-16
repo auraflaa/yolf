@@ -1301,6 +1301,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#onnx-runtime-tensorrt-provider-fails-to-load" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ONNX Runtime TensorRT Provider Fails to Load
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tensorrt-engine-fails-to-load" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1552,6 +1563,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#onnx-runtime-tensorrt-provider-fails-to-load" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ONNX Runtime TensorRT Provider Fails to Load
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tensorrt-engine-fails-to-load" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1745,6 +1767,12 @@
 <li><strong>Symptom</strong>: <code>HardwareDeviceError [ONNX_PROVIDER_UNAVAILABLE]</code> for <code>provider="cuda"</code>, <code>"tensorrt"</code>, <code>"openvino"</code>, <code>"dml"</code>, <code>"coreml"</code>, <code>"qnn"</code>, or <code>"rocm"</code>.</li>
 <li><strong>Cause</strong>: ONNX Runtime execution providers are compiled into the installed wheel/build. The CPU wheel does not include GPU or NPU providers.</li>
 <li><strong>Fix</strong>: Install the matching build (<code>onnxruntime-gpu</code>, <code>onnxruntime-directml</code>, <code>onnxruntime-qnn</code>, or a Jetson build), or run <code>provider="cpu"</code> to isolate the failure. Check <code>yolf env</code> for the active provider list. See <a href="../guide/edge-deployment/">Edge deployment</a>.</li>
+</ul>
+<h3 id="onnx-runtime-tensorrt-provider-fails-to-load">ONNX Runtime TensorRT Provider Fails to Load<a class="headerlink" href="#onnx-runtime-tensorrt-provider-fails-to-load" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Symptom</strong>: <code>ONNX_PROVIDER_INACTIVE</code>, or a loader error for <code>libnvinfer.so.10</code> when using <code>provider="tensorrt"</code>.</li>
+<li><strong>Cause</strong>: ONNX Runtime's TensorRT execution provider is built against a specific TensorRT major version. ONNX Runtime 1.32 expects TensorRT 10.x; TensorRT 11 installs <code>libnvinfer.so.11</code>, which that provider cannot load.</li>
+<li><strong>Fix</strong>: Put matching TensorRT 10.x libraries on <code>LD_LIBRARY_PATH</code>, or use YOLF's native TensorRT backend (<code>backend="tensorrt"</code>) with the installed TensorRT runtime. The native backend validated with TensorRT 11.4.</li>
 </ul>
 <h3 id="tensorrt-engine-fails-to-load">TensorRT Engine Fails to Load<a class="headerlink" href="#tensorrt-engine-fails-to-load" title="Permanent link">&para;</a></h3>
 <ul>

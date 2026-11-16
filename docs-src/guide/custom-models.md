@@ -20,15 +20,15 @@ YOLF supports detectors that return boxes, scores, and labels through a library
 adapter. The library handles the model-specific local decode and suppression;
 YOLF handles tiling, coverage, and global fusion.
 
-| Library | Typical models | Post-processing owner |
-|---|---|---|
-| Ultralytics | YOLO family, YOLO-World, RT-DETR | Ultralytics decode, NMS, or end-to-end head |
-| Torchvision | Faster R-CNN, RetinaNet, FCOS, SSD | Torchvision detection post-processing |
-| Hugging Face Transformers | DETR, RT-DETR, and similar detection heads | Transformers `post_process_object_detection` |
-| ONNX Runtime | ONNX graphs with NMS or end-to-end outputs | The exported graph and the ONNX adapter |
-| TensorRT | Serialized engines with NMS or end-to-end outputs | The engine and the TensorRT adapter |
-| OpenVINO | IR exports with post-processing | The IR export and the OpenVINO adapter |
-| RKNN | Standard single-output YOLO exports | The RKNN adapter and the exported graph |
+| Library | Typical models | Post-processing owner | Status |
+|---|---|---|---|
+| Ultralytics | YOLO family, YOLO-World, RT-DETR | Ultralytics decode, NMS, or end-to-end head | **Supported** |
+| Torchvision | Faster R-CNN, RetinaNet, FCOS, SSD | Torchvision detection post-processing | **Supported** |
+| Hugging Face Transformers | DETR, RT-DETR, and similar detection heads | Transformers `post_process_object_detection` | **Supported** |
+| ONNX Runtime | ONNX graphs with NMS or end-to-end outputs | The exported graph and the ONNX adapter | **Supported** for CPU/CUDA/TensorRT; other providers preview |
+| TensorRT | Serialized engines with NMS or end-to-end outputs | The engine and the TensorRT adapter | **Supported** |
+| OpenVINO | IR exports with post-processing | The IR export and the OpenVINO adapter | **Supported** for CPU/GPU |
+| RKNN | Standard single-output YOLO exports | The RKNN adapter and the exported graph | Preview |
 
 If your model uses a different library, use that library's detector and its
 own post-processing inside an adapter. Do not reimplement its local NMS or

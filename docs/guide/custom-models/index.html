@@ -1437,6 +1437,7 @@ YOLF handles tiling, coverage, and global fusion.</p>
 <th>Library</th>
 <th>Typical models</th>
 <th>Post-processing owner</th>
+<th>Status</th>
 </tr>
 </thead>
 <tbody>
@@ -1444,36 +1445,43 @@ YOLF handles tiling, coverage, and global fusion.</p>
 <td>Ultralytics</td>
 <td>YOLO family, YOLO-World, RT-DETR</td>
 <td>Ultralytics decode, NMS, or end-to-end head</td>
+<td><strong>Supported</strong></td>
 </tr>
 <tr>
 <td>Torchvision</td>
 <td>Faster R-CNN, RetinaNet, FCOS, SSD</td>
 <td>Torchvision detection post-processing</td>
+<td><strong>Supported</strong></td>
 </tr>
 <tr>
 <td>Hugging Face Transformers</td>
 <td>DETR, RT-DETR, and similar detection heads</td>
 <td>Transformers <code>post_process_object_detection</code></td>
+<td><strong>Supported</strong></td>
 </tr>
 <tr>
 <td>ONNX Runtime</td>
 <td>ONNX graphs with NMS or end-to-end outputs</td>
 <td>The exported graph and the ONNX adapter</td>
+<td><strong>Supported</strong> for CPU/CUDA/TensorRT; other providers preview</td>
 </tr>
 <tr>
 <td>TensorRT</td>
 <td>Serialized engines with NMS or end-to-end outputs</td>
 <td>The engine and the TensorRT adapter</td>
+<td><strong>Supported</strong></td>
 </tr>
 <tr>
 <td>OpenVINO</td>
 <td>IR exports with post-processing</td>
 <td>The IR export and the OpenVINO adapter</td>
+<td><strong>Supported</strong> for CPU/GPU</td>
 </tr>
 <tr>
 <td>RKNN</td>
 <td>Standard single-output YOLO exports</td>
 <td>The RKNN adapter and the exported graph</td>
+<td>Preview</td>
 </tr>
 </tbody>
 </table>
