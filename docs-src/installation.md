@@ -30,9 +30,9 @@ large and platform-specific.
 ## 2. Runtime and hardware installation
 
 !!! note "Runtime support"
-    CPU and OpenVINO CPU are supported today. CUDA, ROCm, MPS, XPU, DirectML,
-    OpenVINO GPU, ONNX Runtime providers, TensorRT, and RKNN are in preview.
-    See [Runtime support](guide/backend-validation.md).
+    CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native
+    TensorRT are supported. ROCm, Apple MPS, DirectML, Core ML, QNN, and RKNN
+    are in preview. See [Runtime support](guide/backend-validation.md).
 
 | Runtime | Install |
 |---|---|
@@ -127,6 +127,9 @@ first `v*` tag, build the runtime you need from the included Dockerfiles:
 | OpenVINO GPU | `docker/Dockerfile.openvino` | Preview |
 | Intel XPU | `docker/Dockerfile.xpu` | Preview |
 
+CUDA, OpenVINO GPU, and Intel XPU are supported as package runtimes. Their
+container images remain preview until a hardware container run is recorded.
+
 ```bash
 # CPU (supported)
 docker build -f docker/Dockerfile.cpu -t yolf:cpu .
@@ -137,11 +140,11 @@ docker run -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:/app/weights yolf:
 docker build -f docker/Dockerfile.openvino -t yolf:openvino .
 docker run -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:/app/weights yolf:openvino
 
-# CUDA (in preview)
+# CUDA image (preview; package runtime supported)
 docker build -f docker/Dockerfile.gpu -t yolf:gpu .
 docker run --gpus all -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:/app/weights yolf:gpu
 
-# Intel XPU (in preview)
+# Intel XPU image (preview; package runtime supported)
 docker build -f docker/Dockerfile.xpu -t yolf:xpu .
 docker run --device=/dev/dri -p 5004:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:/app/weights yolf:xpu
 ```

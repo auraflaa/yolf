@@ -76,7 +76,8 @@ docker run -d \
   yolf:cpu
 ```
 
-CPU and OpenVINO CPU are supported. CUDA, ROCm, OpenVINO GPU, and Intel XPU are
+CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native
+TensorRT are supported. ROCm, Apple MPS, DirectML, Core ML, QNN, and RKNN are
 in preview; the repository includes a Dockerfile for each runtime.
 
 ## Variants and presets
@@ -115,11 +116,11 @@ and [CLI reference](cli.md).
 ```bash
 yolf env
 yolf predict --model yolo26s.pt image.jpg --device cpu
-yolf predict --model yolo26s.pt image.jpg --device cuda          # preview
+yolf predict --model yolo26s.pt image.jpg --device cuda          # supported
 yolf predict --model yolo26s.pt image.jpg --device mps           # preview
-yolf predict --model yolo26s.pt image.jpg --device xpu           # preview
+yolf predict --model yolo26s.pt image.jpg --device xpu           # supported
 yolf predict --model yolo26s.pt image.jpg --device intel:cpu     # supported
-yolf predict --model yolo26s.pt image.jpg --device intel:gpu     # preview
+yolf predict --model yolo26s.pt image.jpg --device intel:gpu     # supported
 ```
 
 See [Hardware acceleration](guide/hardware.md), [Edge deployment](guide/edge-deployment.md),

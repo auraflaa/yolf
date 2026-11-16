@@ -1432,9 +1432,11 @@
 
 
 <h1 id="runtime-support">Runtime support<a class="headerlink" href="#runtime-support" title="Permanent link">&para;</a></h1>
-<p>YOLF runs on <strong>CPU</strong> and <strong>Intel OpenVINO CPU</strong> today. Other accelerators are
-available as <strong>preview</strong> runtimes. They are ready for evaluation, but validate
-them on your hardware, driver, and model before production.</p>
+<p>YOLF supports <strong>CPU</strong>, <strong>Intel OpenVINO CPU and GPU</strong>, <strong>Intel XPU</strong>,
+<strong>NVIDIA CUDA</strong>, <strong>ONNX Runtime</strong> (CPU/CUDA/TensorRT providers), and native
+<strong>TensorRT</strong>. AMD ROCm, Apple MPS, Windows DirectML, Core ML, Qualcomm QNN,
+and Rockchip RKNN remain <strong>preview</strong> until validated on their hardware.
+OpenVINO NPU has no device alias.</p>
 <h2 id="status">Status<a class="headerlink" href="#status" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1457,13 +1459,28 @@ them on your hardware, driver, and model before production.</p>
 </tr>
 <tr>
 <td>Intel OpenVINO GPU</td>
-<td>Preview</td>
-<td>Requires the OpenVINO GPU plugin</td>
+<td><strong>Supported</strong></td>
+<td>Install the OpenVINO GPU plugin; select <code>device="intel:gpu"</code>. Validated on Intel Arc integrated graphics</td>
 </tr>
 <tr>
 <td>NVIDIA CUDA</td>
-<td>Preview</td>
-<td>Requires a CUDA PyTorch build</td>
+<td><strong>Supported</strong></td>
+<td>Requires a CUDA PyTorch build. Validated on Tesla T4 with CUDA 13.0</td>
+</tr>
+<tr>
+<td>Intel XPU</td>
+<td><strong>Supported</strong></td>
+<td>Requires an XPU-enabled PyTorch build. Validated on Intel Arc integrated graphics; NMS runs on CPU</td>
+</tr>
+<tr>
+<td>ONNX Runtime</td>
+<td><strong>Supported</strong></td>
+<td>CPU, CUDA, and TensorRT execution providers. Use <code>onnxruntime-gpu</code> for GPU providers</td>
+</tr>
+<tr>
+<td>TensorRT</td>
+<td><strong>Supported</strong></td>
+<td>Native serialized engines. Validated with TensorRT 11.4 on Tesla T4</td>
 </tr>
 <tr>
 <td>AMD ROCm</td>
@@ -1476,29 +1493,9 @@ them on your hardware, driver, and model before production.</p>
 <td>Requires macOS and an MPS-enabled PyTorch build</td>
 </tr>
 <tr>
-<td>Intel XPU</td>
-<td>Preview</td>
-<td>Requires an XPU-enabled PyTorch build</td>
-</tr>
-<tr>
 <td>Windows DirectML</td>
 <td>Preview</td>
 <td>Requires Windows and <code>torch-directml</code></td>
-</tr>
-<tr>
-<td>ONNX Runtime</td>
-<td>Preview</td>
-<td>Portable ONNX execution and provider selection</td>
-</tr>
-<tr>
-<td>TensorRT</td>
-<td>Preview</td>
-<td>Requires a serialized engine and the TensorRT runtime</td>
-</tr>
-<tr>
-<td>Rockchip RKNN</td>
-<td>Preview</td>
-<td>Requires an RK3588-class board and the RKNN runtime</td>
 </tr>
 <tr>
 <td>CoreML</td>
@@ -1509,6 +1506,11 @@ them on your hardware, driver, and model before production.</p>
 <td>Qualcomm QNN</td>
 <td>Preview</td>
 <td>Requires a QNN-enabled ONNX Runtime build</td>
+</tr>
+<tr>
+<td>Rockchip RKNN</td>
+<td>Preview</td>
+<td>Requires an RK3588-class board and the RKNN runtime</td>
 </tr>
 <tr>
 <td>OpenVINO NPU</td>
@@ -1549,9 +1551,10 @@ with:</p>
 passes, include the report so other users can see the working configuration.</p>
 <h2 id="choosing-a-runtime">Choosing a runtime<a class="headerlink" href="#choosing-a-runtime" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Production today:</strong> CPU or OpenVINO CPU.</li>
-<li><strong>Evaluation:</strong> CUDA, ROCm, MPS, XPU, DirectML, OpenVINO GPU, ONNX Runtime,
-  TensorRT, and RKNN.</li>
+<li><strong>Production today:</strong> CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA,
+  ONNX Runtime, and native TensorRT.</li>
+<li><strong>Evaluation:</strong> ROCm, Apple MPS, Windows DirectML, Core ML, Qualcomm QNN,
+  and Rockchip RKNN.</li>
 <li><strong>Before committing:</strong> run the check and compare results on the same model,
   preprocessing, and representative images you will deploy.</li>
 </ul>

@@ -28,9 +28,10 @@
 > placeholders. YOLF is model-agnostic; pass any supported detector checkpoint.
 > The media example below was generated with YOLO26s.
 >
-> **Runtime support:** CPU and OpenVINO CPU are supported. CUDA, ROCm, MPS,
-> XPU, DirectML, OpenVINO GPU, ONNX Runtime providers, TensorRT, and RKNN are
-> in preview. See [Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/).
+> **Runtime support:** CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA,
+> ONNX Runtime, and native TensorRT are supported. ROCm, MPS, Windows
+> DirectML, Core ML, QNN, and RKNN are in preview. See
+> [Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/).
 
 <p align="center">
   <img src="docs/assets/yolf-banner.jpg" alt="YOLF detections at a VisDrone intersection with cars, pedestrians, and a tricycle" width="100%">
@@ -75,7 +76,7 @@ YOLF does **not** retrain or modify the detector weights. It changes *where* and
 - **Boundary-aware fusion:** global fusion, grid-edge dropping, and fragment suppression resolve partial and duplicate detections.
 - **Three paradigms:** balanced base YOLF, refinement-first YOLF-A, and static-first YOLF-S.
 - **Three execution modes:** Python API, CLI, and a container-friendly REST server.
-- **Hardware aware:** CPU and Intel OpenVINO CPU are supported. CUDA, ROCm, Apple MPS, Intel XPU, Windows DirectML, ONNX Runtime providers, TensorRT engines, and Rockchip RKNN are in preview.
+- **Hardware aware:** CPU, Intel OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native TensorRT are supported. AMD ROCm, Apple MPS, Windows DirectML, Core ML, Qualcomm QNN, and Rockchip RKNN are in preview.
 - **Structured output:** `DetectionResult` objects, JSON envelopes, pandas DataFrames, COCO-style records, and annotated images.
 
 
@@ -160,7 +161,7 @@ Calling `YOLF(...)` without the detector extra raises `MissingDependencyError` w
 from yolf import YOLF
 
 # 1. Initialize a detector with frozen weights.
-# "yolo26s.pt" is an example checkpoint; CPU and OpenVINO CPU are supported.
+# "yolo26s.pt" is an example checkpoint; CPU, CUDA, XPU, and OpenVINO CPU/GPU are supported.
 detector = YOLF(model="yolo26s.pt", device="cpu")
 
 # 2. Run adaptive inference
@@ -218,9 +219,9 @@ curl -X POST http://127.0.0.1:8000/predict \
 ### Docker
 
 Docker server images are published by the Release workflow for `v*` tags. CPU
-and OpenVINO CPU are supported; CUDA, ROCm, OpenVINO GPU, and Intel XPU are
-preview. Build commands, Compose profiles, and environment variables are in the
-Docker section below.
+and OpenVINO CPU images are supported; CUDA, ROCm, OpenVINO GPU, and Intel XPU
+images are preview. Build commands, Compose profiles, and environment variables
+are in the Docker section below.
 
 ---
 
@@ -394,8 +395,9 @@ input limits, rate limits, and the full request/response schema are in the
 
 Server images are built by the Release workflow. Each `v*` tag publishes a
 versioned CPU image plus versioned runtime images for CUDA, ROCm, OpenVINO, and
-Intel XPU. CPU and OpenVINO CPU are supported; the other runtimes are in
-preview. You can also build any image locally from this repository.
+Intel XPU. CPU and OpenVINO CPU images are supported; CUDA, ROCm, OpenVINO GPU,
+and Intel XPU images are in preview. You can also build any image locally from
+this repository.
 
 | Image | Runtime | Dockerfile | Build tag |
 |---|---|---|---|
@@ -521,29 +523,31 @@ metrics state are in-process.
 
 ## Devices and Platforms
 
-> **Runtime support:** CPU and OpenVINO CPU are supported. The other rows are
-> in preview. See [Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/).
+> **Runtime support:** CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA,
+> ONNX Runtime, and native TensorRT are supported. ROCm, Apple MPS, Windows
+> DirectML, Core ML, QNN, and RKNN are in preview. See
+> [Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/).
 > Auto-selection is best-effort routing.
 
 | Platform | Backend | Device string | Status | Notes |
 |---|---|---|---|---|
 | Any platform | CPU | `cpu` | **Supported** | Always available with PyTorch |
-| Intel GPU/CPU | OpenVINO | `openvino`, `intel:cpu`, `openvino:cpu` | **CPU supported**; GPU preview | Ultralytics checkpoints only; exports IR on first use |
-| NVIDIA GPU | CUDA | `cuda`, `cuda:0`, `cuda:1` | Preview | Requires a CUDA PyTorch build |
+| Intel GPU/CPU | OpenVINO | `openvino`, `intel:cpu`, `intel:gpu`, `openvino:cpu` | **Supported** | Validated on Intel Arc integrated graphics; exports IR on first use |
+| NVIDIA GPU | CUDA | `cuda`, `cuda:0`, `cuda:1` | **Supported** | Validated on Tesla T4 with CUDA 13.0 |
+| Intel Arc/Data Center GPU | XPU | `xpu`, `xpu:0` | **Supported** | Validated on Intel Arc integrated graphics; XPU PyTorch build required |
 | AMD GPU | ROCm/HIP | `rocm`, `hip`, `amd`, `cuda` | Preview | ROCm exposes the CUDA API; `rocm` fails fast if no HIP build/device |
 | Apple Silicon | MPS | `mps` | Preview | Requires an MPS-enabled PyTorch build |
-| Intel Arc/Data Center GPU | XPU | `xpu`, `xpu:0` | Preview | Requires an XPU-enabled PyTorch build |
 | Qualcomm Adreno / other DX12 GPU | DirectML | `qualcomm`, `dml`, `directml`, `adreno`, `privateuseone:0` | Preview | Windows + `torch-directml`; Qualcomm aliases select the matching adapter |
 
 Runtime selection is separate from device selection:
 
-| Runtime | Model | `backend` | `provider` |
-|---|---|---|---|
-| PyTorch / Ultralytics | `.pt`, Ultralytics `.onnx` | `auto` or `ultralytics` | - |
-| ONNX Runtime | `.onnx`, `.ort` | `onnxruntime` | `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, `rocm` |
-| TensorRT engine | `.engine`, `.plan` | `tensorrt` | - |
-| Intel OpenVINO | IR directory | `openvino` | - |
-| Rockchip RKNN | `.rknn` | `rknn` | - |
+| Runtime | Model | `backend` | `provider` | Status |
+|---|---|---|---|---|
+| PyTorch / Ultralytics | `.pt`, Ultralytics `.onnx` | `auto` or `ultralytics` | - | **Supported** |
+| ONNX Runtime | `.onnx`, `.ort` | `onnxruntime` | `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, `rocm` | **Supported** for CPU/CUDA/TensorRT; other providers preview |
+| TensorRT engine | `.engine`, `.plan` | `tensorrt` | - | **Supported** |
+| Intel OpenVINO | IR directory | `openvino` | - | **Supported** for CPU/GPU |
+| Rockchip RKNN | `.rknn` | `rknn` | - | Preview |
 
 ```python
 from yolf import YOLF

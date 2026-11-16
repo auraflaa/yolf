@@ -1631,7 +1631,8 @@ the requested checkpoint into <code>/app/weights</code> on first start.</p>
 </code></pre></div>
 <p>For an Intel GPU, add <code>--device=/dev/dri -e YOLF_DEVICE=intel:gpu</code> and a
 non-conflicting host port such as <code>-p 5003:5000</code>.</p>
-<p>CUDA (in preview) — NVIDIA GPU plus the NVIDIA Container Toolkit:</p>
+<p>CUDA container image (preview; CUDA package runtime supported) — NVIDIA GPU
+plus the NVIDIA Container Toolkit:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>yolf:gpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.gpu<span class="w"> </span>.
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span><span class="se">\</span>
@@ -1641,8 +1642,8 @@ non-conflicting host port such as <code>-p 5003:5000</code>.</p>
 <a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">  </span>--name<span class="w"> </span>yolf-gpu-server<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">  </span>yolf:gpu
 </code></pre></div>
-<p>Intel XPU (in preview) — Intel GPU with the host Level Zero runtime and
-<code>/dev/dri</code> exposed:</p>
+<p>Intel XPU container image (preview; XPU package runtime supported) — Intel GPU
+with the host Level Zero runtime and <code>/dev/dri</code> exposed:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>yolf:xpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.xpu<span class="w"> </span>.
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--device<span class="o">=</span>/dev/dri<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">5004</span>:5000<span class="w"> </span><span class="se">\</span>

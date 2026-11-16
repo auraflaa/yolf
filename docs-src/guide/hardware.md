@@ -6,9 +6,9 @@ description: "Device routing and support status for NVIDIA CUDA, AMD ROCm, Apple
 # Hardware Acceleration & GPU Compatibility
 
 !!! note "Runtime support"
-    CPU and OpenVINO CPU are supported today. CUDA, ROCm, MPS, XPU, DirectML,
-    and OpenVINO GPU are in preview. See
-    [Runtime support](backend-validation.md).
+    CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native
+    TensorRT are supported. ROCm, Apple MPS, DirectML, Core ML, QNN, and RKNN
+    are in preview. See [Runtime support](backend-validation.md).
 
 YOLF selects an execution backend from the installed runtimes and the requested
 device string.
@@ -16,20 +16,20 @@ device string.
 | Hardware Platform | Backend | Device strings | Status | Notes |
 |---|---|---|---|---|
 | **Universal fallback** | Multi-threaded CPU | `cpu` | **Supported** | Always available |
-| **Intel GPU / CPU** | OpenVINO | `openvino`, `intel:gpu`, `intel:cpu`, `openvino:cpu` | **CPU supported**; GPU in preview | Ultralytics checkpoints only; exports IR on first use |
-| **NVIDIA RTX / A100 / H100** | CUDA | `cuda`, `cuda:0`, `cuda:1` | Preview | CUDA PyTorch build |
+| **Intel GPU / CPU** | OpenVINO | `openvino`, `intel:gpu`, `intel:cpu`, `openvino:cpu` | **Supported** | Validated on Intel Arc integrated graphics; exports IR on first use |
+| **NVIDIA RTX / A100 / H100** | CUDA | `cuda`, `cuda:0`, `cuda:1` | **Supported** | Validated on Tesla T4 with CUDA 13.0 |
+| **Intel Arc / Data Center GPU** | Intel XPU | `xpu`, `xpu:0` | **Supported** | Validated on Intel Arc integrated graphics; XPU PyTorch build required |
 | **AMD Radeon / Instinct** | ROCm / HIP | `rocm`, `hip`, `amd`, `cuda` | Preview | ROCm exposes the CUDA API; `rocm` fails fast when no HIP device is visible |
-| **Apple Silicon (M1–M4)** | Metal Performance Shaders | `mps` | Preview | MPS-enabled PyTorch build |
-| **Intel Arc / Data Center GPU** | Intel XPU | `xpu`, `xpu:0` | Preview | XPU-enabled PyTorch build |
+| **Apple Silicon (M1-M4)** | Metal Performance Shaders | `mps` | Preview | MPS-enabled PyTorch build |
 | **Qualcomm Adreno / other DX12 GPU** | Windows DirectML | `qualcomm`, `dml`, `directml`, `adreno`, `privateuseone:0` | Preview | Windows + `torch-directml`; `qualcomm` selects the matching adapter |
 
 Auto-selection order: CUDA/ROCm → MPS → XPU → OpenVINO GPU → DirectML → CPU.
-Auto-selection is best-effort routing. For a supported path, pin
-`device="cpu"` or `device="intel:cpu"` explicitly.
+Auto-selection is best-effort routing. Pin the device explicitly when you need a
+specific runtime.
 
 ## Fallback behaviour
 
-These rules describe routing; they do not promote a row in preview
+These rules describe routing; they do not promote a preview row
 to supported.
 
 - Explicit `cuda`, `mps`, and `xpu` requests warn and fall back when the backend
@@ -95,12 +95,12 @@ Exact wheel URLs depend on your driver and PyTorch release. Use the selector at
 
 ## Execution notes
 
-- **Intel XPU (in preview):** the detector forward pass runs on the GPU.
+- **Intel XPU (supported):** the detector forward pass runs on the GPU.
   NMS runs on the CPU because some Level Zero drivers raise a spurious
   out-of-resources error on the non-contiguous box slice Ultralytics uses
   there. On integrated Arc GPUs, small tile batches can be slower on XPU than
   on CPU; measure before choosing, and pass `device="cpu"` when CPU wins.
-- **OpenVINO:** OpenVINO CPU is supported. OpenVINO GPU is in preview.
+- **OpenVINO:** OpenVINO CPU and GPU are supported.
   Both execute Ultralytics IR exports. The first inference after loading can
   include kernel compilation, so measure steady-state latency only after a
   warmup run. On Intel iGPUs, OpenVINO GPU may be faster than CPU, but measure

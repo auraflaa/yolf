@@ -1,13 +1,14 @@
 ---
 title: "Edge deployment"
-description: "Plan YOLF on NVIDIA Jetson, Intel OpenVINO, ONNX Runtime execution providers, Rockchip RK3588 NPUs, Qualcomm, CoreML, and DirectML. CPU and OpenVINO CPU are supported; edge runtimes are in preview."
+description: "Plan YOLF on NVIDIA Jetson, Intel OpenVINO, ONNX Runtime execution providers, Rockchip RK3588 NPUs, Qualcomm, CoreML, and DirectML. CPU, OpenVINO CPU/GPU, Intel XPU, CUDA, ONNX Runtime, and TensorRT are supported; other edge runtimes are in preview."
 ---
 
 # Edge deployment
 
 !!! note "Runtime support"
-    CPU and OpenVINO CPU are supported today. The edge runtimes below are in
-    preview. See [Runtime support](backend-validation.md).
+    CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native
+    TensorRT are supported. ROCm, Core ML, Qualcomm QNN, and Rockchip RKNN are
+    in preview. See [Runtime support](backend-validation.md).
 
 YOLF's adaptive tiling, coordinate mapping, and global fusion stay in
 hardware-independent NumPy/Python code. Only the detector runtime changes.
@@ -18,10 +19,10 @@ workstation and an edge board.
 
 | Runtime | Model | `backend` | Provider or device | Status |
 |---|---|---|---|---|
-| PyTorch / Ultralytics | `.pt`, `.onnx`, `.engine`, OpenVINO IR | `ultralytics` or `auto` | `cuda`, `cpu`, `xpu` | CPU supported; accelerators in preview |
-| ONNX Runtime | `.onnx`, `.ort` | `onnxruntime` | `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, `rocm` | Preview |
-| TensorRT | `.engine`, `.plan` | `tensorrt` | `cuda` | Preview |
-| OpenVINO | IR directory | `openvino` | `intel:gpu`, `intel:cpu` | CPU supported; GPU in preview |
+| PyTorch / Ultralytics | `.pt`, `.onnx`, `.engine`, OpenVINO IR | `ultralytics` or `auto` | `cuda`, `cpu`, `xpu` | **Supported** (CUDA/XPU validated) |
+| ONNX Runtime | `.onnx`, `.ort` | `onnxruntime` | `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, `rocm` | **Supported** for CPU/CUDA/TensorRT; other providers preview |
+| TensorRT | `.engine`, `.plan` | `tensorrt` | `cuda` | **Supported** |
+| OpenVINO | IR directory | `openvino` | `intel:gpu`, `intel:cpu` | **Supported** for CPU/GPU |
 | RKNN | `.rknn` | `rknn` | RK3588/RK3588S NPU | Preview |
 | CoreML | `.onnx` | `coreml` or `onnxruntime` | `coreml` provider | Preview |
 | DirectML | `.onnx` | `directml` or `onnxruntime` | `dml` provider | Preview |

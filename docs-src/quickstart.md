@@ -121,7 +121,8 @@ docker run -d \
 For an Intel GPU, add `--device=/dev/dri -e YOLF_DEVICE=intel:gpu` and a
 non-conflicting host port such as `-p 5003:5000`.
 
-CUDA (in preview) — NVIDIA GPU plus the NVIDIA Container Toolkit:
+CUDA container image (preview; CUDA package runtime supported) — NVIDIA GPU
+plus the NVIDIA Container Toolkit:
 
 ```bash
 docker build -t yolf:gpu -f docker/Dockerfile.gpu .
@@ -134,8 +135,8 @@ docker run -d --gpus all \
   yolf:gpu
 ```
 
-Intel XPU (in preview) — Intel GPU with the host Level Zero runtime and
-`/dev/dri` exposed:
+Intel XPU container image (preview; XPU package runtime supported) — Intel GPU
+with the host Level Zero runtime and `/dev/dri` exposed:
 
 ```bash
 docker build -t yolf:xpu -f docker/Dockerfile.xpu .

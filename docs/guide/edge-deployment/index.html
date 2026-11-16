@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Plan YOLF on NVIDIA Jetson, Intel OpenVINO, ONNX Runtime execution providers, Rockchip RK3588 NPUs, Qualcomm, CoreML, and DirectML. CPU and OpenVINO CPU are supported; edge runtimes are in preview.">
+        <meta name="description" content="Plan YOLF on NVIDIA Jetson, Intel OpenVINO, ONNX Runtime execution providers, Rockchip RK3588 NPUs, Qualcomm, CoreML, and DirectML. CPU, OpenVINO CPU/GPU, Intel XPU, CUDA, ONNX Runtime, and TensorRT are supported; other edge runtimes are in preview.">
       
       
       
@@ -72,7 +72,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="YOLF">
   <meta property="og:title" content="Edge deployment">
-  <meta property="og:description" content="Plan YOLF on NVIDIA Jetson, Intel OpenVINO, ONNX Runtime execution providers, Rockchip RK3588 NPUs, Qualcomm, CoreML, and DirectML. CPU and OpenVINO CPU are supported; edge runtimes are in preview.">
+  <meta property="og:description" content="Plan YOLF on NVIDIA Jetson, Intel OpenVINO, ONNX Runtime execution providers, Rockchip RK3588 NPUs, Qualcomm, CoreML, and DirectML. CPU, OpenVINO CPU/GPU, Intel XPU, CUDA, ONNX Runtime, and TensorRT are supported; other edge runtimes are in preview.">
   <meta property="og:url" content="https://auraflaa.github.io/yolf/guide/edge-deployment/">
   <meta property="og:image" content="https://auraflaa.github.io/yolf/assets/social-card.png?v=6">
   <meta property="og:image:width" content="1200">
@@ -80,7 +80,7 @@
   <meta property="og:image:alt" content="YOLF: training-free adaptive small-object detection">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Edge deployment">
-  <meta name="twitter:description" content="Plan YOLF on NVIDIA Jetson, Intel OpenVINO, ONNX Runtime execution providers, Rockchip RK3588 NPUs, Qualcomm, CoreML, and DirectML. CPU and OpenVINO CPU are supported; edge runtimes are in preview.">
+  <meta name="twitter:description" content="Plan YOLF on NVIDIA Jetson, Intel OpenVINO, ONNX Runtime execution providers, Rockchip RK3588 NPUs, Qualcomm, CoreML, and DirectML. CPU, OpenVINO CPU/GPU, Intel XPU, CUDA, ONNX Runtime, and TensorRT are supported; other edge runtimes are in preview.">
   <meta name="twitter:image" content="https://auraflaa.github.io/yolf/assets/social-card.png?v=6">
   
 
@@ -1632,8 +1632,9 @@
 <h1 id="edge-deployment">Edge deployment<a class="headerlink" href="#edge-deployment" title="Permanent link">&para;</a></h1>
 <div class="admonition note">
 <p class="admonition-title">Runtime support</p>
-<p>CPU and OpenVINO CPU are supported today. The edge runtimes below are in
-preview. See <a href="../backend-validation/">Runtime support</a>.</p>
+<p>CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native
+TensorRT are supported. ROCm, Core ML, Qualcomm QNN, and Rockchip RKNN are
+in preview. See <a href="../backend-validation/">Runtime support</a>.</p>
 </div>
 <p>YOLF's adaptive tiling, coordinate mapping, and global fusion stay in
 hardware-independent NumPy/Python code. Only the detector runtime changes.
@@ -1656,28 +1657,28 @@ workstation and an edge board.</p>
 <td><code>.pt</code>, <code>.onnx</code>, <code>.engine</code>, OpenVINO IR</td>
 <td><code>ultralytics</code> or <code>auto</code></td>
 <td><code>cuda</code>, <code>cpu</code>, <code>xpu</code></td>
-<td>CPU supported; accelerators in preview</td>
+<td><strong>Supported</strong> (CUDA/XPU validated)</td>
 </tr>
 <tr>
 <td>ONNX Runtime</td>
 <td><code>.onnx</code>, <code>.ort</code></td>
 <td><code>onnxruntime</code></td>
 <td><code>cpu</code>, <code>cuda</code>, <code>tensorrt</code>, <code>openvino</code>, <code>dml</code>, <code>coreml</code>, <code>qnn</code>, <code>rocm</code></td>
-<td>Preview</td>
+<td><strong>Supported</strong> for CPU/CUDA/TensorRT; other providers preview</td>
 </tr>
 <tr>
 <td>TensorRT</td>
 <td><code>.engine</code>, <code>.plan</code></td>
 <td><code>tensorrt</code></td>
 <td><code>cuda</code></td>
-<td>Preview</td>
+<td><strong>Supported</strong></td>
 </tr>
 <tr>
 <td>OpenVINO</td>
 <td>IR directory</td>
 <td><code>openvino</code></td>
 <td><code>intel:gpu</code>, <code>intel:cpu</code></td>
-<td>CPU supported; GPU in preview</td>
+<td><strong>Supported</strong> for CPU/GPU</td>
 </tr>
 <tr>
 <td>RKNN</td>

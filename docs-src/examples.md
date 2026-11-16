@@ -175,8 +175,8 @@ docker run -d \
 
 Use `docker/Dockerfile.openvino` for OpenVINO CPU, or
 `docker/Dockerfile.gpu`, `docker/Dockerfile.rocm`, and `docker/Dockerfile.xpu`
-for accelerator builds (all in preview). `docker/docker-compose.yml` provides a
-multi-service layout.
+for accelerator images (preview; CUDA and XPU package runtimes are supported).
+`docker/docker-compose.yml` provides a multi-service layout.
 
 ## Inspect diagnostics
 

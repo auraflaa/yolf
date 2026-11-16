@@ -51,10 +51,10 @@ server, Docker images, and media tooling.
 | **Package** | The installable `yolf` Python distribution and its public API. |
 | **CLI** | The `yolf` command with `predict`, `serve`, `env`, `docs`, `update`, and support commands. |
 | **REST server** | The HTTP service started by `yolf serve`, with prediction, health, info, and metrics endpoints. |
-| **Docker image** | A server image built by the Release workflow. CPU and OpenVINO CPU are supported; CUDA, ROCm, OpenVINO GPU, and Intel XPU are in preview. |
+| **Docker image** | A server image built by the Release workflow. CPU and OpenVINO CPU images are supported; CUDA, ROCm, OpenVINO GPU, and Intel XPU images are in preview. |
 | **Backend** | The inference runtime, such as Ultralytics, ONNX Runtime, TensorRT, OpenVINO, or RKNN. See [Runtime support](guide/backend-validation.md) for status. |
 | **Provider** | An ONNX Runtime execution provider such as CPU, CUDA, TensorRT, OpenVINO, DirectML, CoreML, or QNN. |
-| **Device** | The execution target: CPU, CUDA/ROCm, MPS, XPU, OpenVINO, or DirectML. CPU and OpenVINO CPU are supported; the others are in preview. |
+| **Device** | The execution target: CPU, CUDA, XPU, OpenVINO CPU/GPU, ONNX Runtime, or TensorRT are supported; ROCm, MPS, and DirectML are in preview. |
 | **Weights directory** | The local directory (`weights/` by default, or `YOLF_WEIGHTS_DIR`) used to resolve checkpoints. |
 
 ## Media and audit tooling

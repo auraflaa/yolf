@@ -23,7 +23,7 @@ Key concepts:
 - Three variants: Base YOLF (`YOLF`), YOLF-A (`YOLFA`), YOLF-S (`YOLFS`).
 - Pipeline: global discovery -> native-resolution coverage grid -> targeted zoom -> Centrality NMS fusion.
 - A model is required. YOLF does not bundle or default to a checkpoint; pass `model=` or `--model`.
-- Supported runtimes: CPU and OpenVINO CPU. CUDA, ROCm, Apple MPS, Intel XPU, DirectML, OpenVINO GPU, ONNX Runtime providers, TensorRT, and RKNN are in preview.
+- Supported runtimes: CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native TensorRT. AMD ROCm, Apple MPS, Windows DirectML, Core ML, QNN, and Rockchip RKNN are in preview.
 - Model-agnostic core: the detector library owns local decode and post-processing; YOLF owns coverage, zoom placement, and global fusion.
 - `base_pass_conf` (default 0.05) seeds refinement but low-score priors do not appear in final output.
 - Interfaces: Python API, CLI, REST server, and Docker.

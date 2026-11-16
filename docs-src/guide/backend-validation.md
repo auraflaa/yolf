@@ -5,9 +5,11 @@ description: "Supported and preview execution runtimes, how to check your enviro
 
 # Runtime support
 
-YOLF runs on **CPU** and **Intel OpenVINO CPU** today. Other accelerators are
-available as **preview** runtimes. They are ready for evaluation, but validate
-them on your hardware, driver, and model before production.
+YOLF supports **CPU**, **Intel OpenVINO CPU and GPU**, **Intel XPU**,
+**NVIDIA CUDA**, **ONNX Runtime** (CPU/CUDA/TensorRT providers), and native
+**TensorRT**. AMD ROCm, Apple MPS, Windows DirectML, Core ML, Qualcomm QNN,
+and Rockchip RKNN remain **preview** until validated on their hardware.
+OpenVINO NPU has no device alias.
 
 ## Status
 
@@ -15,17 +17,17 @@ them on your hardware, driver, and model before production.
 |---|---|---|
 | CPU (PyTorch) | **Supported** | Default path; no extra runtime required |
 | Intel OpenVINO CPU | **Supported** | Install the `openvino` extra; select `device="intel:cpu"` |
-| Intel OpenVINO GPU | Preview | Requires the OpenVINO GPU plugin |
-| NVIDIA CUDA | Preview | Requires a CUDA PyTorch build |
+| Intel OpenVINO GPU | **Supported** | Install the OpenVINO GPU plugin; select `device="intel:gpu"`. Validated on Intel Arc integrated graphics |
+| NVIDIA CUDA | **Supported** | Requires a CUDA PyTorch build. Validated on Tesla T4 with CUDA 13.0 |
+| Intel XPU | **Supported** | Requires an XPU-enabled PyTorch build. Validated on Intel Arc integrated graphics; NMS runs on CPU |
+| ONNX Runtime | **Supported** | CPU, CUDA, and TensorRT execution providers. Use `onnxruntime-gpu` for GPU providers |
+| TensorRT | **Supported** | Native serialized engines. Validated with TensorRT 11.4 on Tesla T4 |
 | AMD ROCm | Preview | Requires a ROCm PyTorch build |
 | Apple MPS | Preview | Requires macOS and an MPS-enabled PyTorch build |
-| Intel XPU | Preview | Requires an XPU-enabled PyTorch build |
 | Windows DirectML | Preview | Requires Windows and `torch-directml` |
-| ONNX Runtime | Preview | Portable ONNX execution and provider selection |
-| TensorRT | Preview | Requires a serialized engine and the TensorRT runtime |
-| Rockchip RKNN | Preview | Requires an RK3588-class board and the RKNN runtime |
 | CoreML | Preview | Requires macOS and an ONNX Runtime CoreML build |
 | Qualcomm QNN | Preview | Requires a QNN-enabled ONNX Runtime build |
+| Rockchip RKNN | Preview | Requires an RK3588-class board and the RKNN runtime |
 | OpenVINO NPU | Not available | No device alias is exposed |
 
 ## Check your environment
@@ -72,9 +74,10 @@ passes, include the report so other users can see the working configuration.
 
 ## Choosing a runtime
 
-- **Production today:** CPU or OpenVINO CPU.
-- **Evaluation:** CUDA, ROCm, MPS, XPU, DirectML, OpenVINO GPU, ONNX Runtime,
-  TensorRT, and RKNN.
+- **Production today:** CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA,
+  ONNX Runtime, and native TensorRT.
+- **Evaluation:** ROCm, Apple MPS, Windows DirectML, Core ML, Qualcomm QNN,
+  and Rockchip RKNN.
 - **Before committing:** run the check and compare results on the same model,
   preprocessing, and representative images you will deploy.
 

@@ -1674,8 +1674,8 @@ build the CPU image locally:</p>
 </code></pre></div>
 <p>Use <code>docker/Dockerfile.openvino</code> for OpenVINO CPU, or
 <code>docker/Dockerfile.gpu</code>, <code>docker/Dockerfile.rocm</code>, and <code>docker/Dockerfile.xpu</code>
-for accelerator builds (all in preview). <code>docker/docker-compose.yml</code> provides a
-multi-service layout.</p>
+for accelerator images (preview; CUDA and XPU package runtimes are supported).
+<code>docker/docker-compose.yml</code> provides a multi-service layout.</p>
 <h2 id="inspect-diagnostics">Inspect diagnostics<a class="headerlink" href="#inspect-diagnostics" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>scene.jpg<span class="w"> </span>--variant<span class="w"> </span>s<span class="w"> </span>--diagnostics<span class="w"> </span>--json<span class="w"> </span>&gt;<span class="w"> </span>capture.json
 </code></pre></div>

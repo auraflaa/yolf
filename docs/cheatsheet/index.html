@@ -1604,7 +1604,8 @@ See the <a href="../api/#http-rest-server-api-precedence-hierarchy">server API</
 <a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span>--name<span class="w"> </span>yolf<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span>yolf:cpu
 </code></pre></div>
-<p>CPU and OpenVINO CPU are supported. CUDA, ROCm, OpenVINO GPU, and Intel XPU are
+<p>CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native
+TensorRT are supported. ROCm, Apple MPS, DirectML, Core ML, QNN, and RKNN are
 in preview; the repository includes a Dockerfile for each runtime.</p>
 <h2 id="variants-and-presets">Variants and presets<a class="headerlink" href="#variants-and-presets" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">base</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="s2">"yolo26s.pt"</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"base"</span><span class="p">)</span>
@@ -1699,11 +1700,11 @@ and <a href="../cli/">CLI reference</a>.</p>
 <h2 id="devices">Devices<a class="headerlink" href="#devices" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>yolf<span class="w"> </span>env
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>cpu
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>cuda<span class="w">          </span><span class="c1"># preview</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>cuda<span class="w">          </span><span class="c1"># supported</span>
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>mps<span class="w">           </span><span class="c1"># preview</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>xpu<span class="w">           </span><span class="c1"># preview</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>xpu<span class="w">           </span><span class="c1"># supported</span>
 <a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>intel:cpu<span class="w">     </span><span class="c1"># supported</span>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>intel:gpu<span class="w">     </span><span class="c1"># preview</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>yolf<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>image.jpg<span class="w"> </span>--device<span class="w"> </span>intel:gpu<span class="w">     </span><span class="c1"># supported</span>
 </code></pre></div>
 <p>See <a href="../guide/hardware/">Hardware acceleration</a>, <a href="../guide/edge-deployment/">Edge deployment</a>,
 and <a href="../guide/backend-validation/">Runtime support</a>.</p>

@@ -116,8 +116,8 @@ instead.
 
 ## Docker Hub tags
 
-CPU and OpenVINO CPU are supported. CUDA, ROCm, OpenVINO GPU, and Intel XPU
-images are published for evaluation and remain **in preview**.
+CPU and OpenVINO CPU images are supported. CUDA, ROCm, OpenVINO GPU, and
+Intel XPU images are published for evaluation and remain **in preview**.
 
 | Tag | Runtime | Status | Meaning |
 |---|---|---|---|
@@ -154,7 +154,7 @@ intact, not that accelerator inference has been validated on real hardware.
 docker pull auraflaa/yolf:cpu
 docker run -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:/app/weights auraflaa/yolf:cpu
 
-# CUDA (in preview)
+# CUDA image (preview; CUDA package runtime supported)
 docker pull auraflaa/yolf:gpu
 docker run --gpus all -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:/app/weights auraflaa/yolf:gpu
 ```

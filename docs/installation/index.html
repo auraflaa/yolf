@@ -1474,9 +1474,9 @@ large and platform-specific.</p>
 <h2 id="2-runtime-and-hardware-installation">2. Runtime and hardware installation<a class="headerlink" href="#2-runtime-and-hardware-installation" title="Permanent link">&para;</a></h2>
 <div class="admonition note">
 <p class="admonition-title">Runtime support</p>
-<p>CPU and OpenVINO CPU are supported today. CUDA, ROCm, MPS, XPU, DirectML,
-OpenVINO GPU, ONNX Runtime providers, TensorRT, and RKNN are in preview.
-See <a href="../guide/backend-validation/">Runtime support</a>.</p>
+<p>CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native
+TensorRT are supported. ROCm, Apple MPS, DirectML, Core ML, QNN, and RKNN
+are in preview. See <a href="../guide/backend-validation/">Runtime support</a>.</p>
 </div>
 <table>
 <thead>
@@ -1638,6 +1638,8 @@ first <code>v*</code> tag, build the runtime you need from the included Dockerfi
 </tr>
 </tbody>
 </table>
+<p>CUDA, OpenVINO GPU, and Intel XPU are supported as package runtimes. Their
+container images remain preview until a hardware container run is recorded.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># CPU (supported)</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>docker<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.cpu<span class="w"> </span>-t<span class="w"> </span>yolf:cpu<span class="w"> </span>.
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>yolf:cpu
@@ -1647,11 +1649,11 @@ first <code>v*</code> tag, build the runtime you need from the included Dockerfi
 <a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>docker<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.openvino<span class="w"> </span>-t<span class="w"> </span>yolf:openvino<span class="w"> </span>.
 <a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>yolf:openvino
 <a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>
-<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="c1"># CUDA (in preview)</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="c1"># CUDA image (preview; package runtime supported)</span>
 <a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>docker<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.gpu<span class="w"> </span>-t<span class="w"> </span>yolf:gpu<span class="w"> </span>.
 <a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>docker<span class="w"> </span>run<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>yolf:gpu
 <a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>
-<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="c1"># Intel XPU (in preview)</span>
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="c1"># Intel XPU image (preview; package runtime supported)</span>
 <a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>docker<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.xpu<span class="w"> </span>-t<span class="w"> </span>yolf:xpu<span class="w"> </span>.
 <a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>docker<span class="w"> </span>run<span class="w"> </span>--device<span class="o">=</span>/dev/dri<span class="w"> </span>-p<span class="w"> </span><span class="m">5004</span>:5000<span class="w"> </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>yolf:xpu
 </code></pre></div>

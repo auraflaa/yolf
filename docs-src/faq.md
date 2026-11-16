@@ -38,9 +38,9 @@ only when one is available.
 
 ### Which devices and runtimes are supported?
 
-CPU and **OpenVINO CPU** are supported today. CUDA, ROCm, Apple MPS, Intel XPU,
-Windows DirectML/Qualcomm, ONNX Runtime providers, TensorRT engines, CoreML,
-QNN, and Rockchip RKNN are in preview. See
+CPU, **OpenVINO CPU/GPU**, **Intel XPU**, **NVIDIA CUDA**, ONNX Runtime, and
+native TensorRT are supported. AMD ROCm, Apple MPS, Windows DirectML/Qualcomm,
+Core ML, QNN, and Rockchip RKNN are in preview. See
 [Runtime support](guide/backend-validation.md), [Hardware acceleration](guide/hardware.md),
 and [Edge deployment](guide/edge-deployment.md).
 

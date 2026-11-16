@@ -106,9 +106,9 @@ resolution the detector runs.
 
 ## Runtime support
 
-**CPU** and **OpenVINO CPU** are supported today. CUDA, ROCm, MPS, XPU,
-DirectML, OpenVINO GPU, ONNX Runtime providers, TensorRT, and RKNN are in
-preview. Check your environment before deploying:
+**CPU**, **OpenVINO CPU/GPU**, **Intel XPU**, **NVIDIA CUDA**, **ONNX Runtime**,
+and native **TensorRT** are supported. ROCm, MPS, Windows DirectML, Core ML,
+QNN, and RKNN are in preview. Check your environment before deploying:
 
 ```bash
 yolf env --json

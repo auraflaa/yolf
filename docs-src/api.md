@@ -255,8 +255,9 @@ validation steps.
 ## Hardware Acceleration & Device Matrix
 
 !!! note "Runtime support"
-    CPU and OpenVINO CPU are supported. The other device targets are in
-    preview. See [Runtime support](guide/backend-validation.md).
+    CPU, OpenVINO CPU/GPU, Intel XPU, and NVIDIA CUDA are supported. ROCm,
+    Apple MPS, and Windows DirectML are in preview. See
+    [Runtime support](guide/backend-validation.md).
 
 YOLF has routing for the following device targets:
 
@@ -264,11 +265,11 @@ YOLF has routing for the following device targets:
 |---|---|---|
 | **CPU Fallback** | `device="cpu"` | **Supported** |
 | **OpenVINO CPU** | `device="intel:cpu"` or `"openvino:cpu"` | **Supported** |
-| **OpenVINO GPU** | `device="intel:gpu"` or `"openvino:gpu"` | Preview |
-| **NVIDIA GPU** | `device="cuda"` or `"cuda:0"` | Preview |
+| **OpenVINO GPU** | `device="intel:gpu"` or `"openvino:gpu"` | **Supported** |
+| **NVIDIA GPU** | `device="cuda"` or `"cuda:0"` | **Supported** |
+| **Intel GPU (XPU)** | `device="xpu"` or `"xpu:0"` | **Supported** |
 | **AMD GPU** | `device="rocm"`, `"hip"`, `"amd"`, or `"cuda"` | Preview |
 | **Apple Silicon** | `device="mps"` | Preview |
-| **Intel GPU (XPU)** | `device="xpu"` or `"xpu:0"` | Preview |
 | **Windows DirectML** | `device="qualcomm"`, `"dml"`, `"directml"`, `"adreno"`, or `"privateuseone:0"` | Preview |
 
 The OpenVINO path is Ultralytics-only. `"openvino"` selects the OpenVINO GPU
@@ -283,14 +284,14 @@ Runtime selection is independent of the device table:
 
 | Runtime | `backend` | Model | `provider` | Status |
 |---|---|---|---|---|
-| PyTorch / Ultralytics | `auto`, `ultralytics` | `.pt`, Ultralytics-managed exports | - | CPU supported; accelerators in preview |
-| ONNX Runtime | `onnxruntime` | `.onnx`, `.ort` | `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, `rocm` | Preview |
-| TensorRT | `tensorrt` | `.engine`, `.plan` | - | Preview |
-| Intel OpenVINO | `openvino` | OpenVINO IR directory | - | CPU supported; GPU in preview |
+| PyTorch / Ultralytics | `auto`, `ultralytics` | `.pt`, Ultralytics-managed exports | - | **Supported** |
+| ONNX Runtime | `onnxruntime` | `.onnx`, `.ort` | `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, `rocm` | **Supported** for CPU/CUDA/TensorRT; other providers preview |
+| TensorRT | `tensorrt` | `.engine`, `.plan` | - | **Supported** |
+| Intel OpenVINO | `openvino` | OpenVINO IR directory | - | **Supported** for CPU/GPU |
 | Rockchip RKNN | `rknn` | `.rknn` | - | Preview |
 
 ```python
-# Targets in preview; verify with scripts/backend_smoke.py first.
+# Supported GPU paths; verify with scripts/backend_smoke.py first.
 YOLF(model="yolo26s.engine", backend="tensorrt", device="cuda")
 YOLF(model="yolo26s.onnx", backend="onnxruntime", provider="cuda")
 YOLF(model="yolov8s_openvino_model", backend="openvino", device="intel:gpu")
@@ -303,9 +304,9 @@ for the supported-versus-preview status.
 
 Device selection is automatic by default (`device=None`), discovering available
 hardware in priority order: CUDA/ROCm → MPS → XPU → OpenVINO `intel:gpu` →
-DirectML → CPU. Auto-detection is best-effort routing, not a validation claim;
-it can select a target in preview. For a supported path, pass
-`device="cpu"` or `device="intel:cpu"` explicitly. Auto-detection never selects
+DirectML → CPU. Auto-detection is best-effort routing. Pin the device
+explicitly when you need a specific runtime; it can still select a preview
+target. Auto-detection never selects
 OpenVINO CPU because it is an optional dependency; request `device="openvino"`
 or `"intel:cpu"` explicitly to use it. Explicit `intel:gpu`, `rocm`, `dml`, and
 `qualcomm` requests fail fast instead of silently running on CPU. Torchvision,
