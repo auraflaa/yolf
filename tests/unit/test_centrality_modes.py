@@ -8,6 +8,7 @@ from yolf.utils import (
     calculate_centrality as yolf_calculate_centrality,
 )
 from yolf.utils import (
+    calculate_centrality_many,
     centrality_nms,
 )
 from yolf_a.utils import calculate_centrality as yolf_a_calculate_centrality
@@ -176,6 +177,41 @@ class CentralityModesTest(unittest.TestCase):
                 canonical,
                 msg=legacy,
             )
+
+
+class BatchedCentralityTest(unittest.TestCase):
+    def test_matches_scalar_helper(self):
+        rng = np.random.default_rng(7)
+        boxes = rng.uniform([-40, -40, -40, -40], [680, 680, 680, 680], size=(200, 4))
+        boxes[:, 2] = np.maximum(boxes[:, 2], boxes[:, 0] + 1.0)
+        boxes[:, 3] = np.maximum(boxes[:, 3], boxes[:, 1] + 1.0)
+        scores = rng.uniform(0.01, 1.0, size=200)
+        tile = [0, 0, 640, 640]
+        for mode in ("centrality", "projection", "pe_v2", "gaussian"):
+            expected = [
+                yolf_calculate_centrality(box, tile, score, mode, {})
+                for box, score in zip(boxes, scores)
+            ]
+            actual = calculate_centrality_many(boxes, tile, scores, mode, {})
+            np.testing.assert_allclose(actual, expected, rtol=0.0, atol=1e-12, err_msg=mode)
+
+    def test_centered_and_empty(self):
+        empty = calculate_centrality_many([], [0, 0, 640, 640], [], "projection", {})
+        self.assertEqual(empty.shape, (0,))
+        centered = calculate_centrality_many(
+            [[315, 315, 325, 325]], [0, 0, 640, 640], [0.9], "projection", {}
+        )
+        self.assertEqual(float(centered[0]), 1.0)
+
+    def test_negative_lambda_returns_scores(self):
+        actual = calculate_centrality_many(
+            [[10, 10, 30, 30], [100, 100, 160, 160]],
+            [0, 0, 640, 640],
+            [0.2, 0.7],
+            "projection",
+            {"lambda_pe": -1.0},
+        )
+        np.testing.assert_allclose(actual, [0.2, 0.7], rtol=0.0, atol=1e-12)
 
 
 if __name__ == "__main__":

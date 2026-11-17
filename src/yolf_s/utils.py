@@ -523,7 +523,7 @@ def centrality_nms(
             break
         ious = _iou_one_to_many(boxes[i], boxes[order[1:]])
         losers = order[1:][ious > iou_threshold]
-        suppressed.extend(round(float(c), 4) for c in rows[losers, 5])
+        suppressed.extend([round(float(c), 4) for c in rows[losers, 5]])
         if details is not None:
             winner_id = int(row_ids[i])
             for position, candidate in enumerate(order[1:]):

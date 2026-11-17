@@ -26,12 +26,12 @@ import time
 import traceback
 
 import numpy as np
-import torch
 import yaml
 
 from yolf import utils
 from yolf.common.image_loader import load_image_from_mapping
 from yolf.common.logger import Logger
+from yolf.common.runtime import maybe_empty_cuda_cache
 from yolf.common.spatial import grid_windows, target_window
 from yolf.errors import ConfigurationError, InferenceError, YOLFError
 from yolf.params import coalesce, normalize_params, to_bool
@@ -517,7 +517,12 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                 boxes = np.round(
                     (det[:, :4] - tile_offset) / ratio
                 ).astype(np.int32)
-                for bbox, bclass, score in zip(boxes, det[:, 5], det[:, 4]):
+                centrality_values = utils.calculate_centrality_many(
+                    boxes, batch_win_pos, det[:, 4], gnms_mode, json_data
+                )
+                for bbox, bclass, score, centrality in zip(
+                    boxes, det[:, 5], det[:, 4], centrality_values
+                ):
                     xywh = int(bbox[0]), int(bbox[1]), int(bbox[2] - bbox[0]), int(bbox[3] - bbox[1])
 
                     bclass_label = label_fn(int(bclass))
@@ -543,8 +548,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                                             'grid' if is_grid else 'zoom', bool(edge)))
 
                     # Calculate Centrality (Geometric Trust)
-                    centrality = utils.calculate_centrality(bbox, batch_win_pos, score, gnms_mode, json_data)
-
+                    # ``centrality`` was computed for the whole tile above.
                     boundbox = {
                         'label': bclass_label,
                         'score': str(score),
@@ -563,16 +567,29 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         base_scale = float(json_data.get('base_centrality_scale', merged_cfg.get('base_centrality_scale', 0.5)))
         stage_metrics['base_trust_px'] = base_trust_px
         stage_metrics['base_centrality_scale'] = base_scale
-        for obj in base_detections:
-            if float(obj['score']) < confidence:
-                continue
+        base_eligible = [
+            obj for obj in base_detections
+            if float(obj['score']) >= confidence
+        ]
+        if base_eligible:
+            base_boxes = np.asarray(
+                [obj['orig_bbox'] for obj in base_eligible], dtype=np.float64
+            ).reshape(-1, 4)
+            base_scores = np.asarray(
+                [float(obj['score']) for obj in base_eligible], dtype=np.float64
+            )
+            base_centralities = utils.calculate_centrality_many(
+                base_boxes, [0, 0, width, height], base_scores, gnms_mode, json_data
+            )
+        else:
+            base_centralities = np.zeros((0,), dtype=np.float64)
+        for obj, base_q in zip(base_eligible, base_centralities):
             x1, y1, x2, y2 = obj['orig_bbox']
             bw, bh = x2 - x1, y2 - y1
             if bw > base_trust_px or bh > base_trust_px:
                 centrality = 1.1  # Supreme trust for large objects
             else:
-                Q = utils.calculate_centrality([x1, y1, x2, y2], [0, 0, width, height], float(obj['score']), gnms_mode, json_data)
-                centrality = Q * base_scale
+                centrality = float(base_q) * base_scale
             base_pass_keepers.append({
                 'label': obj['label'],
                 'score': str(obj['score']),
@@ -608,14 +625,20 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         stage_metrics['fusion'] = fusion_mode
         bounding_boxes = []
         all_suppressed_centralities = []
+        rows_by_label = (
+            utils.frames_to_rows_by_label(tile_predictions)
+            if fusion_mode == 'centrality_nms'
+            else {}
+        )
         for label in dataset_instance.include:
             if fusion_mode == 'legacy_gnms':
                 merged, suppressed_c = utils.merge_patch_predictions(
                     tile_predictions, label, image_copy, global_nms_threshold, sort_by_centrality=sort_by_centrality
                 )
             elif fusion_mode == 'centrality_nms':
-                merged, suppressed_c = utils.fuse_centrality_nms(
-                    tile_predictions, label, global_nms_threshold, fusion_w
+                merged, suppressed_c = utils.fuse_centrality_nms_from_rows(
+                    rows_by_label.get(label, np.zeros((0, 6), dtype=float)),
+                    label, global_nms_threshold, fusion_w
                 )
             else:
                 raise ConfigurationError(
@@ -661,8 +684,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
 
         # Cleanup
         del masked, image, image_copy, tile_predictions, batch_im_id_list, slide_window
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
+        maybe_empty_cuda_cache()
 
         return json_data_out
 

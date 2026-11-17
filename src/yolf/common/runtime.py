@@ -16,13 +16,18 @@
 
 YOLF_DATASET: Name of the label set a server must load.
 YOLF_MAX_BATCH: Largest number of tiles handed to detector in one forward pass.
+YOLF_EMPTY_CACHE_INTERVAL: Release unused CUDA blocks every N images (0 disables).
 """
 
 import os
+from itertools import count
 
 DATASET_ENV = "YOLF_DATASET"
 MAX_BATCH_ENV = "YOLF_MAX_BATCH"
+EMPTY_CACHE_ENV = "YOLF_EMPTY_CACHE_INTERVAL"
 DEFAULT_MAX_BATCH = 16
+DEFAULT_EMPTY_CACHE_INTERVAL = 100
+_empty_cache_calls = count(1)
 
 
 def dataset_override():
@@ -86,3 +91,45 @@ def chunked(seq, size):
         length = len(seq)
     for i in range(0, length, size):
         yield seq[i:i + size]
+
+
+def empty_cache_interval():
+    """Number of images between CUDA cache releases (0 disables)."""
+    raw = os.environ.get(EMPTY_CACHE_ENV, "").strip()
+    if not raw:
+        return DEFAULT_EMPTY_CACHE_INTERVAL
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        return DEFAULT_EMPTY_CACHE_INTERVAL
+
+
+def reset_empty_cache_counter():
+    """Reset the process-local call counter (used by tests)."""
+    global _empty_cache_calls
+    _empty_cache_calls = count(1)
+
+
+def maybe_empty_cuda_cache():
+    """Release unused CUDA blocks at most once every N calls.
+
+    ``torch.cuda.empty_cache()`` is a synchronizing allocator operation and is
+    intentionally not run after every image.  The caching allocator reuses
+    blocks across images; a periodic release keeps long live-server runs from
+    accumulating reserved memory without paying the cost on every request.
+    Set ``YOLF_EMPTY_CACHE_INTERVAL=1`` for the historical per-image behaviour,
+    or ``0`` to disable releases entirely.
+    """
+    interval = empty_cache_interval()
+    if interval <= 0:
+        return False
+    try:
+        import torch
+        if not torch.cuda.is_available():
+            return False
+    except Exception:
+        return False
+    if next(_empty_cache_calls) % interval != 0:
+        return False
+    torch.cuda.empty_cache()
+    return True

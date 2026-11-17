@@ -61,5 +61,50 @@ class LegacyFusionSortingTests(unittest.TestCase):
         self.assertEqual(calls, [True])
 
 
+class BatchedFusionTests(unittest.TestCase):
+    def test_grouped_rows_match_per_label_fusion(self):
+        frames = []
+        for index in range(8):
+            for label, offset in (("person", 0), ("car", 25)):
+                frames.append(
+                    {
+                        "frame_id": index,
+                        "frame_pos": (index * 10, index * 7, 100, 100),
+                        "bounding_boxes": [
+                            {
+                                "bbox": [10 + offset, 12, 30, 34],
+                                "label": label,
+                                "score": f"{0.9 - index * 0.05:.6f}",
+                                "centrality": 0.2 + index * 0.05,
+                            },
+                            {
+                                "bbox": [18 + offset, 20, 28, 30],
+                                "label": label,
+                                "score": f"{0.8 - index * 0.04:.6f}",
+                                "centrality": 0.3 + index * 0.04,
+                            },
+                        ],
+                    }
+                )
+        grouped = utils.frames_to_rows_by_label(frames)
+        for label in ("person", "car"):
+            expected = utils.fuse_centrality_nms(frames, label, 0.4, 0.5)
+            actual = utils.fuse_centrality_nms_from_rows(
+                grouped[label], label, 0.4, 0.5
+            )
+            self.assertEqual(actual[0], expected[0])
+            self.assertEqual(actual[1], expected[1])
+
+    def test_missing_label_is_empty(self):
+        grouped = utils.frames_to_rows_by_label([])
+        self.assertEqual(grouped, {})
+        import numpy as np
+        kept, suppressed = utils.fuse_centrality_nms_from_rows(
+            np.zeros((0, 6), dtype=float), "person", 0.4, 0.5
+        )
+        self.assertEqual(kept, [])
+        self.assertEqual(suppressed, [])
+
+
 if __name__ == "__main__":
     unittest.main()

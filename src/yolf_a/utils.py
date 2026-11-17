@@ -662,7 +662,7 @@ def centrality_nms(rows, iou_threshold=0.4, centrality_weight=0.5):
             break
         ious = _iou_one_to_many(boxes[i], boxes[order[1:]])
         losers = order[1:][ious > iou_threshold]
-        suppressed.extend(round(float(c), 4) for c in rows[losers, 5])
+        suppressed.extend([round(float(c), 4) for c in rows[losers, 5]])
         order = order[1:][ious <= iou_threshold]
     return rows[keep], suppressed
 

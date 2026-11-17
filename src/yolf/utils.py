@@ -585,6 +585,69 @@ def calculate_centrality(bbox, batch_win_pos, score, gnms_mode, json_data):
     return float(C)
 
 
+def calculate_centrality_many(boxes, batch_win_pos, scores, gnms_mode, json_data):
+    """Vectorised :func:`calculate_centrality` for one tile's detections.
+
+    The scalar helper is retained for the FRS/targeting paths, where it is
+    called once per candidate.  The tile post-processing loop calls it once per
+    detection (hundreds of times per image); this batched form computes exactly
+    the same projection/centrality kernels with NumPy and falls back to the
+    scalar helper for the Gaussian kernel.
+    """
+    boxes = np.asarray(boxes, dtype=np.float64).reshape(-1, 4)
+    if boxes.shape[0] == 0:
+        return np.zeros((0,), dtype=np.float64)
+    mode = canonical_centrality_mode(gnms_mode)
+    if mode == "gaussian":
+        return np.asarray(
+            [
+                calculate_centrality(box, batch_win_pos, score, mode, json_data)
+                for box, score in zip(boxes, scores)
+            ],
+            dtype=np.float64,
+        )
+
+    tile_w = float(batch_win_pos[2] - batch_win_pos[0])
+    tile_h = float(batch_win_pos[3] - batch_win_pos[1])
+    t_cx, t_cy = tile_w / 2.0, tile_h / 2.0
+    obj_cx = (boxes[:, 0] + boxes[:, 2]) / 2.0
+    obj_cy = (boxes[:, 1] + boxes[:, 3]) / 2.0
+    dx = obj_cx - t_cx
+    dy = obj_cy - t_cy
+    dist = np.hypot(dx, dy)
+    centered = dist < 1e-6
+
+    safe_dist = np.where(centered, 1.0, dist)
+    cos_theta = np.divide(dx, safe_dist, out=np.zeros_like(dx), where=~centered)
+    sin_theta = np.divide(dy, safe_dist, out=np.zeros_like(dy), where=~centered)
+    abs_cos = np.abs(cos_theta)
+    abs_sin = np.abs(sin_theta)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        r_dir_x = np.where(abs_cos > 0.0, (tile_w / 2.0) / abs_cos, np.inf)
+        r_dir_y = np.where(abs_sin > 0.0, (tile_h / 2.0) / abs_sin, np.inf)
+    r_dir = np.minimum(r_dir_x, r_dir_y)
+    centrality = np.maximum(0.0, 1.0 - dist / r_dir)
+    centrality[centered] = 1.0
+
+    if mode == "centrality":
+        return centrality
+
+    width = boxes[:, 2] - boxes[:, 0]
+    height = boxes[:, 3] - boxes[:, 1]
+    extent = (width / 2.0) * abs_cos + (height / 2.0) * abs_sin
+    beta = float(os.getenv("GNMS_BETA", json_data.get("beta", 0.5)))
+    s_min = float(os.getenv("GNMS_S_MIN", json_data.get("s_min", 0.05)))
+    scale = np.maximum(
+        s_min, ((width * height) / (tile_w * tile_h)) ** beta
+    )
+    lambda_pe = float(os.getenv("GNMS_LAMBDA", json_data.get("lambda_pe", 1.0)))
+    if lambda_pe < 0:
+        return np.asarray(scores, dtype=np.float64)
+    values = centrality * (1.0 - lambda_pe * scale * (extent / r_dir))
+    values[centered] = 1.0
+    return values
+
+
 # ---------------------------------------------------------------------------
 # Effective Radius & FRS Geometry
 # ---------------------------------------------------------------------------
@@ -623,16 +686,31 @@ def foveal_suppression_zone(x1, y1, x2, y2, half_central):
 # ---------------------------------------------------------------------------
 def _frames_to_rows(bounding_boxes, label):
     """Map every detection of label to image coordinates."""
-    rows = []
+    return frames_to_rows_by_label(bounding_boxes).get(
+        label, np.zeros((0, 6), dtype=float)
+    )
+
+
+def frames_to_rows_by_label(bounding_boxes):
+    """Map every detection to image coordinates, grouped by label.
+
+    The fusion loop needs one row array per class.  Building all classes in a
+    single pass avoids rescanning every frame once per label.
+    """
+    grouped = {}
     for frame in bounding_boxes:
         px, py = frame['frame_pos'][0], frame['frame_pos'][1]
         for b in frame['bounding_boxes']:
-            if b['label'] != label:
-                continue
+            label = b['label']
             x, y, w, h = b['bbox']
-            rows.append([x + px, y + py, x + px + w, y + py + h,
-                         float(b['score']), float(b.get('centrality', 0.0))])
-    return np.array(rows, dtype=float).reshape(-1, 6)
+            grouped.setdefault(label, []).append(
+                [x + px, y + py, x + px + w, y + py + h,
+                 float(b['score']), float(b.get('centrality', 0.0))]
+            )
+    return {
+        label: np.asarray(rows, dtype=float).reshape(-1, 6)
+        for label, rows in grouped.items()
+    }
 
 
 def _iou_one_to_many(box, boxes):
@@ -669,7 +747,7 @@ def centrality_nms(rows, iou_threshold=0.4, centrality_weight=0.5):
             break
         ious = _iou_one_to_many(boxes[i], boxes[order[1:]])
         losers = order[1:][ious > iou_threshold]
-        suppressed.extend(round(float(c), 4) for c in rows[losers, 5])
+        suppressed.extend([round(float(c), 4) for c in rows[losers, 5]])
         order = order[1:][ious <= iou_threshold]
     return rows[keep], suppressed
 
@@ -847,9 +925,8 @@ def drop_fragments(boxes, base_boxes, min_frac, min_side, score_margin=0.1):
 
 
 
-def fuse_centrality_nms(bounding_boxes, label, iou_threshold=0.4, centrality_weight=0.5):
-    """Drop-in replacement for merge_patch_predictions using centrality_nms."""
-    rows = _frames_to_rows(bounding_boxes, label)
+def fuse_centrality_nms_from_rows(rows, label, iou_threshold=0.4, centrality_weight=0.5):
+    """Fuse one label's precomputed rows with centrality-weighted NMS."""
     kept, suppressed = centrality_nms(rows, iou_threshold, centrality_weight)
     out = []
     for r in kept:
@@ -857,4 +934,12 @@ def fuse_centrality_nms(bounding_boxes, label, iou_threshold=0.4, centrality_wei
         out.append({'bbox': [x1, y1, x2 - x1, y2 - y1], 'label': label,
                     'score': f'{r[4]}'})
     return out, suppressed
+
+
+def fuse_centrality_nms(bounding_boxes, label, iou_threshold=0.4, centrality_weight=0.5):
+    """Drop-in replacement for merge_patch_predictions using centrality_nms."""
+    rows = _frames_to_rows(bounding_boxes, label)
+    return fuse_centrality_nms_from_rows(
+        rows, label, iou_threshold, centrality_weight
+    )
 
