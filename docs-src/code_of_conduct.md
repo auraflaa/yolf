@@ -49,7 +49,7 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Reporting & Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported privately to the project team at [priyangshumukherjee07@gmail.com](mailto:priyangshumukherjee07@gmail.com) or by contacting repository maintainers directly on GitHub. All reports will be reviewed promptly and kept confidential.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported privately to the project team at [priyangshu.tech@gmail.com](mailto:priyangshu.tech@gmail.com) or by contacting repository maintainers directly on GitHub. All reports will be reviewed promptly and kept confidential.
 
 ---
 

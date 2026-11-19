@@ -7,9 +7,16 @@ type: software
 authors:
   - family-names: Mukherjee
     given-names: Priyangshu
-    email: priyangshumukherjee07@gmail.com
+    email: priyangshu.tech@gmail.com
+    affiliation: "RV University, Bengaluru, India"
     alias: auraflaa
     website: "https://github.com/auraflaa"
+  - family-names: Reddy
+    given-names: Rao Kumar Shrinidhi
+    affiliation: "RV University, Bengaluru, India"
+  - family-names: Hathwar TN
+    given-names: Ankitha
+    affiliation: "RV University, Bengaluru, India"
 repository-code: "https://github.com/auraflaa/yolf"
 url: "https://auraflaa.github.io/yolf/"
 license: Apache-2.0

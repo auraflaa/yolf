@@ -59,7 +59,7 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the project team at [priyangshumukherjee07@gmail.com](mailto:priyangshumukherjee07@gmail.com) or
+reported to the project team at [priyangshu.tech@gmail.com](mailto:priyangshu.tech@gmail.com) or
 by contacting repository maintainers privately. All complaints will be reviewed
 and investigated promptly and fairly.
 

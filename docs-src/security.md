@@ -24,7 +24,7 @@ current published release line once releases are available:
 If you discover a security issue or vulnerability in YOLF, please report it privately:
 
 1. **GitHub Security Advisory (Preferred)**: Navigate to the **Security** tab of the [auraflaa/yolf](https://github.com/auraflaa/yolf) repository and click **Report a vulnerability**.
-2. **Private Email**: Send an encrypted or confidential report to [priyangshumukherjee07@gmail.com](mailto:priyangshumukherjee07@gmail.com).
+2. **Private Email**: Send an encrypted or confidential report to [priyangshu.tech@gmail.com](mailto:priyangshu.tech@gmail.com).
 
 ### What to Include in Your Report
 

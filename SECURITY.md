@@ -19,7 +19,7 @@ current published release line once releases are available:
 If you discover a security vulnerability in YOLF, please report it privately through GitHub Security Advisories:
 - Navigate to the **Security** tab of the repository on GitHub.
 - Click **Report a vulnerability** to open a confidential advisory draft.
-- Alternatively, email the maintainers privately at [priyangshumukherjee07@gmail.com](mailto:priyangshumukherjee07@gmail.com).
+- Alternatively, email the maintainers privately at [priyangshu.tech@gmail.com](mailto:priyangshu.tech@gmail.com).
 
 ### What to Include in Your Report
 
