@@ -1,7 +1,7 @@
 ---
 name: yolf
 description: Set up, verify, and use YOLF (You Only Look Focused) for training-free adaptive small-object detection on high-resolution, aerial, satellite, maritime, and surveillance imagery. Use when the user mentions YOLF, You Only Look Focused, adaptive or tiled inference, small objects in a large image, or asks to install, run, serve, tune, or troubleshoot YOLF. Do not use for plain Ultralytics training, generic YOLO inference without YOLF, or YOLF repository development.
-license: Apache-2.0
+license: PolyForm-Noncommercial-1.0.0
 compatibility: Python 3.9+ (3.11+ recommended); optional PyTorch, Ultralytics, OpenCV, or ONNX/OpenVINO/TensorRT runtime; network access for PyPI and model weights.
 metadata:
   version: "0.1.0"
@@ -43,7 +43,7 @@ Follow these unless the user explicitly overrides them.
   command, and measured result. Never compare runs with different settings and
   call it a model difference.
 - **Keep benchmark presets out of normal inference.** `default` and `fast` are
-  operating presets. `campaign_v3`, `campaign`, `paper`, and `reproduce_v3` are
+  operating presets. `campaign_v3`, `campaign`, `benchmark`, and `reproduce_v3` are
   low-confidence benchmark-reproduction presets; they produce many boxes and
   are not everyday defaults.
 - **YOLF is for high-resolution imagery.** If a single detector pass already
@@ -96,7 +96,7 @@ be added between releases.
 | Provide an HTTP endpoint or container service | Server |
 | Choose base/A/S or improve results | Variants and tuning |
 | Explain an error, OOM, or bad device | Troubleshooting |
-| Measure AP or reproduce paper numbers | Out of scope; use the benchmarking protocol with the exact config |
+| Measure AP or reproduce benchmark numbers | Out of scope; use the benchmarking protocol with the exact config |
 | Train, fine-tune, or benchmark YOLO itself | Out of scope; explain and point to the detector or benchmarking docs |
 
 ## Setup
@@ -456,7 +456,7 @@ Named presets:
 
 - `default` — variant defaults.
 - `fast` — fewer zoom targets and score-based selection; interactive only.
-- `campaign_v3`, `campaign`, `paper`, `reproduce_v3` — low-confidence
+- `campaign_v3`, `campaign`, `benchmark`, `reproduce_v3` — low-confidence
   benchmark-reproduction presets. Do not use them as everyday defaults.
 
 ## Hardware and backends
@@ -554,7 +554,7 @@ Use this skill for **using** YOLF. Do not use it for:
 - training or fine-tuning YOLO models;
 - generic Ultralytics inference where YOLF is not involved;
 - developing the YOLF repository itself;
-- reproducing paper benchmarks without the separate benchmarking protocol;
+- reproducing benchmark results without the separate benchmarking protocol;
 - deep Docker/Kubernetes deployment; point to the repository's deployment docs.
 
 ## Official documentation

@@ -24,7 +24,7 @@ the output does **not** support.
     `status` field distinguishes `development`, `current`, `ablation`, and
     `historical` runs. A `current` run also requires `--protocol`, an official
     split, a frozen model, image hashing, bootstrap intervals, and the ledger.
-    Do not quote a `development` run in a paper, README, or release note.
+    Do not quote a `development` run in an external report, README, or release note.
 
 ## Install
 
@@ -242,7 +242,7 @@ caveat explicitly:
   over IoU 0.50:0.05:0.95.
 
 These choices are reproducible, but they mean the numbers are **not directly
-comparable** to COCO leaderboard mAP. When comparing with a paper that used
+comparable** to COCO leaderboard mAP. When comparing with a published result that used
 pycocotools, re-evaluate the YOLF run with the same evaluator or state the
 difference explicitly.
 

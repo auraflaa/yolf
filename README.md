@@ -6,7 +6,7 @@
   <a href="https://github.com/auraflaa/yolf/releases"><img src="https://img.shields.io/badge/status-pre--release-orange" alt="Pre-release"></a>
   <a href="https://auraflaa.github.io/yolf/"><img src="https://img.shields.io/badge/docs-GitHub_Pages-blue.svg" alt="Documentation"></a>
   <a href="https://auraflaa.github.io/yolf/installation/"><img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="Python 3.9+"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-blue.svg" alt="License"></a>
 </p>
 
 <p align="center">
@@ -741,7 +741,7 @@ We welcome community contributions, bug reports, and suggestions. Development ha
 
 ## Citation
 
-If you use YOLF in academic work, cite the repository using the metadata in
+If you use YOLF in your work, cite the software using the metadata in
 [`CITATION.cff`](CITATION.cff). GitHub's "Cite this repository" button reads the
 same file.
 
@@ -749,4 +749,6 @@ same file.
 
 ## License
 
-YOLF is open-source software licensed under the [Apache 2.0 License](LICENSE).
+YOLF is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). The license permits noncommercial research, academic, and evaluation use; it is not an OSI-approved open-source license.
+
+For commercial licensing, enterprise deployment, or patent permissions, contact the authors.

@@ -13,7 +13,7 @@ LABEL description="YOLF Adaptive High-Resolution Object Detection - CPU Inferenc
 LABEL org.opencontainers.image.title="YOLF CPU server"
 LABEL org.opencontainers.image.version="${YOLF_BUILD_VERSION}"
 LABEL org.opencontainers.image.source="https://github.com/auraflaa/yolf"
-LABEL org.opencontainers.image.licenses="Apache-2.0"
+LABEL org.opencontainers.image.licenses="PolyForm-Noncommercial-1.0.0"
 
 # YOLF_MODEL is required at runtime; no checkpoint is bundled or defaulted.
 ENV DEBIAN_FRONTEND=noninteractive \

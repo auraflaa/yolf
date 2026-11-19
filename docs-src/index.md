@@ -156,4 +156,4 @@ one-image check.
 
 ---
 
-<sub>YOLF is released under the Apache-2.0 License. Media attribution lives in <a href="assets/ATTRIBUTION.txt">docs-src/assets/ATTRIBUTION.txt</a>.</sub>
+<sub>YOLF is released under the PolyForm Noncommercial License 1.0.0. Media attribution lives in <a href="assets/ATTRIBUTION.txt">docs-src/assets/ATTRIBUTION.txt</a>.</sub>

@@ -6,7 +6,7 @@ site_url: https://auraflaa.github.io/yolf/
 repo_url: https://github.com/auraflaa/yolf
 repo_name: auraflaa/yolf
 edit_uri: edit/main/docs-src/
-copyright: YOLF is released under the Apache-2.0 License
+copyright: YOLF is released under the PolyForm Noncommercial License 1.0.0
 
 docs_dir: docs-src
 site_dir: docs

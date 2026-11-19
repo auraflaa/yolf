@@ -51,6 +51,6 @@ body:
     id: additional_context
     attributes:
       label: Additional Context
-      description: Links to papers, benchmarks, datasets, or external references.
+      description: Links to publications, benchmarks, datasets, or external references.
     validations:
       required: false

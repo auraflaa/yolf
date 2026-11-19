@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-message: "If you use YOLF in your research, please cite it as below."
-title: "YOLF: You Only Look Focused — Training-Free Adaptive Small-Object Detection"
-abstract: "YOLF is a training-free adaptive inference layer for small-object detection on high-resolution imagery."
+message: "If you use YOLF in your work, please cite the software as below."
+title: "YOLF: You Only Look Focused"
+abstract: "A training-free adaptive inference library for small-object detection on high-resolution imagery."
 version: "0.1.0"
 type: software
 authors:
@@ -19,7 +19,7 @@ authors:
     affiliation: "RV University, Bengaluru, India"
 repository-code: "https://github.com/auraflaa/yolf"
 url: "https://auraflaa.github.io/yolf/"
-license: Apache-2.0
+license: PolyForm-Noncommercial-1.0.0
 keywords:
   - object detection
   - small object detection

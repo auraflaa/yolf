@@ -1,16 +1,8 @@
-# Copyright 2026 Anonymous Authors
+# Copyright 2026 Priyangshu Mukherjee
 #
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+# Licensed under the PolyForm Noncommercial License 1.0.0.
+# See the LICENSE file for the full license text.
+# Commercial use requires a separate license.
 
 """Named, reproducible configuration presets.
 
@@ -43,13 +35,13 @@ PRESETS: Dict[str, Dict[str, Any]] = {
         "gnms_mode": "projection",
     },
     # A deliberately smaller/faster configuration for interactive use.  It is
-    # not a benchmark preset and must not be used for paper numbers.
+    # not a benchmark preset and must not be used for benchmark numbers.
     "fast": {
         "max_targets": 2,
         "target_select": "score",
     },
 }
-PRESETS["paper"] = dict(PRESETS["campaign_v3"])
+PRESETS["benchmark"] = dict(PRESETS["campaign_v3"])
 PRESETS["reproduce_v3"] = dict(PRESETS["campaign_v3"])
 
 

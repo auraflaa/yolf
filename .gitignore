@@ -76,3 +76,7 @@ ci-artifacts/
 # intentionally tracked when results are cited; run artifacts are not.
 benchmarks/runs/
 *.jsonl.lock
+
+# Local research workspace and generated benchmark artifacts (never commit)
+scratch/
+benchmark_results/

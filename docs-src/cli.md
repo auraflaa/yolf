@@ -76,7 +76,7 @@ The full per-variant matrix is in the [README hyperparameter reference](https://
 | `--iou-threshold`, `--iou`, `--threshold` | `float` | `0.4` | Detector NMS IoU (per-patch candidates). |
 | `--base-pass-iou` | `float` | `0.25` | NMS IoU for the global base pass. |
 | `--global-nms-threshold`, `--fusion-iou-threshold` | `float` | `0.4` | IoU threshold for global fusion. |
-| `--preset` | `str` | none | `default` or `fast`; `campaign_v3`/`campaign`/`paper`/`reproduce_v3` reproduce the v3 benchmark and are not for everyday inference. |
+| `--preset` | `str` | none | `default` or `fast`; `campaign_v3`/`campaign`/`benchmark`/`reproduce_v3` reproduce the benchmark operating point and are not for everyday inference. |
 | `--grid-size`, `--tile-size` | `int` | `640` | Coverage grid slice size in pixels. |
 | `--static-tile-size` | `str` | `640` | YOLF-S static tile size in pixels, or `cell`. |
 | `--zoom-size`, `--target-tile-size` | `int` | `320` | Layer-2 zoom crop size. |

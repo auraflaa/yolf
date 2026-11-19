@@ -1,4 +1,4 @@
-# Copyright 2026 Anonymous Authors
+# Copyright 2026 Priyangshu Mukherjee
 """Model-loading failure guards (pure stdlib).
 
 Single source for the hard-fail behavior required by the benchmark integrity

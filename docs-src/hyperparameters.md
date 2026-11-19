@@ -84,7 +84,7 @@ CLI registers shared flags for both `predict` and `serve`.
 | `fast` | `max_targets=2`, `target_select=score` | Smaller/faster interactive run |
 | `campaign_v3` | `confidence=0.01`, `iou_threshold=0.65`, `base_pass_iou=0.25`, `gnms_mode=projection` | Benchmark reproduction only; not an everyday default |
 | `campaign` | Alias of `campaign_v3` | Benchmark reproduction only |
-| `paper` | Alias of `campaign_v3` | Benchmark reproduction only |
+| `benchmark` | Alias of `campaign_v3` | Benchmark reproduction only |
 | `reproduce_v3` | Alias of `campaign_v3` | Benchmark reproduction only |
 
 The benchmark presets reproduce the low-confidence v3 campaign operating
