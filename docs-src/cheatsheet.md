@@ -5,6 +5,10 @@ description: "Copy-paste YOLF snippets for the Python API, CLI, server, Docker, 
 
 # YOLF Cheatsheet
 
+!!! note "Pre-release"
+    Until `v0.1.0` is published, install from a checkout or a local wheel. The
+    PyPI and Docker Hub commands below assume the release artifacts exist.
+
 ## Install
 
 ```bash
@@ -36,17 +40,20 @@ result.save("annotated.jpg")
 ```bash
 yolf predict --model yolo26s.pt image.jpg --output annotated.jpg
 yolf predict --model yolo26s.pt image.jpg --json > result.json
-yolf serve --model yolo26s.pt --host 0.0.0.0 --port 8000
+yolf serve --model yolo26s.pt --host 127.0.0.1 --port 8000
 yolf env
 yolf docs
 yolf update --check
 ```
 
+The server default host is `0.0.0.0`; use `--host 127.0.0.1` for local-only
+access and add `--api-key` before exposing it.
+
 ## REST server
 
 ```bash
 pip install "yolf[detect,server]"
-yolf serve --model yolo26s.pt --host 0.0.0.0 --port 8000 --device cpu
+yolf serve --model yolo26s.pt --host 127.0.0.1 --port 8000 --device cpu
 ```
 
 ```bash
@@ -60,7 +67,8 @@ See the [server API](api.md#http-rest-server-api-precedence-hierarchy).
 
 ## Docker
 
-The Release workflow publishes versioned runtime images. To build locally:
+The manual Release workflow can publish versioned runtime images when
+`publish_docker: true` is selected. To build locally:
 
 ```bash
 # CPU (supported)
@@ -78,7 +86,8 @@ docker run -d \
 
 CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native
 TensorRT are supported. ROCm, Apple MPS, DirectML, Core ML, QNN, and RKNN are
-in preview; the repository includes a Dockerfile for each runtime.
+in preview; the repository includes Dockerfiles for CPU, CUDA, ROCm, OpenVINO,
+and XPU.
 
 ## Variants and presets
 
@@ -134,7 +143,7 @@ result.scores
 result.labels
 result.to_dict()
 result.to_coco()
-result.to_pandas()      # requires the bench extra
+result.to_pandas()      # requires pandas (or the bench extra)
 result.plot()
 result.save("annotated.jpg")
 ```

@@ -35,11 +35,13 @@ Please provide:
 - The environment details (`yolf env`: OS, Python, PyTorch, GPU accelerator).
 - Any proposed remediation, patch, or mitigation.
 
-### Response SLA
+### Response targets
 
-- **Initial Acknowledgment**: Within 48 hours.
-- **Triage & Remediation Plan**: Within 5 business days.
-- **Public Disclosure**: Coordinated following the release of a tested security patch.
+These are best-effort targets, not a contractual SLA:
+
+- **Initial acknowledgment**: aim for within 48 hours.
+- **Triage and remediation plan**: aim for within 5 business days.
+- **Public disclosure**: coordinated following the release of a tested security patch.
 
 ---
 

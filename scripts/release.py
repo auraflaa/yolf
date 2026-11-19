@@ -16,8 +16,8 @@
 """Maintainer release helper for tag-driven YOLF releases.
 
 The package version comes from Git tags through setuptools-scm.  This script
-does not publish from a laptop; it prepares and validates the tag that triggers
-the GitHub Release workflow.  Publication remains an explicit workflow action.
+does not publish from a laptop; it prepares and validates the tag used by the
+manual Release workflow.  Publication remains an explicit workflow action.
 
 Examples:
     python scripts/release.py status
@@ -138,7 +138,7 @@ def _tag(version: str, push: bool) -> int:
         result = _run(["git", "push", "origin", tag])
         if result.returncode != 0:
             return result.returncode
-        print(f"Pushed {tag}. The Release workflow is now waiting for approval.")
+        print(f"Pushed {tag}. Release it on demand: gh workflow run Release --ref {tag}")
     else:
         print(f"Push it with: git push origin {tag}")
     return 0
@@ -184,11 +184,14 @@ def build_parser() -> argparse.ArgumentParser:
         description="Validate tags and build release artifacts locally.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
-The tag is the release switch:
+The tag identifies the source:
   python scripts/release.py tag 0.1.0 --push
 
-The GitHub Release workflow performs:
-  verify -> test -> build -> PyPI -> Docker -> GitHub Release
+Then run the Release workflow on demand from that tag:
+  gh workflow run Release --ref v0.1.0 -f pypi_target=pypi -f publish_docker=false -f dry_run=false
+
+The workflow builds and verifies, then publishes the package and/or Docker
+independently. CI tests run separately and are not a release dependency.
 """,
     )
     sub = parser.add_subparsers(dest="command", required=True)

@@ -18,7 +18,7 @@ All contributors and maintainers are expected to adhere to our [Code of Conduct]
 
 ### 1. Prerequisites
 
-- Python 3.9 to 3.13
+- Python 3.9 to 3.13 (3.11+ recommended; 3.9 and 3.10 are end-of-life upstream)
 - Git
 - PyTorch >= 2.0.0
 - An environment with appropriate GPU drivers if testing hardware acceleration (CUDA, Apple Silicon MPS, Intel XPU/OpenVINO)
@@ -55,10 +55,11 @@ source .venv/bin/activate
 
 ```bash
 pip install --upgrade pip
-pip install -e ".[dev,docs]"
+pip install -e ".[detect,server,bench,dev,docs]"
 ```
 
-Verify your installation and local hardware acceleration:
+The detector, server, and benchmark extras are needed for the full local test
+suite. Verify your installation and local hardware acceleration:
 ```bash
 yolf env
 ```
@@ -204,26 +205,33 @@ The build must pass with **0 errors and 0 warnings**.
 
 ## Release Process (Maintainers)
 
-Releases are published to PyPI automatically through GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)) using [PyPA Trusted Publishing (OIDC)](https://docs.pypi.org/trusted-publishers/):
+Releases are **manual and on demand**. Nothing publishes from commits, pushes,
+or pull requests, and the Release workflow does not wait on the CI workflow.
+Package and Docker publication are independent choices.
 
-1. **Tag Release**: The Git tag is the single source of truth for the package
-   and Docker image version. Do not edit version files by hand; see
-   [`docs-src/releasing.md`](docs-src/releasing.md).
+1. **Tag the source.** The tag is the single source of truth for the package
+   and Docker image version. The tag itself does not publish.
    ```bash
-   git tag -a v0.0.1 -m "YOLF 0.0.1"
-   git push origin v0.0.1
+   git tag -a v0.1.0 -m "YOLF 0.1.0"
+   git push origin v0.1.0
    ```
-3. **Automated Release Pipeline**:
-   - Executes the complete unit test suite.
-   - Builds source distribution (`.tar.gz`) and universal wheel (`.whl`).
-   - Runs strict metadata validation (`twine check --strict dist/*`).
-   - Installs built wheel in an isolated environment and executes smoke tests (`yolf --version`, `yolf env`, `yolf docs`).
-   - Computes cryptographic SHA256 checksums (`SHA256SUMS.txt`).
-   - Publishes distributions to PyPI via Trusted Publishing OIDC.
-   - Attaches `.whl`, `.tar.gz`, and `SHA256SUMS.txt` to the GitHub Release.
-4. **Manual & Staging Dispatches**:
-   - Maintainers can manually trigger releases via `workflow_dispatch` on GitHub Actions, selecting `pypi` or `testpypi`.
-   - Supports `dry_run: true` to test the full build, validation, and smoke tests without publishing.
+2. **Run the Release workflow from that tag.** Choose package, Docker, or both:
+   ```bash
+   gh workflow run Release --ref v0.1.0 \
+     -f pypi_target=pypi -f publish_docker=false -f dry_run=false
+   ```
+3. **What the workflow does:**
+   - Builds the source distribution and wheel from the tagged commit.
+   - Validates metadata with `twine check --strict`.
+   - Installs the wheel and sdist in clean environments and runs the installed
+     wheel test suite.
+   - Publishes the package to PyPI/TestPyPI when `pypi_target` is selected.
+   - Builds and publishes Docker Hub images when `publish_docker: true`.
+   - Attaches the built distributions to the GitHub Release when at least one
+     publication job succeeds.
+4. **CI is separate.** `.github/workflows/tests.yml` runs on pushes and pull
+   requests for stability; the manual release build owns its own clean-wheel
+   validation. Use `dry_run: true` to build and validate without publishing.
 
 ---
 

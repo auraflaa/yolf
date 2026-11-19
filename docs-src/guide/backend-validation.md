@@ -16,10 +16,10 @@ OpenVINO NPU has no device alias.
 | Runtime | Status | What to expect |
 |---|---|---|
 | CPU (PyTorch) | **Supported** | Default path; no extra runtime required |
-| Intel OpenVINO CPU | **Supported** | Install the `openvino` extra; select `device="intel:cpu"` |
-| Intel OpenVINO GPU | **Supported** | Install the OpenVINO GPU plugin; select `device="intel:gpu"`. Validated on Intel Arc integrated graphics |
-| NVIDIA CUDA | **Supported** | Requires a CUDA PyTorch build. Validated on Tesla T4 with CUDA 13.0 |
-| Intel XPU | **Supported** | Requires an XPU-enabled PyTorch build. Validated on Intel Arc integrated graphics; NMS runs on CPU |
+| Intel OpenVINO CPU | **Supported** | Install `yolf[detect,openvino]`; select `device="intel:cpu"` |
+| Intel OpenVINO GPU | **Supported** | Install the OpenVINO GPU plugin with `yolf[detect,openvino]`; select `device="intel:gpu"`. Maintainer-tested on Intel Arc integrated graphics; validate on your host |
+| NVIDIA CUDA | **Supported** | Requires a CUDA PyTorch build. T4 validated with CUDA 13.0; validate other GPUs on your host |
+| Intel XPU | **Supported** | Requires an XPU-enabled PyTorch build. Maintainer-tested on Intel Arc integrated graphics; NMS runs on CPU; validate on your device |
 | ONNX Runtime | **Supported** | CPU, CUDA, and TensorRT execution providers. Use `onnxruntime-gpu` for GPU providers. TensorRT EP requires matching TensorRT 10.x libraries |
 | TensorRT | **Supported** | Native serialized engines. Validated with TensorRT 11.4 on Tesla T4 |
 | AMD ROCm | Preview | Requires a ROCm PyTorch build |
@@ -29,6 +29,10 @@ OpenVINO NPU has no device alias.
 | Qualcomm QNN | Preview | Requires a QNN-enabled ONNX Runtime build |
 | Rockchip RKNN | Preview | Requires an RK3588-class board and the RKNN runtime |
 | OpenVINO NPU | Not available | No device alias is exposed |
+
+"Supported" means the path is implemented and has a maintainer smoke run on the
+hardware noted in the table. It is not an independent benchmark or a universal
+guarantee; rerun the check on your model, driver, and host before committing.
 
 ## Check your environment
 
@@ -74,10 +78,10 @@ passes, include the report so other users can see the working configuration.
 
 ## Choosing a runtime
 
-- **Production today:** CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA,
+- **Supported:** CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA,
   ONNX Runtime, and native TensorRT.
-- **Evaluation:** ROCm, Apple MPS, Windows DirectML, Core ML, Qualcomm QNN,
-  and Rockchip RKNN.
+- **Evaluation (preview):** ROCm, Apple MPS, Windows DirectML, Core ML,
+  Qualcomm QNN, and Rockchip RKNN.
 - **Before committing:** run the check and compare results on the same model,
   preprocessing, and representative images you will deploy.
 

@@ -4,9 +4,11 @@
 
 - Docs: https://auraflaa.github.io/yolf/
 - Source: https://github.com/auraflaa/yolf
+- Status: pre-release; v0.1.0 is the first public release. PyPI/Docker artifacts may not exist yet.
 - Package: https://pypi.org/project/yolf/
 - Docker: https://hub.docker.com/r/auraflaa/yolf
 - Install: `pip install "yolf[detect]"`
+- Agent skill: https://auraflaa.github.io/yolf/guide/agent-skill/
 - Quickstart: https://auraflaa.github.io/yolf/quickstart/
 - Installation: https://auraflaa.github.io/yolf/installation/
 - Updating: https://auraflaa.github.io/yolf/updating/

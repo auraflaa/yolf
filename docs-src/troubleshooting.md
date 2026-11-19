@@ -11,7 +11,7 @@ description: "Fix common YOLF installation, dependency, device, OpenVINO, Direct
 - **Fix**: Install `pip install "yolf[detect]"` (detector) or `pip install "yolf[detect,server]"` (REST inference server). See [installation.md](installation.md).
 
 ### OpenVINO First Use Is Slow (IR Export)
-- **Symptom**: The first `device="openvino"` / `"intel:gpu"` construction takes ~30–120 s and logs `OpenVINO IR not found ... exporting ...`.
+- **Symptom**: The first `device="openvino"` / `"intel:gpu"` construction can take tens of seconds and logs `OpenVINO IR not found ... exporting ...`.
 - **Cause**: YOLF exports the `.pt` checkpoint to OpenVINO IR on first use and reloads it.
 - **Fix**: None needed — the IR is cached under `weights/openvino/<model>_openvino_model` and reused on every later run. Pre-export manually with `yolo export model=<weights> format=openvino` to avoid the first-run cost. See [api.md](api.md#hardware-acceleration-device-matrix).
 
@@ -23,12 +23,12 @@ description: "Fix common YOLF installation, dependency, device, OpenVINO, Direct
 ### OpenVINO Runtime Not Installed
 - **Symptom**: `HardwareDeviceError [OPENVINO_NOT_INSTALLED]` when selecting any `openvino` / `intel:*` device.
 - **Cause**: The optional OpenVINO runtime is not installed; YOLF refuses to silently run the request on PyTorch CPU.
-- **Fix**: `pip install "yolf[openvino]"`, verify with `yolf env`, or select `--device cpu`. See [installation.md](installation.md).
+- **Fix**: `pip install "yolf[detect,openvino]"`, verify with `yolf env`, or select `--device cpu`. See [installation.md](installation.md).
 
 ### OpenVINO Export Failed
 - **Symptom**: `ModelLoadError [OPENVINO_EXPORT_FAILED]` when selecting an `intel:*` device.
 - **Cause**: The checkpoint could not be exported to OpenVINO IR (unsupported architecture, insufficient disk space, or a broken OpenVINO runtime). YOLF never silently falls back to CPU for Intel devices.
-- **Fix**: Run `yolo export model=<weights> format=openvino` to see the underlying error, reinstall with `pip install "yolf[openvino]"`, or run with `--device cpu`. See [errors.md](errors.md) and [api.md](api.md#hardware-acceleration-device-matrix).
+- **Fix**: Run `yolo export model=<weights> format=openvino` to see the underlying error, reinstall with `pip install "yolf[detect,openvino]"`, or run with `--device cpu`. See [errors.md](errors.md) and [api.md](api.md#hardware-acceleration-device-matrix).
 
 ### OpenVINO IR Failed to Reload
 - **Symptom**: `ModelLoadError [OPENVINO_LOAD_FAILED]` when the cached OpenVINO IR directory exists.
@@ -70,12 +70,17 @@ description: "Fix common YOLF installation, dependency, device, OpenVINO, Direct
 - **Fix**: Honor the `Retry-After` header, or raise/disable `YOLF_SERVER_RATE_LIMIT` (requests per client per minute; `0` disables). See [security.md](https://github.com/auraflaa/yolf/blob/main/docs-src/security.md).
 
 ### CUDA Out of Memory (OOM)
-- Reduce tile batch size: YOLF batches slices automatically. You can restrict max memory usage or switch to CPU/MPS.
-- Enable half precision (FP16).
+- Reduce work per image: increase `grid_size` (fewer, larger tiles), lower
+  `max_targets`, or disable zoom with `--no-zoom`.
+- Use a smaller checkpoint, or retry with `--device cpu` when VRAM is
+  insufficient.
+- Use an FP16 ONNX or TensorRT export if your runtime supports it; YOLF has no
+  global FP16 flag for the PyTorch path.
 
 ### Apple Silicon MPS Warnings
 - Ensure PyTorch >= 2.0.0 is installed (`pip install torch torchvision`).
-- If an unsupported MPS kernel is encountered, YOLF falls back safely to CPU.
+- If an MPS kernel fails at runtime, retry with `--device cpu`. YOLF does not
+  automatically retry a failed kernel.
 
 ### Intel XPU Not Available
 - **Symptom**: `torch.xpu.is_available()` is `False` or `--device xpu` falls back to CPU.
@@ -83,8 +88,8 @@ description: "Fix common YOLF installation, dependency, device, OpenVINO, Direct
 - **Fix**: Install an XPU-enabled PyTorch build in an isolated environment, update the Intel GPU driver, and verify with `yolf env`. On integrated Arc GPUs, compare CPU vs XPU; small tile batches can be faster on CPU. See [Hardware acceleration](guide/hardware.md).
 
 ### Docker Container Starts Without a Model
-- **Symptom**: The server starts but reports a missing checkpoint, or the weights volume is empty.
-- **Cause**: The model name is not resolvable and no weights were mounted.
+- **Symptom**: The container exits or reports a missing checkpoint, or the weights volume is empty.
+- **Cause**: `YOLF_MODEL` is unset, the model name is not resolvable, or no weights were mounted.
 - **Fix**: Mount a writable weights directory at `/app/weights`, set `YOLF_MODEL` to a local filename or recognized Ultralytics name, and allow the first start to download the checkpoint. See [Quickstart](quickstart.md#3-modality-2-containerized-docker-server-volume-weights).
 
 ### Package and CLI Versions Disagree

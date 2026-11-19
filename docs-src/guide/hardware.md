@@ -15,10 +15,10 @@ device string.
 
 | Hardware Platform | Backend | Device strings | Status | Notes |
 |---|---|---|---|---|
-| **Universal fallback** | Multi-threaded CPU | `cpu` | **Supported** | Always available |
-| **Intel GPU / CPU** | OpenVINO | `openvino`, `intel:gpu`, `intel:cpu`, `openvino:cpu` | **Supported** | Validated on Intel Arc integrated graphics; exports IR on first use |
-| **NVIDIA RTX / A100 / H100** | CUDA | `cuda`, `cuda:0`, `cuda:1` | **Supported** | Validated on Tesla T4 with CUDA 13.0 |
-| **Intel Arc / Data Center GPU** | Intel XPU | `xpu`, `xpu:0` | **Supported** | Validated on Intel Arc integrated graphics; XPU PyTorch build required |
+| **Universal fallback** | Multi-threaded CPU | `cpu` | **Supported** | Always available with PyTorch |
+| **Intel GPU / CPU** | OpenVINO | `openvino`, `intel:gpu`, `intel:cpu`, `openvino:cpu` | **Supported** | Maintainer-tested on Intel Arc integrated graphics; exports IR on first use; validate on your host |
+| **NVIDIA CUDA GPU** | CUDA | `cuda`, `cuda:0`, `cuda:1` | **Supported** | T4 validated with CUDA 13.0; other NVIDIA GPUs use the same CUDA path, so validate on your device |
+| **Intel XPU** | Intel XPU | `xpu`, `xpu:0` | **Supported** | XPU PyTorch build required; maintainer-tested on Arc integrated graphics; validate on your device |
 | **AMD Radeon / Instinct** | ROCm / HIP | `rocm`, `hip`, `amd`, `cuda` | Preview | ROCm exposes the CUDA API; `rocm` fails fast when no HIP device is visible |
 | **Apple Silicon (M1-M4)** | Metal Performance Shaders | `mps` | Preview | MPS-enabled PyTorch build |
 | **Qualcomm Adreno / other DX12 GPU** | Windows DirectML | `qualcomm`, `dml`, `directml`, `adreno`, `privateuseone:0` | Preview | Windows + `torch-directml`; `qualcomm` selects the matching adapter |
@@ -87,11 +87,15 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/xpu
 pip install torch torchvision
 
 # Windows DirectML (Qualcomm Adreno / DX12)
-pip install "yolf[directml]"
+pip install "yolf[detect,directml]"
 ```
 
 Exact wheel URLs depend on your driver and PyTorch release. Use the selector at
 <https://pytorch.org/get-started/locally/>.
+
+Runtime "supported" means the path is implemented and has a maintainer smoke
+run on the hardware noted in this table. It is not a universal guarantee;
+rerun `scripts/backend_smoke.py` on your model and host before committing.
 
 ## Execution notes
 

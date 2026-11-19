@@ -44,8 +44,7 @@ YOLFError (Base Exception)
 ## 2. Catching Exceptions in Python
 
 ```python
-from yolf import YOLF, detect
-from yolf.api import YOLFError, InvalidImageError, ConfigurationError, InferenceError
+from yolf import YOLF, YOLFError, InvalidImageError, ConfigurationError, InferenceError
 
 try:
     detector = YOLF(model="yolo26s.pt", variant="base", confidence=0.25)
@@ -178,11 +177,11 @@ yolf predict --model yolo26s.pt aerial.jpg --debug
 
 ### Scenario A: CUDA Out of Memory (OOM)
 - **Symptom**: `torch.cuda.OutOfMemoryError: CUDA out of memory`.
-- **Cause**: Gigapixel images with small `grid_size` generate dozens of simultaneous slice tensors if batch size is too large.
+- **Cause**: Large images, many patches, or a large detector can exceed the available VRAM.
 - **Remediation**:
-  1. Increase `grid_size` from 640 to 960 or 1280 to reduce total patch count.
+  1. Increase `grid_size` from 640 to 960 or 1280 to reduce the total patch count; test the per-tile memory trade-off.
   2. Disable zoom refinement if not needed (`--no-zoom` or `enable_zoom=False`).
-  3. Force CPU execution if GPU VRAM is under 4 GB (`--device cpu` or `device="cpu"`).
+  3. Use a smaller checkpoint or force CPU execution (`--device cpu` or `device="cpu"`) when VRAM is insufficient.
 
 ### Scenario B: Model Checkpoint Not Found
 - **Symptom**: `[MODEL_NOT_FOUND] Model checkpoint not found at 'custom_weights.pt'`.

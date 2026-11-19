@@ -32,8 +32,10 @@ Please include the following details to help us investigate and reproduce the is
 
 ### Response Timeline
 
-- **Initial Acknowledgment**: Within 48 hours of receipt.
-- **Triage & Assessment**: Within 5 business days, including confirmation of severity and expected remediation timeline.
+These are best-effort targets, not a contractual SLA:
+
+- **Initial Acknowledgment**: Aim for within 48 hours of receipt.
+- **Triage & Assessment**: Aim for within 5 business days, including confirmation of severity and expected remediation timeline.
 - **Patch Release & Advisory Publication**: Coordinated disclosure once a patch is tested and verified.
 
 ---

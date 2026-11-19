@@ -7,8 +7,9 @@ description: "Plan YOLF on NVIDIA Jetson, Intel OpenVINO, ONNX Runtime execution
 
 !!! note "Runtime support"
     CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native
-    TensorRT are supported. ROCm, Core ML, Qualcomm QNN, and Rockchip RKNN are
-    in preview. See [Runtime support](backend-validation.md).
+    TensorRT are supported. ROCm, Apple MPS, Windows DirectML, Core ML,
+    Qualcomm QNN, and Rockchip RKNN are in preview. See
+    [Runtime support](backend-validation.md).
 
 YOLF's adaptive tiling, coordinate mapping, and global fusion stay in
 hardware-independent NumPy/Python code. Only the detector runtime changes.
@@ -37,11 +38,11 @@ for `.rknn`, and Ultralytics for `.pt` checkpoints.
 These are validation priorities, not support claims. Each target is promoted
 only after its smoke check passes.
 
-1. **NVIDIA Jetson Orin Nano Super 8GB.** The best first edge target: Ampere
-   GPU, CUDA and TensorRT in JetPack, and enough memory for a small detector
-   plus several 320 px zoom patches. Expect the highest throughput per watt
-   with a FP16 TensorRT engine and a batch size matched to YOLF's patch
-   schedule.
+1. **NVIDIA Jetson Orin Nano Super 8GB.** A good first edge target: Ampere
+   GPU, CUDA and TensorRT in JetPack, and usually enough memory for a small
+   detector plus several 320 px zoom patches. Use an FP16 TensorRT engine and
+   tune the batch size to YOLF's patch schedule, then measure throughput per
+   watt on the board.
 2. **Jetson Orin NX and AGX Orin.** Same software path with more GPU and
    memory headroom for larger detectors, higher input resolutions, or more
    concurrent streams.
@@ -57,22 +58,27 @@ only after its smoke check passes.
    execution provider (`qnn`, `coreml`, or `dml`) when your ONNX Runtime
    build includes it.
 
-Vendor TOPS figures are peak numbers. YOLF may run four or more patches for a
-single high-resolution image, so report **patches per second**, **processed
-pixels per second**, and end-to-end latency at a fixed `max_patch` rather than
-comparing headline TOPS.
+Vendor TOPS figures are peak numbers. YOLF may run several patches for a single
+high-resolution image, so report **patches per second**, **processed pixels per
+second**, and end-to-end latency at a fixed `max_patch` rather than comparing
+headline TOPS.
 
 ## Installation
 
 ### x86 CPU or CUDA
 
 ```bash
-pip install "yolf[onnx]"
-# For CUDA/TensorRT execution providers, install the NVIDIA ONNX Runtime
-# build that matches your CUDA and cuDNN versions.
-pip install onnxruntime-gpu
-# For Ultralytics .pt checkpoints or .engine loading through Ultralytics:
+# CPU ONNX Runtime
+pip install "yolf[detect,onnx]"
+
+# CUDA/TensorRT execution providers: install the detector stack, then the
+# NVIDIA ONNX Runtime build that matches your CUDA and cuDNN versions.
+# Do not install the CPU onnxruntime wheel alongside onnxruntime-gpu.
 pip install "yolf[detect]"
+pip install onnxruntime-gpu
+
+# Ultralytics .pt checkpoints or .engine loading:
+# already covered by "yolf[detect]" above.
 ```
 
 ### NVIDIA Jetson
@@ -81,11 +87,11 @@ JetPack supplies CUDA, cuDNN, and TensorRT. Install a Jetson-compatible
 PyTorch wheel from NVIDIA, then install YOLF with the required extra:
 
 ```bash
-# ONNX Runtime edge path
-pip install "yolf[onnx]"
-
-# Ultralytics .pt or TensorRT .engine loading path
+# Ultralytics .pt or native TensorRT .engine loading path
 pip install "yolf[detect]"
+
+# ONNX Runtime edge path: add NVIDIA's Jetson onnxruntime-gpu wheel.
+# Do not install the CPU onnxruntime wheel alongside it.
 ```
 
 For ONNX Runtime on Jetson, use NVIDIA's `onnxruntime-gpu` wheel or build ONNX
@@ -98,7 +104,7 @@ instead; it is the recommended production path on Jetson.
 ### Intel OpenVINO
 
 ```bash
-pip install "yolf[openvino]"
+pip install "yolf[detect,openvino]"
 ```
 
 ### Rockchip RK3588/RK3588S

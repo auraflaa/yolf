@@ -7,6 +7,11 @@ description: "Run adaptive small-object detection in Python, from the CLI, throu
 
 Get up and running with YOLF across its 3 distinct execution modalities.
 
+!!! warning "Pre-release"
+    `v0.1.0` is the first public release. Until it is published, install from a
+    checkout (`pip install -e ".[detect]"`) or a local wheel; PyPI and Docker
+    Hub artifacts may not exist yet.
+
 ---
 
 ## 1. Installation
@@ -85,10 +90,10 @@ Deploy YOLF as an isolated microservice container with local model checkpoints a
 
 ### Build a runtime container
 
-The Release workflow publishes a versioned image for each runtime. Before the
-first `v*` tag, build the runtime your host can execute from the included
-Dockerfiles. Every image requires `YOLF_MODEL`; there is no bundled or default
-checkpoint. The server downloads
+The manual Release workflow can publish a versioned image for each runtime when
+`publish_docker: true` is selected. Before the first `v*` tag, build the runtime
+your host can execute from the included Dockerfiles. Every image requires
+`YOLF_MODEL`; there is no bundled or default checkpoint. The server downloads
 the requested checkpoint into `/app/weights` on first start.
 
 CPU (supported) — any x86_64 Docker host:
@@ -182,11 +187,14 @@ Run YOLF directly as a service on your workstation or host system:
 
 ```bash
 # Launch server via unified CLI
-yolf serve --variant base --port 5000 --model weights/yolo26s.pt --device cuda
+yolf serve --variant base --host 127.0.0.1 --port 5000 --model weights/yolo26s.pt --device cuda
 
 # Or run via Python module
-python -m yolf.server --variant s --port 5000 --model weights/yolo26s.pt
+python -m yolf.server --variant s --host 127.0.0.1 --port 5000 --model weights/yolo26s.pt
 ```
+
+The CLI default host is `0.0.0.0`. Use `127.0.0.1` for local-only work and
+`--api-key` before exposing the server beyond localhost.
 
 ### REST API Usage:
 

@@ -103,7 +103,7 @@ progress and log output go to stderr.
 ## REST server
 
 ```bash
-yolf serve --host 0.0.0.0 --port 8000 \
+yolf serve --host 127.0.0.1 --port 8000 \
   --model yolo26s.pt --variant s --device cuda \
   --api-key "$YOLF_SERVER_API_KEY"
 ```
@@ -147,7 +147,7 @@ win. See [Named presets](hyperparameters.md#named-presets).
 
 ```bash
 pip install "yolf[detect,server]"
-yolf serve --model yolo26s.pt --host 0.0.0.0 --port 8000 --device cpu
+yolf serve --model yolo26s.pt --host 127.0.0.1 --port 8000 --device cpu
 ```
 
 ```bash
@@ -156,13 +156,15 @@ curl -X POST http://127.0.0.1:8000/predict \
   -d '{"image_base64": "..."}'
 ```
 
-Set `YOLF_SERVER_API_KEY` to require authentication, and review the
+Set `YOLF_SERVER_API_KEY` to require authentication before exposing the
+service beyond localhost, and review the
 [server security controls](https://github.com/auraflaa/yolf/blob/main/docs-src/security.md#built-in-server-security-controls).
 
 ## Run in Docker
 
-The Release workflow publishes versioned runtime images. To work from source,
-build the CPU image locally:
+The manual Release workflow can publish versioned runtime images when
+`publish_docker: true` is selected. To work from source, build the CPU image
+locally:
 
 ```bash
 docker build -f docker/Dockerfile.cpu -t yolf:cpu .

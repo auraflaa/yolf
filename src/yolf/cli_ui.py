@@ -107,7 +107,7 @@ def render_overview(show_update: bool = False) -> None:
     start.add_column(style=_ACCENT, no_wrap=True)
     start.add_column(style="white")
     start.add_row("yolf predict --model yolo26s.pt IMAGE", "detect and annotate an image")
-    start.add_row("yolf serve --model yolo26s.pt", "start the REST API server")
+    start.add_row("yolf serve --model yolo26s.pt --host 127.0.0.1", "start the REST API server")
     start.add_row("yolf env", "inspect hardware and edge runtimes")
     start.add_row("yolf update", "check for a newer release")
     console.print(Text("START", style="bold"))
@@ -154,7 +154,7 @@ def _quickstart() -> None:
     console.print("[bold]3. Inspect[/]")
     console.print("   [cyan]yolf env[/]")
     console.print("[bold]4. Serve[/]")
-    console.print("   [cyan]yolf serve --model yolo26s.pt --port 5000[/]")
+    console.print("   [cyan]yolf serve --model yolo26s.pt --host 127.0.0.1 --port 5000[/]")
     console.print("[bold]5. Stay current[/]")
     console.print("   [cyan]yolf update --check[/]")
     console.print()
@@ -194,8 +194,8 @@ def _detect() -> None:
 def _serve() -> None:
     _title("Serve", "The same YOLF pipeline behind a small Flask API.")
     console.print("[bold]Start[/]")
-    console.print("   [cyan]yolf serve --model yolo26s.pt --port 5000 --variant base[/]")
-    console.print("   [cyan]yolf serve --model yolo26s.pt --port 5002 --variant s[/]")
+    console.print("   [cyan]yolf serve --model yolo26s.pt --host 127.0.0.1 --port 5000 --variant base[/]")
+    console.print("   [cyan]yolf serve --model yolo26s.pt --host 127.0.0.1 --port 5002 --variant s[/]")
     console.print()
     console.print("[bold]Endpoints[/]")
     endpoints = Table.grid(padding=(0, 2))
@@ -262,18 +262,18 @@ def _update() -> None:
 
 
 def _release() -> None:
-    _title("Release (maintainers)", "Tag-driven releases; nothing publishes per commit.")
+    _title("Release (maintainers)", "Manual releases; the tag identifies the source.")
     console.print("   [cyan]python scripts/release.py status[/]")
     console.print("   [cyan]python scripts/release.py check 0.1.0[/]")
     console.print("   [cyan]python scripts/release.py tag 0.1.0 --push[/]")
     console.print("   [cyan]python scripts/release.py docker 0.1.0[/]")
     console.print()
     console.print(
-        "   A pushed [bold]vX.Y.Z[/bold] tag triggers the Release workflow. "
-        "Use Actions -> Release -> Run workflow for a dry run, PyPI only, "
-        "TestPyPI, or Docker only. Docker publication is opt-in with the "
-        "[cyan]PUBLISH_DOCKER[/] repository variable or the manual "
-        "[cyan]publish_docker[/] input."
+        "   A [bold]vX.Y.Z[/bold] tag identifies the source; it does not publish "
+        "by itself. Run the Release workflow on demand from that tag. Use "
+        "Actions -> Release -> Run workflow for a dry run, PyPI only, "
+        "TestPyPI, Docker only, or both. Docker publication is opt-in with the "
+        "manual [cyan]publish_docker[/] input."
     )
     console.print("[dim]Full guide:[/] " + _DOCS + "/releasing/")
 

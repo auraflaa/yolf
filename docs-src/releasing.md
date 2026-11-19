@@ -1,6 +1,6 @@
 ---
 title: "Releasing and versioning"
-description: "Tag-driven YOLF package and Docker releases, setuptools-scm versioning, PyPI trusted publishing, and Docker Hub secrets."
+description: "Manual, on-demand YOLF package and Docker releases from a v* tag, setuptools-scm versioning, PyPI trusted publishing, and Docker Hub secrets."
 ---
 
 # Releasing YOLF
@@ -13,11 +13,10 @@ same code.
 
 The first public release is **`v0.1.0`**.
 
-Releases are **not** published from commits, pushes, or pull requests. A
-release happens only when a maintainer pushes a `v*` tag, publishes a GitHub
-Release, or explicitly runs the **Release** workflow with a tag selected. The
-manual workflow defaults to a dry run and requires explicit choices for PyPI
-and Docker.
+Releases are **manual and on demand**. Nothing publishes from commits, pushes,
+or pull requests. A maintainer explicitly runs the **Release** workflow from a
+`v*` tag and chooses package, Docker, or both. The workflow defaults to a dry
+run.
 
 ## How the version is resolved
 
@@ -51,7 +50,17 @@ python scripts/release.py check 0.1.0
 python scripts/release.py tag 0.1.0 --push
 ```
 
-The equivalent manual steps are:
+The tag identifies the source; it does not publish by itself. After the tag
+exists, run the Release workflow on demand from that tag:
+
+```bash
+gh workflow run Release --ref v0.1.0 \
+  -f pypi_target=pypi \
+  -f publish_docker=false \
+  -f dry_run=false
+```
+
+The equivalent manual tag steps are:
 
 ```bash
 git switch main
@@ -61,14 +70,14 @@ git push origin v0.1.0
 ```
 
 The [Release workflow](https://github.com/auraflaa/yolf/blob/main/.github/workflows/release.yml)
-then runs:
+runs on demand and is independent of the CI test workflow:
 
-- **test** — full unit and benchmark suites on CPU.
 - **build** — resolves the version from the tag, rejects a tag/version
   mismatch, builds the sdist and wheel, runs `twine check --strict`, and
   installs the wheel and sdist into clean environments.
-- **publish-pypi** — publishes to PyPI with Trusted Publishing (OIDC). No API
-  token is stored in the repository.
+- **publish-pypi** — publishes to PyPI with Trusted Publishing (OIDC) when
+  `pypi_target` is `pypi` or `testpypi`. No API token is stored in the
+  repository.
 - **publish-docker-cpu** — builds `docker/Dockerfile.cpu` with
   `YOLF_BUILD_VERSION` set to the resolved version and pushes the CPU tags.
 - **publish-docker-gpu** — builds `docker/Dockerfile.gpu` with the same version
@@ -78,12 +87,14 @@ then runs:
   `docker/Dockerfile.openvino`, and `docker/Dockerfile.xpu` in parallel and
   pushes their runtime tags. These runtimes remain **in preview** until a
   published image passes a hardware runtime check.
+- **github-release** — attaches the built distributions to the GitHub Release
+  when at least one publication job succeeds.
 
-A `v*` tag push triggers the workflow; it also creates or updates the GitHub
-Release and attaches the built distributions. Production PyPI publishing is
-refused for manual runs that do not point at a `v*` tag. Docker publication is
-on by default for tag-triggered runs; set the repository variable
-`PUBLISH_DOCKER=false` to publish only the package.
+Package and Docker are independent: `pypi_target` controls the package and
+`publish_docker` controls the container images. The build job runs for either
+choice, and one publication failing does not block the other's job from
+running. Production PyPI and Docker runs require a `v*` tag; TestPyPI and
+dry runs may use a branch.
 
 ## Manual release choices
 
@@ -92,7 +103,7 @@ on by default for tag-triggered runs; set the repository variable
 | Input | Default | Meaning |
 |---|---|---|
 | `pypi_target` | `none` | `none`, `pypi`, or `testpypi` |
-| `publish_docker` | `false` | Docker Hub publication from a `v*` tag |
+| `publish_docker` | `false` | Publish all Docker Hub images from a `v*` tag |
 | `dry_run` | `true` | Build, verify, and install without publishing |
 
 Common combinations:
@@ -104,15 +115,28 @@ Common combinations:
 | PyPI + Docker | `pypi` | `true` | `false` |
 | Docker only | `none` | `true` | `false` |
 | TestPyPI | `testpypi` | `false` | `false` |
+| TestPyPI + Docker | `testpypi` | `true` | `false` |
 
 Run manual publication jobs from the `v*` tag, not from a feature branch. The
 `release` environment can require reviewer approval before Docker and GitHub
 Release publication.
 
-For tag-triggered runs, Docker publication is enabled by default. Set the
-repository variable `PUBLISH_DOCKER=false` only when you intentionally want a
-package-only release. Manual workflow runs use the `publish_docker` input
-instead.
+```bash
+# Package only
+gh workflow run Release --ref v0.1.0 \
+  -f pypi_target=pypi -f publish_docker=false -f dry_run=false
+
+# Docker only
+gh workflow run Release --ref v0.1.0 \
+  -f pypi_target=none -f publish_docker=true -f dry_run=false
+
+# Both
+gh workflow run Release --ref v0.1.0 \
+  -f pypi_target=pypi -f publish_docker=true -f dry_run=false
+```
+
+There is no tag-push trigger and no `PUBLISH_DOCKER` repository variable. Both
+publication choices are made in the manual workflow dispatch.
 
 ## Docker Hub tags
 
@@ -138,9 +162,9 @@ The image name defaults to `auraflaa/yolf`. Set the `DOCKERHUB_IMAGE`
 repository variable to use another namespace, for example
 `my-org/yolf`. It must include a namespace (`<account>/<repository>`).
 
-Docker publication is enabled for tag-triggered releases. Set the
-**repository variable** `PUBLISH_DOCKER=false` when you need a package-only
-release. Manual workflow runs use the `publish_docker` input instead.
+Docker publication is a manual choice. Set `publish_docker: true` in the
+Release workflow when you want the images; leave it false for a package-only
+release. There is no tag-triggered default.
 
 Each published image is build-verified after the push: the workflow pulls it
 back, asserts `importlib.metadata.version("yolf")` and `yolf.__version__` equal
@@ -199,10 +223,12 @@ Use **Actions → Release → Run workflow**:
 - `dry_run: true` builds, verifies, and installs the distributions without
   publishing anything. It is allowed from a branch and produces a
   `X.Y.Z.devN` version.
-- `pypi_target: testpypi` with `dry_run: false` publishes to TestPyPI. Docker
-  publication is skipped for TestPyPI.
+- `pypi_target: testpypi` with `dry_run: false` publishes the package to
+  TestPyPI.
 - `pypi_target: none` with `publish_docker: true` publishes only the Docker
-  image. This requires a `v*` tag and Docker Hub secrets.
+  images. This requires a `v*` tag and Docker Hub secrets.
+- Docker is independent of `pypi_target`; it can run with TestPyPI, with PyPI,
+  or alone.
 
 ## Release environment
 
@@ -241,7 +267,7 @@ assert yolf.__version__ == version('yolf'); print(yolf.__version__)"
 | `Tag vX.Y.Z resolved to A.B.C` | The tag does not match the version setuptools-scm computed. Fetch tags (`git fetch --tags`) and re-tag the correct commit. |
 | Wheel version is `0.1.0` on a tag | The checkout was shallow. The workflow uses `fetch-depth: 0`; do the same in any mirror or fork. |
 | `Docker Hub credentials are missing` | Add `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`; see [Docker Hub secrets](#docker-hub-secrets). |
-| Docker job skipped on a tag | Set repository variable `PUBLISH_DOCKER` to anything other than `false`, or run the workflow manually with `publish_docker`. |
+| Docker job skipped on a tag | Set `publish_docker: true` in the manual Release dispatch and make sure the run uses the `v*` tag ref. |
 | Manual publish job skipped | Production manual runs must select a `v*` tag; `pypi_target` defaults to `none` and `dry_run` defaults to `true`. |
 | Docker image reports the fallback `0.1.0` | Pass `--build-arg YOLF_BUILD_VERSION=<version>` or let the release workflow supply it. |
 | PyPI rejects the version | Confirm the tag is PEP 440 (`v0.1.0`, `v0.1.1rc1`) and that no local `+` segment is present. |

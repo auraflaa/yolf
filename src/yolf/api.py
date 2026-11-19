@@ -455,7 +455,7 @@ def validate_config(
     Args:
         params: Canonical names or historical aliases; ``None`` values ignored.
         variant: ``'base'``, ``'a'``, or ``'s'``.
-        preset: Optional named preset (``fast``, ``fast``, ...).
+        preset: Optional named preset (e.g. ``fast`` or ``campaign_v3``).
 
     Returns:
         The fully resolved canonical configuration dictionary.

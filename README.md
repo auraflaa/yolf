@@ -3,14 +3,9 @@
 <h3 align="center">Adaptive Small-Object Detection for High-Resolution Imagery</h3>
 
 <p align="center">
-  <a href="https://github.com/auraflaa/yolf/actions/workflows/tests.yml"><img src="https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white" alt="CI"></a>
+  <a href="https://github.com/auraflaa/yolf/releases"><img src="https://img.shields.io/badge/status-pre--release-orange" alt="Pre-release"></a>
   <a href="https://auraflaa.github.io/yolf/"><img src="https://img.shields.io/badge/docs-GitHub_Pages-blue.svg" alt="Documentation"></a>
-  <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/pypi/v/yolf?style=flat-square&amp;label=pypi" alt="PyPI version"></a>
-  <a href="https://hub.docker.com/r/auraflaa/yolf"><img src="https://img.shields.io/docker/v/auraflaa/yolf?style=flat-square&amp;label=docker" alt="Docker image version"></a>
-  <a href="https://github.com/auraflaa/yolf/releases"><img src="https://img.shields.io/github/v/tag/auraflaa/yolf?style=flat-square&amp;label=package" alt="Package release tag"></a>
-  <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="Python 3.9+"></a>
-  <a href="https://github.com/auraflaa/yolf/stargazers"><img src="https://img.shields.io/github/stars/auraflaa/yolf?style=flat-square" alt="GitHub stars"></a>
-  <a href="https://github.com/auraflaa/yolf/forks"><img src="https://img.shields.io/github/forks/auraflaa/yolf?style=flat-square" alt="GitHub forks"></a>
+  <a href="https://auraflaa.github.io/yolf/installation/"><img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="Python 3.9+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
 </p>
 
@@ -24,6 +19,10 @@
   <a href="#documentation">Docs</a>
 </p>
 
+> **Project status:** pre-release. `v0.1.0` is the first public release. Until
+> it is published, install from a checkout and build containers locally; PyPI
+> and Docker Hub artifacts may not exist yet.
+>
 > **Model examples:** checkpoint names in commands are illustrative
 > placeholders. YOLF is model-agnostic; pass any supported detector checkpoint.
 > The media example below was generated with YOLO26s.
@@ -128,15 +127,15 @@ the same Git release tag.
 | Runtime | Install |
 |---|---|
 | Python API and CLI | `pip install "yolf[detect]"` |
-| REST server | `pip install "yolf[server]"` plus `"yolf[detect]"` |
+| REST server | `pip install "yolf[detect,server]"` |
 | NVIDIA CUDA | Matching CUDA PyTorch build; no YOLF extra |
 | AMD ROCm | Matching ROCm PyTorch build; no YOLF extra |
 | Apple MPS | Standard PyTorch on macOS; no YOLF extra |
 | Intel XPU | Matching XPU PyTorch build; no YOLF extra |
-| Intel OpenVINO CPU/GPU | `pip install "yolf[openvino]"` |
-| ONNX Runtime | `pip install "yolf[onnx]"` plus the provider wheel you need |
-| Windows DirectML | `pip install "yolf[directml]"` |
-| Hugging Face detectors | `pip install "yolf[hf]"` |
+| Intel OpenVINO CPU/GPU | `pip install "yolf[detect,openvino]"` |
+| ONNX Runtime | `pip install "yolf[detect,onnx]"` for CPU; use the matching provider wheel for GPU/NPU |
+| Windows DirectML | `pip install "yolf[detect,directml]"` |
+| Hugging Face detectors | `pip install "yolf[detect,hf]"` |
 | TensorRT | JetPack or a matching TensorRT wheel; no YOLF extra |
 | Rockchip RKNN | `rknn-toolkit-lite2` from Rockchip; no YOLF extra |
 | Apple CoreML | macOS `onnxruntime`; no YOLF extra |
@@ -144,10 +143,28 @@ the same Git release tag.
 
 There is no `yolf[cuda]`, `yolf[rocm]`, or `yolf[xpu]` extra because those
 runtimes come from the PyTorch build. OpenVINO, ONNX Runtime, DirectML, and
-Hugging Face are YOLF extras because they add optional Python packages.
+Hugging Face are YOLF extras because they add optional Python packages. Runtime
+extras are additive: install them with `detect` unless that stack is already
+present. For a GPU/NPU ONNX Runtime provider, install `yolf[detect]` plus the
+matching provider wheel instead of the CPU `onnx` extra.
 
 Official runtime setup, conversion, and provider documentation is linked from
 [Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/#runtime-references).
+
+### Agent skill
+
+Install the YOLF skill so a compatible coding agent can set up and operate the
+package for you:
+
+```bash
+npx skills add auraflaa/yolf@yolf
+```
+
+The skill is a single `SKILL.md` with no helper scripts. It walks a compatible
+agent through checking the environment, installing the right `yolf` extra,
+verifying hardware, and running a smoke test before inference. It lives in
+[`skills/yolf`](skills/yolf). See [Agent skill](https://auraflaa.github.io/yolf/guide/agent-skill/)
+for install and manual-copy instructions.
 
 Calling `YOLF(...)` without the detector extra raises `MissingDependencyError` with the exact install command instead of an import traceback.
 
@@ -203,25 +220,28 @@ yolf predict --model yolo26s.pt image.jpg --json | jq '.detections'
 # Small-object aerial preset on supported OpenVINO CPU
 yolf predict --model yolo26s.pt aerial.tif --variant s --device intel:cpu
 
-# Launch the REST server
-yolf serve --model yolo26s.pt --port 8000 --variant base --device cpu
+# Launch the REST server (local only)
+yolf serve --model yolo26s.pt --host 127.0.0.1 --port 8000 --variant base --device cpu
 ```
 
 ### Server
 
 ```bash
-yolf serve --host 0.0.0.0 --port 8000 --model yolo26s.pt --device cpu
+yolf serve --host 127.0.0.1 --port 8000 --model yolo26s.pt --device cpu
 curl -X POST http://127.0.0.1:8000/predict \
   -H "Content-Type: application/json" \
   -d '{"image_base64": "...", "confidence": 0.25}'
 ```
 
+The CLI default host is `0.0.0.0`. Bind `127.0.0.1` for local-only work, and add
+`--api-key` before exposing the server beyond localhost.
+
 ### Docker
 
-Docker server images are published by the Release workflow for `v*` tags. CPU
-and OpenVINO CPU images are supported; CUDA, ROCm, OpenVINO GPU, and Intel XPU
-images are preview. Build commands, Compose profiles, and environment variables
-are in the Docker section below.
+Docker server images are published by the manual Release workflow from a
+`v*` tag. CPU and OpenVINO CPU images are supported; CUDA, ROCm, OpenVINO GPU,
+and Intel XPU images are preview. Build commands, Compose profiles, and
+environment variables are in the Docker section below.
 
 ---
 
@@ -298,7 +318,7 @@ Aliases, variant controls, routing parameters, and named presets are in the
 
 | Command | Purpose |
 |---|---|
-| `yolf predict SOURCE [OPTIONS]` | Single-image inference |
+| `yolf predict SOURCE --model MODEL [OPTIONS]` | Single-image inference |
 | `yolf serve [OPTIONS]` | Start the REST server |
 | `yolf env [--json]` | Hardware/environment diagnostics |
 | `yolf docs [TOPIC] [--url]` | Open or print documentation URLs |
@@ -309,7 +329,7 @@ Aliases, variant controls, routing parameters, and named presets are in the
 ```bash
 yolf predict image.jpg --model yolo26s.pt --device cpu --output output.jpg
 yolf predict --model yolo26s.pt image.jpg --json | jq '.detections'
-yolf serve --host 0.0.0.0 --port 8000 --model yolo26s.pt --device cpu
+yolf serve --host 127.0.0.1 --port 8000 --model yolo26s.pt --device cpu
 yolf env --json
 ```
 
@@ -378,26 +398,31 @@ file upload, or (when enabled) `image_path` / `image_url`. Request fields can
 override inference parameters such as `confidence` and `variant`.
 
 ```bash
-yolf serve --host 0.0.0.0 --port 8000 --model yolo26s.pt --device cpu
+yolf serve --host 127.0.0.1 --port 8000 --model yolo26s.pt --device cpu
 curl -X POST http://127.0.0.1:8000/predict \
   -H "Content-Type: application/json" \
   -d '{"image_base64": "...", "confidence": 0.25}'
 ```
 
+The CLI default host is `0.0.0.0`. Bind `127.0.0.1` for local-only work, and add
+`--api-key` before exposing the server beyond localhost.
+
 Responses include detections (`box`, `bbox`, `score`, `label`, `class_id`,
-`area`), `total_detections`, `timings`, `stats`, and `metadata`. Authentication,
-input limits, rate limits, and the full request/response schema are in the
+`area`), `total_detections`, `analytics`, `effective_parameters`, `timings`,
+`stats`, and `diagnostics`. Authentication, input limits, rate limits, and the
+full request/response schema are in the
 [server API reference](https://auraflaa.github.io/yolf/api/#http-rest-server-api-precedence-hierarchy).
 
 ---
 
 ## Docker
 
-Server images are built by the Release workflow. Each `v*` tag publishes a
-versioned CPU image plus versioned runtime images for CUDA, ROCm, OpenVINO, and
-Intel XPU. CPU and OpenVINO CPU images are supported; CUDA, ROCm, OpenVINO GPU,
-and Intel XPU images are in preview. You can also build any image locally from
-this repository.
+Server images are built by the manual Release workflow. A release run with
+`publish_docker: true` publishes a versioned CPU image plus versioned runtime
+images for CUDA, ROCm, OpenVINO, and Intel XPU. The package and Docker choices
+are independent. CPU and OpenVINO CPU images are supported; CUDA, ROCm,
+OpenVINO GPU, and Intel XPU images are in preview. You can also build any image
+locally from this repository.
 
 | Image | Runtime | Dockerfile | Build tag |
 |---|---|---|---|
@@ -407,10 +432,12 @@ this repository.
 | OpenVINO | Intel CPU or GPU | `docker/Dockerfile.openvino` | `yolf:openvino` |
 | XPU | Intel Arc / Data Center GPU | `docker/Dockerfile.xpu` | `yolf:xpu` |
 
-CI publishes `<image>:<version>` for CPU, plus `<image>:cpu-<version>`,
-`<image>:gpu-<version>`, `<image>:rocm-<version>`, `<image>:openvino-<version>`,
-and `<image>:xpu-<version>`. Moving tags such as `:cpu`, `:gpu`, `:rocm`,
-`:openvino`, and `:xpu` point at the newest release for each runtime.
+The manual Release workflow publishes `<image>:<version>` for CPU when
+`publish_docker: true` is selected, plus
+`<image>:cpu-<version>`, `<image>:gpu-<version>`, `<image>:rocm-<version>`,
+`<image>:openvino-<version>`, and `<image>:xpu-<version>`. Moving tags such as
+`:cpu`, `:gpu`, `:rocm`, `:openvino`, and `:xpu` point at the newest release for
+each runtime.
 
 Every image requires `YOLF_MODEL`. It downloads that checkpoint into
 `/app/weights` on first start; mount a weights directory to reuse it across
@@ -532,9 +559,9 @@ metrics state are in-process.
 | Platform | Backend | Device string | Status | Notes |
 |---|---|---|---|---|
 | Any platform | CPU | `cpu` | **Supported** | Always available with PyTorch |
-| Intel GPU/CPU | OpenVINO | `openvino`, `intel:cpu`, `intel:gpu`, `openvino:cpu` | **Supported** | Validated on Intel Arc integrated graphics; exports IR on first use |
-| NVIDIA GPU | CUDA | `cuda`, `cuda:0`, `cuda:1` | **Supported** | Validated on Tesla T4 with CUDA 13.0 |
-| Intel Arc/Data Center GPU | XPU | `xpu`, `xpu:0` | **Supported** | Validated on Intel Arc integrated graphics; XPU PyTorch build required |
+| Intel GPU/CPU | OpenVINO | `openvino`, `intel:cpu`, `intel:gpu`, `openvino:cpu` | **Supported** | Maintainer-tested on Intel Arc integrated graphics; exports IR on first use; validate on your host |
+| NVIDIA GPU | CUDA | `cuda`, `cuda:0`, `cuda:1` | **Supported** | T4 validated with CUDA 13.0; validate other GPUs on your host |
+| Intel Arc/Data Center GPU | XPU | `xpu`, `xpu:0` | **Supported** | XPU PyTorch build required; maintainer-tested on Arc integrated graphics; validate on your device |
 | AMD GPU | ROCm/HIP | `rocm`, `hip`, `amd`, `cuda` | Preview | ROCm exposes the CUDA API; `rocm` fails fast if no HIP build/device |
 | Apple Silicon | MPS | `mps` | Preview | Requires an MPS-enabled PyTorch build |
 | Qualcomm Adreno / other DX12 GPU | DirectML | `qualcomm`, `dml`, `directml`, `adreno`, `privateuseone:0` | Preview | Windows + `torch-directml`; Qualcomm aliases select the matching adapter |
@@ -548,6 +575,10 @@ Runtime selection is separate from device selection:
 | TensorRT engine | `.engine`, `.plan` | `tensorrt` | - | **Supported** |
 | Intel OpenVINO | IR directory | `openvino` | - | **Supported** for CPU/GPU |
 | Rockchip RKNN | `.rknn` | `rknn` | - | Preview |
+
+"Supported" means the path is implemented and has a maintainer smoke run, not
+an independent benchmark or a universal guarantee. Rerun
+`scripts/backend_smoke.py` on your model and hardware before committing.
 
 ```python
 from yolf import YOLF
@@ -604,7 +635,7 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/xpu
 pip install torch torchvision
 
 # Windows DirectML (Qualcomm Adreno / DX12)
-pip install "yolf[directml]"
+pip install "yolf[detect,directml]"
 ```
 
 Exact wheel URLs depend on your driver and PyTorch release; use the selector at <https://pytorch.org/get-started/locally/>.
@@ -657,8 +688,9 @@ checks cache for 24 hours and can be disabled with `YOLF_UPDATE_CHECK=0`. See
 [Updating YOLF](https://auraflaa.github.io/yolf/updating/) for cache paths and
 production pinning guidance.
 
-Releases are tag-driven and explicit; commits, pushes, and PR merges do not
-publish packages or Docker images. Maintainers can find the release procedure
+Releases are manual and on-demand; commits, pushes, and PR merges never
+publish packages or Docker images. Package and Docker publication are
+independent choices in the Release workflow. Maintainers can find the procedure
 in [`docs-src/releasing.md`](https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md).
 
 ## Troubleshooting
@@ -667,13 +699,13 @@ in [`docs-src/releasing.md`](https://github.com/auraflaa/yolf/blob/main/docs-src
 |---|---|
 | `MissingDependencyError: yolf[detect]` | `pip install "yolf[detect]"` |
 | CUDA requested but not available | Install a CUDA PyTorch build or use `--device cpu`; auto-selection also works |
-| `OPENVINO_GPU_UNAVAILABLE` | Install the OpenVINO extra (`"yolf[openvino]"`), update the Intel GPU driver, or use `--device intel:cpu` |
-| `ONNXRUNTIME_NOT_INSTALLED` | Install `"yolf[onnx]"`; use an NVIDIA ONNX Runtime build on Jetson |
+| `OPENVINO_GPU_UNAVAILABLE` | Install the OpenVINO extra (`"yolf[detect,openvino]"`), update the Intel GPU driver, or use `--device intel:cpu` |
+| `ONNXRUNTIME_NOT_INSTALLED` | Install `"yolf[detect,onnx]"` (CPU) or the matching ONNX Runtime provider build on GPU/Jetson |
 | `ONNX_PROVIDER_UNAVAILABLE` | Install an ONNX Runtime wheel/build with the requested provider, or use `provider="cpu"` to diagnose |
 | `TENSORRT_NOT_INSTALLED` | Use the TensorRT runtime from JetPack, or install a matching TensorRT wheel |
 | `RKNN_NOT_INSTALLED` | Install `rknn-toolkit-lite2` on the RK3588/RK3588S board |
 | `ROCM_UNAVAILABLE` | Install a ROCm PyTorch build; verify with `rocminfo` and `yolf env` |
-| `DIRECTML_NOT_INSTALLED` / `QUALCOMM_GPU_UNAVAILABLE` | Windows + `"yolf[directml]"`; update the Adreno driver |
+| `DIRECTML_NOT_INSTALLED` / `QUALCOMM_GPU_UNAVAILABLE` | Windows + `"yolf[detect,directml]"`; update the Adreno driver |
 | `DEVICE_UNSUPPORTED` for Torchvision/HF | OpenVINO is Ultralytics-only; use CPU/CUDA/MPS/XPU/DirectML |
 | `to_pandas()` fails | `pip install pandas` |
 | Server rejects `image_path` / `image_url` | Enable `--allow-local-paths` / `--allow-remote-images` with the appropriate allowlists |
@@ -704,6 +736,14 @@ Full documentation: **[auraflaa.github.io/yolf](https://auraflaa.github.io/yolf/
 ## Contributing
 
 We welcome community contributions, bug reports, and suggestions. Development happens on the `dev` branch; pull requests target `dev`, and maintainers promote tested changes to `main`. Please read our [Contributing Guidelines](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before submitting pull requests.
+
+---
+
+## Citation
+
+If you use YOLF in academic work, cite the repository using the metadata in
+[`CITATION.cff`](CITATION.cff). GitHub's "Cite this repository" button reads the
+same file.
 
 ---
 

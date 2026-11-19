@@ -5,6 +5,10 @@ description: "Every YOLF command and flag: predict, serve, env, docs, JSON outpu
 
 # Command-Line Interface (CLI) Reference
 
+!!! note "Pre-release"
+    The examples assume `yolf` is installed. Until `v0.1.0` is published,
+    install from a checkout or a local wheel.
+
 The `yolf` command-line executable provides direct access to all execution
 modalities, diagnostics, and online documentation:
 - **`yolf`** / **`yolf --help`**: A small Rich navigation overview. With no
@@ -44,6 +48,10 @@ Or via Python module:
 python -m yolf.server [OPTIONS]
 ```
 
+The CLI default host is `0.0.0.0`, which exposes the server on every interface.
+Use `--host 127.0.0.1` for local-only work, and add `--api-key` before exposing
+it beyond localhost.
+
 ### Server & Network Arguments
 
 | Flag | Type | Default | Description |
@@ -68,7 +76,7 @@ The full per-variant matrix is in the [README hyperparameter reference](https://
 | `--iou-threshold`, `--iou`, `--threshold` | `float` | `0.4` | Detector NMS IoU (per-patch candidates). |
 | `--base-pass-iou` | `float` | `0.25` | NMS IoU for the global base pass. |
 | `--global-nms-threshold`, `--fusion-iou-threshold` | `float` | `0.4` | IoU threshold for global fusion. |
-| `--preset` | `str` | none | `default` or `fast`. |
+| `--preset` | `str` | none | `default` or `fast`; `campaign_v3`/`campaign`/`paper`/`reproduce_v3` reproduce the v3 benchmark and are not for everyday inference. |
 | `--grid-size`, `--tile-size` | `int` | `640` | Coverage grid slice size in pixels. |
 | `--static-tile-size` | `str` | `640` | YOLF-S static tile size in pixels, or `cell`. |
 | `--zoom-size`, `--target-tile-size` | `int` | `320` | Layer-2 zoom crop size. |

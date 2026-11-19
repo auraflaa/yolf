@@ -5,6 +5,11 @@ description: "Frequently asked questions about YOLF installation, detectors, var
 
 # Frequently Asked Questions
 
+!!! warning "Pre-release"
+    `v0.1.0` is the first public release. Until it is published, install from a
+    checkout (`pip install -e ".[detect]"`) or a local wheel; PyPI and Docker
+    Hub artifacts may not exist yet.
+
 ### What is YOLF?
 
 YOLF is a training-free inference layer for high-resolution imagery. It wraps a
@@ -25,10 +30,17 @@ changes the context and resolution at which the detector is evaluated.
 - `pip install "yolf[server]"` — Flask/gunicorn server dependencies only.
 - `pip install "yolf[detect,server]"` — REST inference server.
 
+Runtime extras are additive. Install them with `detect` unless the detector
+stack is already present: `yolf[detect,openvino]`, `yolf[detect,onnx]`,
+`yolf[detect,directml]`, or `yolf[detect,hf]`. For a GPU/NPU ONNX Runtime
+provider, install `yolf[detect]` plus the matching provider wheel instead of
+the CPU `onnx` extra.
+
 ### Which Python versions are supported?
 
-Python 3.9 through 3.13 are supported. CI covers the oldest supported release
-and current Python versions.
+Python 3.9 through 3.13 are supported. CI covers all five versions. Python 3.9
+and 3.10 are end-of-life upstream; 3.11 or newer is recommended for new
+deployments.
 
 ### Does YOLF work on CPU?
 
@@ -76,17 +88,19 @@ All three share the same public API and deployment surfaces.
 
 ```bash
 pip install "yolf[detect,server]"
-yolf serve --model yolo26s.pt --host 0.0.0.0 --port 8000 --device cpu
+yolf serve --model yolo26s.pt --host 127.0.0.1 --port 8000 --device cpu
 ```
 
-The server exposes prediction, health, runtime information, and metrics
-endpoints. See [CLI: serve](cli.md) and the [server API](api.md#http-rest-server-api-precedence-hierarchy).
+Use `--api-key` before exposing the server beyond localhost. The CLI default
+host is `0.0.0.0`; bind `127.0.0.1` for local-only work. See [CLI: serve](cli.md)
+and the [server API](api.md#http-rest-server-api-precedence-hierarchy).
 
 ### How do I run YOLF in Docker?
 
-The Release workflow publishes a versioned image for each runtime. Before the
-first `v*` tag, build the runtime you need from the repository. `YOLF_MODEL` is
-required; there is no default checkpoint:
+The manual Release workflow can publish a versioned image for each runtime when
+`publish_docker: true` is selected. Before the first `v*` tag, build the runtime
+you need from the repository. `YOLF_MODEL` is required; there is no default
+checkpoint:
 
 ```bash
 # CPU (supported)
@@ -98,8 +112,8 @@ docker build -f docker/Dockerfile.openvino -t yolf:openvino .
 docker run -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:/app/weights yolf:openvino
 ```
 
-The repository also contains CUDA, ROCm, and Intel XPU Dockerfiles plus a
-Compose file with runtime-specific profiles. See [Installation](installation.md)
+The repository also contains CUDA, ROCm, OpenVINO, and Intel XPU Dockerfiles plus
+a Compose file with runtime-specific profiles. See [Installation](installation.md)
 and [Quickstart](quickstart.md#3-modality-2-containerized-docker-server-volume-weights).
 
 ### Where are model weights stored?

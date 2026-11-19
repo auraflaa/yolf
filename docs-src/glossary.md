@@ -36,7 +36,7 @@ server, Docker images, and media tooling.
 | Term | Definition |
 |---|---|
 | **Variant** | One of the operating profiles: `base`, `a`, or `s`. |
-| **Preset** | A named set of configuration values, such as `fast`. |
+| **Preset** | A named set of configuration values, such as `fast` or the benchmark-reproduction `campaign_v3`. |
 | **Canonical key** | The preferred parameter name used internally and in new code. |
 | **Alias** | A historical or friendlier key name accepted by the configuration layer. |
 | **Instance override** | A value passed to `YOLF(...)`, `YOLFA(...)`, or `YOLFS(...)`. |
@@ -54,7 +54,7 @@ server, Docker images, and media tooling.
 | **Docker image** | A server image built by the Release workflow. CPU and OpenVINO CPU images are supported; CUDA, ROCm, OpenVINO GPU, and Intel XPU images are in preview. |
 | **Backend** | The inference runtime, such as Ultralytics, ONNX Runtime, TensorRT, OpenVINO, or RKNN. See [Runtime support](guide/backend-validation.md) for status. |
 | **Provider** | An ONNX Runtime execution provider such as CPU, CUDA, TensorRT, OpenVINO, DirectML, CoreML, or QNN. |
-| **Device** | The execution target: CPU, CUDA, XPU, OpenVINO CPU/GPU, ONNX Runtime, or TensorRT are supported; ROCm, MPS, and DirectML are in preview. |
+| **Device** | The execution target, such as CPU, CUDA, XPU, or Intel OpenVINO. ONNX Runtime and TensorRT are backends, not devices. |
 | **Weights directory** | The local directory (`weights/` by default, or `YOLF_WEIGHTS_DIR`) used to resolve checkpoints. |
 
 ## Media and audit tooling

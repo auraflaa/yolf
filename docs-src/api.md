@@ -5,6 +5,10 @@ description: "YOLF, YOLFA, YOLFS, DetectionResult, model adapters, configuration
 
 # Python API Reference
 
+!!! note "Pre-release"
+    The examples assume `yolf` is installed. Until `v0.1.0` is published,
+    install from a checkout or a local wheel.
+
 ## Framework Classes: `YOLF`, `YOLFA`, `YOLFS`
 
 The primary interface for YOLF when used as a Python package (Modality 1).
@@ -84,7 +88,8 @@ boundary. `max_history` caps the per-run telemetry list (default `1000`);
 Aggressive refinement-first variant. Groups uncertain small priors and dense object regions before allocating residual coverage.
 
 ### `YOLFS(YOLF)`
-Small-object domain variant. Skips global base pass to prevent downsampling collapse on sub-16px objects, routing via Tile Effective Radius.
+Small-object domain variant. Skips the downscaled base pass, which can lose very
+small objects, and routes tiles via Tile Effective Radius.
 
 > **Important**: YOLF-S is a small-object domain variant, NOT a successor to Base YOLF.
 
@@ -196,7 +201,7 @@ detector = YOLF(
 ### 3. TensorRT Edge Backend (`TensorRTModelAdapter`)
 
 - Serialized `.engine`/`.plan` files on NVIDIA Jetson and CUDA GPUs.
-- Requires the TensorRT runtime that ships with JetPack.
+- Requires a matching TensorRT runtime (JetPack on Jetson, or a compatible TensorRT install on x86).
 
 ```python
 detector = YOLF(
@@ -275,8 +280,8 @@ YOLF has routing for the following device targets:
 The OpenVINO path is Ultralytics-only. `"openvino"` selects the OpenVINO GPU
 when the GPU plugin is present and otherwise OpenVINO CPU; explicit
 `"intel:gpu"` requests raise `HardwareDeviceError` when no GPU plugin is
-available. It requires the OpenVINO extra
-(`pip install "yolf[openvino]"`). `.pt` checkpoints are
+available. It requires the OpenVINO extra alongside the detector stack
+(`pip install "yolf[detect,openvino]"`). `.pt` checkpoints are
 exported to OpenVINO IR on first use and reloaded; export/reload failures raise
 instead of silently falling back to CPU.
 
@@ -319,7 +324,7 @@ Ultralytics-only.
 
 Different detection libraries produce varied output formats: Ultralytics outputs `Results` objects with `.boxes`, Torchvision produces lists of dictionaries `[{"boxes": Tensor, "scores": Tensor, "labels": Tensor}]`, Hugging Face produces dictionary prediction outputs, and custom models may emit raw 2D NumPy/PyTorch tensors of shape `(N, 6)`.
 
-YOLF's `normalize_detection_output()` unifies all detection outputs into a standard, robust format:
+YOLF's `normalize_detection_output()` unifies all detection outputs into a standard normalized format:
 
 ```python
 List[List[Dict[str, Any]]]
@@ -355,7 +360,9 @@ Remediation: Please provide an object detection model (e.g. 'yolo26s.pt') instea
 
 ## HTTP REST Server API & Precedence Hierarchy
 
-YOLF provides a production-ready HTTP REST server (Modalities 2 & 3) powered by Flask and Gunicorn. Install it with `pip install "yolf[server]"` (and the detector extra if the server must run inference).
+YOLF provides a small HTTP REST server (Modalities 2 & 3) powered by Flask and
+Gunicorn. Install it with `pip install "yolf[detect,server]"`; the detector
+extra is required for inference.
 
 ### Server Endpoints
 
@@ -370,8 +377,9 @@ YOLF provides a production-ready HTTP REST server (Modalities 2 & 3) powered by 
 | `GET` | `/metrics` | Prometheus text-format request and inference metrics. |
 | `GET` | `/` | Version, variant, defaults, security posture, and endpoint map. |
 
-When authentication or rate limiting is enabled, only `/health` is public.
-Authenticate with `Authorization: Bearer <key>` or `X-API-Key: <key>`.
+When authentication is enabled, only `/health` is public. Rate limiting applies
+per client. Authenticate with `Authorization: Bearer <key>` or
+`X-API-Key: <key>`.
 
 ### Flexible Request Body Acceptance
 
@@ -406,7 +414,7 @@ The server accepts images in multiple formats:
 When the server is launched, command-line arguments and environment variables establish the **baseline server defaults**:
 
 ```bash
-yolf serve --model yolo26s.pt --variant base --confidence 0.35 --grid-size 800 --no-zoom
+yolf serve --model yolo26s.pt --host 127.0.0.1 --variant base --confidence 0.35 --grid-size 800 --no-zoom
 ```
 
 Per-request arguments strictly **override** server baseline settings. Precedence is evaluated in strict order (priority on what comes last):
@@ -432,8 +440,8 @@ YOLF provides a unified, thread-safe structured logging facility (`yolf.common.l
 - **Environment Variable**: Set log level via `YOLF_LOG_LEVEL` (e.g. `export YOLF_LOG_LEVEL=DEBUG`).
 - **File Logging**: File logging is enabled by default and writes to a
   user-owned directory: `YOLF_LOG_DIR`, `%LOCALAPPDATA%\yolf\logs` on Windows,
-  `$XDG_STATE_HOME/yolf/logs` on Linux, or `~/.cache/yolf/logs`. Set
-  `YOLF_LOG_TO_FILE=0` to disable it.
+  `$XDG_STATE_HOME/yolf/logs` (or `~/.local/state/yolf/logs`) on Linux, with
+  `~/.cache/yolf/logs` as a fallback. Set `YOLF_LOG_TO_FILE=0` to disable it.
 - **Programmatic Control**:
   ```python
   from yolf.common.logger import set_log_level, get_logger

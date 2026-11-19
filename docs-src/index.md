@@ -22,9 +22,16 @@ YOLF wraps an existing frozen detector and changes where it is applied. It
 finds small objects on large images without retraining the detector: a global
 pass, a coverage grid, targeted zoom crops, and one cross-tile fusion step.
 
-It is model-agnostic and hardware-agnostic by design. Use your detector library
-for the model and its local post-processing; YOLF owns coverage, resolution,
-and global reconciliation.
+It is model-agnostic, with multiple supported hardware paths. Actual runtime
+support varies; see [Runtime support](guide/backend-validation.md) before
+deploying a specific accelerator. Use your detector library for the model and
+its local post-processing; YOLF owns coverage, resolution, and global
+reconciliation.
+
+!!! warning "Pre-release"
+    `v0.1.0` is the first public release. Until it is published, install from a
+    checkout (`pip install -e ".[detect]"`) or a local wheel; PyPI and Docker
+    Hub artifacts may not exist yet.
 
 ```bash
 pip install "yolf[detect]"

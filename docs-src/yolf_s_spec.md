@@ -50,7 +50,7 @@ print(f"Density per megapixel: {results.density_per_mp:.1f}")
 
 # Export or visualize
 results.save("annotated_aerial.jpg")
-df = results.to_pandas()  # requires the bench extra
+df = results.to_pandas()  # requires pandas (or the bench extra)
 ```
 
 ---
@@ -110,17 +110,18 @@ parameter surface.
 
 ```bash
 pip install "yolf[detect,server]"
-yolf serve --model yolo26s.pt --variant s --host 0.0.0.0 --port 8000 --device cuda
+yolf serve --model yolo26s.pt --variant s --host 127.0.0.1 --port 8000 --device cuda
 ```
 
-Add `YOLF_SERVER_API_KEY` or `--api-key` when the service is reachable beyond
-localhost. See [CLI: serve](cli.md) and the [server API](api.md#http-rest-server-api-precedence-hierarchy).
+Use `--api-key` when the service is reachable beyond localhost. See
+[CLI: serve](cli.md) and the [server API](api.md#http-rest-server-api-precedence-hierarchy).
 
 ---
 
 ## 7. Docker Deployment
 
 ```bash
+# After the first release is published:
 docker pull auraflaa/yolf:0.1.0
 
 docker run -d \
@@ -133,8 +134,9 @@ docker run -d \
   auraflaa/yolf:0.1.0
 ```
 
-The repository includes CPU, CUDA, and ROCm Dockerfiles and a Compose file.
-See [Installation](installation.md) and [Quickstart](quickstart.md#3-modality-2-containerized-docker-server-volume-weights).
+The repository includes CPU, CUDA, ROCm, OpenVINO, and XPU Dockerfiles plus a
+Compose file. See [Installation](installation.md) and
+[Quickstart](quickstart.md#3-modality-2-containerized-docker-server-volume-weights).
 
 ---
 

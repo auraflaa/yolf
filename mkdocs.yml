@@ -73,6 +73,7 @@ nav:
       - Examples: examples.md
       - Hardware acceleration: guide/hardware.md
       - Edge deployment: guide/edge-deployment.md
+      - Agent skill: guide/agent-skill.md
       - Updating: updating.md
   - Reference:
       - Python API: api.md

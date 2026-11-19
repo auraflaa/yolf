@@ -50,12 +50,12 @@ parameter and preset reference.
 
 | Idea | Start with | First command |
 |---|---|---|
-| General high-resolution survey | Base | `yolf predict scene.jpg --variant base --device cpu` |
-| Crowded scene, small targets first | A | `yolf predict crowd.jpg --variant a --device cpu` |
-| Aerial or satellite tile survey | S | `yolf predict aerial.tif --variant s --device intel:cpu` |
-| Interactive check | Base + `fast` | `yolf predict scene.jpg --preset fast --device cpu` |
+| General high-resolution survey | Base | `yolf predict --model yolo26s.pt scene.jpg --variant base --device cpu` |
+| Crowded scene, small targets first | A | `yolf predict --model yolo26s.pt crowd.jpg --variant a --device cpu` |
+| Aerial or satellite tile survey | S | `yolf predict --model yolo26s.pt aerial.tif --variant s --device intel:cpu` |
+| Interactive check | Base + `fast` | `yolf predict --model yolo26s.pt scene.jpg --preset fast --device cpu` |
 | Reproducible comparison | Base/A/S | Run the same manifest through each variant |
-| Routing inspection | S | `yolf predict aerial.tif --variant s --diagnostics --json` |
+| Routing inspection | S | `yolf predict --model yolo26s.pt aerial.tif --variant s --diagnostics --json` |
 
 ## Variant guides
 

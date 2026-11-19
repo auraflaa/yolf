@@ -15,7 +15,9 @@ Standard deep-learning object detectors (such as YOLOv8) are typically trained o
 - **Small objects** lose critical spatial features due to downsampling.
 - **Uniform grid slicing** evaluates every tile equally, expending excessive compute on empty background regions.
 
-YOLF provides an **evidence-driven adaptive inference pipeline** that inspects high-resolution images efficiently by focusing computational effort where it matters most, without retraining the underlying detector.
+YOLF provides an **evidence-driven adaptive inference pipeline** that focuses
+computation on candidate regions instead of evaluating every region at the same
+resolution, without retraining the underlying detector.
 
 ```mermaid
 graph TD

@@ -82,8 +82,16 @@ CLI registers shared flags for both `predict` and `serve`.
 |---|---|---|
 | `default` | `{}` | Variant defaults |
 | `fast` | `max_targets=2`, `target_select=score` | Smaller/faster interactive run |
+| `campaign_v3` | `confidence=0.01`, `iou_threshold=0.65`, `base_pass_iou=0.25`, `gnms_mode=projection` | Benchmark reproduction only; not an everyday default |
+| `campaign` | Alias of `campaign_v3` | Benchmark reproduction only |
+| `paper` | Alias of `campaign_v3` | Benchmark reproduction only |
+| `reproduce_v3` | Alias of `campaign_v3` | Benchmark reproduction only |
 
-CLI: `yolf predict image.jpg --preset fast`. Explicit values override the
+The benchmark presets reproduce the low-confidence v3 campaign operating
+point. They intentionally produce many boxes and are not recommended for
+normal inference.
+
+CLI: `yolf predict image.jpg --model yolo26s.pt --preset fast`. Explicit values override the
 preset.
 
 ## Parameter precedence details

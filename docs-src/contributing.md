@@ -26,7 +26,7 @@ All contributors and maintainers are expected to abide by our [Code of Conduct](
 
 ### 1. Prerequisites
 
-- Python 3.9 to 3.13
+- Python 3.9 to 3.13 (3.11+ recommended; 3.9 and 3.10 are end-of-life upstream)
 - Git
 - PyTorch >= 2.0.0
 - GPU drivers if testing hardware acceleration (CUDA, MPS, XPU, OpenVINO)
@@ -56,10 +56,11 @@ source .venv/bin/activate
 
 ```bash
 pip install --upgrade pip
-pip install -e ".[dev,docs]"
+pip install -e ".[detect,server,bench,dev,docs]"
 ```
 
-Verify your local installation and detected hardware accelerator:
+The detector, server, and benchmark extras are needed for the full local test
+suite. Verify your local installation and detected hardware accelerator:
 ```bash
 yolf env
 ```
@@ -175,7 +176,9 @@ generated files without Jekyll processing.
 
 ## Maintainer Release Process
 
-Releases to PyPI are handled automatically by GitHub Actions:
+Releases are **manual and on demand**. The tag identifies the source; it does
+not publish by itself. Package and Docker publication are independent choices,
+and the Release workflow does not wait on the CI workflow.
 
 1. **Tag Version**: The Git tag is the single source of truth for the package
    and Docker image version. See [Releasing & Versioning](https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md).
@@ -184,13 +187,19 @@ Releases to PyPI are handled automatically by GitHub Actions:
    git push origin v0.1.0
    ```
 2. **Release Workflow (`release.yml`)**:
-   - Runs complete test suite on clean Python 3.11 environment.
-   - Builds `.tar.gz` and `.whl` distributions.
+   - Builds `.tar.gz` and `.whl` distributions from the tagged commit.
    - Validates metadata with `twine check --strict`.
-   - Smoke tests isolated wheel installation and entry point binaries (`yolf --version`, `yolf --env`, `yolf docs`).
-   - Generates SHA256 checksums (`SHA256SUMS.txt`).
-   - Publishes to PyPI via PyPA Trusted Publishing (OIDC).
-   - Attaches wheel, source tarball, and checksums to GitHub Release.
-
-Thank you for contributing to YOLF!
+   - Installs the wheel and sdist in clean environments and runs the installed
+     wheel test suite.
+   - Publishes to PyPI/TestPyPI when `pypi_target` is selected.
+   - Publishes Docker Hub images when `publish_docker: true`.
+   - Attaches the wheel, source tarball, and checksums to the GitHub Release
+     when a publication job succeeds.
+3. **Run it on demand**:
+   ```bash
+   gh workflow run Release --ref v0.1.0 \
+     -f pypi_target=pypi -f publish_docker=false -f dry_run=false
+   ```
+   CI (`tests.yml`) runs separately for stability; `dry_run: true` builds and
+   validates without publishing.
 

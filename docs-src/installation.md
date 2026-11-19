@@ -5,6 +5,11 @@ description: "Install YOLF from PyPI, choose CPU, CUDA, ROCm, MPS, XPU, OpenVINO
 
 # Installation Guide
 
+!!! warning "Pre-release"
+    `v0.1.0` is the first public release. Until it is published, install from a
+    checkout (`pip install -e ".[detect]"`) or a local wheel; PyPI and Docker
+    Hub artifacts may not exist yet.
+
 ## 1. Install
 
 ```bash
@@ -37,15 +42,15 @@ large and platform-specific.
 | Runtime | Install |
 |---|---|
 | Python API and CLI | `pip install "yolf[detect]"` |
-| REST server | `pip install "yolf[server]"` plus `"yolf[detect]"` |
+| REST server | `pip install "yolf[detect,server]"` |
 | NVIDIA CUDA | Matching CUDA PyTorch build; no YOLF extra |
 | AMD ROCm | Matching ROCm PyTorch build; no YOLF extra |
 | Apple MPS | Standard PyTorch on macOS; no YOLF extra |
 | Intel XPU | Matching XPU PyTorch build; no YOLF extra |
-| Intel OpenVINO CPU/GPU | `pip install "yolf[openvino]"` |
-| ONNX Runtime | `pip install "yolf[onnx]"` plus the provider wheel you need |
-| Windows DirectML | `pip install "yolf[directml]"` |
-| Hugging Face detectors | `pip install "yolf[hf]"` |
+| Intel OpenVINO CPU/GPU | `pip install "yolf[detect,openvino]"` |
+| ONNX Runtime | `pip install "yolf[detect,onnx]"` for CPU; matching provider build for GPU/NPU |
+| Windows DirectML | `pip install "yolf[detect,directml]"` |
+| Hugging Face detectors | `pip install "yolf[detect,hf]"` |
 | TensorRT | JetPack or a matching TensorRT wheel; no YOLF extra |
 | Rockchip RKNN | `rknn-toolkit-lite2` from Rockchip; no YOLF extra |
 | Apple CoreML | macOS `onnxruntime`; no YOLF extra |
@@ -53,7 +58,9 @@ large and platform-specific.
 
 There is no `yolf[cuda]`, `yolf[rocm]`, or `yolf[xpu]` extra because those
 runtimes come from the PyTorch build. OpenVINO, ONNX Runtime, DirectML, and
-Hugging Face are YOLF extras because they add optional Python packages.
+Hugging Face are YOLF extras because they add optional Python packages. Runtime
+extras are additive: install them with `detect` unless that stack is already
+present.
 
 ### PyTorch devices
 
@@ -96,17 +103,18 @@ Hugging Face are YOLF extras because they add optional Python packages.
 
 ```bash
 # Intel OpenVINO CPU or GPU
-pip install "yolf[openvino]"
+pip install "yolf[detect,openvino]"
 
 # Portable ONNX Runtime; add the provider wheel for CUDA, TensorRT, OpenVINO,
-# DirectML, CoreML, or QNN
-pip install "yolf[onnx]"
+# DirectML, CoreML, or QNN. For a GPU/NPU provider build, install
+# "yolf[detect]" plus the matching onnxruntime wheel instead of the CPU extra.
+pip install "yolf[detect,onnx]"
 
 # Windows DirectML for device="dml" / "qualcomm"
-pip install "yolf[directml]"
+pip install "yolf[detect,directml]"
 
 # Hugging Face detector adapters
-pip install "yolf[hf]"
+pip install "yolf[detect,hf]"
 ```
 
 TensorRT on Jetson is supplied by JetPack. Rockchip RK3588/RK3588S boards use
@@ -115,8 +123,9 @@ for the full backend matrix, export commands, and device-specific notes.
 
 ## 3. Docker images
 
-The Release workflow publishes a versioned image for each runtime. Before the
-first `v*` tag, build the runtime you need from the included Dockerfiles:
+The manual Release workflow can publish a versioned image for each runtime when
+`publish_docker: true` is selected. Before the first `v*` tag, build the runtime
+you need from the included Dockerfiles:
 
 | Runtime | Dockerfile | Status |
 |---|---|---|

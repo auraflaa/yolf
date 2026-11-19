@@ -216,12 +216,12 @@ def _add_device_argument(parser: argparse.ArgumentParser) -> None:
         default=os.environ.get("YOLF_DEVICE"),
         metavar="DEVICE",
         help=(
-            "Where to run inference. Supported today: cpu, intel:cpu "
-            "(OpenVINO CPU). Preview: cuda, rocm/hip, mps, xpu, qnn, intel:gpu/"
-            "openvino (OpenVINO GPU), dml/qualcomm (Windows DirectML). Omit to "
-            "auto-select the best available device. Run 'yolf env' to see what "
-            "this machine supports; if an accelerator fails, retry with "
-            "--device cpu. Default: $YOLF_DEVICE or auto."
+            "Where to run inference. Supported device paths: cpu, cuda, xpu, "
+            "intel:cpu/intel:gpu (OpenVINO). Preview: rocm/hip, mps, qnn, "
+            "dml/qualcomm (Windows DirectML). Runtime backends are selected "
+            "with --backend. Omit to auto-select an available device. Run "
+            "'yolf env' to see what this machine supports; if an accelerator "
+            "fails, retry with --device cpu. Default: $YOLF_DEVICE or auto."
         ),
     )
 
@@ -390,8 +390,9 @@ def build_parser() -> argparse.ArgumentParser:
 Training-free adaptive small-object detection for high-resolution imagery.
 
 Models     Ultralytics YOLO/RT-DETR, Torchvision, Hugging Face, custom PyTorch
-Runtime    Supported: CPU and OpenVINO CPU.
-           Preview: CUDA, ROCm, Apple MPS, Intel XPU, DirectML, OpenVINO GPU.
+Runtime    Supported: CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA,
+           ONNX Runtime, native TensorRT.
+           Preview: ROCm, Apple MPS, DirectML, Core ML, QNN, RKNN.
 Variants   base (balanced) | a (aggressive) | s (small-object aerial)
 
 The model is required. YOLF never downloads or selects a checkpoint unless you
@@ -401,7 +402,7 @@ name it with --model (or YOLF_MODEL).
 Quick start:
   yolf predict --model yolo26s.pt aerial.jpg --output annotated.jpg
   yolf predict --model yolo26s.pt aerial.jpg --json
-  yolf serve --model yolo26s.pt --port 5000 --variant base
+  yolf serve --model yolo26s.pt --host 127.0.0.1 --port 5000 --variant base
   yolf env
   yolf docs api
 
@@ -519,7 +520,7 @@ Endpoints:
 """,
         epilog="""
 Examples:
-  yolf serve --model yolo26s.pt --port 5000 --variant base --confidence 0.35
+  yolf serve --model yolo26s.pt --host 127.0.0.1 --port 5000 --variant base --confidence 0.35
   yolf serve --port 5002 --variant s --model yolo26s.pt --device cuda
   yolf serve --model yolo26s.pt --host 127.0.0.1 --port 8080 --no-zoom
   yolf serve --preset fast --model yolo26s.pt
