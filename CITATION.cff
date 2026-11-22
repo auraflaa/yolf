@@ -17,21 +17,6 @@ authors:
   - family-names: Hathwar TN
     given-names: Ankitha
     affiliation: "RV University, Bengaluru, India"
-preferred-citation:
-  type: article
-  title: "You Only Look Focused: Black-Box Adaptive Region Allocation and Source-Window Geometric Fusion for High-Resolution Detection"
-  authors:
-    - family-names: Mukherjee
-      given-names: Priyangshu
-      affiliation: "RV University, Bengaluru, India"
-    - family-names: Reddy
-      given-names: Rao Kumar Shrinidhi
-      affiliation: "RV University, Bengaluru, India"
-    - family-names: Hathwar TN
-      given-names: Ankitha
-      affiliation: "RV University, Bengaluru, India"
-  year: 2026
-  url: "https://github.com/auraflaa/yolf/blob/main/paper/main.pdf"
 repository-code: "https://github.com/auraflaa/yolf"
 url: "https://auraflaa.github.io/yolf/"
 license: PolyForm-Noncommercial-1.0.0

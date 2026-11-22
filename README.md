@@ -18,7 +18,6 @@
   <a href="#paradigms">Variants</a> ·
   <a href="#python-api">API</a> ·
   <a href="#devices-and-platforms">Backend status</a> ·
-  <a href="https://github.com/auraflaa/yolf/blob/main/paper/main.pdf">Paper</a> ·
   <a href="#documentation">Docs</a>
 </p>
 
@@ -723,16 +722,6 @@ Error codes and remediation strings are documented in [Errors](https://auraflaa.
 
 ---
 
-## Publication
-
-The ICCV 2027 manuscript is in [`paper/`](https://github.com/auraflaa/yolf/tree/main/paper): [compiled PDF](https://github.com/auraflaa/yolf/blob/main/paper/main.pdf),
-[LaTeX source](https://github.com/auraflaa/yolf/blob/main/paper/main.tex), and the seven final vector figures. The
-experiment reports, figure generators, and source snapshot live in the companion
-research repository
-[`auraflaa/YOLF-You_Look_Only_Focused`](https://github.com/auraflaa/YOLF-You_Look_Only_Focused),
-under `internal_docs/experiments/iccv2027/` (`code/`, `results/`, `reports/`,
-`paper/`). Raw prediction arrays and dataset payloads stay outside git.
-
 ## Documentation
 
 Full documentation: **[auraflaa.github.io/yolf](https://auraflaa.github.io/yolf/)**.
@@ -759,8 +748,7 @@ We welcome community contributions, bug reports, and suggestions. Development ha
 
 ## Citation
 
-If you use the method, cite the manuscript linked from [`paper/`](paper/). If
-you use the software, cite the metadata in [`CITATION.cff`](CITATION.cff);
+If you use the software, cite the metadata in [`CITATION.cff`](CITATION.cff);
 GitHub's "Cite this repository" button reads the same file.
 
 ---

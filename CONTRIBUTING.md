@@ -73,7 +73,6 @@ yolf env
 | `docker/` | Runtime Dockerfiles and Compose profiles |
 | `skills/yolf/` | Single-file agent skill |
 | `weights/` | Local checkpoint cache; checkpoints are never committed |
-| `paper/` | ICCV 2027 manuscript, appendix, and final vector figures |
 | `scripts/` | Release, compatibility, media, and CI helpers |
 
 Generated documentation, downloaded weights, local runs, and caches are
