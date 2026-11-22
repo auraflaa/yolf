@@ -63,6 +63,23 @@ The detector and server extras are needed for the full local test suite. Verify 
 yolf env
 ```
 
+### 5. Repository layout
+
+| Path | Contents |
+|---|---|
+| `src/` | Installable package: YOLF base, YOLF-A, and YOLF-S |
+| `tests/` | Unit, integration, system, and contract tests |
+| `docs-src/` | Documentation source; generated `docs/` is never committed |
+| `docker/` | Runtime Dockerfiles and Compose profiles |
+| `skills/yolf/` | Single-file agent skill |
+| `weights/` | Local checkpoint cache; checkpoints are never committed |
+| `paper/` | ICCV 2027 manuscript, appendix, and final vector figures |
+| `scripts/` | Release, compatibility, media, and CI helpers |
+
+Generated documentation, downloaded weights, local runs, and caches are
+ignored. Keep experiment data and campaign history in the companion research
+repository, not here.
+
 ---
 
 ## Development Workflow
@@ -158,21 +175,22 @@ conditions with actionable messages, and use Flask's test client
 
 ## Documentation Standards
 
-Our documentation is powered by **MkDocs Material**:
+Our documentation is powered by **MkDocs Material**. The source lives in
+`docs-src/`; the generated `docs/` directory is a build artifact and is not
+committed.
 
 ```bash
 # Start local live-reload documentation server
 mkdocs serve
-```
-Open `http://127.0.0.1:8000` in your browser.
 
-### Verifying Documentation Builds Cleanly
-
-Before submitting documentation changes, run strict validation:
-
-```bash
+# Build the static site into docs/
 mkdocs build --strict
 ```
+
+Open `http://127.0.0.1:8000` while the live server is running. The
+`.github/workflows/docs.yml` workflow builds the same source with
+`mkdocs build --strict` and deploys it to GitHub Pages on `main`. GitHub Pages
+must use **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
 The build must pass with **0 errors and 0 warnings**.
 

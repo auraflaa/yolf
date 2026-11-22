@@ -164,14 +164,54 @@ The server downloads it into `/app/weights` on first start. See
 for Compose profiles, ROCm details, and runtime-specific device flags. Release
 tags follow the same version as the package release.
 
-## 4. Verify Your Environment
+## 4. Model weights
+
+The repository includes a `weights/` directory as a local checkpoint cache, but
+no model weights are committed. YOLF resolves a checkpoint from, in order:
+
+1. an explicit file or directory path passed to `model`;
+2. `YOLF_WEIGHTS_DIR`;
+3. `WEIGHTS_DIR`;
+4. `./weights/`;
+5. `~/.cache/yolf/weights/`;
+6. automatic download for recognized Ultralytics model names.
+
+In Docker, `weights/` maps to `/app/weights`. Mount a host directory there to
+reuse a checkpoint across containers:
+
+```bash
+docker run -p 5000:5000 \
+  -e YOLF_MODEL=yolo26s.pt \
+  -v ./weights:/app/weights \
+  yolf:cpu
+```
+
+If the mount is empty, the server downloads `YOLF_MODEL` on first start and
+reuses the cached file afterward.
+
+## 5. Agent skill
+
+The repository ships a single-file agent skill at
+[`skills/yolf/SKILL.md`](https://github.com/auraflaa/yolf/blob/main/skills/yolf/SKILL.md).
+It teaches a compatible coding agent to install, verify, and operate YOLF using
+the CLI, Python API, and REST server.
+
+```bash
+npx skills add auraflaa/yolf@yolf
+```
+
+You can also copy `skills/yolf/SKILL.md` into your agent's skills directory. The
+skill is instructions only; the Python package does not install or download it.
+See [Agent skill](guide/agent-skill.md) for scope and maintenance details.
+
+## 6. Verify Your Environment
 
 Run the diagnostic command to check detected hardware:
 ```bash
 yolf --env
 ```
 
-## 5. Keep the Installation Current
+## 7. Keep the Installation Current
 
 ```bash
 yolf update --check

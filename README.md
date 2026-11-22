@@ -729,16 +729,21 @@ The ICCV 2027 manuscript is in [`paper/`](https://github.com/auraflaa/yolf/tree/
 [LaTeX source](https://github.com/auraflaa/yolf/blob/main/paper/main.tex), and the seven final vector figures. The
 experiment reports, figure generators, and source snapshot live in the companion
 research repository
-[`auraflaa/YOLF-You_Look_Only_Focused`](https://github.com/auraflaa/YOLF-You_Look_Only_Focused).
+[`auraflaa/YOLF-You_Look_Only_Focused`](https://github.com/auraflaa/YOLF-You_Look_Only_Focused),
+under `internal_docs/experiments/iccv2027/` (`code/`, `results/`, `reports/`,
+`paper/`). Raw prediction arrays and dataset payloads stay outside git.
 
 ## Documentation
 
 Full documentation: **[auraflaa.github.io/yolf](https://auraflaa.github.io/yolf/)**.
-
+The source lives in [`docs-src/`](docs-src/); the generated `docs/` directory is
+not committed. The [`docs` workflow](.github/workflows/docs.yml) rebuilds it with
+`mkdocs build --strict` and deploys it to GitHub Pages.
 
 - [Quickstart](https://auraflaa.github.io/yolf/quickstart/)
 - [Choose a variant](https://auraflaa.github.io/yolf/variants/)
 - [Custom models](https://auraflaa.github.io/yolf/guide/custom-models/)
+- [Agent skill](https://auraflaa.github.io/yolf/guide/agent-skill/)
 - [Python API](https://auraflaa.github.io/yolf/api/)
 - [CLI](https://auraflaa.github.io/yolf/cli/)
 - [Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/)

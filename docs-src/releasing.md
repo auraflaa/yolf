@@ -1,6 +1,6 @@
 ---
 title: "Releasing and versioning"
-description: "Manual, on-demand YOLF package and Docker releases from a v* tag, setuptools-scm versioning, PyPI trusted publishing, and Docker Hub secrets."
+description: "Manual, on-demand YOLF package and Docker releases from a v* tag, setuptools-scm versioning, PyPI trusted publishing, Docker Hub secrets, and GitHub Pages documentation deployment."
 ---
 
 # Releasing YOLF
@@ -237,6 +237,23 @@ reviewers if releases need a human approval gate. The Docker and GitHub Release
 jobs use it. PyPI uses the `pypi` / `testpypi` environment configured for
 Trusted Publishing.
 
+## Documentation deployment
+
+Documentation is independent of package and Docker releases. The
+`.github/workflows/docs.yml` workflow builds `docs-src/` with
+`mkdocs build --strict` and deploys the artifact to GitHub Pages on every push
+to `main` that touches `docs-src/`, `mkdocs.yml`, `overrides/`, or the workflow.
+It can also be started manually with **Actions → docs → Run workflow**.
+
+Generated `docs/` output is not committed. Configure the repository once:
+
+1. Open **Settings → Pages**.
+2. Set **Build and deployment → Source** to **GitHub Actions**.
+3. Confirm the workflow has `pages: write` and `id-token: write` permissions.
+
+If deployment fails with `Get Pages site failed`, the Pages source is still set
+to a branch. Switch it to **GitHub Actions** and rerun the workflow.
+
 ## Local release validation
 
 ```bash
@@ -271,3 +288,5 @@ assert yolf.__version__ == version('yolf'); print(yolf.__version__)"
 | Manual publish job skipped | Production manual runs must select a `v*` tag; `pypi_target` defaults to `none` and `dry_run` defaults to `true`. |
 | Docker image reports the fallback `0.1.0` | Pass `--build-arg YOLF_BUILD_VERSION=<version>` or let the release workflow supply it. |
 | PyPI rejects the version | Confirm the tag is PEP 440 (`v0.1.0`, `v0.1.1rc1`) and that no local `+` segment is present. |
+| `Get Pages site failed` | Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**, then rerun the docs workflow. |
+| Docs deploy is stale after a docs change | Check the `docs` workflow run for `main`; generated `docs/` is not committed and is rebuilt from `docs-src/`. |

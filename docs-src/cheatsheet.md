@@ -18,6 +18,12 @@ pip install "yolf[server]"               # Flask/gunicorn only
 pip install "yolf[detect,server]"        # REST inference server
 ```
 
+Agent skill (repository checkout or published GitHub repository):
+
+```bash
+npx skills add auraflaa/yolf@yolf
+```
+
 ## Python API
 
 ```python
