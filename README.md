@@ -3,9 +3,7 @@
 <h3 align="center">Adaptive Small-Object Detection for High-Resolution Imagery</h3>
 
 <p align="center">
-  <a href="https://github.com/auraflaa/yolf/releases"><img src="https://img.shields.io/github/v/tag/auraflaa/yolf?label=release" alt="Release"></a>
-  <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/pypi/v/yolf" alt="PyPI"></a>
-  <a href="https://hub.docker.com/r/auraflaa/yolf"><img src="https://img.shields.io/docker/v/auraflaa/yolf?label=docker" alt="Docker"></a>
+  <a href="https://github.com/auraflaa/yolf/releases"><img src="https://img.shields.io/badge/status-pre--release-orange" alt="Pre-release"></a>
   <a href="https://auraflaa.github.io/yolf/"><img src="https://img.shields.io/badge/docs-GitHub_Pages-blue.svg" alt="Documentation"></a>
   <a href="https://auraflaa.github.io/yolf/installation/"><img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="Python 3.9+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-blue.svg" alt="License"></a>
@@ -35,11 +33,11 @@
 > [Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/).
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/auraflaa/yolf/main/docs-src/assets/yolf-banner.jpg" alt="YOLF detections at a VisDrone intersection with cars, pedestrians, and a tricycle" width="100%">
+  <img src="docs-src/assets/yolf-banner.jpg" alt="YOLF detections at a VisDrone intersection with cars, pedestrians, and a tricycle" width="100%">
 </p>
 
 <p align="center">
-  <sub>YOLF detections at a VisDrone intersection: cars, pedestrians, and a tricycle. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. Example media generated with YOLF using <strong>YOLO26s</strong>. Illustration only — not a literal inference replay. <a href="https://github.com/auraflaa/yolf/blob/main/docs-src/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
+  <sub>YOLF detections at a VisDrone intersection: cars, pedestrians, and a tricycle. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. Example media generated with YOLF using <strong>YOLO26s</strong>. Illustration only — not a literal inference replay. <a href="docs-src/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
 </p>
 
 ---
@@ -60,11 +58,11 @@ YOLF does **not** retrain or modify the detector weights. It changes *where* and
 > **Compute model:** the coverage grid is still evaluated by default. YOLF saves compute by avoiding a uniform *fine-grained* scan of the whole image, not by skipping coarse coverage. The `--no-grid` ablation runs only discovery plus targeted windows.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/auraflaa/yolf/main/docs-src/assets/yolf-demo.gif" alt="Animated YOLF pipeline on a VisDrone aerial street scene: a sliding active window, dynamic refinement crops, static coverage tiles, and fusion" width="100%">
+  <img src="docs-src/assets/yolf-demo.gif" alt="Animated YOLF pipeline on a VisDrone aerial street scene: a sliding active window, dynamic refinement crops, static coverage tiles, and fusion" width="100%">
 </p>
 
 <p align="center">
-  <sub>YOLF's pipeline on a VisDrone aerial street scene: a sliding active window reveals dynamic refinement crops and static coverage tiles, then fusion highlights the actual NMS/GNMS-suppressed duplicates. Detections and animation by YOLF with <strong>YOLO26s</strong>. Illustration only — not a literal inference replay. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="https://github.com/auraflaa/yolf/blob/main/docs-src/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
+  <sub>YOLF's pipeline on a VisDrone aerial street scene: a sliding active window reveals dynamic refinement crops and static coverage tiles, then fusion highlights the actual NMS/GNMS-suppressed duplicates. Detections and animation by YOLF with <strong>YOLO26s</strong>. Illustration only — not a literal inference replay. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="docs-src/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
 </p>
 
 ---
