@@ -68,6 +68,3 @@ temp/
 # CI integration reports (uploaded as workflow artifacts, never committed)
 ci-artifacts/
 
-# Local-only manuscript and experiment workspaces (never commit)
-paper/
-experiment/

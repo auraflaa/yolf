@@ -169,7 +169,7 @@ local_scheme = "no-local-version"
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["yolf*", "yolf_a*", "yolf_s*"]
-exclude = ["tests*", "docs*", "overrides*", "experiment*", "paper*"]
+exclude = ["tests*", "docs*", "overrides*"]
 
 [tool.setuptools.package-data]
 yolf = ["*.yaml", "*.yml", "*.json", "data/*.yaml", "py.typed"]
