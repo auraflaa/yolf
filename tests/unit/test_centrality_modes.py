@@ -4,6 +4,7 @@ import unittest
 import numpy as np
 
 from yolf.common.centrality import canonical_centrality_mode
+from yolf.errors import ConfigurationError
 from yolf.utils import (
     calculate_centrality as yolf_calculate_centrality,
 )
@@ -12,6 +13,9 @@ from yolf.utils import (
     centrality_nms,
 )
 from yolf_a.utils import calculate_centrality as yolf_a_calculate_centrality
+from yolf_a.utils import centrality_nms as yolf_a_centrality_nms
+from yolf_s.utils import calculate_centrality as yolf_s_calculate_centrality
+from yolf_s.utils import centrality_nms as yolf_s_centrality_nms
 
 
 class CentralityModesTest(unittest.TestCase):
@@ -21,7 +25,7 @@ class CentralityModesTest(unittest.TestCase):
         bbox = [170, 270, 270, 370]
         tile_pos = [0, 0, 640, 640]
 
-        for mode in ("centrality", "distance"):
+        for mode in ("centrality",):
             c_yolf = yolf_calculate_centrality(bbox, tile_pos, 0.8, mode, {})
             c_yolf_a = yolf_a_calculate_centrality(bbox, tile_pos, 0.8, mode, {})
             self.assertAlmostEqual(c_yolf, 0.6875, places=4, msg=mode)
@@ -39,6 +43,38 @@ class CentralityModesTest(unittest.TestCase):
         expected = C * (1.0 - 0.15625 * 50.0 / 320.0)
         self.assertAlmostEqual(c_yolf, expected, places=4)
         self.assertAlmostEqual(c_yolf_a, expected, places=4)
+
+    def test_corridor_centrality_calculation(self):
+        # Corridor occupancy: 1 - (d + E) / R_dir with S = 1.
+        bbox = [170, 270, 270, 370]
+        tile_pos = [0, 0, 640, 640]
+
+        c_yolf = yolf_calculate_centrality(bbox, tile_pos, 0.8, 'corridor', {})
+        c_yolf_a = yolf_a_calculate_centrality(bbox, tile_pos, 0.8, 'corridor', {})
+        c_yolf_s = yolf_s_calculate_centrality(bbox, tile_pos, 0.8, 'corridor', {})
+
+        expected = max(0.0, 1.0 - (100.0 + 50.0) / 320.0)
+        self.assertAlmostEqual(c_yolf, expected, places=4)
+        self.assertAlmostEqual(c_yolf_a, expected, places=4)
+        self.assertAlmostEqual(c_yolf_s, expected, places=4)
+
+    def test_corridor_centered_box_matches_scalar_and_batched(self):
+        # At exactly the tile centre the ray direction is undefined; the
+        # implementation takes the degenerate path E = 0 and returns full
+        # trust.  Off-centre boxes use the extent term (see the test above).
+        bbox = [270, 270, 370, 370]
+        tile_pos = [0, 0, 640, 640]
+        expected = 1.0
+        scalar = yolf_calculate_centrality(bbox, tile_pos, 0.9, 'corridor', {})
+        batched = calculate_centrality_many(
+            np.array([bbox], dtype=float),
+            tile_pos,
+            np.array([0.9]),
+            'corridor',
+            {},
+        )
+        self.assertAlmostEqual(scalar, expected, places=4)
+        self.assertAlmostEqual(float(batched[0]), expected, places=4)
 
     def test_projection_negative_lambda_fallback(self):
         bbox = [170, 270, 270, 370]
@@ -81,22 +117,38 @@ class CentralityModesTest(unittest.TestCase):
         )
         self.assertNotAlmostEqual(p_default, p_scaled, places=6)
 
-    def test_centrality_nms_keeps_base_trust_sentinel(self):
-        # A base-pass detection carries centrality 1.1.  It must outrank a
-        # slightly higher-scoring overlapping tile detection.
+    def test_base_trust_sentinel_removes_penalty_without_inflating(self):
+        # The base-pass sentinel is 1.1, but the rank multiplier clips trust at
+        # 1.  It removes the geometric penalty; it does not let a lower score
+        # outrank a higher one.
         rows = np.array([
             [0.0, 0.0, 100.0, 100.0, 0.99, 1.0],
             [0.0, 0.0, 100.0, 100.0, 0.95, 1.1],
         ])
-        kept, _ = centrality_nms(rows, iou_threshold=0.5, centrality_weight=0.5)
-        self.assertEqual(len(kept), 1)
-        self.assertAlmostEqual(kept[0][4], 0.95)
+        for nms in (centrality_nms, yolf_a_centrality_nms, yolf_s_centrality_nms):
+            kept, _ = nms(rows.copy(), iou_threshold=0.5, centrality_weight=0.5)
+            self.assertEqual(len(kept), 1, nms.__module__)
+            self.assertAlmostEqual(kept[0][4], 0.99, msg=nms.__module__)
+
+    def test_projection_batched_clamps_negative_trust(self):
+        # Scalar and batched projection paths must agree for off-centre boxes
+        # whose projected extent reaches beyond the tile boundary.
+        bbox = [-200, -150, 840, 490]
+        tile = [0, 0, 640, 640]
+        score = 0.8
+        scalar = yolf_calculate_centrality(bbox, tile, score, "projection", {})
+        batched = calculate_centrality_many(
+            np.array([bbox], dtype=float), tile, np.array([score]), "projection", {}
+        )
+        self.assertGreaterEqual(scalar, 0.0)
+        self.assertGreaterEqual(float(batched[0]), 0.0)
+        self.assertAlmostEqual(float(batched[0]), scalar, places=8)
 
     def test_corner_bounding_box(self):
         """Boxes located at the tile corners have low centrality and do not error."""
         tile_pos = [0, 0, 640, 640]
         corner_box = [0, 0, 20, 20]  # top-left corner
-        for mode in ("centrality", "projection", "gaussian"):
+        for mode in ("centrality", "projection", "corridor", "gaussian"):
             c = yolf_calculate_centrality(corner_box, tile_pos, 0.9, mode, {})
             self.assertTrue(math.isfinite(c), f"Centrality for {mode} must be finite")
             self.assertGreaterEqual(c, -0.05, f"Corner centrality for {mode} should be near 0")
@@ -117,7 +169,7 @@ class CentralityModesTest(unittest.TestCase):
         """Oversized box spanning beyond the tile boundary evaluates safely without crash."""
         tile_pos = [0, 0, 640, 640]
         huge_box = [-200, -200, 840, 840]
-        for mode in ("centrality", "projection", "gaussian"):
+        for mode in ("centrality", "projection", "corridor", "gaussian"):
             c = yolf_calculate_centrality(huge_box, tile_pos, 0.75, mode, {})
             self.assertTrue(math.isfinite(c), f"Oversized box centrality for {mode} must be finite")
 
@@ -136,7 +188,7 @@ class CentralityModesTest(unittest.TestCase):
             [-50, -50, 690, 690],       # oversized box
         ]
         for box in test_boxes:
-            for mode in ("centrality", "projection", "gaussian"):
+            for mode in ("centrality", "projection", "corridor", "gaussian"):
                 val = yolf_calculate_centrality(box, tile_pos, 0.8, mode, {})
                 self.assertTrue(
                     math.isfinite(val),
@@ -147,36 +199,15 @@ class CentralityModesTest(unittest.TestCase):
         self.assertEqual(canonical_centrality_mode('centrality'), 'centrality')
         self.assertEqual(canonical_centrality_mode('projection'), 'projection')
         self.assertEqual(canonical_centrality_mode('gaussian'), 'gaussian')
+        self.assertEqual(canonical_centrality_mode('corridor'), 'corridor')
 
     def test_legacy_mode_aliases(self):
-        aliases = {
-            'original': 'centrality',
-            'base': 'centrality',
-            'distance': 'centrality',
-            'co': 'projection',
-            'corridor': 'projection',
-            'corridor_raw': 'projection',
-            'projection_raw': 'projection',
-            'projection_soft': 'projection',
-            'co_v1': 'projection',
-            'co_v2': 'projection',
-            'co_v4': 'gaussian',
-            'pe': 'projection',
-            'pe_v1': 'projection',
-            'pe_v2': 'projection',
-            'pe_v4': 'projection',
-        }
-        for legacy, canonical in aliases.items():
-            self.assertEqual(
-                canonical_centrality_mode(legacy),
-                canonical,
-                msg=legacy,
-            )
-            self.assertEqual(
-                canonical_centrality_mode(legacy.upper()),
-                canonical,
-                msg=legacy,
-            )
+        # co_v1 is the original corridor kernel; no versioned names remain.
+        self.assertEqual(canonical_centrality_mode('co_v1'), 'corridor')
+        self.assertEqual(canonical_centrality_mode('CO_V1'), 'corridor')
+        for retired in ('pe', 'pe_v1', 'pe_v2', 'pe_v4', 'co', 'co_v2', 'co_v4'):
+            with self.assertRaises(ConfigurationError, msg=retired):
+                canonical_centrality_mode(retired)
 
 
 class BatchedCentralityTest(unittest.TestCase):
@@ -187,7 +218,7 @@ class BatchedCentralityTest(unittest.TestCase):
         boxes[:, 3] = np.maximum(boxes[:, 3], boxes[:, 1] + 1.0)
         scores = rng.uniform(0.01, 1.0, size=200)
         tile = [0, 0, 640, 640]
-        for mode in ("centrality", "projection", "pe_v2", "gaussian"):
+        for mode in ("centrality", "projection", "corridor", "gaussian"):
             expected = [
                 yolf_calculate_centrality(box, tile, score, mode, {})
                 for box, score in zip(boxes, scores)

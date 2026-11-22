@@ -26,6 +26,7 @@ from yolf.api import (
     DetectionResult,
 )
 from yolf.common.models import MockDetectionModel
+from yolf import pipeline as base_pipeline
 from yolf_s import pipeline, utils
 from yolf_s.config import Config
 
@@ -160,7 +161,11 @@ class MockDataset:
     def label(self, idx):
         return self.names.get(idx, str(idx))
 
-    def predict_batch(self, images, conf=0.25, iou=0.45):
+    def predict(self, image, conf=0.25, iou=0.45, **kwargs):
+        dets, ratios, dwdhs = self.predict_batch([image], conf, iou, **kwargs)
+        return dets, ratios[0], dwdhs[0]
+
+    def predict_batch(self, images, conf=0.25, iou=0.45, max_det=None):
         dets_list = []
         ratios = [1.0] * len(images)
         dwdhs = [(0.0, 0.0)] * len(images)
@@ -395,6 +400,42 @@ class TestYolfS(unittest.TestCase):
                 diag['fusion']['suppressed'] + diag['fusion']['nms_kept'],
                 diag['fusion']['inputs'],
             )
+
+
+
+class TestRawCandidateExport(unittest.TestCase):
+    def test_base_pipeline_returns_discovery_and_grid_candidates(self):
+        objects = [
+            [200, 200, 240, 240, 0.85, "person"],
+            [2, 2, 18, 18, 0.75, "person"],
+        ]
+        mock_ds = MockDataset(objects)
+        synth_img = make_coordinate_image(1280, 640)
+        req = {
+            "image_path": "synthetic.png",
+            "confidence": 0.25,
+            "threshold": 0.45,
+            "grid_size": 640,
+            "enable_zoom": False,
+            "collect_raw_candidates": True,
+        }
+        with mock.patch(
+            "yolf.pipeline.load_image", return_value=(synth_img, "synthetic.png")
+        ):
+            res = base_pipeline.run_pipeline(
+                req, "person.yaml", dataset_instance=mock_ds
+            )
+
+        self.assertEqual(res["status"], "success")
+        candidates = res["raw_candidates"]
+        self.assertTrue(candidates)
+        self.assertEqual({c["source_type"] for c in candidates}, {"discovery", "grid"})
+        self.assertTrue(all(c["image_id"] == "synthetic.png" for c in candidates))
+        self.assertTrue(all(c["class_id"] == 0 for c in candidates))
+        grid = [c for c in candidates if c["source_type"] == "grid"][0]
+        self.assertGreaterEqual(grid["wx1"], 0)
+        self.assertGreater(grid["wx2"], grid["wx1"])
+        self.assertEqual((grid["img_w"], grid["img_h"]), (1280, 640))
 
 
 if __name__ == '__main__':

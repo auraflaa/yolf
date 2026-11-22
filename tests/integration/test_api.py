@@ -98,9 +98,10 @@ class TestPackageAPI(unittest.TestCase):
         det_s = YOLFS(model=MockDetectionModel(), confidence=0.15)
         self.assertEqual(det_s.confidence, 0.15)
 
-        self.assertEqual(YOLF(model=MockDetectionModel(), gnms_mode="co").gnms_mode, "projection")
-        self.assertEqual(YOLF(model=MockDetectionModel(), gnms_mode="pe").gnms_mode, "projection")
+        self.assertEqual(YOLF(model=MockDetectionModel(), gnms_mode="projection").gnms_mode, "projection")
+        self.assertEqual(YOLF(model=MockDetectionModel(), gnms_mode="corridor").gnms_mode, "corridor")
         self.assertEqual(YOLF(model=MockDetectionModel(), gnms_mode="centrality").gnms_mode, "centrality")
+        self.assertEqual(YOLF(model=MockDetectionModel(), gnms_mode="co_v1").gnms_mode, "corridor")
         with self.assertRaises(ConfigurationError):
             YOLF(model=MockDetectionModel(), gnms_mode="bogus")
 
@@ -303,6 +304,26 @@ class TestPackageAPI(unittest.TestCase):
         self.assertEqual(result.schema_version, "1.0")
         self.assertEqual(result.class_names, metadata["class_names"])
         self.assertEqual(result.config["confidence"], detector.confidence)
+
+    def test_public_api_forwards_max_det_to_discovery_and_tiles(self):
+        from unittest.mock import Mock
+
+        model = MockDetectionModel()
+        model.predict_batch = Mock(wraps=model.predict_batch)
+        detector = YOLF(model=model, max_det=500, enable_zoom=False)
+        detector.predict(np.zeros((800, 800, 3), dtype=np.uint8))
+
+        self.assertTrue(model.predict_batch.called)
+        for call in model.predict_batch.call_args_list:
+            self.assertEqual(call.kwargs.get("max_det"), 500)
+
+    def test_validate_config_rejects_invalid_max_det(self):
+        from yolf.api import validate_config
+
+        for bad in (0, -1, 10001):
+            with self.assertRaises(ConfigurationError, msg=bad):
+                validate_config({"max_det": bad})
+        self.assertEqual(validate_config({"max_det": 500})["max_det"], 500)
 
     def test_validate_config_applies_params_preset(self):
         from yolf.api import validate_config

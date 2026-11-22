@@ -55,11 +55,10 @@ source .venv/bin/activate
 
 ```bash
 pip install --upgrade pip
-pip install -e ".[detect,server,bench,dev,docs]"
+pip install -e ".[detect,server,dev,docs]"
 ```
 
-The detector, server, and benchmark extras are needed for the full local test
-suite. Verify your installation and local hardware acceleration:
+The detector and server extras are needed for the full local test suite. Verify your installation and local hardware acceleration:
 ```bash
 yolf env
 ```

@@ -46,7 +46,7 @@ yolf docs
 yolf update --check
 ```
 
-The server default host is `0.0.0.0`; use `--host 127.0.0.1` for local-only
+The server default host is `127.0.0.1`; pass `--host 0.0.0.0` only for remote
 access and add `--api-key` before exposing it.
 
 ## REST server
@@ -143,7 +143,7 @@ result.scores
 result.labels
 result.to_dict()
 result.to_coco()
-result.to_pandas()      # requires pandas (or the bench extra)
+result.to_pandas()      # requires pandas
 result.plot()
 result.save("annotated.jpg")
 ```

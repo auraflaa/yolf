@@ -24,6 +24,7 @@ class Config(_BaseConfig):
         'overlap': 'OVERLAP',
         'grid_size': 'GRID_SIZE',
         'max_targets': 'MAX_TARGETS',
+        'max_det': 'MAX_DET',
         'routing': 'ROUTING',
         'route_conf': 'ROUTE_CONF',
         'alpha_c': 'ALPHA_C',

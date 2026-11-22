@@ -193,7 +193,7 @@ yolf serve --variant base --host 127.0.0.1 --port 5000 --model weights/yolo26s.p
 python -m yolf.server --variant s --host 127.0.0.1 --port 5000 --model weights/yolo26s.pt
 ```
 
-The CLI default host is `0.0.0.0`. Use `127.0.0.1` for local-only work and
+The CLI default host is `127.0.0.1` for local-only access. Pass `--host 0.0.0.0` explicitly to expose the server and
 `--api-key` before exposing the server beyond localhost.
 
 ### REST API Usage:

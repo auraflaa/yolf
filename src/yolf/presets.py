@@ -10,7 +10,7 @@ Presets are *defaults*, not magic: explicit request/API values always win.  The
 ``campaign_v3`` preset captures the settings used by the reported v3 benchmark
 campaign so a reader can reproduce that operating point without hand-editing
 YAML.  Scientific caveats for that campaign are documented in
-``docs-src/benchmarking.md``.
+``docs-src/hyperparameters.md``.
 """
 
 from typing import Any, Dict, Mapping

@@ -28,6 +28,7 @@ class Config(_BaseConfig):
         'target_tile_size': 'TARGET_TILE_SIZE',
         'max_targets': 'MAX_TARGETS',
         'max_patch': 'MAX_PATCH',
+        'max_det': 'MAX_DET',
         'grid_size': 'GRID_SIZE',
         'grid': 'GRID',
         'zoom_filter': 'ZOOM_FILTER',

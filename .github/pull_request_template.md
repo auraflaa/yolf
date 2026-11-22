@@ -32,9 +32,9 @@ Closes #
 
 <!-- Check the commands you ran. Add hardware or manual checks where relevant. -->
 
-- [ ] `python -m pytest tests benchmarks/tests -q`
-- [ ] `ruff check src tests benchmarks --select E9,F63,F7,F82`
-- [ ] `python -m compileall -q src tests benchmarks`
+- [ ] `python -m pytest tests -q`
+- [ ] `ruff check src tests --select E9,F63,F7,F82`
+- [ ] `python -m compileall -q src tests`
 - [ ] `mkdocs build --strict` (documentation changes)
 - [ ] `python -m build` (packaging changes)
 - [ ] Manual or hardware verification (describe below)

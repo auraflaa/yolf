@@ -37,7 +37,7 @@ class TestConfigOverrides(unittest.TestCase):
             self.assertIn('host', cfg, f"{mod_name} config.yaml missing 'host'")
             self.assertIn('port', cfg, f"{mod_name} config.yaml missing 'port'")
             self.assertEqual(cfg['port'], expected_port, f"{mod_name} default port mismatch in config.yaml")
-            self.assertEqual(cfg['host'], '0.0.0.0', f"{mod_name} default host mismatch in config.yaml")
+            self.assertEqual(cfg['host'], '127.0.0.1', f"{mod_name} default host mismatch in config.yaml")
 
     def test_yolf_merge_params_hierarchy(self):
         """Test YOLF config hierarchy: yaml defaults < server args < request params."""
@@ -48,11 +48,13 @@ class TestConfigOverrides(unittest.TestCase):
         self.assertEqual(cfg1['port'], 8000)
         self.assertEqual(cfg1['ocl'], 'image')
         self.assertEqual(cfg1['alpha_c'], 1.0)
+        self.assertNotIn('max_det', cfg1)
 
         # 2. Server args override config.yaml
-        cfg2 = Config().merge_params(server_config={'PORT': 9000, 'ALPHA_C': 0.8})
+        cfg2 = Config().merge_params(server_config={'PORT': 9000, 'ALPHA_C': 0.8, 'MAX_DET': 500})
         self.assertEqual(cfg2['port'], 9000)
         self.assertEqual(cfg2['alpha_c'], 0.8)
+        self.assertEqual(cfg2['max_det'], 500)
         self.assertEqual(cfg2['ocl'], 'image')
 
         # 3. Request params override server args & config.yaml
@@ -85,9 +87,10 @@ class TestConfigOverrides(unittest.TestCase):
         self.assertEqual(cfg1['ocl'], 'image')
         self.assertEqual(cfg1['alpha_c'], 1.0)
 
-        cfg2 = Config().merge_params(server_config={'PORT': 8080}, request_payload={'alpha_c': 0.4, 'port': 9001})
+        cfg2 = Config().merge_params(server_config={'PORT': 8080, 'MAX_DET': 500}, request_payload={'alpha_c': 0.4, 'port': 9001})
         self.assertEqual(cfg2['port'], 9001)
         self.assertEqual(cfg2['alpha_c'], 0.4)
+        self.assertEqual(cfg2['max_det'], 500)
 
     def test_yolf_s_merge_params_hierarchy(self):
         """Test YOLF-S config hierarchy."""
@@ -98,9 +101,10 @@ class TestConfigOverrides(unittest.TestCase):
         self.assertEqual(cfg1.get('routing'), True)
         self.assertEqual(cfg1.get('alpha_c'), 1.0)
 
-        cfg2 = Config().merge_params(server_config={'port': 8050}, request_payload={'port': 9033, 'alpha_c': 0.6})
+        cfg2 = Config().merge_params(server_config={'port': 8050, 'MAX_DET': 500}, request_payload={'port': 9033, 'alpha_c': 0.6})
         self.assertEqual(cfg2.get('port'), 9033)
         self.assertEqual(cfg2.get('alpha_c'), 0.6)
+        self.assertEqual(cfg2.get('max_det'), 500)
 
 
 if __name__ == '__main__':

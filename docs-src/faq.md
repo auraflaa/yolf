@@ -92,7 +92,7 @@ yolf serve --model yolo26s.pt --host 127.0.0.1 --port 8000 --device cpu
 ```
 
 Use `--api-key` before exposing the server beyond localhost. The CLI default
-host is `0.0.0.0`; bind `127.0.0.1` for local-only work. See [CLI: serve](cli.md)
+host is `127.0.0.1`; pass `--host 0.0.0.0` only when remote access is intended. See [CLI: serve](cli.md)
 and the [server API](api.md#http-rest-server-api-precedence-hierarchy).
 
 ### How do I run YOLF in Docker?
@@ -142,15 +142,15 @@ See [Updating YOLF](updating.md).
 
 The package does not send image, model, or inference telemetry. The update
 check contacts PyPI only for version metadata and stores a local timestamp
-cache. See [Security policy](https://github.com/auraflaa/yolf/blob/main/docs-src/security.md) and [Updating](updating.md).
+cache. See [Security policy](https://github.com/auraflaa/yolf/blob/main/SECURITY.md) and [Updating](updating.md).
 
 ### How do I contribute?
 
 Work on `dev`; open pull requests against `dev`. Maintainers promote tested
-changes to `main`. See [Contributing](https://github.com/auraflaa/yolf/blob/main/docs-src/contributing.md).
+changes to `main`. See [Contributing](https://github.com/auraflaa/yolf/blob/main/CONTRIBUTING.md).
 
 ### Where do I report a bug or security issue?
 
 Use the GitHub issue templates for bugs and feature requests. Report security
 issues privately through the repository Security tab or the contact in the
-[security policy](https://github.com/auraflaa/yolf/blob/main/docs-src/security.md).
+[security policy](https://github.com/auraflaa/yolf/blob/main/SECURITY.md).

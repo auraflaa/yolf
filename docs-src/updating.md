@@ -113,5 +113,5 @@ recreate.
 ## Release relationship
 
 `yolf update` follows published PyPI releases. Maintainers cut releases from a
-tag, not from every commit. See [Releasing and versioning](https://github.com/auraflaa/yolf/blob/main/docs-src/releasing.md) for the
+tag, not from every commit. See [Releasing and versioning](https://github.com/auraflaa/yolf/releases) for the
 tag and workflow path.

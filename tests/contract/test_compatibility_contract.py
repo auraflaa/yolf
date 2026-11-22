@@ -59,7 +59,6 @@ class PackagingContractTests(unittest.TestCase):
         for extra in (
             "detect",
             "server",
-            "bench",
             "hf",
             "onnx",
             "openvino",

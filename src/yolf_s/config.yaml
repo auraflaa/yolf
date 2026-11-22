@@ -1,7 +1,7 @@
 # YOLF-S (Static-First Adaptive Inference) Configuration
 name: yolf_s
 target: 640
-host: "0.0.0.0"
+host: "127.0.0.1"
 port: 8033
 
 # Static Grid & Dynamic Tiling Hyperparameters
@@ -27,9 +27,9 @@ zoom_max_box: 160          # Max dimension (px) in image space for detections ke
 edge_px: 2                 # Edge boundary clipping margin (px) to reject truncated objects
 
 # Geometry-Aware NMS & Fusion
-fusion_centrality_weight: 0.5  # Centrality rank weight: rank = score * ((1 - w) + w * clip(centrality, 0, 1.5))
+fusion_centrality_weight: 0.5  # Centrality rank weight: rank = score * ((1 - w) + w * clip(centrality, 0, 1))
 global_nms_threshold: 0.4      # IoU threshold for global NMS suppression
-gnms_mode: centrality          # 'centrality', 'projection', or 'gaussian'
+gnms_mode: centrality          # 'centrality', 'projection', 'corridor', or 'gaussian'
 class_aware: true              # Whether NMS runs per-class (true) or class-agnostic (false)
 
 # Kernel Hyperparameters

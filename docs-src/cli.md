@@ -18,7 +18,7 @@ modalities, diagnostics, and online documentation:
   `quickstart`, `detect`, `serve`, `runtime`, `update`, `release`,
   `troubleshooting`, and `docs`.
 - **`yolf predict`**: Single-image inference on local workstations or remote URLs.
-- **`yolf serve`**: Isolated HTTP REST endpoint server (Modality 3 and Docker entrypoint).
+- **`yolf serve`**: Isolated HTTP REST endpoint server.
 - **`yolf env`**: Hardware acceleration, platform, and GPU diagnostics.
 - **`yolf update`**: Check PyPI or upgrade the current Python environment.
 - **`yolf docs`** / **`yolf --docs`**: Direct topic redirection to official online documentation.
@@ -48,7 +48,7 @@ Or via Python module:
 python -m yolf.server [OPTIONS]
 ```
 
-The CLI default host is `0.0.0.0`, which exposes the server on every interface.
+The CLI default host is `127.0.0.1`, so the server is local-only unless `--host 0.0.0.0` is passed.
 Use `--host 127.0.0.1` for local-only work, and add `--api-key` before exposing
 it beyond localhost.
 
@@ -56,7 +56,7 @@ it beyond localhost.
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--host` | `str` | `0.0.0.0` | Bind IP address for incoming requests. |
+| `--host` | `str` | `127.0.0.1` | Bind address; pass `0.0.0.0` to accept remote connections. |
 | `--port`, `-p` | `int` | `5000` | Port to listen on. |
 | `--variant`, `-V` | `str` | `base` | YOLF pipeline variant (`base`, `a`, or `s`). |
 | `--model`, `-m` | `str` | **required** | Model checkpoint path, name, or Hugging Face ID. Resolved against `YOLF_WEIGHTS_DIR` if mounted. May also be set with `$YOLF_MODEL`; there is no default checkpoint. |
@@ -76,7 +76,7 @@ The full per-variant matrix is in the [README hyperparameter reference](https://
 | `--iou-threshold`, `--iou`, `--threshold` | `float` | `0.4` | Detector NMS IoU (per-patch candidates). |
 | `--base-pass-iou` | `float` | `0.25` | NMS IoU for the global base pass. |
 | `--global-nms-threshold`, `--fusion-iou-threshold` | `float` | `0.4` | IoU threshold for global fusion. |
-| `--preset` | `str` | none | `default` or `fast`; `campaign_v3`/`campaign`/`benchmark`/`reproduce_v3` reproduce the benchmark operating point and are not for everyday inference. |
+| `--preset` | `str` | none | `default` or `fast`; `campaign_v3`/`campaign`/`benchmark`/`reproduce_v3` reproduce the paper/campaign operating point and are not for everyday inference. |
 | `--grid-size`, `--tile-size` | `int` | `640` | Coverage grid slice size in pixels. |
 | `--static-tile-size` | `str` | `640` | YOLF-S static tile size in pixels, or `cell`. |
 | `--zoom-size`, `--target-tile-size` | `int` | `320` | Layer-2 zoom crop size. |
@@ -84,6 +84,7 @@ The full per-variant matrix is in the [README hyperparameter reference](https://
 | `--grid` / `--no-grid` | flag | enabled | Enable or disable the native-resolution coverage grid. |
 | `--enable-zoom` / `--no-zoom` | flag | enabled | Base/A zoom refinement toggle. |
 | `--max-targets` | `int` | `6` | Maximum targeted/zoom crop budget. |
+| `--max-det` | `int` | `300` | Detector cap per crop; use `500` for paper/baseline parity. |
 | `--max-patch` | `str` | none | Total patch ceiling, or `grid` for coverage-grid only. |
 | `--target-select` | `str` | `uncertain` | Base/A zoom policy: `uncertain` or `score`. |
 | `--target-min-count` | `int` | `2` | Minimum priors to anchor an uncertain window. |
@@ -324,4 +325,3 @@ To display full Python stack tracebacks for deeper debugging, use `--debug`:
 ```bash
 yolf predict --model yolo26s.pt aerial.jpg --debug
 ```
-

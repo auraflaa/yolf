@@ -11,15 +11,6 @@ copyright: YOLF is released under the PolyForm Noncommercial License 1.0.0
 docs_dir: docs-src
 site_dir: docs
 
-exclude_docs: |
-  benchmarking.md
-  code_of_conduct.md
-  contributing.md
-  guide/adapting-detectors.md
-  releasing.md
-  security.md
-  yolf_s_spec.md
-
 hooks:
   - scripts/mkdocs_nojekyll.py
 
@@ -69,11 +60,12 @@ nav:
   - Guides:
       - How YOLF works: architecture.md
       - Custom models: guide/custom-models.md
+      - Adapting detectors: guide/adapting-detectors.md
+      - Agent skill: guide/agent-skill.md
       - Hyperparameters: hyperparameters.md
       - Examples: examples.md
       - Hardware acceleration: guide/hardware.md
       - Edge deployment: guide/edge-deployment.md
-      - Agent skill: guide/agent-skill.md
       - Updating: updating.md
   - Reference:
       - Python API: api.md
@@ -85,6 +77,7 @@ nav:
       - Runtime support: guide/backend-validation.md
       - FAQ: faq.md
       - Troubleshooting: troubleshooting.md
+      - Releasing: releasing.md
 
 plugins:
   - search

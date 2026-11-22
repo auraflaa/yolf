@@ -17,10 +17,10 @@ Public parameter names are canonical and versioned:
 * ``base_pass_iou`` -- NMS IoU for the global discovery/base pass.
 * ``target_tile_size`` (alias ``zoom_size``) -- Layer-2 zoom crop size.
 * ``overlap`` (alias ``overlap_ratio``) -- coverage-grid overlap fraction.
-* ``gnms_mode`` (alias ``centrality_mode``) -- centrality kernel formula.
+* ``gnms_mode`` (alias ``centrality_mode``) -- GNMS kernel formula.
 
-The historical spellings remain accepted.  When both an alias and its canonical
-name are supplied, the canonical name wins.  Named presets such as
+The ``co_v1`` spelling is accepted as an alias for ``corridor``. When both an
+alias and its canonical name are supplied, the canonical name wins. Named presets such as
 ``fast`` provide defaults only; explicit values always override them.
 """
 
@@ -226,6 +226,7 @@ _INT_KEYS = (
     "grid_size",
     "target_tile_size",
     "max_targets",
+    "max_det",
     "target_min_count",
     "uncertain_max_size",
     "edge_px",
@@ -259,8 +260,9 @@ _FLOAT_KEYS = (
 def canonical_gnms_mode(value: Any) -> str:
     """Return the canonical centrality-kernel spelling.
 
-    The short family aliases ``centrality``, ``co``, and ``pe`` are accepted;
-    the returned value is always one of :data:`VALID_GNMS_MODES`.
+    The canonical values are ``centrality``, ``projection``, ``corridor``,
+    and ``gaussian``. Legacy ``co_v1`` is accepted as an alias for
+    ``corridor``.
     """
     return canonical_centrality_mode(str(value))
 
@@ -428,6 +430,14 @@ def _validate_config(config: Dict[str, Any]) -> None:
             code="INVALID_MAX_TARGETS",
             details={"max_targets": max_targets},
             remediation="Set max_targets to 0 (disable zoom) or a positive integer.",
+        )
+    max_det = config.get("max_det")
+    if max_det is not None and not (1 <= max_det <= 10000):
+        raise ConfigurationError(
+            f"max_det must be between 1 and 10000, got {max_det}.",
+            code="INVALID_MAX_DET",
+            details={"max_det": max_det},
+            remediation="Set max_det to a positive detector cap (e.g. 300 or 500).",
         )
 
 
@@ -1029,16 +1039,26 @@ class ModelDatasetBridge:
         conf: float = 0.25,
         iou: float = 0.45,
         patch_no: Any = None,
+        max_det: Optional[int] = None,
     ):
-        dets_list, ratios, dwdhs = self.predict_batch([image], conf=conf, iou=iou)
+        dets_list, ratios, dwdhs = self.predict_batch(
+            [image], conf=conf, iou=iou, max_det=max_det
+        )
         return dets_list, ratios[0], dwdhs[0]
 
     def predict_batch(
-        self, images: List[np.ndarray], conf: float = 0.25, iou: float = 0.45
+        self,
+        images: List[np.ndarray],
+        conf: float = 0.25,
+        iou: float = 0.45,
+        max_det: Optional[int] = None,
     ):
         if not images:
             return [], [], []
-        raw_batch = self.model.predict_batch(images, conf=conf, iou=iou)
+        detector_kwargs = {"max_det": int(max_det)} if max_det is not None else {}
+        raw_batch = self.model.predict_batch(
+            images, conf=conf, iou=iou, **detector_kwargs
+        )
         dets_list = []
         for det_records in raw_batch:
             if not det_records:
@@ -1127,8 +1147,9 @@ class YOLF:
         grid_size: Coverage tile size in pixels. Default: 640.
         target_tile_size: Layer-2 zoom crop size (alias ``zoom_size``).
         overlap: Coverage-grid overlap fraction (alias ``overlap_ratio``).
-        gnms_mode: Centrality kernel (alias ``centrality_mode``). Default:
-            ``centrality``; ``projection`` and ``gaussian`` are also available.
+        gnms_mode: GNMS kernel (alias ``centrality_mode``). Default:
+            ``centrality``; ``projection``, ``corridor``, and ``gaussian``
+            are also available.
         device: ``'cuda'``, ``'rocm'``/``'hip'``, ``'mps'``, ``'xpu'``,
             ``'openvino'``, ``'intel:gpu'``, ``'intel:cpu'``,
             ``'dml'``/``'qualcomm'``, ``'cpu'``, or ``None`` for

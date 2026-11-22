@@ -140,7 +140,6 @@ jobs:
               if name.startswith(
                   (
                       "tests/",
-                      "benchmarks/",
                       "ref/",
                       "site/",
                       "docker/",

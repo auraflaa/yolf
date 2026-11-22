@@ -36,6 +36,7 @@ CLI registers shared flags for both `predict` and `serve`.
 | `enable_zoom` | `--enable-zoom`, `--no-zoom` | `true` | `true` | ignored | Enable Layer-2 zoom refinement |
 | `overlap` | `overlap_ratio`, `static_overlap`; `--overlap-ratio`, `--overlap`, `--static-overlap` | `0.2` | `0.0` | `0.0` | Fractional overlap between adjacent tiles |
 | `max_targets` | `--max-targets` | `6` | `6` | `6` | Maximum targeted/zoom crop budget; `0` disables |
+| `max_det` | `--max-det` | `300` | `300` | `300` | Detector cap per crop; use `500` to match the paper/baseline protocol |
 | `max_patch` | `max_patches`, `patches`; `--max-patch` | `null` | `null` | ignored | Total patch ceiling; `"grid"` means coverage-grid only |
 | `target_select` | `--target-select` | `uncertain` | `uncertain` | — | Base/A zoom policy: `uncertain` or `score` |
 | `target_min_count` | `--target-min-count` | `2` | `2` | — | Minimum priors required to anchor a window |
@@ -53,7 +54,13 @@ CLI registers shared flags for both `predict` and `serve`.
 |---|---|---|---|---|---|
 | `fusion` | `--fusion` | `centrality_nms` | `centrality_nms` | always centrality | `centrality_nms` or `legacy_gnms` |
 | `fusion_centrality_weight` | `--fusion-centrality-weight` | `0.5` | `0.5` | `0.5` | How strongly spatial trust influences fusion ranking; higher values favor centrally located detections |
-| `gnms_mode` | `--centrality-mode`, `--gnms-mode` | `centrality` | `centrality` | `centrality` | Fusion ranking mode; the default is recommended for most runs |
+| `gnms_mode` | `--centrality-mode`, `--gnms-mode` | `centrality` | `centrality` | `centrality` | GNMS kernel: `centrality`, `projection`, `corridor`, or `gaussian`; the default is recommended for most runs |
+
+!!! note "Kernel aliases"
+    `co_v1` is the only retained legacy alias; it maps to `corridor`. Older
+    research spellings (`pe`, `pe_v2`, `co`, `co_v4`, `distance`, and
+    `projection_*`) now fail with `INVALID_GNMS_MODE`; use the canonical kernel
+    name in new configurations.
 | `base_trust_px` | `--base-trust-px` | `160` | `160` | — | Base detections above this side receive elevated spatial trust |
 | `grid_edge_drop` | `--grid-edge-drop`, `--no-grid-edge-drop` | `true` | ignored | ignored | Drop grid boxes cut by inner seams |
 | `fragment_contain` | `--fragment-contain` | `0.8` | ignored | ignored | Drop fused boxes contained in trusted base boxes; `0` disables |
@@ -82,13 +89,12 @@ CLI registers shared flags for both `predict` and `serve`.
 |---|---|---|
 | `default` | `{}` | Variant defaults |
 | `fast` | `max_targets=2`, `target_select=score` | Smaller/faster interactive run |
-| `campaign_v3` | `confidence=0.01`, `iou_threshold=0.65`, `base_pass_iou=0.25`, `gnms_mode=projection` | Benchmark reproduction only; not an everyday default |
-| `campaign` | Alias of `campaign_v3` | Benchmark reproduction only |
-| `benchmark` | Alias of `campaign_v3` | Benchmark reproduction only |
-| `reproduce_v3` | Alias of `campaign_v3` | Benchmark reproduction only |
+| `campaign_v3` | `confidence=0.01`, `iou_threshold=0.65`, `base_pass_iou=0.25`, `gnms_mode=projection` | Paper/campaign reproduction; not an everyday default |
+| `campaign` | Alias of `campaign_v3` | Paper/campaign reproduction |
+| `benchmark` | Alias of `campaign_v3` | Paper/campaign reproduction |
+| `reproduce_v3` | Alias of `campaign_v3` | Paper/campaign reproduction |
 
-The benchmark presets reproduce the low-confidence v3 campaign operating
-point. They intentionally produce many boxes and are not recommended for
+The campaign presets reproduce the low-confidence v3 operating point. They intentionally produce many boxes and are not recommended for
 normal inference.
 
 CLI: `yolf predict image.jpg --model yolo26s.pt --preset fast`. Explicit values override the

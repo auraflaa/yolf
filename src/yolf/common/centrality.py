@@ -4,18 +4,14 @@
 # See the LICENSE file for the full license text.
 # Commercial use requires a separate license.
 
-"""Canonical centrality-kernel names.
+"""Canonical GNMS kernel names.
 
 The public kernels describe *what the score measures*, not a version number:
 
-- ``centrality``  -- plain normalized distance from the tile center (default)
+- ``centrality``  -- plain normalized distance from the tile centre (default)
 - ``projection``  -- scale-weighted projection-effective score
+- ``corridor``    -- ray-corridor occupancy (far box edge)
 - ``gaussian``    -- 2D Gaussian coverage integral
-
-Legacy research spellings, including the former corridor family, are accepted
-as aliases so frozen benchmark protocols and external configurations remain
-runnable. Corridor aliases resolve to ``projection`` because the two kernels
-had equivalent measured behaviour.
 """
 
 from typing import Tuple
@@ -23,29 +19,15 @@ from typing import Tuple
 from yolf.errors import ConfigurationError
 
 CENTRALITY_MODES: Tuple[str, ...] = (
-    "gaussian",
-    "projection",
     "centrality",
+    "projection",
+    "corridor",
+    "gaussian",
 )
 
+# The only retained legacy spelling: co_v1 is the original corridor kernel.
 CENTRALITY_ALIASES = {
-    "pe": "projection",
-    "original": "centrality",
-    "base": "centrality",
-    "distance": "centrality",
-    # Legacy research spellings used by frozen protocols and configs.
-    # Corridor aliases resolve to projection.
-    "co": "projection",
-    "corridor": "projection",
-    "corridor_raw": "projection",
-    "co_v1": "projection",
-    "co_v2": "projection",
-    "co_v4": "gaussian",
-    "pe_v1": "projection",
-    "pe_v2": "projection",
-    "pe_v4": "projection",
-    "projection_raw": "projection",
-    "projection_soft": "projection",
+    "co_v1": "corridor",
 }
 
 
@@ -59,7 +41,8 @@ def canonical_centrality_mode(value: str) -> str:
             code="INVALID_GNMS_MODE",
             details={"gnms_mode": value, "valid": list(CENTRALITY_MODES)},
             remediation=(
-                "Choose one of: centrality (default), projection, or gaussian."
+                "Choose one of: centrality (default), projection, corridor, "
+                "or gaussian."
             ),
         )
     return mode

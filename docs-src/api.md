@@ -27,9 +27,10 @@ detector = YOLF(
     grid_size=640,                # Coverage grid slice dimension in pixels
     target_tile_size=320,         # Dynamic Layer 2 zoom crop size in pixels (alias: zoom_size)
     enable_zoom=True,             # Master toggle for Layer 2 zoom refinement
+    max_det=500,                  # Detector cap per crop; paper/baseline protocol
     overlap=0.2,                  # Overlap between adjacent grid slices (alias: overlap_ratio)
     alpha_c=1.0,                  # Density scaling factor for centrality scoring
-    centrality_mode="centrality",  # Centrality kernel: centrality, projection, or gaussian
+    centrality_mode="centrality",  # GNMS kernel: centrality, projection, corridor, or gaussian
     base_trust_px=160,            # Side length (px) above which base detections are trusted (C=1.1)
     fragment_contain=0.8,         # Drops boxes >= 80% contained in trusted base boxes
     frs=True,                     # Foveated Redundancy Suppression
@@ -510,5 +511,3 @@ Raised when an explicitly requested accelerator device is unavailable on the hos
 
 ### `ServerRuntimeError` {: #serverruntimeerror }
 Raised when REST API request parsing or payload extraction fails.
-
-

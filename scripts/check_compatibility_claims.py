@@ -40,13 +40,7 @@ PYPROJECT = ROOT / "pyproject.toml"
 DOCS_DIR = ROOT / "docs-src"
 SITE_URL = "https://auraflaa.github.io/yolf/"
 EXCLUDED_DOC_PAGES = {
-    "benchmarking.md",
-    "code_of_conduct.md",
-    "contributing.md",
     "guide/adapting-detectors.md",
-    "releasing.md",
-    "security.md",
-    "yolf_s_spec.md",
 }
 DOC_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 DOC_REF_RE = re.compile(r"^\s*\[[^\]]+\]:\s*(\S+)", re.MULTILINE)

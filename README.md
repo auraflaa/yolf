@@ -3,7 +3,9 @@
 <h3 align="center">Adaptive Small-Object Detection for High-Resolution Imagery</h3>
 
 <p align="center">
-  <a href="https://github.com/auraflaa/yolf/releases"><img src="https://img.shields.io/badge/status-pre--release-orange" alt="Pre-release"></a>
+  <a href="https://github.com/auraflaa/yolf/releases"><img src="https://img.shields.io/github/v/tag/auraflaa/yolf?label=release" alt="Release"></a>
+  <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/pypi/v/yolf" alt="PyPI"></a>
+  <a href="https://hub.docker.com/r/auraflaa/yolf"><img src="https://img.shields.io/docker/v/auraflaa/yolf?label=docker" alt="Docker"></a>
   <a href="https://auraflaa.github.io/yolf/"><img src="https://img.shields.io/badge/docs-GitHub_Pages-blue.svg" alt="Documentation"></a>
   <a href="https://auraflaa.github.io/yolf/installation/"><img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="Python 3.9+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-blue.svg" alt="License"></a>
@@ -16,12 +18,13 @@
   <a href="#paradigms">Variants</a> ·
   <a href="#python-api">API</a> ·
   <a href="#devices-and-platforms">Backend status</a> ·
+  <a href="https://github.com/auraflaa/yolf/blob/main/paper/main.pdf">Paper</a> ·
   <a href="#documentation">Docs</a>
 </p>
 
 > **Project status:** pre-release. `v0.1.0` is the first public release. Until
 > it is published, install from a checkout and build containers locally; PyPI
-> and Docker Hub artifacts may not exist yet.
+> and release artifacts may not exist yet.
 >
 > **Model examples:** checkpoint names in commands are illustrative
 > placeholders. YOLF is model-agnostic; pass any supported detector checkpoint.
@@ -33,11 +36,11 @@
 > [Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/).
 
 <p align="center">
-  <img src="docs/assets/yolf-banner.jpg" alt="YOLF detections at a VisDrone intersection with cars, pedestrians, and a tricycle" width="100%">
+  <img src="https://raw.githubusercontent.com/auraflaa/yolf/main/docs-src/assets/yolf-banner.jpg" alt="YOLF detections at a VisDrone intersection with cars, pedestrians, and a tricycle" width="100%">
 </p>
 
 <p align="center">
-  <sub>YOLF detections at a VisDrone intersection: cars, pedestrians, and a tricycle. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. Example media generated with YOLF using <strong>YOLO26s</strong>. Illustration only — not a literal inference replay. <a href="docs/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
+  <sub>YOLF detections at a VisDrone intersection: cars, pedestrians, and a tricycle. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. Example media generated with YOLF using <strong>YOLO26s</strong>. Illustration only — not a literal inference replay. <a href="https://github.com/auraflaa/yolf/blob/main/docs-src/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
 </p>
 
 ---
@@ -58,11 +61,11 @@ YOLF does **not** retrain or modify the detector weights. It changes *where* and
 > **Compute model:** the coverage grid is still evaluated by default. YOLF saves compute by avoiding a uniform *fine-grained* scan of the whole image, not by skipping coarse coverage. The `--no-grid` ablation runs only discovery plus targeted windows.
 
 <p align="center">
-  <img src="docs/assets/yolf-demo.gif" alt="Animated YOLF pipeline on a VisDrone aerial street scene: a sliding active window, dynamic refinement crops, static coverage tiles, and fusion" width="100%">
+  <img src="https://raw.githubusercontent.com/auraflaa/yolf/main/docs-src/assets/yolf-demo.gif" alt="Animated YOLF pipeline on a VisDrone aerial street scene: a sliding active window, dynamic refinement crops, static coverage tiles, and fusion" width="100%">
 </p>
 
 <p align="center">
-  <sub>YOLF's pipeline on a VisDrone aerial street scene: a sliding active window reveals dynamic refinement crops and static coverage tiles, then fusion highlights the actual NMS/GNMS-suppressed duplicates. Detections and animation by YOLF with <strong>YOLO26s</strong>. Illustration only — not a literal inference replay. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="docs/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
+  <sub>YOLF's pipeline on a VisDrone aerial street scene: a sliding active window reveals dynamic refinement crops and static coverage tiles, then fusion highlights the actual NMS/GNMS-suppressed duplicates. Detections and animation by YOLF with <strong>YOLO26s</strong>. Illustration only — not a literal inference replay. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="https://github.com/auraflaa/yolf/blob/main/docs-src/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
 </p>
 
 ---
@@ -151,6 +154,7 @@ matching provider wheel instead of the CPU `onnx` extra.
 Official runtime setup, conversion, and provider documentation is linked from
 [Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/#runtime-references).
 
+
 ### Agent skill
 
 Install the YOLF skill so a compatible coding agent can set up and operate the
@@ -233,7 +237,7 @@ curl -X POST http://127.0.0.1:8000/predict \
   -d '{"image_base64": "...", "confidence": 0.25}'
 ```
 
-The CLI default host is `0.0.0.0`. Bind `127.0.0.1` for local-only work, and add
+The CLI default host is `127.0.0.1` for local-only access. Pass `--host 0.0.0.0` explicitly to accept remote connections, and add
 `--api-key` before exposing the server beyond localhost.
 
 ### Docker
@@ -306,7 +310,8 @@ variant defaults → variant YAML. Canonical names win over aliases.
 | `enable_zoom` | `true` | Layer-2 zoom refinement |
 | `overlap` | `0.2` base / `0.0` A/S | Tile overlap fraction |
 | `max_targets` | `6` | Zoom crop budget |
-| `gnms_mode` | `centrality` | Fusion ranking mode |
+| `max_det` | `300` | Detector cap per crop; use `500` to match baseline runs |
+| `gnms_mode` | `centrality` | Fusion ranking mode: `centrality`, `projection`, `corridor`, or `gaussian` |
 | `fusion_centrality_weight` | `0.5` | Balance between spatial trust and confidence |
 
 Aliases, variant controls, routing parameters, and named presets are in the
@@ -404,7 +409,7 @@ curl -X POST http://127.0.0.1:8000/predict \
   -d '{"image_base64": "...", "confidence": 0.25}'
 ```
 
-The CLI default host is `0.0.0.0`. Bind `127.0.0.1` for local-only work, and add
+The CLI default host is `127.0.0.1` for local-only access. Pass `--host 0.0.0.0` explicitly to accept remote connections, and add
 `--api-key` before exposing the server beyond localhost.
 
 Responses include detections (`box`, `bbox`, `score`, `label`, `class_id`,
@@ -718,6 +723,14 @@ Error codes and remediation strings are documented in [Errors](https://auraflaa.
 
 ---
 
+## Publication
+
+The ICCV 2027 manuscript is in [`paper/`](https://github.com/auraflaa/yolf/tree/main/paper): [compiled PDF](https://github.com/auraflaa/yolf/blob/main/paper/main.pdf),
+[LaTeX source](https://github.com/auraflaa/yolf/blob/main/paper/main.tex), and the seven final vector figures. The
+experiment reports, figure generators, and source snapshot live in the companion
+research repository
+[`auraflaa/YOLF-You_Look_Only_Focused`](https://github.com/auraflaa/YOLF-You_Look_Only_Focused).
+
 ## Documentation
 
 Full documentation: **[auraflaa.github.io/yolf](https://auraflaa.github.io/yolf/)**.
@@ -741,9 +754,9 @@ We welcome community contributions, bug reports, and suggestions. Development ha
 
 ## Citation
 
-If you use YOLF in your work, cite the software using the metadata in
-[`CITATION.cff`](CITATION.cff). GitHub's "Cite this repository" button reads the
-same file.
+If you use the method, cite the manuscript linked from [`paper/`](paper/). If
+you use the software, cite the metadata in [`CITATION.cff`](CITATION.cff);
+GitHub's "Cite this repository" button reads the same file.
 
 ---
 

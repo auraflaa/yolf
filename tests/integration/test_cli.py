@@ -155,28 +155,30 @@ class TestCLI(unittest.TestCase):
             "--no-zoom",
             "--alpha-c", "1.5",
             "--fusion", "centrality_nms",
+            "--max-det", "500",
         ])
         params = extract_hyperparameters(args)
         self.assertEqual(params["confidence"], 0.33)
         self.assertEqual(params["grid_size"], 768)
         self.assertEqual(params["enable_zoom"], False)
         self.assertEqual(params["fusion"], "centrality_nms")
+        self.assertEqual(params["max_det"], 500)
         self.assertNotIn("radius", params)  # Unspecified params should be omitted
 
-    def test_cli_accepts_legacy_centrality_kernel_aliases(self):
-        """Documented co*/pe* aliases reach canonical config validation."""
+    def test_cli_accepts_legacy_corridor_alias(self):
+        """co_v1 reaches canonical corridor validation."""
         from yolf.api import validate_config
         from yolf.cli import build_parser
         from yolf.params import extract_hyperparameters
 
         parser = build_parser()
         args = parser.parse_args(
-            ["predict", "image.jpg", "--centrality-mode", "pe_v2"]
+            ["predict", "image.jpg", "--centrality-mode", "co_v1"]
         )
         params = extract_hyperparameters(args)
-        self.assertEqual(params["gnms_mode"], "pe_v2")
+        self.assertEqual(params["gnms_mode"], "co_v1")
         config = validate_config(params, variant="base")
-        self.assertEqual(config["gnms_mode"], "projection")
+        self.assertEqual(config["gnms_mode"], "corridor")
 
     def test_cli_docs_url(self):
         """yolf docs --url prints root documentation URL."""

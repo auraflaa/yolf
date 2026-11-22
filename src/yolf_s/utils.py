@@ -21,6 +21,7 @@ from yolf.common.centrality import canonical_centrality_mode
 SCORING_LABELS = {
     'gaussian': 'Gaussian',
     'projection': 'Projection',
+    'corridor': 'Corridor',
     'centrality': 'Centrality',
 }
 
@@ -445,7 +446,9 @@ def calculate_centrality(
         lambda_pe = float(cfg.get('lambda_pe', 1.0))
         if lambda_pe < 0:
             return float(score)
-        return float(C * (1.0 - lambda_pe * S * (E / R_dir)))
+        return float(max(0.0, C * (1.0 - lambda_pe * S * (E / R_dir))))
+    if gnms_mode == 'corridor':
+        return float(max(0.0, 1.0 - (dist + E) / R_dir))
     return float(C)
 
 
@@ -472,7 +475,7 @@ def centrality_nms(
     return_details: bool = False,
 ):
     """Greedy NMS ranked by centrality-weighted confidence:
-    rank = score * ((1 - w) + w * clip(centrality, 0, 1.5)).
+    rank = score * ((1 - w) + w * clip(centrality, 0, 1)).
 
     Returns ``(kept_rows, suppressed_centralities)``.  With
     ``return_details=True`` it also returns a per-row suppression trace used by
@@ -481,8 +484,9 @@ def centrality_nms(
     if len(rows) == 0:
         return (rows, [], []) if return_details else (rows, [])
     w = float(centrality_weight)
-    # Keep the >1 base-pass trust sentinel; only floor negative kernels.
-    rank = rows[:, 4] * ((1.0 - w) + w * np.clip(rows[:, 5], 0.0, 1.5))
+    # Clip trust at 1: the base-pass sentinel removes the penalty but does
+    # not inflate the rank.
+    rank = rows[:, 4] * ((1.0 - w) + w * np.clip(rows[:, 5], 0.0, 1.0))
     order = np.argsort(-rank, kind='mergesort')
     keep = []
     suppressed = []

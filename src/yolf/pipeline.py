@@ -64,6 +64,9 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
     # Canonical request keys make the per-dataset override guards see aliases
     # such as ``conf``/``iou`` as their canonical spellings.
     request_keys = set(normalize_params(json_data))
+    collect_raw_candidates = to_bool(
+        json_data.get('collect_raw_candidates', False), default=False
+    )
     try:
         t_decode_start = time.perf_counter()
         image, image_identifier = load_image(json_data)
@@ -178,12 +181,18 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         }
 
         ocl = json_data.get('ocl', 'image')
+        max_det_value = json_data.get('max_det', merged_cfg.get('max_det'))
+        detector_kwargs = (
+            {'max_det': int(max_det_value)}
+            if max_det_value is not None
+            else {}
+        )
 
         # --- GLOBAL DISCOVERY (BASE PASS) ---
         t0 = time.perf_counter()
         base_detections = []
         detections, ratio, dwdh = dataset_instance.predict(
-            masked, conf=base_pass_conf, iou=base_pass_iou
+            masked, conf=base_pass_conf, iou=base_pass_iou, **detector_kwargs
         )
 
         # Parse discovery results.  Convert each detection tensor once and
@@ -209,6 +218,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
 
                 base_detections.append({
                     'label': bclass_label,
+                    'class_id': int(bclass),
                     'score': float(score),
                     'orig_bbox': [int(bbox[0]), int(bbox[1]), int(bbox[2]), int(bbox[3])]
                 })
@@ -466,7 +476,9 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
 
         # --- BATCH INFERENCE ---
         inf_start = time.perf_counter()
-        detections_list, ratios_list, dwdhs_list = dataset_instance.predict_batch(batch_img_bytes_list, conf=confidence, iou=threshold)
+        detections_list, ratios_list, dwdhs_list = dataset_instance.predict_batch(
+            batch_img_bytes_list, conf=confidence, iou=threshold, **detector_kwargs
+        )
         stage_metrics['patch_inference'] = round(time.perf_counter() - inf_start, 4)
 
         # Scale-aware filter for targeted (zoom) windows
@@ -486,6 +498,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         grid_edge_dropped = 0
         trace_frag = str(json_data.get('trace_fragments', merged_cfg.get('trace_fragments', False))).lower() in ('1', 'true', 'yes')
         raw_src = []  # trace_fragments: (label, image xywh, origin, touches inner edge)
+        raw_candidates = []
 
         tile_predictions = []
         for batch_im_id, batch_win_pos, detections, ratio, dwdh in zip(
@@ -524,12 +537,31 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                     if bclass_label not in include:
                         continue
 
+                    is_grid = batch_im_id < n1
+                    if collect_raw_candidates:
+                        raw_candidates.append({
+                            'image_id': str(image_identifier),
+                            'x1': int(bbox[0] + batch_win_pos[0]),
+                            'y1': int(bbox[1] + batch_win_pos[1]),
+                            'x2': int(bbox[2] + batch_win_pos[0]),
+                            'y2': int(bbox[3] + batch_win_pos[1]),
+                            'score': float(score),
+                            'class_id': int(bclass),
+                            'label': bclass_label,
+                            'source_type': 'grid' if is_grid else 'targeted',
+                            'wx1': int(batch_win_pos[0]),
+                            'wy1': int(batch_win_pos[1]),
+                            'wx2': int(batch_win_pos[2]),
+                            'wy2': int(batch_win_pos[3]),
+                            'img_w': int(width),
+                            'img_h': int(height),
+                        })
+
                     # Apply scale-aware filter on targeted zoom crops (batch_im_id >= n1)
                     if zoom_filter and batch_im_id >= n1 and not utils.keep_zoom_detection(
                             bbox, batch_win_pos, width, height, zoom_max_box, edge_px):
                         zoom_dropped += 1
                         continue
-                    is_grid = batch_im_id < n1
                     if grid_edge_drop or trace_frag:
                         edge = utils.touches_inner_edge(bbox, batch_win_pos, width, height, edge_px)
                         if grid_edge_drop and is_grid and edge:
@@ -595,6 +627,29 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                 'frame_pos': [0, 0, width, height],
                 'bounding_boxes': base_pass_keepers
             })
+
+        if collect_raw_candidates:
+            for obj in base_detections:
+                if float(obj['score']) < confidence:
+                    continue
+                x1, y1, x2, y2 = obj['orig_bbox']
+                raw_candidates.append({
+                    'image_id': str(image_identifier),
+                    'x1': int(x1),
+                    'y1': int(y1),
+                    'x2': int(x2),
+                    'y2': int(y2),
+                    'score': float(obj['score']),
+                    'class_id': int(obj.get('class_id', -1)),
+                    'label': obj['label'],
+                    'source_type': 'discovery',
+                    'wx1': 0,
+                    'wy1': 0,
+                    'wx2': int(width),
+                    'wy2': int(height),
+                    'img_w': int(width),
+                    'img_h': int(height),
+                })
 
         stage_metrics['layer1_grid'] = 0.0
         stage_metrics['layer2_grid'] = 0.0
@@ -673,6 +728,8 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             'bounding_boxes': bounding_boxes,
             'status': 'success'
         }
+        if collect_raw_candidates:
+            json_data_out['raw_candidates'] = raw_candidates
 
         # Cleanup
         del masked, image, image_copy, tile_predictions, batch_im_id_list, slide_window

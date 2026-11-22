@@ -1,7 +1,3 @@
-# Reference repositories (never commit)
-ref/
-/ref
-
 # Python Cache & Bytecode
 __pycache__/
 *.py[cod]
@@ -33,6 +29,7 @@ htmlcov/
 .ruff_cache/
 
 # Documentation Builds
+docs/
 site/
 .cache/
 
@@ -44,7 +41,6 @@ site/
 *.bin
 weights/*
 !weights/.gitkeep
-models/*
 
 # Exported inference artifacts (Ultralytics auto-exports; OpenVINO IR is
 # <model>_openvino_model/ with a .xml + .bin pair, plus TorchScript/TF dirs)
@@ -71,12 +67,3 @@ temp/
 
 # CI integration reports (uploaded as workflow artifacts, never committed)
 ci-artifacts/
-
-# Benchmark outputs.  The ledger itself (benchmarks/ledger.jsonl) is
-# intentionally tracked when results are cited; run artifacts are not.
-benchmarks/runs/
-*.jsonl.lock
-
-# Local research workspace and generated benchmark artifacts (never commit)
-scratch/
-benchmark_results/

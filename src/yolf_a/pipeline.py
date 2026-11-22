@@ -53,6 +53,9 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
     Execute the Yolf-A aggressive pipeline.
     """
     request_keys = set(normalize_params(json_data))
+    collect_raw_candidates = to_bool(
+        json_data.get('collect_raw_candidates', False), default=False
+    )
     try:
         t_decode_start = time.perf_counter()
         image, image_identifier = load_image(json_data)
@@ -159,12 +162,18 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         }
 
         ocl = json_data.get('ocl', merged_cfg.get('ocl', 'image'))
+        max_det_value = json_data.get('max_det', merged_cfg.get('max_det'))
+        detector_kwargs = (
+            {'max_det': int(max_det_value)}
+            if max_det_value is not None
+            else {}
+        )
 
         # --- GLOBAL DISCOVERY (BASE PASS) ---
         t0 = time.perf_counter()
         base_detections = []
         detections, ratio, dwdh = dataset_instance.predict(
-            masked, conf=base_pass_conf, iou=base_pass_iou
+            masked, conf=base_pass_conf, iou=base_pass_iou, **detector_kwargs
         )
 
         include = dataset_instance.include
@@ -188,6 +197,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
 
                 base_detections.append({
                     'label': bclass_label,
+                    'class_id': int(bclass),
                     'score': float(score),
                     'orig_bbox': [int(bbox[0]), int(bbox[1]), int(bbox[2]), int(bbox[3])]
                 })
@@ -457,7 +467,9 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
 
         # --- BATCH INFERENCE ---
         inf_start = time.perf_counter()
-        detections_list, ratios_list, dwdhs_list = dataset_instance.predict_batch(batch_img_bytes_list, conf=confidence, iou=threshold)
+        detections_list, ratios_list, dwdhs_list = dataset_instance.predict_batch(
+            batch_img_bytes_list, conf=confidence, iou=threshold, **detector_kwargs
+        )
         stage_metrics['patch_inference'] = round(time.perf_counter() - inf_start, 4)
 
         # Scale-aware filter for targeted zoom crops
@@ -471,6 +483,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         edge_px = int(json_data.get('edge_px', merged_cfg.get('edge_px', 2)))
         stage_metrics['zoom_filter'] = zoom_filter
         zoom_dropped = 0
+        raw_candidates = []
 
         tile_predictions = []
         for batch_im_id, batch_win_pos, detections, ratio, dwdh in zip(
@@ -508,6 +521,25 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
 
                     if bclass_label not in include:
                         continue
+
+                    if collect_raw_candidates:
+                        raw_candidates.append({
+                            'image_id': str(image_identifier),
+                            'x1': int(bbox[0] + batch_win_pos[0]),
+                            'y1': int(bbox[1] + batch_win_pos[1]),
+                            'x2': int(bbox[2] + batch_win_pos[0]),
+                            'y2': int(bbox[3] + batch_win_pos[1]),
+                            'score': float(score),
+                            'class_id': int(bclass),
+                            'label': bclass_label,
+                            'source_type': 'targeted' if batch_im_id < n_targeted else 'grid',
+                            'wx1': int(batch_win_pos[0]),
+                            'wy1': int(batch_win_pos[1]),
+                            'wx2': int(batch_win_pos[2]),
+                            'wy2': int(batch_win_pos[3]),
+                            'img_w': int(width),
+                            'img_h': int(height),
+                        })
 
                     # Apply scale-aware filter on targeted zoom crops (batch_im_id < n_targeted)
                     if zoom_filter and batch_im_id < n_targeted and not utils.keep_zoom_detection(
@@ -571,6 +603,29 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                 'frame_pos': [0, 0, width, height],
                 'bounding_boxes': base_pass_keepers
             })
+
+        if collect_raw_candidates:
+            for obj in base_detections:
+                if float(obj['score']) < confidence:
+                    continue
+                x1, y1, x2, y2 = obj['orig_bbox']
+                raw_candidates.append({
+                    'image_id': str(image_identifier),
+                    'x1': int(x1),
+                    'y1': int(y1),
+                    'x2': int(x2),
+                    'y2': int(y2),
+                    'score': float(obj['score']),
+                    'class_id': int(obj.get('class_id', -1)),
+                    'label': obj['label'],
+                    'source_type': 'discovery',
+                    'wx1': 0,
+                    'wy1': 0,
+                    'wx2': int(width),
+                    'wy2': int(height),
+                    'img_w': int(width),
+                    'img_h': int(height),
+                })
 
         stage_metrics['layer1_grid'] = 0.0
         stage_metrics['layer2_grid'] = 0.0
@@ -638,6 +693,8 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             'bounding_boxes': bounding_boxes,
             'status': 'success'
         }
+        if collect_raw_candidates:
+            json_data_out['raw_candidates'] = raw_candidates
 
         # Cleanup
         del masked, image, image_copy, tile_predictions, batch_im_id_list, slide_window

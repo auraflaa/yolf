@@ -1165,7 +1165,7 @@ def _variant_for_path(path: str) -> Optional[str]:
 
 
 def run_server(
-    host: str = "0.0.0.0",
+    host: str = "127.0.0.1",
     port: int = 5000,
     variant: str = "base",
     model: Optional[str] = None,
@@ -1228,7 +1228,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--host",
         default=os.environ.get("YOLF_SERVER_HOST")
-        or os.environ.get("YOLF_HOST", "0.0.0.0"),
+        or os.environ.get("YOLF_HOST", "127.0.0.1"),
         help="Host address",
     )
     parser.add_argument(

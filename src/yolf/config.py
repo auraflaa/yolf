@@ -45,6 +45,7 @@ class Config:
         'max_patch': 'MAX_PATCH',
         'grid_size': 'GRID_SIZE',
         'grid': 'GRID',
+        'max_det': 'MAX_DET',
         'zoom_filter': 'ZOOM_FILTER',
         'zoom_max_box': 'ZOOM_MAX_BOX',
         'edge_px': 'EDGE_PX',

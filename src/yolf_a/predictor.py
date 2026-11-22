@@ -92,7 +92,7 @@ class Dataset:
 
         Logger.info(f"{self.dname} loaded successfully using ultralytics.")
 
-    def predict(self, image, conf=0.65, iou=0.25, patch_no=None):
+    def predict(self, image, conf=0.65, iou=0.25, patch_no=None, max_det=None):
         """
         Run inference on a single image patch.
 
@@ -101,10 +101,10 @@ class Dataset:
                 ratio      : float              Uniform letterbox scale factor (1.0 for ultralytics).
                 dwdh       : tuple[float, float] Half-padding (0.0, 0.0).
         """
-        detections, ratios, dwdhs = self.predict_batch([image], conf, iou)
+        detections, ratios, dwdhs = self.predict_batch([image], conf, iou, max_det=max_det)
         return detections, ratios[0], dwdhs[0]
 
-    def predict_batch(self, images, conf=0.65, iou=0.25):
+    def predict_batch(self, images, conf=0.65, iou=0.25, max_det=None):
         """
         Run inference on a batch of image tiles in a single forward pass.
 
@@ -117,9 +117,15 @@ class Dataset:
             return [], [], []
 
         bgr_images = list(images)
+        detector_kwargs = {}
+        if max_det is not None:
+            detector_kwargs["max_det"] = int(max_det)
         results = []
         for chunk in chunked(bgr_images, max_batch()):
-            results.extend(self.model(chunk, conf=conf, iou=iou, device=self.device, verbose=False))
+            results.extend(self.model(
+                chunk, conf=conf, iou=iou, device=self.device, verbose=False,
+                **detector_kwargs,
+            ))
 
         detections_list = []
         for r in results:

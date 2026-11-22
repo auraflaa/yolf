@@ -200,7 +200,11 @@ def run_pipeline(
         # -------------------------------------------------------------------
         t0 = time.perf_counter()
         crops = [image[t['window'][1]:t['window'][3], t['window'][0]:t['window'][2]] for t in tiles]
-        dets_list, ratios, dwdhs = dataset_instance.predict_batch(crops, conf=confidence, iou=threshold)
+        max_det_value = cfg.get('max_det', json_data.get('max_det'))
+        detector_kwargs = {'max_det': int(max_det_value)} if max_det_value is not None else {}
+        dets_list, ratios, dwdhs = dataset_instance.predict_batch(
+            crops, conf=confidence, iou=threshold, **detector_kwargs
+        )
         static_raw = _extract_crops_results(dataset_instance, dets_list, ratios, dwdhs)
         static_time = time.perf_counter() - t0
 
@@ -261,7 +265,9 @@ def run_pipeline(
         if windows:
             dyn_crops = [image[w[1]:w[3], w[0]:w[2]] for w in windows]
             dyn_pixels = sum((w[2] - w[0]) * (w[3] - w[1]) for w in windows)
-            d_dets, d_rats, d_pads = dataset_instance.predict_batch(dyn_crops, conf=confidence, iou=threshold)
+            d_dets, d_rats, d_pads = dataset_instance.predict_batch(
+                dyn_crops, conf=confidence, iou=threshold, **detector_kwargs
+            )
             dyn_raw = _extract_crops_results(dataset_instance, d_dets, d_rats, d_pads)
 
             if zoom_filter:

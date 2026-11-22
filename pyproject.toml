@@ -17,7 +17,6 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",
     "Environment :: GPU",
-    "License :: Free for non-commercial use",
     "Intended Audience :: Science/Research",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
@@ -103,10 +102,6 @@ server = [
     "flask>=2.2.0",
     "gunicorn>=21.2.0; platform_system != 'Windows'",
 ]
-bench = [
-    "pandas>=2.0.0",
-    "matplotlib>=3.7.0",
-]
 hf = [
     "transformers>=4.30.0",
 ]
@@ -140,7 +135,7 @@ docs = [
     "pymdown-extensions>=10.7",
 ]
 all = [
-    "yolf[detect,server,bench,hf,onnx,openvino,directml,dev,docs]",
+    "yolf[detect,server,hf,onnx,openvino,directml,dev,docs]",
 ]
 
 [project.scripts]
@@ -148,6 +143,7 @@ yolf = "yolf.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/auraflaa/yolf"
+Paper = "https://github.com/auraflaa/yolf/blob/main/paper/main.pdf"
 Documentation = "https://auraflaa.github.io/yolf/"
 Repository = "https://github.com/auraflaa/yolf.git"
 Issues = "https://github.com/auraflaa/yolf/issues"
@@ -163,8 +159,8 @@ Docker = "https://hub.docker.com/r/auraflaa/yolf"
 # ``v0.1.0`` -> ``0.1.0``.  Commits after a tag get a PEP 440 development
 # version (for example ``0.1.1.dev3``) and local version segments are omitted
 # so every build is accepted by PyPI.  ``fallback_version`` keeps source
-# archives and Docker builds that have no ``.git`` metadata deterministic;
-# the release workflow overrides it with the resolved tag through
+# archives without ``.git`` metadata deterministic; the release workflow
+# overrides it with the resolved tag through
 # ``SETUPTOOLS_SCM_PRETEND_VERSION``.
 version_file = "src/yolf/_version_scm.py"
 fallback_version = "0.1.0"
@@ -174,7 +170,7 @@ local_scheme = "no-local-version"
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["yolf*", "yolf_a*", "yolf_s*"]
-exclude = ["tests*", "benchmarks*", "docs*", "docker*", "overrides*", "ref*"]
+exclude = ["tests*", "docs*", "overrides*"]
 
 [tool.setuptools.package-data]
 yolf = ["*.yaml", "*.yml", "*.json", "data/*.yaml", "py.typed"]

@@ -10,6 +10,8 @@ YOLF-S Predictor
 Ultralytics YOLO backend with fail-fast model loading guards and native BGR passing.
 """
 
+from __future__ import annotations
+
 import logging
 import os
 from typing import List, Tuple
@@ -97,12 +99,12 @@ class Dataset:
 
         Logger.info(f"{self.dname} loaded successfully using Ultralytics YOLO.")
 
-    def predict(self, image: np.ndarray, conf: float = 0.25, iou: float = 0.45) -> Tuple[List[torch.Tensor], float, Tuple[float, float]]:
+    def predict(self, image: np.ndarray, conf: float = 0.25, iou: float = 0.45, max_det: int | None = None) -> Tuple[List[torch.Tensor], float, Tuple[float, float]]:
         """Run single image inference."""
-        detections, ratios, dwdhs = self.predict_batch([image], conf, iou)
+        detections, ratios, dwdhs = self.predict_batch([image], conf, iou, max_det=max_det)
         return detections, ratios[0], dwdhs[0]
 
-    def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, iou: float = 0.45) -> Tuple[List[torch.Tensor], List[float], List[Tuple[float, float]]]:
+    def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, iou: float = 0.45, max_det: int | None = None) -> Tuple[List[torch.Tensor], List[float], List[Tuple[float, float]]]:
         """Run batched tile inference in a single forward pass.
         CRITICAL: Passes BGR image array directly to Ultralytics YOLO.
         Ultralytics handles internal BGR->RGB conversion automatically.
@@ -112,9 +114,15 @@ class Dataset:
             return [], [], []
 
         # Pass native BGR images directly (avoid double inversion defect)
+        detector_kwargs = {}
+        if max_det is not None:
+            detector_kwargs["max_det"] = int(max_det)
         results = []
         for chunk in chunked(images, max_batch()):
-            results.extend(self.model(chunk, conf=conf, iou=iou, device=self.device, verbose=False))
+            results.extend(self.model(
+                chunk, conf=conf, iou=iou, device=self.device, verbose=False,
+                **detector_kwargs,
+            ))
 
         detections_list = []
         for r in results:

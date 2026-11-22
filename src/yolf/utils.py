@@ -510,9 +510,9 @@ def calculate_centrality(bbox, batch_win_pos, score, gnms_mode, json_data):
 
     - ``centrality``: plain normalized distance from the tile center (default)
     - ``projection``: scale-weighted projection-effective score
+    - ``corridor``: ray-corridor occupancy at the far box edge
     - ``gaussian``: 2D Gaussian coverage integral
 
-    Legacy versioned spellings are accepted as aliases.
 
     bbox: [x1, y1, x2, y2] (local coordinates relative to the tile)
     batch_win_pos: [tx1, ty1, tx2, ty2] (tile coordinates relative to the image)
@@ -572,7 +572,9 @@ def calculate_centrality(bbox, batch_win_pos, score, gnms_mode, json_data):
         lambda_pe = float(os.getenv("GNMS_LAMBDA", json_data.get("lambda_pe", 1.0)))
         if lambda_pe < 0:
             return float(score)
-        return float(C * (1.0 - lambda_pe * S * (E / R_dir)))
+        return float(max(0.0, C * (1.0 - lambda_pe * S * (E / R_dir))))
+    if gnms_mode == 'corridor':
+        return float(max(0.0, 1.0 - (dist + E) / R_dir))
     # fallback to plain centrality
     return float(C)
 
@@ -627,6 +629,8 @@ def calculate_centrality_many(boxes, batch_win_pos, scores, gnms_mode, json_data
     width = boxes[:, 2] - boxes[:, 0]
     height = boxes[:, 3] - boxes[:, 1]
     extent = (width / 2.0) * abs_cos + (height / 2.0) * abs_sin
+    if mode == "corridor":
+        return np.maximum(0.0, 1.0 - (dist + extent) / r_dir)
     beta = float(os.getenv("GNMS_BETA", json_data.get("beta", 0.5)))
     s_min = float(os.getenv("GNMS_S_MIN", json_data.get("s_min", 0.05)))
     scale = np.maximum(
@@ -635,7 +639,9 @@ def calculate_centrality_many(boxes, batch_win_pos, scores, gnms_mode, json_data
     lambda_pe = float(os.getenv("GNMS_LAMBDA", json_data.get("lambda_pe", 1.0)))
     if lambda_pe < 0:
         return np.asarray(scores, dtype=np.float64)
-    values = centrality * (1.0 - lambda_pe * scale * (extent / r_dir))
+    values = np.maximum(
+        0.0, centrality * (1.0 - lambda_pe * scale * (extent / r_dir))
+    )
     values[centered] = 1.0
     return values
 
@@ -720,14 +726,15 @@ def _iou_one_to_many(box, boxes):
 
 def centrality_nms(rows, iou_threshold=0.4, centrality_weight=0.5):
     """Greedy class-wise NMS ranked by a centrality-weighted score:
-    rank = score * ((1 - w) + w * clip(centrality, 0, 1.5))
+    rank = score * ((1 - w) + w * clip(centrality, 0, 1))
     Returns (kept_rows, suppressed_centralities).
     """
     if len(rows) == 0:
         return rows, []
     w = float(centrality_weight)
-    # Keep the >1 base-pass trust sentinel; only floor negative kernels.
-    rank = rows[:, 4] * ((1.0 - w) + w * np.clip(rows[:, 5], 0.0, 1.5))
+    # Clip trust at 1: the base-pass sentinel removes the penalty but does
+    # not inflate the rank.
+    rank = rows[:, 4] * ((1.0 - w) + w * np.clip(rows[:, 5], 0.0, 1.0))
     order = np.argsort(-rank, kind='mergesort')
     keep = []
     suppressed = []

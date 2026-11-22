@@ -3,7 +3,7 @@ name: detector_aggressive
 target: 640
 
 # Server configuration
-host: "0.0.0.0"
+host: "127.0.0.1"
 port: 8001
 
 # Model configuration
@@ -47,12 +47,12 @@ base_centrality_scale: 0.5    # Centrality scaling factor for standard base dete
 
 # Global Geometry-Aware Fusion
 fusion: centrality_nms        # 'centrality_nms' or 'legacy_gnms'
-fusion_centrality_weight: 0.5 # Centrality rank weight: rank = score * ((1 - w) + w * clip(centrality, 0, 1.5))
+fusion_centrality_weight: 0.5 # Centrality rank weight: rank = score * ((1 - w) + w * clip(centrality, 0, 1))
 global_nms_threshold: 0.4     # IoU threshold for global NMS suppression
 sort_by_centrality: false
 
 # Centrality Kernel Hyperparameters
-gnms_mode: centrality          # 'centrality', 'projection', or 'gaussian'
+gnms_mode: centrality          # 'centrality', 'projection', 'corridor', or 'gaussian'
 beta: 0.5
 s_min: 0.05
 lambda_pe: 1.0

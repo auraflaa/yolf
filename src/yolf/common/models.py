@@ -541,6 +541,15 @@ class UltralyticsModelAdapter(BaseDetectionModel):
         if self.model is None or len(images) == 0:
             return [[] for _ in images]
 
+        # ``max_det`` is a detector-level cap.  Accept it per call or from the
+        # adapter options resolved from ``backend_options``.  Ultralytics
+        # defaults to 300 when the value is absent.
+        max_det = kwargs.pop("max_det", None)
+        if max_det is None:
+            max_det = self.kwargs.get("max_det")
+        if max_det is not None:
+            kwargs["max_det"] = int(max_det)
+
         # Ultralytics' own device parser only knows CUDA/MPS/CPU strings.
         # Passing a ``torch.device`` object bypasses that parser and keeps XPU,
         # DirectML (``privateuseone``), and other PyTorch backends intact.

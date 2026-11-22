@@ -24,7 +24,8 @@ pass, a coverage grid, targeted zoom crops, and one cross-tile fusion step.
 
 It is model-agnostic, with multiple supported hardware paths. Actual runtime
 support varies; see [Runtime support](guide/backend-validation.md) before
-deploying a specific accelerator. Use your detector library for the model and
+deploying a specific accelerator. The ICCV 2027 manuscript is available as a
+[PDF](https://github.com/auraflaa/yolf/blob/main/paper/main.pdf). Use your detector library for the model and
 its local post-processing; YOLF owns coverage, resolution, and global
 reconciliation.
 

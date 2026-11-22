@@ -520,7 +520,7 @@ Examples:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     serve_parser.add_argument("--port", "-p", type=int, default=_env_int("YOLF_SERVER_PORT", 5000), help="Port to listen on. Default: $YOLF_SERVER_PORT or 5000.")
-    serve_parser.add_argument("--host", default=os.environ.get("YOLF_SERVER_HOST") or os.environ.get("YOLF_HOST") or "0.0.0.0", help="Interface to bind. Use 127.0.0.1 for local-only access, 0.0.0.0 to accept remote connections. Default: $YOLF_SERVER_HOST or 0.0.0.0.")
+    serve_parser.add_argument("--host", default=os.environ.get("YOLF_SERVER_HOST") or os.environ.get("YOLF_HOST") or "127.0.0.1", help="Interface to bind. Default: 127.0.0.1 (local only); pass 0.0.0.0 explicitly to accept remote connections.")
     serve_parser.add_argument("--variant", "-V", choices=["base", "a", "s"], default=os.environ.get("YOLF_VARIANT", "base"), help="Default tiling strategy: 'base' balanced, 'a' aggressive crowded-scene refinement, or 's' static-first aerial. Default: $YOLF_VARIANT or base. Docs: https://auraflaa.github.io/yolf/variants/")
     _add_model_argument(serve_parser)
     _add_device_argument(serve_parser)

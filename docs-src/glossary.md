@@ -73,4 +73,4 @@ server, Docker images, and media tooling.
 - [Python API](api.md)
 - [CLI reference](cli.md)
 - [Installation](installation.md)
-- [Security policy](https://github.com/auraflaa/yolf/blob/main/docs-src/security.md)
+- [Security policy](https://github.com/auraflaa/yolf/blob/main/SECURITY.md)

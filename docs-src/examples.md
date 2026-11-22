@@ -158,7 +158,7 @@ curl -X POST http://127.0.0.1:8000/predict \
 
 Set `YOLF_SERVER_API_KEY` to require authentication before exposing the
 service beyond localhost, and review the
-[server security controls](https://github.com/auraflaa/yolf/blob/main/docs-src/security.md#built-in-server-security-controls).
+[server security controls](https://github.com/auraflaa/yolf/blob/main/SECURITY.md#built-in-server-security-controls).
 
 ## Run in Docker
 

@@ -59,6 +59,7 @@ PARAM_TYPES: Dict[str, type] = {
     "lambda_pe": float,
     "max_targets": int,
     "max_patch": int,
+    "max_det": int,
     "target_select": str,
     "target_min_count": int,
     "uncertain_max_score": float,
@@ -257,9 +258,8 @@ def add_hyperparameter_args(parser):
     parser.add_argument("--centrality-mode", "--gnms-mode", dest="gnms_mode",
                         default=None,
                         help=(
-                            "Centrality kernel (default: centrality). Accepted: "
-                            "centrality, projection, gaussian, distance, co*, "
-                            "corridor*, pe*, projection_raw, projection_soft"
+                            "GNMS kernel (default: centrality). Accepted: "
+                            "centrality, projection, corridor, gaussian"
                         ))
     parser.add_argument("--sigma-scale", type=float, default=None,
                         help="Gaussian sigma scale for the gaussian kernel (default: 0.25)")
@@ -293,6 +293,8 @@ def add_hyperparameter_args(parser):
                         help="Maximum dynamic zoom crop budget (default: 6)")
     parser.add_argument("--max-patch", type=str, default=None,
                         help="Total patch ceiling budget, or 'grid' for coverage grid only")
+    parser.add_argument("--max-det", type=int, default=None,
+                        help="Detector cap per crop (default: Ultralytics 300; use 500 to match baseline runs)")
 
     parser.add_argument("--target-select", choices=["uncertain", "score"], default=None,
                         help="Zoom allocation policy (default: uncertain)")

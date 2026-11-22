@@ -98,7 +98,7 @@ When running YOLF as an HTTP microservice (`yolf serve` or Docker container), er
   - Invalid Base64 encoding string (`BASE64_DECODE_FAILED`).
   - Malformed or non-object JSON body (`INVALID_JSON`).
   - Out-of-bounds hyperparameter overrides (e.g. `confidence: 1.5`).
-- **403 Forbidden** (denied by default; see [security.md](https://github.com/auraflaa/yolf/blob/main/docs-src/security.md)):
+- **403 Forbidden** (denied by default; see [security.md](https://github.com/auraflaa/yolf/blob/main/SECURITY.md)):
   - Server-local image paths disabled (`LOCAL_PATHS_DISABLED`) — enable with `YOLF_ALLOW_LOCAL_PATHS=1` plus `YOLF_SERVER_INPUT_DIR`.
   - Remote image URLs disabled (`REMOTE_IMAGES_DISABLED`) — enable with `YOLF_ALLOW_REMOTE_IMAGES=1`.
   - URL resolves to a private/loopback address (`URL_HOST_NOT_ALLOWED`).
@@ -122,10 +122,10 @@ documentation page; the table below maps codes to the same guidance.
 
 | Code | HTTP | Remediation source |
 |---|---|---|
-| `LOCAL_PATHS_DISABLED`, `REMOTE_IMAGES_DISABLED`, `URL_HOST_NOT_ALLOWED`, `LOCAL_PATH_OUTSIDE_INPUT_DIR` | 403 | [security.md](https://github.com/auraflaa/yolf/blob/main/docs-src/security.md) |
-| `UNAUTHORIZED` | 401 | [security.md](https://github.com/auraflaa/yolf/blob/main/docs-src/security.md) |
-| `PAYLOAD_TOO_LARGE`, `IMAGE_TOO_LARGE` | 413 | [security.md](https://github.com/auraflaa/yolf/blob/main/docs-src/security.md) |
-| `RATE_LIMIT_EXCEEDED` | 429 | [security.md](https://github.com/auraflaa/yolf/blob/main/docs-src/security.md) |
+| `LOCAL_PATHS_DISABLED`, `REMOTE_IMAGES_DISABLED`, `URL_HOST_NOT_ALLOWED`, `LOCAL_PATH_OUTSIDE_INPUT_DIR` | 403 | [security.md](https://github.com/auraflaa/yolf/blob/main/SECURITY.md) |
+| `UNAUTHORIZED` | 401 | [security.md](https://github.com/auraflaa/yolf/blob/main/SECURITY.md) |
+| `PAYLOAD_TOO_LARGE`, `IMAGE_TOO_LARGE` | 413 | [security.md](https://github.com/auraflaa/yolf/blob/main/SECURITY.md) |
+| `RATE_LIMIT_EXCEEDED` | 429 | [security.md](https://github.com/auraflaa/yolf/blob/main/SECURITY.md) |
 | `INVALID_JSON`, `ENDPOINT_NOT_FOUND` | 400/404 | [api.md](api.md) |
 | `OPENVINO_NOT_INSTALLED`, `OPENVINO_GPU_UNAVAILABLE` | - | [installation.md](installation.md), [troubleshooting.md](troubleshooting.md), [guide/hardware.md](guide/hardware.md) |
 | `OPENVINO_EXPORT_FAILED`, `OPENVINO_LOAD_FAILED` | - | [api.md](api.md#hardware-acceleration-device-matrix), [troubleshooting.md](troubleshooting.md) |
