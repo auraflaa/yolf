@@ -143,7 +143,6 @@ yolf = "yolf.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/auraflaa/yolf"
-Paper = "https://github.com/auraflaa/yolf/blob/main/paper/main.pdf"
 Documentation = "https://auraflaa.github.io/yolf/"
 Repository = "https://github.com/auraflaa/yolf.git"
 Issues = "https://github.com/auraflaa/yolf/issues"
@@ -170,7 +169,7 @@ local_scheme = "no-local-version"
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["yolf*", "yolf_a*", "yolf_s*"]
-exclude = ["tests*", "docs*", "overrides*"]
+exclude = ["tests*", "docs*", "overrides*", "experiment*", "paper*"]
 
 [tool.setuptools.package-data]
 yolf = ["*.yaml", "*.yml", "*.json", "data/*.yaml", "py.typed"]
