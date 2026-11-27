@@ -26,6 +26,7 @@ alias and its canonical name are supplied, the canonical name wins. Named preset
 
 from __future__ import annotations
 
+import math
 import os
 import time
 from pathlib import Path
@@ -285,6 +286,46 @@ def _as_bool(value: Any, key: str) -> bool:
     )
 
 
+def _coerce_int(
+    value: Any,
+    key: str,
+    *,
+    allow_special: Optional[str] = None,
+    remediation: Optional[str] = None,
+) -> Union[int, str]:
+    """Coerce an integer parameter, rejecting booleans, non-finite values, and fractions."""
+    if allow_special is not None and isinstance(value, str) and value.strip().lower() == allow_special:
+        return allow_special
+    expected = f"an integer or '{allow_special}'" if allow_special else "an integer"
+    rem = remediation or f"Pass an integer value for {key!r} (for example 640)."
+    if isinstance(value, bool):
+        raise ConfigurationError(
+            f"Parameter {key!r} expects {expected}, got {value!r}.",
+            code="INVALID_INTEGER_PARAMETER",
+            details={key: value},
+            remediation=rem,
+        )
+    if isinstance(value, int):
+        return value
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ConfigurationError(
+            f"Parameter {key!r} expects {expected}, got {value!r}.",
+            code="INVALID_INTEGER_PARAMETER",
+            details={key: value},
+            remediation=rem,
+        ) from exc
+    if not math.isfinite(numeric) or not numeric.is_integer():
+        raise ConfigurationError(
+            f"Parameter {key!r} expects {expected}, got {value!r}.",
+            code="INVALID_INTEGER_PARAMETER",
+            details={key: value},
+            remediation=rem,
+        )
+    return int(numeric)
+
+
 def _coerce_config(config: Dict[str, Any]) -> Dict[str, Any]:
     """Coerce known values to their canonical Python types in-place."""
     for key in _FLOAT_KEYS:
@@ -312,51 +353,25 @@ def _coerce_config(config: Dict[str, Any]) -> Dict[str, Any]:
             ) from exc
     for key in _INT_KEYS:
         value = config.get(key)
-        if value is None:
-            continue
-        if isinstance(value, bool):
-            raise ConfigurationError(
-                f"Parameter {key!r} expects an integer, got {value!r}.",
-                code="INVALID_INTEGER_PARAMETER",
-                details={key: value},
-                remediation=f"Pass an integer value for {key!r} (for example 640).",
-            )
-        try:
-            config[key] = int(float(value))
-        except (TypeError, ValueError, OverflowError) as exc:
-            raise ConfigurationError(
-                f"Parameter {key!r} expects an integer, got {value!r}.",
-                code="INVALID_INTEGER_PARAMETER",
-                details={key: value},
-                remediation=f"Pass an integer value for {key!r} (for example 640).",
-            ) from exc
+        if value is not None:
+            config[key] = _coerce_int(value, key)
     tile_size = config.get("tile_size")
-    if tile_size is not None and str(tile_size).strip().lower() != "cell":
-        try:
-            config["tile_size"] = int(float(tile_size))
-        except (TypeError, ValueError) as exc:
-            raise ConfigurationError(
-                f"Parameter 'tile_size' expects an integer or 'cell', got {tile_size!r}.",
-                code="INVALID_INTEGER_PARAMETER",
-                details={"tile_size": tile_size},
-                remediation="Pass a pixel size such as 640, or 'cell' for grid-cell tiles.",
-            ) from exc
-    elif tile_size is not None:
-        config["tile_size"] = "cell"
+    if tile_size is not None:
+        config["tile_size"] = _coerce_int(
+            tile_size,
+            "tile_size",
+            allow_special="cell",
+            remediation="Pass a pixel size such as 640, or 'cell' for grid-cell tiles.",
+        )
 
     max_patch = config.get("max_patch")
-    if max_patch is not None and str(max_patch).strip().lower() != "grid":
-        try:
-            config["max_patch"] = int(float(max_patch))
-        except (TypeError, ValueError) as exc:
-            raise ConfigurationError(
-                f"Parameter 'max_patch' expects an integer or 'grid', got {max_patch!r}.",
-                code="INVALID_INTEGER_PARAMETER",
-                details={"max_patch": max_patch},
-                remediation="Pass a total patch budget, or 'grid' for coverage-grid only.",
-            ) from exc
-    elif max_patch is not None:
-        config["max_patch"] = "grid"
+    if max_patch is not None:
+        config["max_patch"] = _coerce_int(
+            max_patch,
+            "max_patch",
+            allow_special="grid",
+            remediation="Pass a total patch budget, or 'grid' for coverage-grid only.",
+        )
 
     for key in _BOOL_KEYS:
         if key in config and config[key] is not None:
@@ -615,6 +630,9 @@ class DetectionResult:
                 if img_pixels > 0
                 else 0.0
             )
+            # Sum of kept detection box areas divided by total image pixels.
+            # Overlapping boxes are summed without pixel-union deduplication
+            # (preserved for backwards-compatible research telemetry).
             total_box_area = float(np.sum(self.box_areas)) if self.count > 0 else 0.0
             self.coverage_ratio: float = (
                 round(float(total_box_area / img_pixels), 4)

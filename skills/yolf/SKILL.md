@@ -281,7 +281,7 @@ The JSON envelope includes `schema_version`, `status`, `variant`, `model`,
 | `telemetry.zoom_crops` | Targeted zoom calls | Higher means more refinement |
 | `telemetry.mean_confidence` | Mean kept confidence | Low values suggest a weak model or threshold |
 | `telemetry.latency_ms` | End-to-end time | Compare only on the same hardware/settings |
-| `telemetry.coverage_ratio` | Fraction of image covered | Lower values mean more targeted processing |
+| `telemetry.coverage_ratio` | Sum of kept box areas / image pixels (not pixel-union deduplicated) | Lower values mean smaller/fewer boxes relative to frame |
 
 If `total_detections` is zero, do not tune blindly. Confirm the model path,
 class names, image content, and `--confidence` first.

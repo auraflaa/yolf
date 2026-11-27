@@ -169,3 +169,115 @@ class TestCriticalPathCoverage(unittest.TestCase):
             out_path = os.path.join(td, "out.jpg")
             pop.save(out_path)
             self.assertTrue(os.path.isfile(out_path))
+
+
+class TestRound3Regressions(unittest.TestCase):
+    """Regression tests for Round 3 / Final Remediation defects (YOLF-QA-008..011)."""
+
+    def test_qa008_integer_validation_tile_size_max_patch_and_int_keys(self):
+        """tile_size, max_patch, and _INT_KEYS reject bool, inf, nan, and fractional values."""
+        from yolf.params import parse_param_value
+
+        for bad in (True, False, float("inf"), float("-inf"), float("nan"), "inf", "nan", 3.7, "3.7"):
+            with self.subTest(param="tile_size", bad=bad):
+                with self.assertRaises(ConfigurationError):
+                    YOLF(model=MockDetectionModel(), variant="s", tile_size=bad)
+            with self.subTest(param="max_patch", bad=bad):
+                with self.assertRaises(ConfigurationError):
+                    YOLF(model=MockDetectionModel(), variant="a", max_patch=bad)
+            with self.subTest(param="grid_size", bad=bad):
+                with self.assertRaises(ConfigurationError):
+                    YOLF(model=MockDetectionModel(), grid_size=bad)
+
+        # parse_param_value must not silently truncate fractional strings to int
+        self.assertEqual(parse_param_value("tile_size", "3.7"), "3.7")
+        self.assertEqual(parse_param_value("max_patch", "3.7"), "3.7")
+        self.assertEqual(parse_param_value("tile_size", "cell"), "cell")
+        self.assertEqual(parse_param_value("max_patch", "grid"), "grid")
+        self.assertEqual(parse_param_value("tile_size", "640"), 640)
+
+        # Valid special keywords and integral floats continue to work
+        det_s = YOLF(model=MockDetectionModel(), variant="s", tile_size="cell")
+        self.assertEqual(det_s._config["tile_size"], "cell")
+        det_a = YOLF(model=MockDetectionModel(), variant="a", max_patch="grid")
+        self.assertEqual(det_a._config["max_patch"], "grid")
+        det_int_float = YOLF(model=MockDetectionModel(), grid_size=2.0)
+        self.assertEqual(det_int_float.grid_size, 2)
+
+    def test_qa009_invalid_bool_string_rejected_consistently(self):
+        """Invalid boolean strings must not silently become False in parse_param_value, API, or REST."""
+        from yolf.params import extract_params_from_dict, parse_param_value
+
+        for bad_bool in ("maybe", "invalid", "2", ""):
+            with self.subTest(bad_bool=bad_bool):
+                self.assertEqual(parse_param_value("class_aware", bad_bool), bad_bool)
+                extracted = extract_params_from_dict({"class_aware": bad_bool})
+                with self.assertRaises(ConfigurationError):
+                    YOLF(model=MockDetectionModel(), **extracted)
+
+        self.assertIs(parse_param_value("class_aware", "true"), True)
+        self.assertIs(parse_param_value("class_aware", "false"), False)
+        self.assertIs(parse_param_value("class_aware", "0"), False)
+
+    def test_qa010_normalize_detection_output_malformed_and_non_finite(self):
+        """Malformed shapes, length mismatches, scalar tuples, bad class IDs, and NaN/Inf fail cleanly."""
+        from yolf.errors import InferenceError
+
+        # Mismatched dict lengths
+        with self.assertRaises(InferenceError):
+            normalize_detection_output(
+                [{"boxes": [[0, 0, 10, 10], [1, 1, 20, 20]], "scores": [0.9], "labels": [0, 1]}],
+                image_shapes=[(100, 100)],
+            )
+        # Scalar tuple output (1 box with scalar score & label normalizes cleanly)
+        scalar_out = normalize_detection_output(
+            [([[0, 0, 10, 10]], 0.9, 0)],
+            image_shapes=[(100, 100)],
+        )
+        self.assertEqual(len(scalar_out[0]), 1)
+        self.assertEqual(scalar_out[0][0]["score"], 0.9)
+        # Mismatched tuple lengths
+        with self.assertRaises(InferenceError):
+            normalize_detection_output(
+                [([[0, 0, 10, 10], [1, 1, 20, 20]], [0.9], [0, 1])],
+                image_shapes=[(100, 100)],
+            )
+        # Malformed box shape (N, 3)
+        with self.assertRaises(InferenceError):
+            normalize_detection_output(
+                [np.array([[0.0, 0.0, 10.0]], dtype=np.float32)],
+                image_shapes=[(100, 100)],
+            )
+        # Invalid class ID (NaN / non-numeric)
+        with self.assertRaises(InferenceError):
+            normalize_detection_output(
+                [{"boxes": [[0, 0, 10, 10]], "scores": [0.9], "labels": [float("nan")]}],
+                image_shapes=[(100, 100)],
+            )
+        # Non-finite box coordinates
+        with self.assertRaises(InferenceError):
+            normalize_detection_output(
+                [{"boxes": [[0.0, float("nan"), 10.0, 10.0]], "scores": [0.9], "labels": [0]}],
+                image_shapes=[(100, 100)],
+            )
+        # Non-finite score
+        with self.assertRaises(InferenceError):
+            normalize_detection_output(
+                [{"boxes": [[0.0, 0.0, 10.0, 10.0]], "scores": [float("inf")], "labels": [0]}],
+                image_shapes=[(100, 100)],
+            )
+
+    def test_qa011_load_image_unsupported_numpy_dtypes(self):
+        """Unsupported NumPy dtypes raise InvalidImageError instead of raw cv2.error or silent pass."""
+        bad_arrays = [
+            np.zeros((16, 16), dtype=bool),
+            np.zeros((16, 16, 3), dtype=bool),
+            np.zeros((16, 16, 3), dtype=object),
+            np.zeros((16, 16, 3), dtype=np.complex64),
+            np.zeros((16, 16, 3), dtype=np.int64),
+            np.zeros((16, 16), dtype=np.float64),
+        ]
+        for arr in bad_arrays:
+            with self.subTest(dtype=str(arr.dtype), shape=arr.shape):
+                with self.assertRaises(InvalidImageError):
+                    load_image(arr)

@@ -10,6 +10,7 @@ Keeping this module free of torch/OpenCV/Flask is what makes ``yolf --help``,
 ``yolf --version``, and ``yolf docs`` work in a core-only installation.
 """
 
+import math
 from typing import Any, Dict, Iterable, Mapping, Optional
 
 # Public (preferred) name -> historical/internal name.  The public API accepts
@@ -112,16 +113,24 @@ def parse_param_value(key: str, value: Any) -> Any:
             return value
         if isinstance(value, (int, float)):
             return bool(value)
-        return str(value).strip().lower() in (
-            "1", "true", "yes", "on", "enable", "enabled",
-        )
+        text = str(value).strip().lower()
+        if text in ("1", "true", "yes", "on", "enable", "enabled"):
+            return True
+        if text in ("0", "false", "no", "off", "disable", "disabled", "none", "null"):
+            return False
+        return value
     if target is int:
-        if isinstance(value, bool):
+        if isinstance(value, bool) or isinstance(value, int):
             return value
+        if isinstance(value, str) and value.strip().lower() in ("cell", "grid"):
+            return value.strip().lower()
         try:
-            return int(float(value))
+            f = float(value)
+            if math.isfinite(f) and f.is_integer():
+                return int(f)
         except (TypeError, ValueError, OverflowError):
-            return value
+            pass
+        return value
     if target is float:
         if isinstance(value, bool):
             return value

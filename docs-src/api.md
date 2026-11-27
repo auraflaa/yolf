@@ -130,7 +130,7 @@ All statistics are computed post-run and exposed as direct object attributes:
 | `result.large_objects` | `int` | Count of detections with area > 9216 px^2 (COCO large > 96px). |
 | `result.small_object_ratio` | `float` | Fraction of detections that are small objects (`small_objects / count`). |
 | `result.density_per_mp` | `float` | Detections per 1,000,000 image pixels. |
-| `result.coverage_ratio` | `float` | Fraction of total image pixels covered by detection boxes. |
+| `result.coverage_ratio` | `float` | Sum of kept detection bounding-box areas divided by total image pixels (`sum(box_areas) / (W * H)`); overlapping boxes are not pixel-deduplicated and values may exceed `1.0`. |
 | `result.latency_ms` | `float` | Total end-to-end pipeline latency in milliseconds. |
 | `result.fps` | `float` | Inferred frame rate throughput (1000 / latency). |
 | `result.tiles_evaluated` | `int` | Number of native-resolution coverage grid slices processed. |

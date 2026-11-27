@@ -380,24 +380,39 @@ def load_image(image_input):
                 code="IMAGE_ARRAY_EMPTY",
                 remediation="Ensure input array contains valid image pixel data.",
             )
+        if image_input.dtype not in (np.uint8, np.uint16, np.float32):
+            raise InvalidImageError(
+                f"Unsupported numpy image dtype: {image_input.dtype}. Expected uint8, uint16, or float32.",
+                code="IMAGE_UNSUPPORTED_DTYPE",
+                details={"dtype": str(image_input.dtype)},
+                remediation="Convert the image array to uint8 (0-255), uint16, or float32 before running inference.",
+            )
         if np.issubdtype(image_input.dtype, np.floating) and not np.isfinite(image_input).all():
             raise InvalidImageError(
                 "Input numpy image array contains NaN or Inf values.",
                 code="IMAGE_ARRAY_NON_FINITE",
                 remediation="Replace or remove NaN/Inf values before running inference.",
             )
-        if len(image_input.shape) == 2:  # Grayscale
-            bgr_img = cv2.cvtColor(image_input, cv2.COLOR_GRAY2BGR)
-        elif len(image_input.shape) == 3 and image_input.shape[2] == 4:  # RGBA
-            bgr_img = cv2.cvtColor(image_input, cv2.COLOR_RGBA2BGR)
-        elif len(image_input.shape) == 3 and image_input.shape[2] == 3:
-            bgr_img = image_input
-        else:
+        try:
+            if len(image_input.shape) == 2:  # Grayscale
+                bgr_img = cv2.cvtColor(image_input, cv2.COLOR_GRAY2BGR)
+            elif len(image_input.shape) == 3 and image_input.shape[2] == 4:  # RGBA
+                bgr_img = cv2.cvtColor(image_input, cv2.COLOR_RGBA2BGR)
+            elif len(image_input.shape) == 3 and image_input.shape[2] == 3:
+                bgr_img = image_input
+            else:
+                raise InvalidImageError(
+                    f"Unsupported numpy image array shape: {image_input.shape}. Expected 2D (grayscale) or 3D (BGR/RGBA).",
+                    code="IMAGE_ARRAY_INVALID_SHAPE",
+                    details={"shape": list(image_input.shape)},
+                )
+        except cv2.error as err:
             raise InvalidImageError(
-                f"Unsupported numpy image array shape: {image_input.shape}. Expected 2D (grayscale) or 3D (BGR/RGBA).",
-                code="IMAGE_ARRAY_INVALID_SHAPE",
-                details={"shape": list(image_input.shape)},
-            )
+                f"Failed to convert numpy image array: {err}",
+                code="IMAGE_DECODE_FAILED",
+                details={"dtype": str(image_input.dtype), "shape": list(image_input.shape)},
+                remediation="Provide a valid 2D or 3D uint8/uint16/float32 image array.",
+            ) from err
         h, w = bgr_img.shape[:2]
         return bgr_img, w, h
 
