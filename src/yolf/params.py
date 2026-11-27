@@ -116,11 +116,15 @@ def parse_param_value(key: str, value: Any) -> Any:
             "1", "true", "yes", "on", "enable", "enabled",
         )
     if target is int:
+        if isinstance(value, bool):
+            return value
         try:
             return int(float(value))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             return value
     if target is float:
+        if isinstance(value, bool):
+            return value
         try:
             return float(value)
         except (TypeError, ValueError):

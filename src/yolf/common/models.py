@@ -151,14 +151,18 @@ def normalize_detection_output(
                     boxes_np = boxes_raw.detach().cpu().numpy()
                 else:
                     boxes_np = np.asarray(boxes_raw)
+                if boxes_np.ndim == 1 and boxes_np.size == 4:
+                    boxes_np = boxes_np.reshape(1, 4)
 
                 if scores_raw is not None:
                     scores_np = scores_raw.detach().cpu().numpy() if hasattr(scores_raw, "detach") else np.asarray(scores_raw)
+                    scores_np = np.atleast_1d(scores_np)
                 else:
                     scores_np = np.ones(len(boxes_np), dtype=np.float32)
 
                 if labels_raw is not None:
                     labels_np = labels_raw.detach().cpu().numpy() if hasattr(labels_raw, "detach") else np.asarray(labels_raw)
+                    labels_np = np.atleast_1d(labels_np)
                 else:
                     labels_np = np.zeros(len(boxes_np), dtype=np.int32)
 

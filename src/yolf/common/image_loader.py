@@ -380,6 +380,12 @@ def load_image(image_input):
                 code="IMAGE_ARRAY_EMPTY",
                 remediation="Ensure input array contains valid image pixel data.",
             )
+        if np.issubdtype(image_input.dtype, np.floating) and not np.isfinite(image_input).all():
+            raise InvalidImageError(
+                "Input numpy image array contains NaN or Inf values.",
+                code="IMAGE_ARRAY_NON_FINITE",
+                remediation="Replace or remove NaN/Inf values before running inference.",
+            )
         if len(image_input.shape) == 2:  # Grayscale
             bgr_img = cv2.cvtColor(image_input, cv2.COLOR_GRAY2BGR)
         elif len(image_input.shape) == 3 and image_input.shape[2] == 4:  # RGBA
@@ -449,6 +455,14 @@ def load_image(image_input):
         # Local File Path
         if os.path.exists(trimmed):
             bgr_img = cv2.imread(trimmed)
+            if bgr_img is None and os.path.isfile(trimmed):
+                # Windows cv2.imread uses narrow-char paths and fails on Unicode filenames.
+                try:
+                    buf = np.fromfile(trimmed, dtype=np.uint8)
+                    if buf.size > 0:
+                        bgr_img = cv2.imdecode(buf, cv2.IMREAD_COLOR)
+                except Exception:
+                    bgr_img = None
             if bgr_img is None:
                 raise InvalidImageError(
                     f"Failed to load image from path: {trimmed}. File may be corrupted or unsupported.",

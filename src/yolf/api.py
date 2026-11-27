@@ -294,6 +294,13 @@ def _coerce_config(config: Dict[str, Any]) -> Dict[str, Any]:
         if isinstance(value, str) and value.strip().lower() in ("auto", "none", "null", ""):
             config[key] = None
             continue
+        if isinstance(value, bool):
+            raise ConfigurationError(
+                f"Parameter {key!r} expects a number, got {value!r}.",
+                code="INVALID_NUMERIC_PARAMETER",
+                details={key: value},
+                remediation=f"Pass a numeric value for {key!r} (for example 0.25).",
+            )
         try:
             config[key] = float(value)
         except (TypeError, ValueError) as exc:
@@ -307,9 +314,16 @@ def _coerce_config(config: Dict[str, Any]) -> Dict[str, Any]:
         value = config.get(key)
         if value is None:
             continue
+        if isinstance(value, bool):
+            raise ConfigurationError(
+                f"Parameter {key!r} expects an integer, got {value!r}.",
+                code="INVALID_INTEGER_PARAMETER",
+                details={key: value},
+                remediation=f"Pass an integer value for {key!r} (for example 640).",
+            )
         try:
             config[key] = int(float(value))
-        except (TypeError, ValueError) as exc:
+        except (TypeError, ValueError, OverflowError) as exc:
             raise ConfigurationError(
                 f"Parameter {key!r} expects an integer, got {value!r}.",
                 code="INVALID_INTEGER_PARAMETER",

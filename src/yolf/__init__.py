@@ -61,6 +61,10 @@ def _load(name: str) -> Any:
     except MissingDependencyError:
         raise
     except ImportError as exc:  # pragma: no cover - depends on optional stack
+        # Do not mask internal yolf.* programming ImportErrors as missing optional extras.
+        exc_name = getattr(exc, "name", None) or ""
+        if exc_name == "yolf" or exc_name.startswith(("yolf.", "yolf_a", "yolf_s")):
+            raise
         hint = _OPTIONAL_HINT.get(module_name, 'pip install "yolf[detect]"')
         raise MissingDependencyError(
             f"'{name}' needs the optional detection stack, which is not installed.",
