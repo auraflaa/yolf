@@ -68,10 +68,15 @@ class TestReleaseHelper(unittest.TestCase):
         self.assertEqual(docker_versions, {version})
 
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("github/v/tag/auraflaa/yolf", readme)
-        self.assertIn("<image>:<version>", readme)
-        self.assertIn("pypi/v/yolf", readme)
-        self.assertIn("docker/v/auraflaa/yolf", readme)
+        if "status-pre--release" in readme:
+            # Pre-release README intentionally defers live PyPI/Docker/tag badges
+            # until the first public release tag is published.
+            self.assertIn(f"v{version}", readme)
+        else:
+            self.assertIn("github/v/tag/auraflaa/yolf", readme)
+            self.assertIn("<image>:<version>", readme)
+            self.assertIn("pypi/v/yolf", readme)
+            self.assertIn("docker/v/auraflaa/yolf", readme)
 
     def test_docs_home_uses_native_repository_widget(self):
         index = (ROOT / "docs-src" / "index.md").read_text(encoding="utf-8")

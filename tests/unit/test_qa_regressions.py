@@ -89,3 +89,83 @@ class TestQARegressions(unittest.TestCase):
             for x1, y1, x2, y2 in wins:
                 cov[y1:y2, x1:x2] = True
             self.assertTrue(cov.all(), f"Uncovered pixels for {(w, h)}")
+
+
+class TestCriticalPathCoverage(unittest.TestCase):
+    """Additional critical-path tests for image_loader, presets, errors, and DetectionResult."""
+
+    def test_image_loader_formats_and_errors(self):
+        """Verify PIL RGBA, corrupted file, empty file, directory, and invalid arrays."""
+        pil_rgba = Image.new("RGBA", (20, 15), color=(1, 2, 3, 255))
+        img, w, h = load_image(pil_rgba)
+        self.assertEqual((w, h), (20, 15))
+        self.assertEqual(img.shape, (15, 20, 3))
+
+        with tempfile.TemporaryDirectory() as td:
+            corrupt = os.path.join(td, "corrupt.jpg")
+            with open(corrupt, "wb") as f:
+                f.write(b"not a jpeg")
+            with self.assertRaises(InvalidImageError):
+                load_image(corrupt)
+
+            empty = os.path.join(td, "empty.png")
+            open(empty, "wb").close()
+            with self.assertRaises(InvalidImageError):
+                load_image(empty)
+
+            with self.assertRaises(InvalidImageError):
+                load_image(td)
+
+        with self.assertRaises(InvalidImageError):
+            load_image(np.zeros((10, 10, 2), dtype=np.uint8))
+        with self.assertRaises(InvalidImageError):
+            load_image(np.zeros((1, 10, 10, 3), dtype=np.uint8))
+        with self.assertRaises(InvalidImageError):
+            load_image("data:image/png;base64,!!!not_valid_base64!!!")
+
+    def test_presets_and_error_formatting(self):
+        """Verify preset listing/resolution and error __str__ formatting."""
+        from yolf.errors import HardwareDeviceError, InferenceError, ModelLoadError, ServerRuntimeError
+        from yolf.presets import list_presets, resolve_preset
+
+        presets = list_presets()
+        self.assertIsInstance(presets, list)
+        self.assertGreaterEqual(len(presets), 1)
+        first_name = presets[0]
+        resolved = resolve_preset(first_name)
+        self.assertIsInstance(resolved, dict)
+
+        for err in (
+            ModelLoadError("bad ckpt"),
+            InferenceError("oom"),
+            HardwareDeviceError("no gpu"),
+            ServerRuntimeError("bad req", status_code=400),
+        ):
+            self.assertIn("Remediation:", str(err))
+            self.assertFalse(err.to_dict()["success"])
+
+    def test_detection_result_exports_and_empty_state(self):
+        """Verify DetectionResult to_coco, to_evaluation, save, and empty metrics."""
+        from yolf.api import DetectionResult
+
+        empty = DetectionResult(boxes=[], scores=[], labels=[], class_ids=[], orig_shape=(480, 640))
+        self.assertEqual(empty.count, 0)
+        self.assertEqual(empty.small_object_ratio, 0.0)
+        self.assertEqual(empty.mean_confidence, 0.0)
+        self.assertEqual(empty.to_coco(), [])
+        self.assertEqual(empty.to_evaluation(), {"image": {"bounding_boxes": []}})
+
+        det = YOLF(
+            model=MockDetectionModel(
+                mock_boxes=[{"box": [10.0, 20.0, 30.0, 40.0], "score": 0.9, "label": "car", "class_id": 2}]
+            ),
+            device="cpu",
+        )
+        pop = det.predict(np.zeros((480, 640, 3), dtype=np.uint8))
+        coco = pop.to_coco()
+        self.assertGreaterEqual(len(coco), 1)
+        self.assertEqual(len(coco[0]["bbox"]), 4)
+        with tempfile.TemporaryDirectory() as td:
+            out_path = os.path.join(td, "out.jpg")
+            pop.save(out_path)
+            self.assertTrue(os.path.isfile(out_path))
