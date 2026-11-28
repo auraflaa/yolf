@@ -53,6 +53,7 @@ class DockerfileContractTests(unittest.TestCase):
             text = (DOCKER / name).read_text(encoding="utf-8")
             self.assertNotIn("YOLF_MODEL=yolo26s.pt", text)
             self.assertIn("YOLF_MODEL is required at runtime", text)
+            self.assertIn("sed -i 's/\\r$//' /app/entrypoint.sh", text)
         entrypoint = (DOCKER / "entrypoint.sh").read_text(encoding="utf-8")
         self.assertIn("YOLF_MODEL is required", entrypoint)
 
@@ -105,6 +106,9 @@ class ComposeContractTests(unittest.TestCase):
         )
         for service in services.values():
             self.assertEqual(service["environment"]["YOLF_MODEL"], required_model)
+            self.assertIn("no-new-privileges=true", service.get("security_opt", []))
+            self.assertIn("ALL", service.get("cap_drop", []))
+            self.assertTrue({"SETUID", "SETGID"}.issubset(set(service.get("cap_add", []))))
 
 
 class ReleaseWorkflowContractTests(unittest.TestCase):

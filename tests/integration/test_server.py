@@ -12,6 +12,7 @@ Prometheus metrics, and structured domain-error statuses.
 """
 
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import io
 import json
 import os
@@ -448,6 +449,28 @@ class TestYOLFServerEndpoints(unittest.TestCase):
         resp = self.client.get("/predict")
         self.assertEqual(resp.status_code, 405)
         self.assertEqual(resp.get_json()["error"]["code"], "METHOD_NOT_ALLOWED")
+
+    def test_concurrent_predict_requests_serialized_cleanly(self):
+        app = create_app(variant="base", model=self.mock_model, device="cpu")
+        payload = _jpeg_bytes(320, 320)
+
+        def _send(_idx: int):
+            client = app.test_client()
+            resp = client.post("/predict", data=payload, content_type="image/jpeg")
+            return resp.status_code, resp.get_json()
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(_send, range(8)))
+
+        for status_code, body in results:
+            self.assertEqual(status_code, 200)
+            self.assertIn("bounding_boxes", body)
+            self.assertEqual(body["total_detections"], 2)
+
+        info_resp = app.test_client().get("/info")
+        self.assertEqual(info_resp.status_code, 200)
+        info_body = info_resp.get_json()
+        self.assertEqual(info_body["server_analytics"]["total_images"], 8)
 
 
 if __name__ == "__main__":

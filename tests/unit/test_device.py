@@ -180,6 +180,22 @@ class TestDeviceManagement(unittest.TestCase):
         self.assertIn("tensorrt", info["inference_backends"])
         self.assertIn("rknn", info["inference_backends"])
 
+    def test_intel_npu_device_resolution(self):
+        with patch.object(dev_mod, "is_openvino_available", return_value=True), patch.object(
+            dev_mod, "get_openvino_devices", return_value=["CPU", "GPU", "NPU"]
+        ):
+            self.assertEqual(select_device("intel:npu"), "intel:npu")
+            self.assertEqual(select_device("openvino:npu"), "intel:npu")
+            self.assertIsNone(to_torch_device("intel:npu"))
+
+    def test_intel_npu_unavailable_raises(self):
+        with patch.object(dev_mod, "is_openvino_available", return_value=True), patch.object(
+            dev_mod, "get_openvino_devices", return_value=["CPU", "GPU"]
+        ):
+            with self.assertRaises(HardwareDeviceError) as ctx:
+                select_device("intel:npu")
+            self.assertEqual(ctx.exception.code, "OPENVINO_NPU_UNAVAILABLE")
+
 
 if __name__ == "__main__":
     unittest.main()
