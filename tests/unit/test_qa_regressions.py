@@ -4,10 +4,12 @@
 # See the LICENSE file for the full license text.
 # Commercial use requires a separate license.
 
-"""Regression tests added during YOLF pre-release QA (YOLF-QA-002..007)."""
+"""Regression tests added during YOLF pre-release QA (YOLF-QA-002..012 and residual checks)."""
 
 import importlib
+import math
 import os
+from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -20,8 +22,8 @@ from yolf.api import YOLF
 from yolf.common.image_loader import load_image
 from yolf.common.models import MockDetectionModel, normalize_detection_output
 from yolf.common.spatial import grid_windows
-from yolf.errors import ConfigurationError, InvalidImageError
-from yolf.params import parse_param_value
+from yolf.errors import ConfigurationError, InferenceError, InvalidImageError
+from yolf.params import parse_param_value, to_bool
 
 
 class TestQARegressions(unittest.TestCase):
@@ -281,3 +283,73 @@ class TestRound3Regressions(unittest.TestCase):
             with self.subTest(dtype=str(arr.dtype), shape=arr.shape):
                 with self.assertRaises(InvalidImageError):
                     load_image(arr)
+
+    def test_residual_non_finite_float_and_bool_rejected(self):
+        """Unbounded float/bool keys reject NaN/Inf and special tokens stay key-scoped."""
+        for bad_float in (float("nan"), float("inf"), float("-inf"), "nan", "inf", "-inf"):
+            with self.subTest(bad_float=bad_float):
+                parsed = parse_param_value("alpha_c", bad_float)
+                if isinstance(bad_float, float) and math.isnan(bad_float):
+                    self.assertTrue(isinstance(parsed, float) and math.isnan(parsed))
+                else:
+                    self.assertEqual(parsed, bad_float)
+                with self.assertRaises(ConfigurationError):
+                    YOLF(model=MockDetectionModel(), alpha_c=bad_float)
+
+        for bad_bool in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(bad_bool=bad_bool):
+                parsed = parse_param_value("class_aware", bad_bool)
+                if math.isnan(bad_bool):
+                    self.assertTrue(isinstance(parsed, float) and math.isnan(parsed))
+                else:
+                    self.assertEqual(parsed, bad_bool)
+                self.assertFalse(to_bool(bad_bool))
+                with self.assertRaises(ConfigurationError):
+                    YOLF(model=MockDetectionModel(), class_aware=bad_bool)
+
+        self.assertEqual(parse_param_value("tile_size", "CELL"), "cell")
+        self.assertEqual(parse_param_value("max_patch", "GRID"), "grid")
+        self.assertEqual(parse_param_value("tile_size", "GRID"), "GRID")
+        self.assertEqual(parse_param_value("max_patch", "CELL"), "CELL")
+        self.assertEqual(parse_param_value("grid_size", "cell"), "cell")
+        with self.assertRaises(ConfigurationError):
+            YOLF(model=MockDetectionModel(), tile_size="grid")
+        with self.assertRaises(ConfigurationError):
+            YOLF(model=MockDetectionModel(), max_patch="cell")
+        with self.assertRaises(ConfigurationError):
+            YOLF(model=MockDetectionModel(), grid_size="cell")
+
+    def test_residual_pathlib_path_load_image_and_predict(self):
+        """pathlib.Path inputs work end-to-end across load_image() and YOLF.predict()."""
+        with tempfile.TemporaryDirectory() as td:
+            img_path = Path(td) / "sample café.png"
+            Image.new("RGB", (64, 48), color=(30, 60, 90)).save(img_path)
+
+            bgr, w, h = load_image(img_path)
+            self.assertEqual((w, h), (64, 48))
+            self.assertEqual(bgr.shape, (48, 64, 3))
+
+            detector = YOLF(model=MockDetectionModel())
+            result = detector.predict(img_path)
+            self.assertEqual(result.orig_shape, (48, 64))
+
+            long_missing = Path(td) / ("a" * 600 + ".png")
+            with self.assertRaises(InvalidImageError) as ctx:
+                load_image(long_missing)
+            self.assertEqual(ctx.exception.code, "IMAGE_FILE_NOT_FOUND")
+
+    def test_residual_normalize_detection_output_ragged_2d_and_mixed_records(self):
+        """Ragged boxes, >1D scores/labels, and mixed dict lists raise InferenceError."""
+        shapes = [(100, 100)]
+        malformed_cases = [
+            [{"boxes": [[0, 0, 10], [0, 0, 10, 20]], "scores": [0.9, 0.8], "labels": [0, 0]}],
+            [([[0, 0, 10], [0, 0, 10, 20]], [0.9, 0.8], [0, 0])],
+            [{"boxes": [[0, 0, 10, 20]], "scores": [[0.9]], "labels": [0]}],
+            [([[0, 0, 10, 20]], [0.9], [[0]])],
+            [[{"box": [0, 0, 10, 20], "score": 0.9, "label": 0}, "not-a-dict"]],
+        ]
+        for raw in malformed_cases:
+            with self.subTest(raw=raw):
+                with self.assertRaises(InferenceError) as ctx:
+                    normalize_detection_output(raw, image_shapes=shapes)
+                self.assertEqual(ctx.exception.code, "INVALID_DETECTION_SCHEMA")

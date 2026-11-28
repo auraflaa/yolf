@@ -416,7 +416,39 @@ def load_image(image_input):
         h, w = bgr_img.shape[:2]
         return bgr_img, w, h
 
-    # 3. String path, URL, or Base64
+    def _load_local_image_path(path_str: str) -> Tuple[np.ndarray, int, int]:
+        bgr_img = cv2.imread(path_str)
+        if bgr_img is None and os.path.isfile(path_str):
+            # Windows cv2.imread uses narrow-char paths and fails on Unicode filenames.
+            try:
+                buf = np.fromfile(path_str, dtype=np.uint8)
+                if buf.size > 0:
+                    bgr_img = cv2.imdecode(buf, cv2.IMREAD_COLOR)
+            except Exception:
+                bgr_img = None
+        if bgr_img is None:
+            raise InvalidImageError(
+                f"Failed to load image from path: {path_str}. File may be corrupted or unsupported.",
+                code="IMAGE_DECODE_FAILED",
+                details={"path": path_str},
+                remediation="Ensure the file is a readable JPEG, PNG, BMP, or TIFF image.",
+            )
+        h, w = bgr_img.shape[:2]
+        return bgr_img, w, h
+
+    # 3. PathLike (pathlib.Path, etc.) — always resolve as a local file path.
+    if isinstance(image_input, os.PathLike):
+        path_str = os.fsdecode(os.fspath(image_input))
+        if os.path.exists(path_str):
+            return _load_local_image_path(path_str)
+        raise InvalidImageError(
+            f"Image file not found: {path_str}",
+            code="IMAGE_FILE_NOT_FOUND",
+            details={"path": path_str},
+            remediation=f"Ensure '{path_str}' exists and is accessible.",
+        )
+
+    # 4. String path, URL, or Base64
     if isinstance(image_input, str):
         trimmed = image_input.strip()
 
@@ -469,24 +501,7 @@ def load_image(image_input):
 
         # Local File Path
         if os.path.exists(trimmed):
-            bgr_img = cv2.imread(trimmed)
-            if bgr_img is None and os.path.isfile(trimmed):
-                # Windows cv2.imread uses narrow-char paths and fails on Unicode filenames.
-                try:
-                    buf = np.fromfile(trimmed, dtype=np.uint8)
-                    if buf.size > 0:
-                        bgr_img = cv2.imdecode(buf, cv2.IMREAD_COLOR)
-                except Exception:
-                    bgr_img = None
-            if bgr_img is None:
-                raise InvalidImageError(
-                    f"Failed to load image from path: {trimmed}. File may be corrupted or unsupported.",
-                    code="IMAGE_DECODE_FAILED",
-                    details={"path": trimmed},
-                    remediation="Ensure the file is a readable JPEG, PNG, BMP, or TIFF image.",
-                )
-            h, w = bgr_img.shape[:2]
-            return bgr_img, w, h
+            return _load_local_image_path(trimmed)
 
         # Bare base64 payload (no data: prefix) is only plausible when long.
         if len(trimmed) > 512:
@@ -513,6 +528,6 @@ def load_image(image_input):
         f"Unsupported image input type: {type(image_input).__name__}",
         code="UNSUPPORTED_IMAGE_TYPE",
         details={"type": str(type(image_input))},
-        remediation="Pass a valid filepath string, NumPy array, or PIL Image.",
+        remediation="Pass a valid filepath (str or pathlib.Path), NumPy array, or PIL Image.",
     )
 

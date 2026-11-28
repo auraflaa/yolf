@@ -105,9 +105,9 @@ result = detector.predict("aerial.jpg")
 ```
 
 ### Supported Image Inputs & NumPy Dtypes
-`load_image()` accepts file paths, URLs (when enabled), base64 strings/data URIs, PIL `Image` objects, and 2D (grayscale) or 3D (BGR/RGBA) NumPy arrays:
+`load_image()` accepts file paths (`str` or `pathlib.Path`), URLs (when enabled), base64 strings/data URIs, PIL `Image` objects, and 2D (grayscale) or 3D (BGR/RGBA) NumPy arrays:
 - **Supported NumPy dtypes:** `uint8`, `uint16`, and `float32`. Unsupported dtypes (such as `bool`, `object`, `complex64`, `int64`, or `float64`) raise `InvalidImageError` (`IMAGE_UNSUPPORTED_DTYPE`), and floating-point arrays containing `NaN` or `Inf` raise `InvalidImageError` (`IMAGE_ARRAY_NON_FINITE`).
-- **Parameter coercion:** Integer parameters (`grid_size`, `target_tile_size`, `tile_size`, `max_patch`, `max_targets`, `max_det`, etc.) reject booleans, `NaN`/`Inf`, and non-integral floats with `ConfigurationError` (`INVALID_INTEGER_PARAMETER`; `tile_size="cell"` and `max_patch="grid"` remain valid). Boolean parameters reject unrecognized strings consistently across the Python API, CLI, and REST server (`INVALID_BOOLEAN`).
+- **Parameter coercion:** Numeric parameters (`_FLOAT_KEYS` and integer parameters such as `grid_size`, `target_tile_size`, `tile_size`, `max_patch`, `max_targets`, `max_det`, etc.) reject booleans and non-finite `NaN`/`Inf` values with `ConfigurationError` (`INVALID_NUMERIC_PARAMETER` / `INVALID_INTEGER_PARAMETER`; `tile_size="cell"` and `max_patch="grid"` remain valid). Boolean parameters reject unrecognized strings and `NaN`/`Inf` consistently across the Python API, CLI, and REST server (`INVALID_BOOLEAN`).
 - **Detector output normalization:** `normalize_detection_output()` validates box shapes `(N, 4)`, array/tuple length consistency, finite coordinates/scores, and finite integer class IDs, raising `InferenceError` (`INVALID_DETECTION_SCHEMA`) on malformed outputs.
 
 ### Primary Output Attributes

@@ -271,7 +271,16 @@ def canonical_gnms_mode(value: Any) -> str:
 def _as_bool(value: Any, key: str) -> bool:
     if isinstance(value, bool):
         return value
-    if isinstance(value, (int, float)):
+    if isinstance(value, int):
+        return bool(value)
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ConfigurationError(
+                f"Parameter {key!r} expects a boolean, got {value!r}.",
+                code="INVALID_BOOLEAN",
+                details={key: value},
+                remediation="Use one of: true/false, 1/0, yes/no, on/off.",
+            )
         return bool(value)
     text = str(value).strip().lower()
     if text in ("1", "true", "yes", "on", "enable", "enabled"):
@@ -343,14 +352,22 @@ def _coerce_config(config: Dict[str, Any]) -> Dict[str, Any]:
                 remediation=f"Pass a numeric value for {key!r} (for example 0.25).",
             )
         try:
-            config[key] = float(value)
-        except (TypeError, ValueError) as exc:
+            parsed = float(value)
+        except (TypeError, ValueError, OverflowError) as exc:
             raise ConfigurationError(
                 f"Parameter {key!r} expects a number, got {value!r}.",
                 code="INVALID_NUMERIC_PARAMETER",
                 details={key: value},
                 remediation=f"Pass a numeric value for {key!r} (for example 0.25).",
             ) from exc
+        if not math.isfinite(parsed):
+            raise ConfigurationError(
+                f"Parameter {key!r} must be a finite number, got {value!r}.",
+                code="INVALID_NUMERIC_PARAMETER",
+                details={key: value},
+                remediation=f"Pass a finite numeric value for {key!r} (for example 0.25).",
+            )
+        config[key] = parsed
     for key in _INT_KEYS:
         value = config.get(key)
         if value is not None:

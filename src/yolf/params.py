@@ -107,12 +107,17 @@ def parse_param_value(key: str, value: Any) -> Any:
     """
     if value is None:
         return None
-    target = PARAM_TYPES.get(canonical_name(key))
+    canon = canonical_name(key)
+    target = PARAM_TYPES.get(canon)
     if target is bool:
         if isinstance(value, bool):
             return value
-        if isinstance(value, (int, float)):
+        if isinstance(value, int):
             return bool(value)
+        if isinstance(value, float):
+            if math.isfinite(value):
+                return bool(value)
+            return value
         text = str(value).strip().lower()
         if text in ("1", "true", "yes", "on", "enable", "enabled"):
             return True
@@ -122,8 +127,12 @@ def parse_param_value(key: str, value: Any) -> Any:
     if target is int:
         if isinstance(value, bool) or isinstance(value, int):
             return value
-        if isinstance(value, str) and value.strip().lower() in ("cell", "grid"):
-            return value.strip().lower()
+        if isinstance(value, str):
+            text = value.strip().lower()
+            if (canon == "tile_size" and text == "cell") or (
+                canon == "max_patch" and text == "grid"
+            ):
+                return text
         try:
             f = float(value)
             if math.isfinite(f) and f.is_integer():
@@ -135,9 +144,12 @@ def parse_param_value(key: str, value: Any) -> Any:
         if isinstance(value, bool):
             return value
         try:
-            return float(value)
-        except (TypeError, ValueError):
-            return value
+            f = float(value)
+            if math.isfinite(f):
+                return f
+        except (TypeError, ValueError, OverflowError):
+            pass
+        return value
     if target is str:
         return str(value).strip()
     return value
@@ -198,7 +210,11 @@ def to_bool(value: Any, default: bool = False) -> bool:
         return default
     if isinstance(value, bool):
         return value
-    if isinstance(value, (int, float)):
+    if isinstance(value, int):
+        return bool(value)
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            return default
         return bool(value)
     return str(value).strip().lower() in ("1", "true", "yes", "on", "enable", "enabled")
 

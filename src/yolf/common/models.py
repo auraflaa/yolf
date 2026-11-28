@@ -175,6 +175,87 @@ def normalize_detection_output(
             )
         return boxes_np
 
+    def _extract_boxes_array(boxes_raw: Any) -> np.ndarray:
+        if hasattr(boxes_raw, "detach"):
+            arr = boxes_raw.detach().cpu().numpy()
+        else:
+            try:
+                arr = np.asarray(boxes_raw)
+            except (TypeError, ValueError) as exc:
+                raise InferenceError(
+                    f"Detector returned malformed bounding boxes: {exc}",
+                    code="INVALID_DETECTION_SCHEMA",
+                ) from exc
+        if arr.dtype == object:
+            raise InferenceError(
+                "Detector bounding boxes must form a numeric array of shape (N, 4).",
+                code="INVALID_DETECTION_SCHEMA",
+            )
+        return _reshape_boxes(arr)
+
+    def _extract_1d_field(
+        raw: Any, count: int, dtype: Any, field_name: str, default_value: float
+    ) -> np.ndarray:
+        if raw is None:
+            return np.full(count, default_value, dtype=dtype)
+        if hasattr(raw, "detach"):
+            arr = raw.detach().cpu().numpy()
+        else:
+            try:
+                arr = np.asarray(raw)
+            except (TypeError, ValueError) as exc:
+                raise InferenceError(
+                    f"Detector returned malformed {field_name}: {exc}",
+                    code="INVALID_DETECTION_SCHEMA",
+                ) from exc
+        if arr.dtype == object:
+            raise InferenceError(
+                f"Detector returned ragged or non-numeric {field_name}.",
+                code="INVALID_DETECTION_SCHEMA",
+            )
+        if arr.ndim > 1:
+            raise InferenceError(
+                f"Detector {field_name} must be 1D or scalar, got shape {arr.shape}.",
+                code="INVALID_DETECTION_SCHEMA",
+                details={"shape": list(arr.shape), "field": field_name},
+            )
+        if arr.size == 0:
+            return np.zeros((0,), dtype=dtype)
+        return np.atleast_1d(arr)
+
+    def _normalize_box_arrays(
+        boxes_raw: Any,
+        scores_raw: Any,
+        labels_raw: Any,
+        *,
+        length_err_prefix: str,
+    ) -> List[Dict[str, Any]]:
+        boxes_np = _extract_boxes_array(boxes_raw)
+        scores_np = _extract_1d_field(
+            scores_raw, len(boxes_np), np.float32, "scores", 1.0
+        )
+        labels_np = _extract_1d_field(
+            labels_raw, len(boxes_np), np.int32, "labels", 0
+        )
+        if len(scores_np) != len(boxes_np) or len(labels_np) != len(boxes_np):
+            raise InferenceError(
+                f"{length_err_prefix}: boxes={len(boxes_np)}, scores={len(scores_np)}, labels={len(labels_np)}.",
+                code="INVALID_DETECTION_SCHEMA",
+            )
+        records: List[Dict[str, Any]] = []
+        for i in range(len(boxes_np)):
+            score = _validate_score(scores_np[i])
+            cid = _validate_class_id(labels_np[i])
+            coords = _validate_box(boxes_np[i])
+            if score >= conf_threshold:
+                records.append({
+                    "box": coords,
+                    "score": score,
+                    "label": _get_label(cid),
+                    "class_id": cid,
+                })
+        return records
+
     # Process each item in the batch
     for idx, item in enumerate(raw_output):
         img_h, img_w = image_shapes[idx] if idx < len(image_shapes) else (640, 640)
@@ -215,48 +296,17 @@ def normalize_detection_output(
 
         # Format 2: Dictionary (Torchvision / Hugging Face / Custom Dict)
         if isinstance(item, dict):
-            # Extract bounding boxes
             boxes_raw = item.get("boxes", item.get("box", item.get("bbox", item.get("pred_boxes"))))
             scores_raw = item.get("scores", item.get("score", item.get("conf", item.get("confidence"))))
             labels_raw = item.get("labels", item.get("label", item.get("class_ids", item.get("classes"))))
 
             if boxes_raw is not None:
-                # Convert to numpy
-                if hasattr(boxes_raw, "detach"):
-                    boxes_np = boxes_raw.detach().cpu().numpy()
-                else:
-                    boxes_np = np.asarray(boxes_raw)
-                boxes_np = _reshape_boxes(boxes_np)
-
-                if scores_raw is not None:
-                    scores_np = scores_raw.detach().cpu().numpy() if hasattr(scores_raw, "detach") else np.asarray(scores_raw)
-                    scores_np = np.zeros((0,), dtype=np.float32) if scores_np.size == 0 else np.atleast_1d(scores_np)
-                else:
-                    scores_np = np.ones(len(boxes_np), dtype=np.float32)
-
-                if labels_raw is not None:
-                    labels_np = labels_raw.detach().cpu().numpy() if hasattr(labels_raw, "detach") else np.asarray(labels_raw)
-                    labels_np = np.zeros((0,), dtype=np.int32) if labels_np.size == 0 else np.atleast_1d(labels_np)
-                else:
-                    labels_np = np.zeros(len(boxes_np), dtype=np.int32)
-
-                if len(scores_np) != len(boxes_np) or len(labels_np) != len(boxes_np):
-                    raise InferenceError(
-                        f"Detector returned mismatched lengths: boxes={len(boxes_np)}, scores={len(scores_np)}, labels={len(labels_np)}.",
-                        code="INVALID_DETECTION_SCHEMA",
-                    )
-
-                for i in range(len(boxes_np)):
-                    score = _validate_score(scores_np[i])
-                    cid = _validate_class_id(labels_np[i])
-                    coords = _validate_box(boxes_np[i])
-                    if score >= conf_threshold:
-                        dets.append({
-                            "box": coords,
-                            "score": score,
-                            "label": _get_label(cid),
-                            "class_id": cid,
-                        })
+                dets = _normalize_box_arrays(
+                    boxes_raw,
+                    scores_raw,
+                    labels_raw,
+                    length_err_prefix="Detector returned mismatched lengths",
+                )
             batch_output.append(dets)
             continue
 
@@ -276,33 +326,12 @@ def normalize_detection_output(
             scores_raw = item[1]
             labels_raw = item[2] if len(item) >= 3 else None
 
-            boxes_np = boxes_raw.detach().cpu().numpy() if hasattr(boxes_raw, "detach") else np.asarray(boxes_raw)
-            boxes_np = _reshape_boxes(boxes_np)
-            scores_np = scores_raw.detach().cpu().numpy() if hasattr(scores_raw, "detach") else np.asarray(scores_raw)
-            scores_np = np.zeros((0,), dtype=np.float32) if scores_np.size == 0 else np.atleast_1d(scores_np)
-            if labels_raw is not None:
-                labels_np = labels_raw.detach().cpu().numpy() if hasattr(labels_raw, "detach") else np.asarray(labels_raw)
-                labels_np = np.zeros((0,), dtype=np.int32) if labels_np.size == 0 else np.atleast_1d(labels_np)
-            else:
-                labels_np = np.zeros(len(boxes_np), dtype=np.int32)
-
-            if len(scores_np) != len(boxes_np) or len(labels_np) != len(boxes_np):
-                raise InferenceError(
-                    f"Detector returned mismatched tuple lengths: boxes={len(boxes_np)}, scores={len(scores_np)}, labels={len(labels_np)}.",
-                    code="INVALID_DETECTION_SCHEMA",
-                )
-
-            for i in range(len(boxes_np)):
-                score = _validate_score(scores_np[i])
-                cid = _validate_class_id(labels_np[i])
-                coords = _validate_box(boxes_np[i])
-                if score >= conf_threshold:
-                    dets.append({
-                        "box": coords,
-                        "score": score,
-                        "label": _get_label(cid),
-                        "class_id": cid,
-                    })
+            dets = _normalize_box_arrays(
+                boxes_raw,
+                scores_raw,
+                labels_raw,
+                length_err_prefix="Detector returned mismatched tuple lengths",
+            )
             batch_output.append(dets)
             continue
 
@@ -333,6 +362,11 @@ def normalize_detection_output(
         # Format 5: List of existing dictionary records
         if isinstance(item, (list, tuple)) and len(item) > 0 and isinstance(item[0], dict):
             for d in item:
+                if not isinstance(d, dict):
+                    raise InferenceError(
+                        f"Detection record list must contain dictionaries, got {type(d).__name__}.",
+                        code="INVALID_DETECTION_SCHEMA",
+                    )
                 score = _validate_score(d.get("score", d.get("confidence", 1.0)))
                 box = _validate_box(d.get("box", d.get("bbox", [0.0, 0.0, 0.0, 0.0])))
                 cid = _validate_class_id(d.get("class_id", d.get("class", 0)))
