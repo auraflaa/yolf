@@ -1,0 +1,61 @@
+Media attribution
+=================
+
+`yolf-banner.jpg` derives from:
+
+  VisDrone2019-DET test image
+  0000320_00900_d_0000008.jpg
+  Dataset: VisDrone
+  Source: https://github.com/VisDrone/VisDrone-Dataset
+
+  Changes: cropped, resized, and annotated with Base YOLF (YOLO26s) detections.
+  The YOLF detection overlay and banner layout are original to this repository.
+
+  The source image belongs to the VisDrone benchmark dataset. Consult the
+  dataset terms and citation requirements before redistributing the image or
+  derived media.
+
+`social-card.png` derives from:
+
+  VisDrone2019-DET test image
+  0000320_00900_d_0000008.jpg (via `yolf-banner.jpg`)
+  Dataset: VisDrone
+  Source: https://github.com/VisDrone/VisDrone-Dataset
+
+  Changes: cropped, resized, annotated with Base YOLF (YOLO26s) detections, and
+  composed into the 1200x630 Open Graph social card alongside the original YOLF
+  wordmark and brand layout (`scripts/media/make_visuals.py`).
+
+  The source image belongs to the VisDrone benchmark dataset. Consult the
+  dataset terms and citation requirements before redistributing the image or
+  derived media.
+
+`yolf-demo.gif` derives from:
+
+  VisDrone2019-DET validation image
+  0000215_03226_d_0000264.jpg
+  Dataset: VisDrone
+  Source: https://github.com/VisDrone/VisDrone-Dataset
+
+  Changes: resized, annotated with a literal Base YOLF (YOLO26s) stage trace
+  (global discovery pass, static coverage grid, dynamic targeted zoom crops,
+  and geometry-aware fusion), and composed into the pipeline animation
+  (`scripts/media/make_assets.py`). The animation and layout are original to
+  this repository.
+
+  The source image belongs to the VisDrone benchmark dataset. Consult the
+  dataset terms and citation requirements before redistributing the image or
+  derived media.
+
+`yolf-benchmarks.png`, `yolf-benchmarks-dark.png`, `yolf-comparison.png`, and `yolf-comparison-dark.png`:
+
+  Original non-overlapping light- and dark-theme benchmark visuals rendered by
+  `scripts/media/make_benchmarks.py` from the locked YOLF benchmark tables
+  (multi-domain fixed-640 bars + Seam FSR in `yolf-benchmarks*`; cross-architecture,
+  domain-trained VisDrone, and COCO val2017 table in `yolf-comparison*`).
+
+`yolf-kernels.png` and `yolf-kernels-dark.png`:
+
+  Original light- and dark-theme geometric reliability (GNMS) kernel
+  visualizations rendered directly from `yolf.utils.calculate_centrality_many`
+  by `scripts/media/make_visuals.py`.

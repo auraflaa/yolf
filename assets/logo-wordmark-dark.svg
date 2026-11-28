@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 120" width="480" height="120" fill="none">
+  <!-- Alabaster Chip + Obsidian Funnel -->
+  <g transform="translate(40, 18) scale(0.84)">
+    <rect x="2" y="2" width="96" height="96" rx="22" fill="#F8FAFC" />
+    <g fill="#0B0F17">
+      <rect x="18" y="16" width="64" height="5.5" />
+      <rect x="24" y="26.5" width="52" height="5.5" />
+      <rect x="30" y="37" width="40" height="5.5" />
+      <rect x="36" y="47.5" width="28" height="5.5" />
+      <rect x="42" y="58" width="16" height="5.5" />
+      <path fill-rule="evenodd" d="M42 68.5h16v16H42v-16zm3.5 3.5v9h9v-9h-9z" />
+      <rect x="48.25" y="74.75" width="3.5" height="3.5" />
+    </g>
+  </g>
+
+  <!-- Right-Side Stacked Wordmark + Centered Tagline (Center x=291) -->
+  <g fill="#F8FAFC">
+    <path d="M144 20h18.5l16 25.5L194.5 20H213l-25.2 38.5V78h-18.6V58.5L144 20z" />
+    <path fill-rule="evenodd" d="M256 19c21 0 35 13 35 30s-14 30-35 30-35-13-35-30 14-30 35-30zm0 13.5c-10.5 0-16.5 7-16.5 16.5s6 16.5 16.5 16.5 16.5-7 16.5-16.5-6-16.5-16.5-16.5z" />
+    <path d="M308 20h18.5v44.5H364V78h-56V20z" />
+    <path d="M380 20h58v13.5h-39.5v10.5H431v13h-32.5V78H380V20z" />
+    <text x="291" y="100" text-anchor="middle" font-family="&#39;JetBrains Mono&#39;, &#39;SF Mono&#39;, &#39;Fira Code&#39;, ui-monospace, Menlo, Consolas, monospace" font-size="13.5" font-weight="600" letter-spacing="3.8">YOU ONLY LOOK FOCUSED</text>
+  </g>
+</svg>

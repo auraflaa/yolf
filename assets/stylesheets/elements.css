@@ -1,0 +1,116 @@
+/* Element-level polish only.
+   Material owns layout, navigation, spacing, and page transitions. */
+
+:root {
+  --yolf-radius: 0.35rem;
+}
+
+/* Notes, warnings, details */
+
+.md-typeset .admonition,
+.md-typeset details {
+  border-left-width: 0.18rem;
+  border-radius: var(--yolf-radius);
+  box-shadow: none;
+}
+
+.md-typeset .admonition-title,
+.md-typeset summary {
+  font-weight: 700;
+}
+
+.md-typeset details[open] > summary {
+  border-bottom: 0.05rem solid var(--md-default-fg-color--lightest);
+}
+
+/* Tables */
+
+.md-typeset table:not([class]) {
+  width: 100%;
+  overflow: hidden;
+  border: 0.05rem solid var(--md-default-fg-color--lightest);
+  border-radius: var(--yolf-radius);
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.md-typeset .md-typeset__table {
+  width: 100%;
+}
+
+.md-typeset table:not([class]) th {
+  font-weight: 700;
+  background: var(--md-code-bg-color);
+}
+
+.md-typeset table:not([class]) td {
+  border-top: 0.05rem solid var(--md-default-fg-color--lightest);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .md-typeset table:not([class]) tbody tr:hover {
+    background: var(--md-default-fg-color--lightest);
+  }
+}
+
+/* Code and inline code */
+
+.md-typeset pre > code,
+.md-typeset .highlight {
+  border-radius: var(--yolf-radius);
+}
+
+.md-typeset code {
+  border-radius: 0.18rem;
+}
+
+/* Cards use Material's grid; only the surface treatment changes. */
+
+.md-typeset .grid.cards > ul > li,
+.md-typeset .grid > .card {
+  background: var(--md-code-bg-color);
+  border: 0.05rem solid var(--md-default-fg-color--lightest);
+  border-radius: var(--yolf-radius);
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .md-typeset .grid.cards > ul > li:hover,
+  .md-typeset .grid.cards > ul > li:focus-within,
+  .md-typeset .grid > .card:hover,
+  .md-typeset .grid > .card:focus-within {
+    border-color: var(--md-default-fg-color--lighter);
+    box-shadow: none;
+  }
+}
+
+/* Content tabs (the small tab groups inside pages, not site navigation) */
+
+.md-typeset .tabbed-labels > label {
+  font-weight: 700;
+}
+
+.md-typeset .tabbed-labels > label:hover {
+  color: var(--md-accent-fg-color);
+}
+
+/* Buttons */
+
+.md-typeset .md-button {
+  border-radius: 0.25rem;
+}
+
+/* Links and focus */
+
+.md-typeset a {
+  text-underline-offset: 0.15em;
+}
+
+.md-typeset a:focus-visible,
+.md-nav__link:focus-visible,
+.md-tabs__link:focus-visible,
+.md-button:focus-visible,
+.md-clipboard:focus-visible {
+  outline: 0.12rem solid var(--md-accent-fg-color);
+  outline-offset: 0.12rem;
+}
