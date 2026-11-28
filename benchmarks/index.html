@@ -251,6 +251,8 @@
           
             
               
+                
+              
               <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
                 <div class="md-sidebar__scrollwrap">
                   <div class="md-sidebar__inner">
@@ -1513,7 +1515,9 @@
             
             
               
-              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" hidden>
                 <div class="md-sidebar__scrollwrap">
                   <div class="md-sidebar__inner">
                     
@@ -1700,6 +1704,8 @@
               <article class="md-content__inner md-typeset">
                 
                   
+  
+
 
 
   
@@ -1714,6 +1720,8 @@
 <p>These tables report <strong>both</strong> where YOLF leads and where simpler policies stay stronger. Under fixed <code>640 px</code> tiled inputs, <code>YOLF-A</code> leads all 5 domains (<code>YOLF</code> leads 4 and ties <code>GOIS</code> on <code>AI-TOD v2</code>) and <code>YOLF</code> leads all 5 detector architectures (<code>P = 1.000</code> vs. every comparator). Where a deployment runtime supports <strong>dynamic high-resolution single-pass shapes</strong> without severe large-object collapse, <code>SP-1280</code> edges past <code>640 px</code> YOLF on compact <code>FLIR Thermal</code> (<code>26.86</code> vs. <code>26.32</code>), <code>SP-1536</code> leads predominantly foreground <code>MOT17Det</code> (<code>35.73</code> vs. <code>33.76</code>), and <code>SP-2560</code> leads tiny <code>AI-TOD v2</code> (<code>3.40</code> vs. <code>2.55</code> at <code>3.1×</code> YOLF's latency).</p>
 </div>
 <style>
+/* Widen only the Benchmarks page so multi-column tables fit without horizontal scroll. */
+.md-grid { max-width: 78rem; }
 /* ============ Paper-Grade Benchmark Tables (Material light/dark synced) ============ */
 .yolf-tbl-wrap {
   --bt-fg: #141518;
@@ -2457,6 +2465,8 @@
 
 
 
+  
+
 
 
                 
@@ -2480,6 +2490,8 @@
         <footer class="md-footer">
   
     
+      
+        
       
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
