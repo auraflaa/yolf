@@ -76,8 +76,9 @@ The full per-variant matrix is in the [README hyperparameter reference](https://
 | `--iou-threshold`, `--iou`, `--threshold` | `float` | `0.4` | Detector NMS IoU (per-patch candidates). |
 | `--base-pass-iou` | `float` | `0.25` | NMS IoU for the global base pass. |
 | `--global-nms-threshold`, `--fusion-iou-threshold` | `float` | `0.4` | IoU threshold for global fusion. |
-| `--preset` | `str` | none | `default` or `fast`; `campaign_v3`/`campaign`/`benchmark`/`reproduce_v3` reproduce the paper/campaign operating point and are not for everyday inference. |
+| `--preset` | `str` | none | `default`, `fast`, or `effective_radius`; `paper_campaign`/`paper` and legacy `campaign_v3`/`campaign`/`benchmark`/`reproduce_v3` reproduce low-confidence benchmark protocols and are not for everyday inference. |
 | `--grid-size`, `--tile-size` | `int` | `640` | Coverage grid slice size in pixels. |
+| `--grid-placement` | `str` | `edge_clipped` | Coverage tile border policy: `edge_clipped` or `boundary_shifted`. |
 | `--static-tile-size` | `str` | `640` | YOLF-S static tile size in pixels, or `cell`. |
 | `--zoom-size`, `--target-tile-size` | `int` | `320` | Layer-2 zoom crop size. |
 | `--overlap-ratio`, `--overlap`, `--static-overlap` | `float` | `0.2` base / `0.0` a,s | Grid/static tile overlap. |
@@ -86,7 +87,7 @@ The full per-variant matrix is in the [README hyperparameter reference](https://
 | `--max-targets` | `int` | `6` | Maximum targeted/zoom crop budget. |
 | `--max-det` | `int` | `300` | Detector cap per crop; use `500` for paper/baseline parity. |
 | `--max-patch` | `str` | none | Total patch ceiling, or `grid` for coverage-grid only. |
-| `--target-select` | `str` | `uncertain` | Base/A zoom policy: `uncertain` or `score`. |
+| `--target-select` | `str` | `uncertain` | Base/A zoom policy: `uncertain`, `effective_radius`, or legacy `score`. |
 | `--target-min-count` | `int` | `2` | Minimum priors to anchor an uncertain window. |
 | `--uncertain-max-score` | `float` | `0.5` | Upper confidence bound for uncertain priors. |
 | `--uncertain-max-size` | `int` | `64` | Maximum box side for uncertain priors. |
@@ -95,7 +96,7 @@ The full per-variant matrix is in the [README hyperparameter reference](https://
 | `--routing` / `--no-routing` | flag | `true` (S) | YOLF-S tile-level routing. |
 | `--route-conf` | `float` | `0.05` | Minimum confidence considered for routing. |
 | `--dynamic` / `--no-dynamic` | flag | `true` (S) | YOLF-S dynamic refinement pass. |
-| `--dynamic-select` | `str` | `uncertain` | `uncertain`/`cover` or `score`/`frs`. |
+| `--dynamic-select` | `str` | `uncertain` | `uncertain`/`cover`/`density`, `effective_radius`, or `score`/`frs`. |
 | `--class-aware` / `--class-agnostic` | flag | `true` (S) | YOLF-S per-class vs class-agnostic fusion. |
 | `--diagnostics` | flag | off | Add YOLF-S routing provenance. |
 | `--zoom-filter` / `--no-zoom-filter` | flag | `true` | Reject truncated/oversized zoom boxes. |
@@ -103,10 +104,13 @@ The full per-variant matrix is in the [README hyperparameter reference](https://
 | `--edge-px` | `int` | `2` | Border margin for truncation tests. |
 | `--base-trust-px` | `float` | `160` | Base detections above this side receive elevated spatial trust. |
 | `--fragment-contain` | `float` | `0.8` base; ignored A/S | Drop fused boxes contained in trusted base boxes. |
-| `--grid-edge-drop` / `--no-grid-edge-drop` | flag | `true` base; ignored A/S | Drop boxes cut by inner grid seams. |
+| `--grid-edge-drop` / `--no-grid-edge-drop` | flag | `true` base; `false` A/S | Drop boxes cut by inner grid/static seams. |
 | `--fusion` | `str` | `centrality_nms` | `centrality_nms` or `legacy_gnms` (base/A). |
+| `--centrality-mode`, `--gnms-mode` | `str` | `centrality` | GNMS kernel: `centrality`, `projection`, `corridor`, `gaussian`, `inner_edge_cdf`, or `super_gaussian`. |
+| `--tau-sg` | `float` | `0.85` | Flat-top scale for `super_gaussian`. |
+| `--tau-scale` | `float` | `0.3333` | Sigmoid scale for `inner_edge_cdf`. |
 | `--fusion-centrality-weight` | `float` | `0.5` | Spatial-trust weight in fusion ranking. |
-| `--frs` / `--no-frs` | flag | `true` | Avoid redundant refinement windows in covered areas (active with score/FRS selection). |
+| `--frs` / `--no-frs` | flag | `true` | Avoid redundant refinement windows in covered areas (active with `effective_radius` or `score`/`frs` selection). |
 | `--frs-dynamic` / `--no-frs-dynamic` | flag | `true` | Adapt that suppression to object scale. |
 
 
@@ -238,9 +242,11 @@ yolf --docs [TOPIC]
 |---|---|---|
 | *(empty)* | Documentation Homepage | `https://auraflaa.github.io/yolf/` |
 | `quickstart` | Quickstart Tutorial | `https://auraflaa.github.io/yolf/quickstart/` |
+| `benchmarks` | Benchmarks & Paper Tables | `https://auraflaa.github.io/yolf/benchmarks/` |
 | `api` | Python API Reference | `https://auraflaa.github.io/yolf/api/` |
 | `cli` | CLI Command Reference | `https://auraflaa.github.io/yolf/cli/` |
 | `cheatsheet` | Developer Cheatsheet | `https://auraflaa.github.io/yolf/cheatsheet/` |
+| `hyperparameters` | Hyperparameter Reference | `https://auraflaa.github.io/yolf/hyperparameters/` |
 | `hardware` | Hardware Acceleration Matrix | `https://auraflaa.github.io/yolf/guide/hardware/` |
 | `edge` | Edge Deployment | `https://auraflaa.github.io/yolf/guide/edge-deployment/` |
 | `updating` | Updating YOLF | `https://auraflaa.github.io/yolf/updating/` |

@@ -352,9 +352,9 @@ yolf serve \
   --api-key "$YOLF_SERVER_API_KEY"
 ```
 
-The server defaults to `0.0.0.0` in the CLI, which exposes it on every
-interface. Bind `127.0.0.1` for local work. Bind `0.0.0.0` only when the user
-explicitly wants remote access, and say that the endpoint is exposed.
+The CLI defaults to `127.0.0.1` (local only). Keep `127.0.0.1` for local work.
+Bind `0.0.0.0` only when the user explicitly wants remote access, require
+`--api-key`, and say that the endpoint is exposed.
 `--api-key` defaults to `YOLF_SERVER_API_KEY` (legacy `YOLF_API_KEY`). On
 PowerShell, use `$env:YOLF_SERVER_API_KEY`. On a shared host, export the
 variable and omit `--api-key` so the key is not in the process list.
@@ -456,7 +456,12 @@ Named presets:
 
 - `default` — variant defaults.
 - `fast` — fewer zoom targets and score-based selection; interactive only.
-- `campaign_v3`, `campaign`, `benchmark`, `reproduce_v3` — low-confidence
+- `effective_radius` — confidence-sorted zoom placement with Effective Radius
+  placed-tile suppression.
+- `paper_campaign`, `paper` — locked paper benchmark protocol (`super_gaussian`
+  GNMS, `boundary_shifted` grid, `K=8`, `confidence=0.01`). Not for everyday
+  inference.
+- `campaign_v3`, `campaign`, `benchmark`, `reproduce_v3` — legacy low-confidence
   benchmark-reproduction presets. Do not use them as everyday defaults.
 
 ## Hardware and backends
@@ -562,6 +567,8 @@ Use this skill for **using** YOLF. Do not use it for:
 - Repository: https://github.com/auraflaa/yolf
 - Documentation: https://auraflaa.github.io/yolf/
 - Quickstart: https://auraflaa.github.io/yolf/quickstart/
+- Benchmarks: https://auraflaa.github.io/yolf/benchmarks/
+- Hyperparameters: https://auraflaa.github.io/yolf/hyperparameters/
 - CLI reference: https://auraflaa.github.io/yolf/cli/
 - Python API: https://auraflaa.github.io/yolf/api/
 - Variants: https://auraflaa.github.io/yolf/variants/

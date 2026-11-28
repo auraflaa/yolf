@@ -30,7 +30,7 @@ detector = YOLF(
     max_det=500,                  # Detector cap per crop; paper/baseline protocol
     overlap=0.2,                  # Overlap between adjacent grid slices (alias: overlap_ratio)
     alpha_c=1.0,                  # Density scaling factor for centrality scoring
-    centrality_mode="centrality",  # GNMS kernel: centrality, projection, corridor, or gaussian
+    centrality_mode="centrality",  # GNMS kernel: centrality, projection, corridor, gaussian, inner_edge_cdf, or super_gaussian
     base_trust_px=160,            # Side length (px) above which base detections are trusted (C=1.1)
     fragment_contain=0.8,         # Drops boxes >= 80% contained in trusted base boxes
     frs=True,                     # Foveated Redundancy Suppression
@@ -179,7 +179,7 @@ detector-specific**; if your head or suppression method differs, see the
 validation checklist.
 
 ### 1. Ultralytics Models (`UltralyticsModelAdapter`)
-- YOLOv5, YOLOv8, YOLOv9, YOLOv10, YOLO11 (`yolo26s.pt`, `yolo11x.pt`, etc.)
+- YOLOv5, YOLOv8, YOLOv9, YOLOv10, YOLO11, YOLO26 (`yolo26s.pt`, `yolo11x.pt`, etc.)
 - YOLO-World open-vocabulary detectors (`yolov8x-worldv2.pt`)
 - RT-DETR vision transformers (`rtdetr-l.pt`, `rtdetr-x.pt`)
 - Supports `.pt`, `.onnx`, `.engine` (TensorRT), and OpenVINO directory formats.
@@ -481,7 +481,7 @@ from yolf import (
 |---|---|---|---|
 | `YOLFError` | `Exception` | 500 | Base exception for all framework errors. Includes `.code`, `.details`, `.remediation`, `.status_code`, and `.to_dict()`. |
 | `InvalidImageError` | `YOLFError`, `ValueError` | 400 (413 for the server size cap) | Raised when image is None, empty numpy array, unreadable file, or unsupported format. |
-| `ConfigurationError` | `YOLFError`, `ValueError` | 400 | Raised when hyperparameters are invalid (e.g. confidence $\notin (0, 1]$, unknown variant name). |
+| `ConfigurationError` | `YOLFError`, `ValueError` | 400 | Raised when hyperparameters are invalid (e.g. confidence outside `(0, 1]`, unknown variant name). |
 | `ModelNotFoundError` | `YOLFError`, `FileNotFoundError` | 404 | Raised when model checkpoint cannot be found locally and auto-download fails or is disabled. |
 | `ModelLoadError` | `YOLFError`, `RuntimeError` | 500 | Raised when weights cannot be loaded into PyTorch or Ultralytics runtime. |
 | `InferenceError` | `YOLFError`, `RuntimeError` | 500 | Raised during model forward pass, CUDA Out of Memory, or tiling pipeline failure. |

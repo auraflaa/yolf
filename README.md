@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="#overview">Overview</a> ·
+  <a href="#benchmarks">Benchmarks</a> ·
   <a href="#installation">Install</a> ·
   <a href="#quickstart">Quickstart</a> ·
   <a href="#paradigms">Variants</a> ·
@@ -25,7 +26,7 @@
 >
 > **Model examples:** checkpoint names in commands are illustrative
 > placeholders. YOLF is model-agnostic; pass any supported detector checkpoint.
-> The media example below was generated with YOLO26s.
+> The media examples below were generated with Base YOLF using **YOLO26s**.
 >
 > **Runtime support:** CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA,
 > ONNX Runtime, and native TensorRT are supported. ROCm, MPS, Windows
@@ -33,11 +34,11 @@
 > [Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/).
 
 <p align="center">
-  <img src="docs-src/assets/yolf-banner.jpg" alt="YOLF detections at a VisDrone intersection with cars, pedestrians, and a tricycle" width="100%">
+  <img src="docs-src/assets/yolf-banner.jpg" alt="Base YOLF (YOLO26s) detections at a VisDrone intersection with cars, pedestrians, and a motorcycle" width="100%">
 </p>
 
 <p align="center">
-  <sub>YOLF detections at a VisDrone intersection: cars, pedestrians, and a tricycle. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. Example media generated with YOLF using <strong>YOLO26s</strong>. Illustration only — not a literal inference replay. <a href="docs-src/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
+  <sub>Base YOLF detections at a VisDrone intersection (cars, pedestrians, and a motorcycle) using compact <strong>YOLO26s</strong>. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="docs-src/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
 </p>
 
 ---
@@ -58,12 +59,30 @@ YOLF does **not** retrain or modify the detector weights. It changes *where* and
 > **Compute model:** the coverage grid is still evaluated by default. YOLF saves compute by avoiding a uniform *fine-grained* scan of the whole image, not by skipping coarse coverage. The `--no-grid` ablation runs only discovery plus targeted windows.
 
 <p align="center">
-  <img src="docs-src/assets/yolf-demo.gif" alt="Animated YOLF pipeline on a VisDrone aerial street scene: a sliding active window, dynamic refinement crops, static coverage tiles, and fusion" width="100%">
+  <img src="docs-src/assets/yolf-demo.gif" alt="Animated Base YOLF (YOLO26s) pipeline on a VisDrone aerial highway scene: global discovery pass in blue (11 detections), sliding static coverage grid, 4 dynamic targeted zoom crops, and geometry-aware fusion converging to 20 green final detections" width="100%">
 </p>
 
 <p align="center">
-  <sub>YOLF's pipeline on a VisDrone aerial street scene: a sliding active window reveals dynamic refinement crops and static coverage tiles, then fusion highlights the actual NMS/GNMS-suppressed duplicates. Detections and animation by YOLF with <strong>YOLO26s</strong>. Illustration only — not a literal inference replay. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="docs-src/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
+  <sub>Literal Base YOLF (<strong>YOLO26s</strong>) execution trace on a VisDrone aerial highway scene: <strong>blue</strong> temporary detections from the global discovery pass (11 objects, 1 person) and sliding coverage/zoom windows, <strong>dashed red</strong> suppressed duplicates during geometry-aware fusion (67 removed), and <strong>green</strong> final converged detections (20 objects, 8 people). Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="docs-src/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
 </p>
+
+---
+
+## Benchmarks
+
+Evaluated with fixed defaults across five imaging domains and five detector architectures without retraining or per-dataset tuning (`FP32`, `640 px` inputs, `conf = 0.01`, `overlap = 0.20`, `K <= 8` zoom crops).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs-src/assets/yolf-benchmarks-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs-src/assets/yolf-benchmarks.png">
+    <img src="docs-src/assets/yolf-benchmarks.png" alt="YOLF benchmark comparison across VisDrone-val, MOT17Det, KITTI, FLIR Thermal, and VisDrone seam fragmentation" width="100%">
+  </picture>
+</p>
+
+Under fixed `640 px` inputs, YOLF leads all five evaluated detector architectures (`P = 1.000` vs. every comparator) and all five imaging domains (`YOLF-A` leads all 5; base `YOLF` leads 4 and ties `GOIS` on AI-TOD v2), while cutting tile-seam fragments by **2.6×** (`9.3%` vs. `24.2%` FSR) and avoiding the large-object collapse of uniform slicing on COCO val2017 and MOT17Det.
+
+See the full **[Benchmarks & Paper Tables](https://auraflaa.github.io/yolf/benchmarks/)** for all five domains, dynamic single-pass scaling (`SP-1280`–`SP-2560`), T4 latency & VRAM, 95% bootstrap CIs, COCO val2017 control, 13-rule controlled reconciliation, and kernel/zoom ablations — including operating regimes where scaled single-pass inference remains preferable.
 
 ---
 
@@ -93,7 +112,7 @@ The image is divided into native-resolution tiles (`grid_size`, default `640` px
 
 ### 3. Targeted refinement
 
-YOLF builds a target queue from the discovery priors. By default (`target_select: uncertain`) it groups uncertain, small, or low-score priors into coverage windows and places up to `max_targets` (default `6`) zoom windows of `target_tile_size` (default `320` px). `target_select: score` uses the historical score-ordered queue and enables the FRS radius logic.
+YOLF builds a target queue from the discovery priors. By default (`target_select: uncertain`) it groups uncertain, small, or low-score priors into coverage windows and places up to `max_targets` (default `6`) zoom windows of `target_tile_size` (default `320` px). `target_select: effective_radius` (or `--preset effective_radius`) uses confidence-sorted placement with Effective Radius placed-tile suppression, and `target_select: score` keeps the legacy score-ordered FRS queue.
 
 ### 4. Scale-aware filtering and fusion
 
@@ -308,7 +327,8 @@ variant defaults → variant YAML. Canonical names win over aliases.
 | `overlap` | `0.2` base / `0.0` A/S | Tile overlap fraction |
 | `max_targets` | `6` | Zoom crop budget |
 | `max_det` | `300` | Detector cap per crop; use `500` to match baseline runs |
-| `gnms_mode` | `centrality` | Fusion ranking mode: `centrality`, `projection`, `corridor`, or `gaussian` |
+| `gnms_mode` | `centrality` | Fusion ranking kernel: `centrality`, `projection`, `corridor`, `gaussian`, `inner_edge_cdf`, or `super_gaussian` |
+| `grid_placement` | `edge_clipped` | Coverage tile border handling: `edge_clipped` or `boundary_shifted` |
 | `fusion_centrality_weight` | `0.5` | Balance between spatial trust and confidence |
 
 Aliases, variant controls, routing parameters, and named presets are in the
@@ -664,7 +684,7 @@ COCO area buckets use pixel areas: small `< 1024`, medium `1024–9216`, large `
 ## Supported Inputs and Models
 
 - **Images:** JPEG, PNG, BMP, TIFF, WebP; file paths, URLs, base64/data URIs, PIL Images, and OpenCV BGR NumPy arrays.
-- **Ultralytics:** YOLOv5/v8/v9/v10/YOLO11, YOLO-World, RT-DETR; `.pt`, `.onnx`, `.engine`, and OpenVINO IR.
+- **Ultralytics:** YOLOv5/v8/v9/v10/YOLO11/YOLO26, YOLO-World, RT-DETR; `.pt`, `.onnx`, `.engine`, and OpenVINO IR.
 - **Torchvision:** Faster R-CNN, RetinaNet, SSD/SSDlite, FCOS, and custom detection modules.
 - **Hugging Face:** DETR, Deformable DETR, YOLOS, and other object-detection architectures.
 - **Outputs:** boxes, scores, labels, class IDs, DataFrames, COCO-style prediction records, annotated images.
@@ -728,7 +748,9 @@ not committed. The [`docs` workflow](.github/workflows/docs.yml) rebuilds it wit
 `mkdocs build --strict` and deploys it to GitHub Pages.
 
 - [Quickstart](https://auraflaa.github.io/yolf/quickstart/)
+- [Benchmarks](https://auraflaa.github.io/yolf/benchmarks/)
 - [Choose a variant](https://auraflaa.github.io/yolf/variants/)
+- [Hyperparameters](https://auraflaa.github.io/yolf/hyperparameters/)
 - [Custom models](https://auraflaa.github.io/yolf/guide/custom-models/)
 - [Agent skill](https://auraflaa.github.io/yolf/guide/agent-skill/)
 - [Python API](https://auraflaa.github.io/yolf/api/)

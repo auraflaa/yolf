@@ -40,6 +40,9 @@ keywords:
   - machine learning
   - yolo
   - yolov8
+  - yolo26
+  - rt-detr
+  - rf-detr
   - ultralytics
   - pytorch
   - huggingface

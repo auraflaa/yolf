@@ -183,12 +183,13 @@ for accelerator images (preview; CUDA and XPU package runtimes are supported).
 ## Inspect diagnostics
 
 ```bash
-yolf predict --model yolo26s.pt scene.jpg --variant s --diagnostics --json > capture.json
+yolf predict --model yolo26s.pt scene.jpg --variant s --diagnostics --json > routing.json
 ```
 
-The capture contains the per-tile candidates and the global fusion trace. It
-is also the input used by `scripts/media/make_assets.py` to rebuild the demo
-without re-running inference.
+YOLF-S `--diagnostics` includes per-tile routing provenance and fusion metadata.
+To capture a literal multi-stage Base YOLF trace for rendering the animated
+pipeline GIF, use `scripts/media/make_assets.py capture` (see
+[`scripts/media/README.md`](https://github.com/auraflaa/yolf/blob/main/scripts/media/README.md)).
 
 ## Custom detector
 

@@ -34,7 +34,7 @@ These pieces are detector-independent and should normally stay:
 | Stage orchestration | `src/yolf/pipeline.py`, `src/yolf_a/pipeline.py`, `src/yolf_s/pipeline.py` | Owns discovery, coverage, refinement, and fusion order. |
 | Window geometry | `src/yolf/common/spatial.py`, `static_grid`, `select_uncertain_windows`, `dynamic_windows` | Prevents uncovered bands, duplicate residual tiles, and shrunken boundary crops. |
 | Coordinate mapping | `map_patch_pred_frame_pred`, `_map_boxes`, `_letterbox` | Converts crop coordinates back to image coordinates. |
-| Centrality kernels | `src/yolf/common/centrality.py` | `centrality`, `projection`, `corridor`, and `gaussian` rank candidates consistently. |
+| Centrality kernels | `src/yolf/common/centrality.py` | `centrality`, `projection`, `corridor`, `gaussian`, `inner_edge_cdf`, and `super_gaussian` rank candidates consistently. |
 | Effective radius / routing | `effective_radius`, `tile_radii`, `route`, `dynamic_windows` (YOLF-S) | Decides which tiles are direct, routed, or refined. |
 | Global GNMS / Centrality NMS | `global_nms`, `centrality_nms`, `fuse_centrality_nms` | Suppresses duplicates across tiles using score + centrality, not model-specific NMS. |
 | Boundary and scale filters | `keep_zoom_detection`, `touches_inner_edge`, `drop_fragments` | Removes cut fragments and sub-detections. |

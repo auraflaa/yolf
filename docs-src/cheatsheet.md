@@ -102,6 +102,7 @@ base = YOLF("yolo26s.pt", variant="base")
 aggressive = YOLFA("yolo26s.pt")
 small = YOLFS("yolo26s.pt")
 fast = YOLF("yolo26s.pt", preset="fast")
+er = YOLF("yolo26s.pt", preset="effective_radius")
 ```
 
 ## Common parameters
@@ -157,13 +158,18 @@ result.save("annotated.jpg")
 ## Diagnostics and media
 
 ```bash
-yolf predict --model yolo26s.pt scene.jpg --variant s --diagnostics --json > capture.json
+# Capture a literal Base YOLF pipeline trace and render the demo GIF
+python scripts/media/make_assets.py capture \
+  --image scene.jpg --model yolo26s.pt --variant base --output capture.json
 python scripts/media/make_assets.py gif \
   --image scene.jpg --detections capture.json \
   --output docs-src/assets/yolf-demo.gif
+
+# YOLF-S per-tile routing diagnostics
+yolf predict --model yolo26s.pt scene.jpg --variant s --diagnostics --json > routing.json
 ```
 
-Diagnostics include the candidate/fusion trace used by the media generator.
+See [`scripts/media/README.md`](https://github.com/auraflaa/yolf/blob/main/scripts/media/README.md) for banner and benchmark graphic regeneration commands.
 
 ## Custom detectors
 
@@ -174,7 +180,9 @@ See [Custom models](guide/custom-models.md).
 
 - [Installation](installation.md)
 - [Quickstart](quickstart.md)
+- [Benchmarks](benchmarks.md)
 - [Architecture](architecture.md)
+- [Hyperparameters](hyperparameters.md)
 - [API](api.md)
 - [CLI](cli.md)
 - [Troubleshooting](troubleshooting.md)

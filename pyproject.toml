@@ -51,8 +51,10 @@ keywords = [
     "yolo",
     "yolov8",
     "yolo11",
+    "yolo26",
     "ultralytics",
     "rtdetr",
+    "rfdetr",
     "torchvision",
     "pytorch",
     "huggingface",
@@ -144,6 +146,7 @@ yolf = "yolf.cli:main"
 [project.urls]
 Homepage = "https://github.com/auraflaa/yolf"
 Documentation = "https://auraflaa.github.io/yolf/"
+Benchmarks = "https://auraflaa.github.io/yolf/benchmarks/"
 Repository = "https://github.com/auraflaa/yolf.git"
 Issues = "https://github.com/auraflaa/yolf/issues"
 Changelog = "https://github.com/auraflaa/yolf/releases"

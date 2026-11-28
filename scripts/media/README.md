@@ -1,152 +1,92 @@
-# Media generation
+# YOLF Media Generator
 
-One script builds the repository banner and demo GIF from a single image. The
-demo uses the real YOLF-S pipeline: the coverage tiles and dynamic refinement
-crops come from `result.metadata["diagnostics"]`, not from synthetic animation
-geometry.
+Tools in this directory rebuild the repository visual assets under
+`docs-src/assets/`:
 
-This is developer tooling; it is not installed in the `yolf` wheel.
+- [`make_assets.py`](make_assets.py) — builds the repository banner
+  (`docs-src/assets/yolf-banner.jpg`) and literal pipeline demo GIF
+  (`docs-src/assets/yolf-demo.gif`) from real Base YOLF (`YOLO26s`) inference.
+- [`make_benchmarks.py`](make_benchmarks.py) — renders the 3× HiDPI light and
+  dark non-overlapping benchmark visuals (`yolf-benchmarks[-dark].png` 3×2 bar
+  summary and `yolf-comparison[-dark].png` cross-architecture/domain-trained/COCO
+  table) via headless Edge/Chrome.
+- [`make_visuals.py`](make_visuals.py) — renders the 1200×630 social preview
+  card (`docs-src/assets/social-card.png`) from `yolf-banner.jpg` and the
+  light/dark GNMS kernel visuals (`docs-src/assets/yolf-kernels.png` and
+  `docs-src/assets/yolf-kernels-dark.png`) directly from
+  `yolf.utils.calculate_centrality_many`.
+
+These are maintainer utilities. They are not installed with the `yolf` wheel.
 
 ## Requirements
 
-```bash
-pip install -e ".[detect]"
-```
+- `yolf[detect]` (for live `make_assets.py` inference; not needed when
+  rendering from a saved `--detections` JSON)
+- Pillow (`PIL`) and NumPy (installed with `yolf[detect]`)
+- Microsoft Edge or Google Chrome (for `make_benchmarks.py` headless PNG export)
 
-Pillow is required for drawing. If you pass `--detections` with a precomputed
-YOLF JSON file, the detection stack is not needed.
+## Rebuilding the banner and demo GIF
 
-## Build both
+The banner and demo GIF intentionally use **two distinct VisDrone scenes** so
+readers see both a dense wide intersection banner and a multi-stage aerial
+highway trace:
 
-```bash
-python scripts/media/make_assets.py both \
-  --image path/to/scene.jpg \
-  --output docs-src/assets
-```
+1. **Banner (`docs-src/assets/yolf-banner.jpg`):** wide intersection crop
+   (`3000 × 771`, `crop-y=10`) with Base YOLF (`YOLO26s`) final green boxes.
+2. **Demo GIF (`docs-src/assets/yolf-demo.gif`):** literal Base YOLF
+   (`YOLO26s`) execution trace (`960 × 540`, 20 FPS) showing:
+   - **Stage 1 — Global discovery:** blue temporary detections from the full-frame pass.
+   - **Stage 2 — Coverage grid:** sliding 640 px static coverage tiles with blue candidates.
+   - **Stage 3 — Targeted zoom:** sliding 320 px amber zoom crops recovering small distant objects.
+   - **Stage 4 — Geometry-aware fusion:** dashed red suppressed duplicates and fragments fading out as the final green boxes converge.
 
-This runs YOLF-S once and writes:
-
-- `docs-src/assets/yolf-banner.jpg` at `3000x771`
-- `docs-src/assets/yolf-demo.gif` at `900x506`
-
-The banner automatically selects the horizontal strip with the highest
-detection coverage. The GIF walks through dynamic refinement crops, static
-coverage tiles, and the final fusion. Dynamic crops appear first for
-readability; this is an illustration, not a literal replay of one inference
-run. Only the active tile is outlined. When the active tile changes, the
-outline slides to the next tile before that tile's detections are revealed.
-No counts or metric text is drawn in the GIF overlay.
-
-Defaults:
-
-- model: `yolo26s.pt`
-- variant: `s`
-- device: automatic
-- confidence: `0.25`
-- box colour: automatic high-contrast palette selection
-- GIF: 20 fps, 192-colour palette
-
-Override with `--model`, `--device`, `--confidence`, `--variant`, `--labels`,
-`--min-score`, `--box-color #RRGGBB`, or `--thickness`.
-
-## Build one output
+### Live capture + render
 
 ```bash
-# Banner only
-python scripts/media/make_assets.py banner \
-  --image path/to/scene.jpg \
-  --output docs-src/assets/yolf-banner.jpg
-
-# Demo GIF only
-python scripts/media/make_assets.py gif \
-  --image path/to/scene.jpg \
-  --output docs-src/assets/yolf-demo.gif
-```
-
-Banner-specific controls:
-
-- `--width`, `--height`
-- `--crop-y`, `--crop-height` to force a slice instead of the automatic one
-- `--quality`
-
-GIF-specific controls:
-
-- `--width`, `--height`
-- `--fps`
-- `--box-color`, `--dynamic-color`, `--static-color`
-- `--slide-frames` controls how many frames the active window takes to move
-  between tiles; set it to `0` to switch instantly.
-- `--dynamic-count` is only used as a fallback when diagnostics are absent.
-
-The tracked VisDrone assets use the cyan palette from the reference cut:
-
-```bash
-python scripts/media/make_assets.py banner \
-  --image data/visdrone/test/images/0000320_00900_d_0000008.jpg \
-  --output docs-src/assets/yolf-banner.jpg \
-  --variant s --model yolo26s.pt --device cpu \
-  --box-color "#00E5FF" --width 3000 --height 771
-
-python scripts/media/make_assets.py gif \
-  --image data/visdrone/test/images/0000337_01000_d_0000038.jpg \
-  --output docs-src/assets/yolf-demo.gif \
-  --variant s --model yolo26s.pt --device cpu \
-  --box-color "#00E5FF" --slide-frames 5
-```
-
-## Detection and diagnostics files
-
-`--detections` accepts:
-
-- a YOLF CLI `--json` envelope (`detections`),
-- a benchmark-style object with `dets`, `bounding_boxes`, or `boxes`,
-- a plain list of detections.
-
-Each detection needs `label`, `score`, and either:
-
-- `box`: `[x1, y1, x2, y2]`, or
-- `bbox`: `[x, y, width, height]`.
-
-To keep the real GIF geometry and fusion behaviour when using a precomputed
-file, include the YOLF `diagnostics` object in the same JSON, or pass
-`--diagnostics` separately. Diagnostics are produced by running YOLF with
-`diagnostics=True`; the GIF reads `diagnostics.tiles`,
-`diagnostics.dynamic_crops`, and the candidate/fusion trace
-(`diagnostics.candidates` plus `diagnostics.fusion`). The fusion stage colours
-the actual NMS/GNMS losers orange, using the real IoU and centrality
-thresholds. The animation is an illustration of the method, not a literal
-inference replay; tiles show only their own detections, and the fusion stage
-shows the saved candidate/suppression trace.
-
-Capture the intermediate result once and reuse it without re-running inference:
-
-```bash
+# Capture a literal Base YOLF execution trace (discovery, grid, zooms, suppressed, final)
 python scripts/media/make_assets.py capture \
-  --image data/visdrone/test/images/0000337_01000_d_0000038.jpg \
-  --output build/visdrone-0000337.json \
-  --variant s --model yolo26s.pt --device cpu
+  --image path/to/visdrone_highway.jpg \
+  --model yolo26s.pt \
+  --variant base \
+  --conf 0.26 \
+  --output build/trace.json
 
+# Render the demo GIF from the saved trace (no GPU required)
 python scripts/media/make_assets.py gif \
-  --image data/visdrone/test/images/0000337_01000_d_0000038.jpg \
-  --detections build/visdrone-0000337.json \
-  --output docs-src/assets/yolf-demo.gif \
-  --box-color "#00E5FF" --slide-frames 5
+  --image path/to/visdrone_highway.jpg \
+  --detections build/trace.json \
+  --output docs-src/assets/yolf-demo.gif
+
+# Render the banner on a separate wide scene
+python scripts/media/make_assets.py banner \
+  --image path/to/visdrone_intersection.jpg \
+  --model yolo26s.pt \
+  --variant base \
+  --conf 0.26 \
+  --crop-y 10 \
+  --width 3000 --height 771 \
+  --output docs-src/assets/yolf-banner.jpg
 ```
 
-If diagnostics are unavailable, the banner still works and the GIF falls back
-to a labelled overview with an explicit warning.
+You can also run `python scripts/media/make_assets.py both --image ... --model yolo26s.pt`
+when prototyping both assets on a single scene, or pass `--detections` to
+`banner` and `gif` to re-render styling without re-running inference.
 
-Generate a standalone detection file with:
+## Rebuilding the README benchmark visuals
 
 ```bash
-yolf predict path/to/image.jpg --json > predictions.json
+python scripts/media/make_benchmarks.py
 ```
 
-## Current assets
+This writes `docs-src/assets/yolf-benchmarks[-dark].png` (3×2 multi-domain &
+Seam FSR bars) and `docs-src/assets/yolf-comparison[-dark].png` (cross-architecture,
+domain-trained VisDrone, and COCO val2017 comparison table) at 3× device scale
+factor with zero overlapping rows between the two visuals. Full single-pass
+scaling, Tesla T4 latency/VRAM, 13-rule reconciliation, and ablation tables live
+in [`docs-src/benchmarks.md`](../../docs-src/benchmarks.md).
 
-The tracked outputs are:
+## Attribution and licensing
 
-- `docs-src/assets/yolf-banner.jpg`
-- `docs-src/assets/yolf-demo.gif`
-
-Media attribution lives in `docs-src/assets/ATTRIBUTION.txt`.
+Source image provenance and dataset licensing notes are tracked in
+[`docs-src/assets/ATTRIBUTION.txt`](../../docs-src/assets/ATTRIBUTION.txt).
+Verify the source image license before replacing either asset.

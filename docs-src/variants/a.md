@@ -33,7 +33,7 @@ does **not** run DBSCAN clustering.
 | `grid_size` | `640` | Coverage tile size |
 | `target_tile_size` | `320` | Refinement crop size |
 | `max_targets` | `6` | Refinement budget |
-| `target_select` | `uncertain` | Queue policy (`uncertain` or `score`) |
+| `target_select` | `uncertain` | Queue policy (`uncertain`, `effective_radius`, or legacy `score`) |
 | `overlap` | `0.0` | Residual coverage overlap |
 | `fusion` | `centrality_nms` | Fusion pass |
 

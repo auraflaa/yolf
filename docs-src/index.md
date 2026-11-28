@@ -106,10 +106,21 @@ YOLF does not retrain or modify detector weights. It changes where and at what
 resolution the detector runs.
 
 <p align="center">
-  <img src="assets/yolf-demo.gif" alt="Animated YOLF pipeline on a VisDrone aerial street scene: a sliding active window, dynamic refinement crops, static coverage tiles, and fusion" width="100%" style="max-width:880px" loading="lazy" decoding="async">
+  <img src="assets/yolf-demo.gif" alt="Animated Base YOLF (YOLO26s) pipeline on a VisDrone aerial highway scene: global discovery pass in blue (11 detections), sliding static coverage grid, 4 dynamic targeted zoom crops, and geometry-aware fusion converging to 20 green final detections" width="100%" style="max-width:880px" loading="lazy" decoding="async">
 </p>
 
-<p align="center"><sub>YOLF pipeline illustration: dynamic refinement crops, static coverage tiles, and final fusion. Detections and animation by YOLF with YOLO26s; illustration only. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; see <a href="assets/ATTRIBUTION.txt">media attribution</a>.</sub></p>
+<p align="center"><sub>Literal Base YOLF (<strong>YOLO26s</strong>) execution trace: global discovery pass (blue temporary boxes: 11 objects, 1 person), sliding static coverage grid, 4 dynamic targeted zoom crops, duplicate suppression (dashed red: 67 removed), and final converged detections (green: 20 objects, 8 people). Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; see <a href="assets/ATTRIBUTION.txt">media attribution</a>.</sub></p>
+
+## Benchmarks
+
+Evaluated with fixed defaults across five domains and five detector architectures without retraining (`FP32`, `640 px` inputs, `conf = 0.01`, `overlap = 0.20`, `K <= 8` zoom crops):
+
+<p align="center">
+  <img src="assets/yolf-benchmarks.png#only-light" alt="YOLF benchmark comparison across VisDrone-val, FLIR Thermal, KITTI, MOT17Det, and five detector backbones" width="100%" style="max-width:960px" loading="lazy" decoding="async">
+  <img src="assets/yolf-benchmarks-dark.png#only-dark" alt="YOLF benchmark comparison across VisDrone-val, FLIR Thermal, KITTI, MOT17Det, and five detector backbones" width="100%" style="max-width:960px" loading="lazy" decoding="async">
+</p>
+
+Across frozen YOLOv8x multi-domain splits, YOLF reaches **26.00** AP@500 on VisDrone-val (`+4.36` over SAHI-NMS), **26.32** on FLIR Thermal (`+1.66`), **2.55** on AI-TOD v2 (`+0.69`), **30.38** on KITTI (`+2.45`), and **33.76** on MOT17Det (`+11.66`), while holding **50.61** AP@500 on COCO val2017 (`+0.31` over single-pass 640 px) and cutting Fragment Survival Rate `2.6x` (`24.2%` to `9.3%`) on identical frozen SAHI proposals. See the full [Benchmarks](benchmarks.md) page for the cross-architecture & COCO comparison table, dynamic single-pass scaling (`SP-1280`–`SP-2560`), Tesla T4 latency/VRAM, controlled reconciliation, and kernel/zoom ablations.
 
 ## Runtime support
 

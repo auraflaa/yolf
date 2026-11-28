@@ -48,3 +48,18 @@ YOLF is designed as an inference execution library and HTTP REST server. When de
 2. **Reverse Proxy & Authentication**: When exposing the YOLF REST inference server (`yolf serve` on port 5000), always deploy behind an authenticated reverse proxy (e.g. Nginx, Envoy, or an API gateway) with TLS termination, rate limiting, and request size caps.
 3. **Payload Sanitization**: Ensure image payload size limits (`MAX_CONTENT_LENGTH`) are configured on public web gateways to prevent denial-of-service from abnormally large image uploads.
 4. **Least Privilege**: Run Docker containers using non-root user accounts and mount storage volumes as read-only whenever possible.
+
+---
+
+## Built-in Server Security Controls
+
+`yolf serve` binds `127.0.0.1` by default (local only) and enforces the following controls out of the box:
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `YOLF_SERVER_API_KEY` / `--api-key` | unset | Require a bearer token (`Authorization: Bearer` or `X-API-Key`) on all non-health endpoints. |
+| `YOLF_SERVER_RATE_LIMIT` / `--rate-limit` | `120` req/min | Per-client sliding-window rate limit (`0` disables). |
+| `YOLF_MAX_UPLOAD_BYTES` / `--max-upload-bytes` | 32 MiB | Maximum HTTP request body size. |
+| `YOLF_MAX_IMAGE_PIXELS` / `--max-image-pixels` | 100 MP | Maximum decoded image pixels (decompression-bomb guard). |
+| `YOLF_ALLOW_LOCAL_PATHS` / `--allow-local-paths` | `false` | Permit JSON `image_path` inputs (constrain with `--input-dir` / `YOLF_SERVER_INPUT_DIR`). |
+| `YOLF_ALLOW_REMOTE_IMAGES` / `--allow-remote-images` | `false` | Permit screened `image_url` fetches (private/loopback/link-local hosts blocked; narrow with `--allowed-hosts`). |

@@ -11,7 +11,7 @@ This guide provides a functional overview of the **YOLF (You Only Look Focused)*
 
 ## 1. Overview & Motivation
 
-Standard deep-learning object detectors (such as YOLOv8) are typically trained on fixed image resolutions (e.g. $640\times 640$). When applied directly to large, multi-megapixel images:
+Standard deep-learning object detectors (such as YOLOv8 or YOLO26) are typically trained on fixed image resolutions (e.g. `640 × 640`). When applied directly to large, multi-megapixel images:
 - **Small objects** lose critical spatial features due to downsampling.
 - **Uniform grid slicing** evaluates every tile equally, expending excessive compute on empty background regions.
 
@@ -62,11 +62,15 @@ To prevent duplicate and fragmented detections:
 ### Stage 5: Global Fusion
 Detections from all passes (global, tile, and zoom) are merged with a single
 global suppression pass:
-- Candidates are ranked by confidence and spatial trust.
+- Candidates are ranked by confidence and a geometric reliability kernel
+  (`centrality`, `projection`, `corridor`, `gaussian`, `inner_edge_cdf`, or the
+  paper-selected flat-top `super_gaussian`).
 - Cross-tile duplicates are suppressed at the configured global IoU threshold.
-- The legacy path is available for reproducing older runs.
-- Base-pass objects above `base_trust_px` keep elevated trust so a large object
-  is not replaced by a high-scoring tile fragment.
+- Base-pass objects above `base_trust_px` keep elevated trust (`1.1`) so a large
+  object is not replaced by a high-scoring tile fragment.
+
+![YOLF geometric reliability GNMS kernels light](assets/yolf-kernels.png#only-light)
+![YOLF geometric reliability GNMS kernels dark](assets/yolf-kernels-dark.png#only-dark)
 
 ### Stage 6: Fragment Containment
 Base YOLF applies a post-merging containment filter that removes minor sub-detections falling almost entirely inside larger, trusted objects of the same class. YOLF-A and YOLF-S do not apply this filter.
@@ -104,6 +108,8 @@ validation checklist.
 
 ## 6. Next Steps
 
+- [Benchmarks](benchmarks.md) — Multi-domain accuracy, single-pass scaling, T4 latency/VRAM, cross-architecture CIs, and reconciliation ablations.
+- [Hyperparameters](hyperparameters.md) — Full canonical parameter reference, aliases, and named presets.
 - [Custom models](guide/custom-models.md) — Keep the library's decode and NMS; YOLF owns coverage and global fusion.
 - [Quickstart Guide](quickstart.md) — Get up and running in 5 minutes.
 - [Python API Reference](api.md) — Comprehensive SDK reference.

@@ -787,7 +787,7 @@ jobs:
           docker exec yolf-gpu-ci python -c "import pathlib; files = list(pathlib.Path('/app/weights').rglob('*.pt')); assert files, 'weights were not auto-downloaded'; print('GPU image download OK:', files)"
           # A tiny raw image proves the inference path, not only health.
           docker exec yolf-gpu-ci python -c "import cv2, numpy as np, pathlib; img = np.zeros((64, 64, 3), dtype=np.uint8); ok, enc = cv2.imencode('.jpg', img); assert ok; pathlib.Path('/tmp/smoke.jpg').write_bytes(enc.tobytes())"
-          docker exec yolf-gpu-ci curl -fsS -H "Content-Type: image/jpeg" --data-binary @/tmp/smoke.jpg http://127.0.0.1:5000/predict -o /tmp/predict-gpu.json
+          docker exec yolf-gpu-ci curl -fsS -H "Content-Type: image/jpeg" --data-binary @/tmp/smoke.jpg http://127.0.0.1:5000/predict > predict-gpu.json
           python3 - <<'PY'
           import json
 

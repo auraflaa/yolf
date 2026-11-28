@@ -71,3 +71,5 @@ ci-artifacts/
 # Local-only working copies for this project (never commit)
 paper/
 experiment/
+templates/
+scratch/

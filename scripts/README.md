@@ -10,7 +10,9 @@ the `yolf` wheel and are not part of the public Python API.
 | `check_compatibility_claims.py` | Verify README claims, public API names, extras, devices, docs links, Docker files, and REST routes. | CI and maintainers |
 | `release.py` | Validate a version, create the release tag, and build a runtime image locally. | Maintainers |
 | `mkdocs_nojekyll.py` | MkDocs hook that writes `.nojekyll` into the built Pages folder. | Docs build |
-| `media/make_assets.py` | Rebuild the repository banner and demo GIF from a real YOLF-S run or a saved detection JSON. | Maintainers |
+| `media/make_assets.py` | Rebuild the repository banner and literal pipeline demo GIF from a real Base YOLF run or a saved trace JSON. | Maintainers |
+| `media/make_benchmarks.py` | Render 3× HiDPI light/dark README benchmark bar visuals (`yolf-benchmarks[-dark].png`) via headless Chromium/Edge. | Maintainers |
+| `media/make_visuals.py` | Render `social-card.png` (1200×630) and light/dark GNMS kernel visuals (`yolf-kernels[-dark].png`) from package kernels. | Maintainers |
 
 ## Backend smoke check
 
@@ -48,6 +50,8 @@ Supported runtimes are `cpu`, `gpu`, `rocm`, `openvino`, and `xpu`.
 
 ## Media
 
-Media generation is documented in [`media/README.md`](media/README.md). It uses
-the real YOLF-S diagnostics or a saved YOLF JSON capture; no synthetic
-architecture animation is required.
+Media generation is documented in [`media/README.md`](media/README.md).
+`media/make_assets.py` captures literal Base YOLF execution traces (global
+discovery, coverage grid, targeted zooms, suppressed candidates, and final
+boxes) to build the banner and demo GIF; `media/make_benchmarks.py` renders the
+light and dark README benchmark visuals.

@@ -10,6 +10,8 @@
 - Install: `pip install "yolf[detect]"`
 - Agent skill: https://auraflaa.github.io/yolf/guide/agent-skill/
 - Quickstart: https://auraflaa.github.io/yolf/quickstart/
+- Benchmarks: https://auraflaa.github.io/yolf/benchmarks/
+- Hyperparameters: https://auraflaa.github.io/yolf/hyperparameters/
 - Installation: https://auraflaa.github.io/yolf/installation/
 - Updating: https://auraflaa.github.io/yolf/updating/
 - API: https://auraflaa.github.io/yolf/api/
@@ -23,7 +25,8 @@
 
 Key concepts:
 - Three variants: Base YOLF (`YOLF`), YOLF-A (`YOLFA`), YOLF-S (`YOLFS`).
-- Pipeline: global discovery -> native-resolution coverage grid -> targeted zoom -> Centrality NMS fusion.
+- Pipeline: global discovery -> native-resolution coverage grid (`edge_clipped` or `boundary_shifted`) -> targeted zoom -> Geometry-Aware NMS (`centrality`, `projection`, `corridor`, `gaussian`, `inner_edge_cdf`, or `super_gaussian`).
+- Presets: `default`, `fast`, `effective_radius`, plus low-confidence benchmark reproduction presets (`paper_campaign`/`paper` and legacy `campaign_v3`).
 - A model is required. YOLF does not bundle or default to a checkpoint; pass `model=` or `--model`.
 - Supported runtimes: CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native TensorRT. AMD ROCm, Apple MPS, Windows DirectML, Core ML, QNN, and Rockchip RKNN are in preview.
 - Model-agnostic core: the detector library owns local decode and post-processing; YOLF owns coverage, zoom placement, and global fusion.

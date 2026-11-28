@@ -36,7 +36,7 @@ server, Docker images, and media tooling.
 | Term | Definition |
 |---|---|
 | **Variant** | One of the operating profiles: `base`, `a`, or `s`. |
-| **Preset** | A named set of configuration values, such as `fast` or the benchmark-reproduction `campaign_v3`. |
+| **Preset** | A named set of configuration values, such as `fast`, `effective_radius`, or benchmark-reproduction `paper_campaign` / `campaign_v3`. |
 | **Canonical key** | The preferred parameter name used internally and in new code. |
 | **Alias** | A historical or friendlier key name accepted by the configuration layer. |
 | **Instance override** | A value passed to `YOLF(...)`, `YOLFA(...)`, or `YOLFS(...)`. |
@@ -69,6 +69,8 @@ server, Docker images, and media tooling.
 ## See also
 
 - [How YOLF works](architecture.md)
+- [Benchmarks](benchmarks.md)
+- [Hyperparameters](hyperparameters.md)
 - [Custom models](guide/custom-models.md)
 - [Python API](api.md)
 - [CLI reference](cli.md)

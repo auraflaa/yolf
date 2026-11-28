@@ -27,8 +27,11 @@ is **where the compute goes**.
   static-first pass with tile-level routing.
 - **Use `--preset fast`** for interactive runs.
 
-No variant is universally best. Compare them on a representative sample of your
-own imagery before choosing for production.
+No variant is universally best — see [Benchmarks](../benchmarks.md) for
+empirical accuracy, latency, and VRAM trade-offs (`YOLF-A` trims latency by
+10–25% at identical AP; `YOLF-S` cuts peak VRAM by 23–42% on small-object
+domains while trading foreground-heavy CCTV accuracy). Compare them on a
+representative sample of your own imagery before choosing for production.
 
 ## Shared interface
 

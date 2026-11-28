@@ -38,7 +38,7 @@ fuses every source with global fusion.
 | `target_tile_size` | `320` | Zoom crop size |
 | `overlap` | `0.2` | Coverage tile overlap |
 | `max_targets` | `6` | Zoom crop budget |
-| `target_select` | `uncertain` | Zoom policy (`uncertain` or `score`) |
+| `target_select` | `uncertain` | Zoom policy (`uncertain`, `effective_radius`, or legacy `score`) |
 | `gnms_mode` | `centrality` | Fusion ranking mode |
 
 Full aliases and presets: [Hyperparameters](../hyperparameters.md).
@@ -63,7 +63,10 @@ yolf predict --model yolo26s.pt high_resolution_image.jpg --variant base --devic
 
 - The coverage grid guarantees a first pass but costs more than discovery-only
   ablation. Use `--no-grid` only when you deliberately want that comparison.
-- Uncertainty zoom favors small and ambiguous priors; for a score-first budget,
-  set `target_select="score"`.
-- For very crowded small-target scenes, compare with YOLF-A. For static-first
-  aerial coverage, compare with YOLF-S.
+- Uncertainty zoom favors small and ambiguous priors; for confidence-sorted
+  placement with Effective Radius suppression set
+  `target_select="effective_radius"` (or `preset="effective_radius"`), or use
+  `target_select="score"` for the legacy score-first queue.
+- For lower latency at matched accuracy, compare with [YOLF-A](a.md). For
+  static-first aerial coverage with lower VRAM, compare with [YOLF-S](s.md).
+  See [Benchmarks](../benchmarks.md) for side-by-side numbers.

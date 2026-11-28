@@ -40,7 +40,7 @@ candidates with one shared global fusion pass.
 | `routing` | `true` | Tile-level effective-radius routing |
 | `route_conf` | `0.05` | Minimum confidence for routing |
 | `dynamic` | `true` | Dynamic refinement pass |
-| `dynamic_select` | `uncertain` | `uncertain`/`cover` or `score`/`frs` |
+| `dynamic_select` | `uncertain` | `uncertain`/`cover`/`density`, `effective_radius`, or `score`/`frs` |
 | `class_aware` | `true` | Per-class NMS grouping |
 | `diagnostics` | `false` | Routing provenance in results/JSON |
 
