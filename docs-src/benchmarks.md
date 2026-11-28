@@ -20,7 +20,7 @@ Scalar defaults were chosen once on a disjoint 500-image `VisDrone-dev` subset u
 @media screen and (min-width: 60em) {
   .md-sidebar--secondary {
     position: fixed;
-    top: 3.35rem;
+    top: 4.4rem;
     right: 0.85rem;
     width: auto;
     height: auto !important;
@@ -54,7 +54,7 @@ Scalar defaults were chosen once on a disjoint 500-image `VisDrone-dev` subset u
     top: calc(100% + 0.35rem);
     right: 0;
     width: 15.5rem;
-    max-height: calc(100vh - 6.5rem);
+    max-height: calc(100vh - 7.5rem);
     margin: 0;
     padding: 0.65rem 0.75rem;
     overflow-y: auto;
@@ -98,7 +98,7 @@ Scalar defaults were chosen once on a disjoint 500-image `VisDrone-dev` subset u
   }
   .md-sidebar--primary {
     position: fixed;
-    top: 3.35rem;
+    top: 4.4rem;
     left: 0.85rem;
     width: auto;
     height: auto !important;
@@ -132,160 +132,7 @@ Scalar defaults were chosen once on a disjoint 500-image `VisDrone-dev` subset u
     top: calc(100% + 0.35rem);
     left: 0;
     width: 15.5rem;
-    max-height: calc(100vh - 6.5rem);
-    margin: 0;
-    padding: 0.65rem 0.75rem;
-    overflow-y: auto;
-    background: var(--md-default-bg-color);
-    border: 1px solid var(--md-default-fg-color--lightest);
-    border-radius: 0.5rem;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-4px);
-    pointer-events: none;
-    transition: opacity 160ms ease, transform 160ms ease, visibility 160ms ease;
-  }
-  .md-sidebar--primary::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    left: 0;
-    width: 15.5rem;
-    height: 0.55rem;
-    display: none;
-  }
-  .md-sidebar--primary:hover::after,
-  .md-sidebar--primary:focus-within::after { display: block; }
-  .md-sidebar--primary:hover .md-sidebar__scrollwrap,
-  .md-sidebar--primary:focus-within .md-sidebar__scrollwrap {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
-    pointer-events: auto;
-  }
-}
-
-/* Benchmarks-only wide layout with floating hover-to-expand Navigation & TOC.
-   Scoped inside benchmarks.md so every other page keeps standard Material sidebars. */
-.md-grid { max-width: 84rem; }
-
-@media screen and (min-width: 60em) {
-  .md-sidebar--secondary {
-    position: fixed;
-    top: 3.35rem;
-    right: 0.85rem;
-    width: auto;
-    height: auto !important;
-    padding: 0;
-    z-index: 30;
-    pointer-events: auto;
-  }
-  .md-sidebar--secondary::before {
-    content: "Table of Contents";
-    display: inline-flex;
-    align-items: center;
-    padding: 0.38rem 0.78rem;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--md-default-fg-color--light);
-    background: var(--md-default-bg-color);
-    border: 1px solid var(--md-default-fg-color--lightest);
-    border-radius: 999px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-    cursor: pointer;
-    transition: border-color 150ms ease, color 150ms ease;
-  }
-  .md-sidebar--secondary:hover::before,
-  .md-sidebar--secondary:focus-within::before {
-    color: var(--md-default-fg-color);
-    border-color: var(--md-default-fg-color--lighter);
-  }
-  .md-sidebar--secondary .md-sidebar__scrollwrap {
-    position: absolute;
-    top: calc(100% + 0.35rem);
-    right: 0;
-    width: 15.5rem;
-    max-height: calc(100vh - 6.5rem);
-    margin: 0;
-    padding: 0.65rem 0.75rem;
-    overflow-y: auto;
-    background: var(--md-default-bg-color);
-    border: 1px solid var(--md-default-fg-color--lightest);
-    border-radius: 0.5rem;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-4px);
-    pointer-events: none;
-    transition: opacity 160ms ease, transform 160ms ease, visibility 160ms ease;
-  }
-  .md-sidebar--secondary::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    right: 0;
-    width: 15.5rem;
-    height: 0.55rem;
-    display: none;
-  }
-  .md-sidebar--secondary:hover::after,
-  .md-sidebar--secondary:focus-within::after { display: block; }
-  .md-sidebar--secondary:hover .md-sidebar__scrollwrap,
-  .md-sidebar--secondary:focus-within .md-sidebar__scrollwrap {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
-    pointer-events: auto;
-  }
-  .md-sidebar--secondary .md-nav__title { display: none; }
-}
-
-@media screen and (min-width: 76.25em) {
-  .md-main__inner { display: block; }
-  .md-content {
-    margin: 0 auto;
-    max-width: 78rem;
-    padding-top: 1.5rem;
-  }
-  .md-sidebar--primary {
-    position: fixed;
-    top: 3.35rem;
-    left: 0.85rem;
-    width: auto;
-    height: auto !important;
-    padding: 0;
-    z-index: 30;
-    pointer-events: auto;
-  }
-  .md-sidebar--primary::before {
-    content: "Navigation";
-    display: inline-flex;
-    align-items: center;
-    padding: 0.38rem 0.78rem;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--md-default-fg-color--light);
-    background: var(--md-default-bg-color);
-    border: 1px solid var(--md-default-fg-color--lightest);
-    border-radius: 999px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-    cursor: pointer;
-    transition: border-color 150ms ease, color 150ms ease;
-  }
-  .md-sidebar--primary:hover::before,
-  .md-sidebar--primary:focus-within::before {
-    color: var(--md-default-fg-color);
-    border-color: var(--md-default-fg-color--lighter);
-  }
-  .md-sidebar--primary .md-sidebar__scrollwrap {
-    position: absolute;
-    top: calc(100% + 0.35rem);
-    left: 0;
-    width: 15.5rem;
-    max-height: calc(100vh - 6.5rem);
+    max-height: calc(100vh - 7.5rem);
     margin: 0;
     padding: 0.65rem 0.75rem;
     overflow-y: auto;
