@@ -1,6 +1,8 @@
 ---
 title: "Benchmarks"
 description: "Comprehensive YOLF evaluation: five-domain accuracy and single-pass scaling, Tesla T4 latency and VRAM, cross-architecture 95% CIs, domain-trained aerial and COCO val2017 control, 13-rule controlled reconciliation, and kernel/zoom ablations."
+hide:
+  - toc
 ---
 
 # Benchmarks
@@ -13,6 +15,8 @@ Scalar defaults were chosen once on a disjoint 500-image `VisDrone-dev` subset u
     These tables report **both** where YOLF leads and where simpler policies stay stronger. Under fixed `640 px` tiled inputs, `YOLF-A` leads all 5 domains (`YOLF` leads 4 and ties `GOIS` on `AI-TOD v2`) and `YOLF` leads all 5 detector architectures (`P = 1.000` vs. every comparator). Where a deployment runtime supports **dynamic high-resolution single-pass shapes** without severe large-object collapse, `SP-1280` edges past `640 px` YOLF on compact `FLIR Thermal` (`26.86` vs. `26.32`), `SP-1536` leads predominantly foreground `MOT17Det` (`35.73` vs. `33.76`), and `SP-2560` leads tiny `AI-TOD v2` (`3.40` vs. `2.55` at `3.1×` YOLF's latency).
 
 <style>
+/* Widen only the Benchmarks page so multi-column tables fit without horizontal scroll. */
+.md-grid { max-width: 78rem; }
 /* ============ Paper-Grade Benchmark Tables (Material light/dark synced) ============ */
 .yolf-tbl-wrap {
   --bt-fg: #141518;
