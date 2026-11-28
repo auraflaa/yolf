@@ -8,8 +8,11 @@ if [ -z "${YOLF_MODEL:-}" ]; then
     exit 1
 fi
 
-if [ -d /app/weights ]; then
-    chown -R yolf:yolf /app/weights || true
+if [ "$(id -u)" = "0" ]; then
+    if [ -d /app/weights ] && [ -w /app/weights ]; then
+        chown -R yolf:yolf /app/weights || true
+    fi
+    exec gosu yolf "$@"
 fi
 
-exec gosu yolf "$@"
+exec "$@"

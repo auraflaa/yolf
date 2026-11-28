@@ -3,7 +3,7 @@
 # ==============================================================================
 # Pin/override the CUDA-enabled PyTorch base for a specific driver stack:
 #   docker build --build-arg PYTORCH_IMAGE=pytorch/pytorch:<tag> ...
-ARG PYTORCH_IMAGE=pytorch/pytorch:2.2.0-cuda12.1-cudnn8-runtime
+ARG PYTORCH_IMAGE=pytorch/pytorch:2.5.1-cuda12.1-cudnn9-runtime
 FROM ${PYTORCH_IMAGE}
 
 # Keep the installed package and OCI labels aligned with the release tag when
@@ -53,13 +53,15 @@ RUN python -m pip install --upgrade pip \
        --extra-index-url https://download.pytorch.org/whl/cu121 \
        ".[detect,server]" \
     && python - <<'PY'
+import numpy as np
 import torch
 
 assert torch.version.cuda, (
     "The GPU image must contain a CUDA-enabled PyTorch build; "
     f"found torch {torch.__version__} with CUDA {torch.version.cuda!r}"
 )
-print("CUDA PyTorch build verified:", torch.__version__, "CUDA", torch.version.cuda)
+_ = torch.from_numpy(np.zeros((2, 2), dtype=np.float32))
+print("CUDA PyTorch + NumPy build verified:", torch.__version__, "CUDA", torch.version.cuda, "NumPy", np.__version__)
 PY
 
 COPY docker/wsgi.py /app/wsgi.py
@@ -69,6 +71,7 @@ COPY docker/entrypoint.sh /app/entrypoint.sh
 # weights ownership before dropping privileges.
 RUN useradd --create-home --uid 10001 yolf \
     && mkdir -p /app/weights \
+    && sed -i 's/\r$//' /app/entrypoint.sh \
     && chown -R yolf:yolf /app \
     && chmod 755 /app/entrypoint.sh
 

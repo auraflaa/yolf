@@ -51,8 +51,16 @@ COPY docker/entrypoint.sh /app/entrypoint.sh
 
 RUN useradd --create-home --uid 10001 yolf \
     && mkdir -p /app/weights \
+    && sed -i 's/\r$//' /app/entrypoint.sh \
     && chown -R yolf:yolf /app \
-    && chmod 755 /app/entrypoint.sh
+    && chmod 755 /app/entrypoint.sh \
+    && python - <<'PY'
+import numpy as np
+import torch
+
+_ = torch.from_numpy(np.zeros((2, 2), dtype=np.float32))
+print("ROCm NumPy/PyTorch interop verified:", torch.__version__, "NumPy", np.__version__)
+PY
 
 VOLUME ["/app/weights"]
 

@@ -56,6 +56,7 @@ COPY docker/entrypoint.sh /app/entrypoint.sh
 # startup by the entrypoint before privileges are dropped.
 RUN useradd --create-home --uid 10001 yolf \
     && mkdir -p /app/weights \
+    && sed -i 's/\r$//' /app/entrypoint.sh \
     && chown -R yolf:yolf /app \
     && chmod 755 /app/entrypoint.sh
 

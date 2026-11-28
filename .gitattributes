@@ -1,0 +1,7 @@
+# Enforce LF line endings for shell scripts and container definitions so
+# Linux Docker builds work cleanly even when cloned on Windows with core.autocrlf=true.
+*.sh text eol=lf
+docker/entrypoint.sh text eol=lf
+docker/Dockerfile* text eol=lf
+docker/wsgi.py text eol=lf
+docker/docker-compose.yml text eol=lf
