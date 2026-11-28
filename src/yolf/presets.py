@@ -40,6 +40,11 @@ PRESETS: Dict[str, Dict[str, Any]] = {
         "max_targets": 2,
         "target_select": "score",
     },
+    # Confidence-sorted zoom placement with Effective Radius placed-tile suppression.
+    "effective_radius": {
+        "target_select": "effective_radius",
+        "dynamic_select": "effective_radius",
+    },
 }
 PRESETS["benchmark"] = dict(PRESETS["campaign_v3"])
 PRESETS["reproduce_v3"] = dict(PRESETS["campaign_v3"])

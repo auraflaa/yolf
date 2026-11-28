@@ -26,7 +26,7 @@ grid_size: null
 grid: true
 
 # Layer 2 Dynamic Zoom Hyperparameters
-target_select: uncertain      # 'uncertain' or 'score'
+target_select: uncertain      # 'uncertain' (uncertainty-guided), 'effective_radius' (confidence-sorted placed-tile suppression), or 'score'
 target_tile_size: 320         # Zoom refinement crop dimension (320px)
 max_targets: 6                # Maximum dynamic targeted crops
 max_patch: null               # Total budget override

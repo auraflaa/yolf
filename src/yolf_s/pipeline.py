@@ -27,8 +27,8 @@ import torch
 
 from yolf.common.image_loader import load_image_from_mapping
 from yolf.common.logger import Logger
-from yolf.errors import InferenceError, YOLFError
-from yolf.params import coalesce, normalize_params, to_bool
+from yolf.errors import ConfigurationError, InferenceError, YOLFError
+from yolf.params import canonical_target_select, coalesce, normalize_params, parse_optional_float, to_bool
 from yolf_s import utils
 from yolf_s.config import Config
 from yolf_s.predictor import Dataset, Predictor
@@ -142,7 +142,24 @@ def run_pipeline(
         ocl = str(cfg.get('route_ocl', cfg.get('ocl', 'tile'))).lower()
         use_routing = bool(str(cfg.get('routing', True)).lower() in ('1', 'true', 'yes'))
         use_dynamic = bool(str(cfg.get('dynamic', True)).lower() in ('1', 'true', 'yes'))
-        dynamic_select = str(cfg.get('dynamic_select', 'uncertain')).lower()
+        raw_dynamic_select = coalesce(
+            json_data, cfg, 'dynamic_select', default='uncertain', explicit=request_keys
+        )
+        if (
+            'dynamic_select' not in request_keys
+            and 'target_select' in request_keys
+            and json_data.get('target_select') is not None
+        ):
+            raw_dynamic_select = json_data['target_select']
+        try:
+            dynamic_select = canonical_target_select(raw_dynamic_select)
+        except ValueError as exc:
+            raise ConfigurationError(
+                str(exc),
+                code='INVALID_DYNAMIC_SELECT',
+                details={'dynamic_select': raw_dynamic_select},
+                remediation="Choose 'uncertain' or 'effective_radius' (or legacy 'score'/'frs'/'cover'/'density').",
+            ) from exc
         zoom_filter = bool(str(cfg.get('zoom_filter', True)).lower() in ('1', 'true', 'yes'))
         zoom_max_box = cfg.get('zoom_max_box')
         edge_px = int(cfg.get('edge_px', 2))
@@ -233,21 +250,18 @@ def run_pipeline(
         # Stage 4: Dynamic Object-Focused Zoom Window Placement
         # -------------------------------------------------------------------
         t0 = time.perf_counter()
+        manual_rad_val = parse_optional_float(manual_radius)
         if not frs_enabled:
             frs_radius = 0.0
-        elif manual_radius is not None and str(manual_radius).lower() not in (
-            'auto',
-            'none',
-            '',
-        ):
-            frs_radius = float(manual_radius)
-        else:
-            frs_radius = 0.85
-        if frs_enabled and frs_dynamic and refine:
+        elif manual_rad_val is not None:
+            frs_radius = manual_rad_val
+        elif (frs_dynamic or dynamic_select == 'effective_radius') and refine:
             _, frs_radius = utils.effective_radius(
                 [utils._obj_scale(c['bbox'], input_size) for c in direct + refine],
                 alpha_c, manual_alpha, manual_radius
             )
+        else:
+            frs_radius = 0.85
 
         windows = []
         if use_dynamic and refine and budget > 0:

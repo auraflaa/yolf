@@ -24,13 +24,14 @@ import yaml
 from yolf.common.image_loader import load_image_from_mapping
 from yolf.common.logger import Logger
 from yolf.common.runtime import maybe_empty_cuda_cache
-from yolf.common.spatial import residual_windows, target_window
+from yolf.common.spatial import residual_windows
 from yolf.errors import ConfigurationError, InferenceError, YOLFError
-from yolf.params import coalesce, normalize_params, to_bool
+from yolf.params import canonical_target_select, coalesce, normalize_params, to_bool
 from yolf.utils import (
     calculate_centrality_many,
     frames_to_rows_by_label,
     fuse_centrality_nms_from_rows,
+    plan_zoom_windows,
 )
 from yolf_a import utils
 from yolf_a.predictor import Dataset, Predictor
@@ -161,7 +162,9 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             'suppressed_centrality_list': []
         }
 
-        ocl = json_data.get('ocl', merged_cfg.get('ocl', 'image'))
+        ocl = str(coalesce(
+            json_data, merged_cfg, 'ocl', default='image', explicit=request_keys
+        )).strip().lower()
         max_det_value = json_data.get('max_det', merged_cfg.get('max_det'))
         detector_kwargs = (
             {'max_det': int(max_det_value)}
@@ -333,24 +336,6 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         stage_metrics['frs'] = frs_enabled
         stage_metrics['frs_dynamic'] = frs_dynamic
 
-        if manual_alpha is not None and str(manual_alpha).lower() != 'auto':
-            global_alpha = float(manual_alpha)
-        else:
-            global_alpha = ALPHA_C * math.log10(10 + len(target_queue))
-
-        if manual_radius is not None and str(manual_radius).lower() != 'auto':
-            global_radius = float(manual_radius)
-        else:
-            if len(target_queue) > 0:
-                avg_scale = sum(obj['obj_scale'] for obj in target_queue) / len(target_queue)
-                global_radius = max(0.1, 1.0 - global_alpha * avg_scale)
-            else:
-                global_radius = 0.85
-
-        if ocl == 'image':
-            stage_metrics['tile_alpha_list'].append(round(global_alpha, 4))
-            stage_metrics['tile_radius_list'].append(round(global_radius, 4))
-
         # Targeted zoom tile size (defaults to 320 px)
         target_tile = json_data.get(
             'target_tile_size', merged_cfg.get('target_tile_size')
@@ -366,79 +351,47 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         target_tile = max(64, min(target_tile, max(width, height)))
         stage_metrics['target_tile_size'] = target_tile
 
-        # Target selection: 'uncertain' (default) or 'score'
-        target_select = str(json_data.get('target_select', merged_cfg.get('target_select', 'uncertain'))).lower()
-        stage_metrics['target_select'] = target_select
+        # Target selection: 'uncertain' (uncertainty-guided), 'effective_radius' (confidence-sorted placed-tile suppression), or 'score'
+        raw_target_select = coalesce(
+            json_data, merged_cfg, 'target_select', default='uncertain', explicit=request_keys
+        )
+        try:
+            target_select = canonical_target_select(raw_target_select)
+        except ValueError as exc:
+            raise ConfigurationError(
+                str(exc),
+                code='INVALID_TARGET_SELECT',
+                details={'target_select': raw_target_select},
+                remediation="Choose 'uncertain' or 'effective_radius' (or legacy 'score').",
+            ) from exc
+
         max_targets_val = json_data.get('max_targets', merged_cfg.get('max_targets'))
         if max_targets_val not in (None, ''):
             n_budget = min(n_budget, max(0, int(max_targets_val)))
 
-        n_targeted = 0
-        if target_select == 'uncertain':
-            u_score = float(json_data.get('uncertain_max_score', merged_cfg.get('uncertain_max_score', 0.5)))
-            u_size = float(json_data.get('uncertain_max_size', merged_cfg.get('uncertain_max_size', 64)))
-            cands = [((o['orig_bbox'][0] + o['orig_bbox'][2]) / 2.0, (o['orig_bbox'][1] + o['orig_bbox'][3]) / 2.0)
-                     for o in base_detections
-                     if o['score'] < u_score and max(o['orig_bbox'][2] - o['orig_bbox'][0],
-                                                     o['orig_bbox'][3] - o['orig_bbox'][1]) <= u_size]
-            stage_metrics['uncertain_candidates'] = len(cands)
-            wins = utils.select_uncertain_windows(cands, width, height, target_tile, max(0, n_budget),
-                                                  int(json_data.get('target_min_count', merged_cfg.get('target_min_count', 2))))
-            skip_large = float(json_data.get('zoom_skip_large', merged_cfg.get('zoom_skip_large', 0)) or 0)
-            stage_metrics['zoom_skip_large'] = skip_large
-            if skip_large > 0:
-                skip_score = float(json_data.get('zoom_skip_score', merged_cfg.get('zoom_skip_score', 0.25)))
-                large = [o['orig_bbox'] for o in base_detections
-                         if o['score'] >= skip_score and max(o['orig_bbox'][2] - o['orig_bbox'][0],
-                                                             o['orig_bbox'][3] - o['orig_bbox'][1]) >= skip_large]
-                wins, stage_metrics['windows_skipped_large'] = utils.windows_clear_of_large(wins, large)
-            for win in wins:
-                slide_window.append(win)
-                n_budget -= 1
-            n_targeted = len(wins)
-            target_queue = []
-
-        while n_budget > 0 and len(target_queue) > 0:
-            target = target_queue.pop(0)
-            tx1, ty1, tx2, ty2 = target['orig_bbox']
-            cx = (tx1 + tx2) / 2
-            cy = (ty1 + ty2) / 2
-
-            x1, y1, x2, y2 = target_window(
-                cx, cy, target_tile, width, height
-            )
-            slide_window.append((x1, y1, x2, y2))
-            n_budget -= 1
-            n_targeted += 1
-
-            if ocl == 'tile':
-                tile_alpha, tile_radius = utils.effective_radius(
-                    [obj['obj_scale'] for obj in target_queue], ALPHA_C, manual_alpha, manual_radius
-                )
-                stage_metrics['tile_alpha_list'].append(round(tile_alpha, 4))
-                stage_metrics['tile_radius_list'].append(round(tile_radius, 4))
-                half_central = tile_radius / 2.0
-            else:
-                half_central = global_radius / 2.0
-
-            # Foveated Redundancy Suppression (FRS).
-            if frs_enabled:
-                if frs_dynamic:
-                    obj_w = max(1.0, float(tx2 - tx1))
-                    obj_h = max(1.0, float(ty2 - ty1))
-                    ratio = max(obj_w, obj_h) / max(1.0, float(target_tile))
-                    half_central = max(0.0, min(1.0, 1.0 - ALPHA_C * ratio)) / 2.0
-                effective_x1, effective_y1, effective_x2, effective_y2 = utils.foveal_suppression_zone(
-                    tx1, ty1, tx2, ty2, half_central
-                )
-
-                new_queue = []
-                for obj in target_queue:
-                    ocx = (obj['orig_bbox'][0] + obj['orig_bbox'][2]) / 2
-                    ocy = (obj['orig_bbox'][1] + obj['orig_bbox'][3]) / 2
-                    if not utils.centroid_in_foveal_zone(ocx, ocy, (effective_x1, effective_y1, effective_x2, effective_y2)):
-                        new_queue.append(obj)
-                target_queue = new_queue
+        zoom_wins, zoom_info = plan_zoom_windows(
+            base_detections,
+            target_queue,
+            width,
+            height,
+            target_tile,
+            max(0, n_budget) if enable_zoom else 0,
+            target_select=target_select,
+            ocl=ocl,
+            alpha_c=ALPHA_C,
+            manual_alpha=manual_alpha,
+            manual_radius=manual_radius,
+            frs_enabled=frs_enabled,
+            frs_dynamic=frs_dynamic,
+            uncertain_max_score=float(json_data.get('uncertain_max_score', merged_cfg.get('uncertain_max_score', 0.5))),
+            uncertain_max_size=float(json_data.get('uncertain_max_size', merged_cfg.get('uncertain_max_size', 64))),
+            target_min_count=int(json_data.get('target_min_count', merged_cfg.get('target_min_count', 2))),
+            zoom_skip_large=float(json_data.get('zoom_skip_large', merged_cfg.get('zoom_skip_large', 0)) or 0),
+            zoom_skip_score=float(json_data.get('zoom_skip_score', merged_cfg.get('zoom_skip_score', 0.25))),
+        )
+        slide_window.extend(zoom_wins)
+        n_targeted = len(zoom_wins)
+        stage_metrics.update(zoom_info)
 
         # Adaptive Coverage Completion (Residual Integral Filling).  The helper
         # marks each appended window covered immediately, so clamped border

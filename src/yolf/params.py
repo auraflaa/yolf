@@ -11,7 +11,59 @@ Keeping this module free of torch/OpenCV/Flask is what makes ``yolf --help``,
 """
 
 import math
-from typing import Any, Dict, Iterable, Mapping, Optional
+from typing import Any, Dict, Iterable, Mapping, Optional, Tuple
+
+TARGET_SELECT_MODES: Tuple[str, ...] = ("uncertain", "effective_radius", "score")
+DYNAMIC_SELECT_MODES: Tuple[str, ...] = (
+    "uncertain",
+    "effective_radius",
+    "score",
+    "cover",
+    "density",
+    "frs",
+)
+
+_TARGET_SELECT_ALIASES: Dict[str, str] = {
+    "uncertain": "uncertain",
+    "uncertainty": "uncertain",
+    "uncertainty_guided": "uncertain",
+    "uncertaintyguided": "uncertain",
+    "cover": "uncertain",
+    "coverage": "uncertain",
+    "density": "uncertain",
+    "effective_radius": "effective_radius",
+    "effectiveradius": "effective_radius",
+    "effective": "effective_radius",
+    "radius": "effective_radius",
+    "frs": "effective_radius",
+    "score": "score",
+}
+
+_AUTO_SENTINELS = ("auto", "none", "null", "")
+
+
+def canonical_target_select(value: Any) -> str:
+    """Return the canonical zoom selection policy (``uncertain``, ``effective_radius``, or ``score``)."""
+    clean = str(value or "uncertain").strip().lower().replace("-", "_").replace(" ", "_")
+    if clean in _TARGET_SELECT_ALIASES:
+        return _TARGET_SELECT_ALIASES[clean]
+    raise ValueError(
+        f"Unknown zoom selection policy {value!r}. Expected 'uncertain', 'effective_radius', or 'score'."
+    )
+
+
+def parse_optional_float(value: Any) -> Optional[float]:
+    """Parse an optional float parameter, returning ``None`` for ``None``/``'auto'``/``'none'``/``''``."""
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        raise ValueError(f"Expected a numeric value or None, got boolean {value!r}.")
+    if isinstance(value, str) and value.strip().lower() in _AUTO_SENTINELS:
+        return None
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise ValueError(f"Expected a finite numeric value or None, got {value!r}.")
+    return parsed
 
 # Public (preferred) name -> historical/internal name.  The public API accepts
 # both; payloads sent to the pipelines always use the canonical/internal name.
@@ -265,6 +317,15 @@ def coalesce(
 # ---------------------------------------------------------------------------
 # CLI argument registration
 # ---------------------------------------------------------------------------
+def _cli_target_select(value: str) -> str:
+    clean = str(value).strip().lower().replace("-", "_").replace(" ", "_")
+    if clean in ("uncertain", "uncertainty", "uncertainty_guided", "uncertaintyguided"):
+        return "uncertain"
+    if clean in ("effective_radius", "effectiveradius", "effective", "radius"):
+        return "effective_radius"
+    return clean
+
+
 def add_hyperparameter_args(parser):
     """Register the shared detector/fusion hyperparameter CLI flags."""
     parser.add_argument("--confidence", "--conf", "-c", type=float, default=None,
@@ -325,8 +386,9 @@ def add_hyperparameter_args(parser):
     parser.add_argument("--max-det", type=int, default=None,
                         help="Detector cap per crop (default: Ultralytics 300; use 500 to match baseline runs)")
 
-    parser.add_argument("--target-select", choices=["uncertain", "score"], default=None,
-                        help="Zoom allocation policy (default: uncertain)")
+    parser.add_argument("--target-select", type=_cli_target_select,
+                        choices=["uncertain", "effective_radius", "score"], default=None,
+                        help="Zoom allocation policy: 'uncertain' (uncertainty-guided) or 'effective_radius' (confidence-sorted placed-tile exclusion); 'score' for legacy scaling (default: uncertain)")
     parser.add_argument("--target-min-count", type=int, default=None,
                         help="Minimum priors to anchor a zoom window (default: 2)")
     parser.add_argument("--uncertain-max-score", type=float, default=None,
@@ -357,9 +419,10 @@ def add_hyperparameter_args(parser):
     parser.add_argument("--no-dynamic", dest="dynamic", action="store_false", default=None,
                         help="Disable YOLF-S dynamic refinement")
     parser.add_argument("--dynamic-select",
-                        choices=["uncertain", "cover", "density", "score", "frs"],
+                        type=_cli_target_select,
+                        choices=["uncertain", "effective_radius", "cover", "density", "score", "frs"],
                         default=None,
-                        help="YOLF-S dynamic window policy (default: uncertain)")
+                        help="YOLF-S dynamic window policy: 'uncertain' (uncertainty-guided) or 'effective_radius' (confidence-sorted exclusion) (default: uncertain)")
     parser.add_argument("--class-aware", dest="class_aware", action="store_true", default=None,
                         help="Run YOLF-S fusion per class (default: enabled)")
     parser.add_argument("--class-agnostic", dest="class_aware", action="store_false", default=None,
@@ -415,7 +478,11 @@ __all__ = [
     "ALIASES",
     "PARAM_TYPES",
     "KNOWN_HYPERPARAM_KEYS",
+    "TARGET_SELECT_MODES",
+    "DYNAMIC_SELECT_MODES",
     "canonical_name",
+    "canonical_target_select",
+    "parse_optional_float",
     "parse_param_value",
     "extract_params_from_dict",
     "normalize_params",

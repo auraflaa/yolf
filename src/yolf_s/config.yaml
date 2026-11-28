@@ -21,7 +21,7 @@ ocl: tile                  # Operation calculation level: 'tile' (tile-level) or
 
 # Dynamic Crop Selection & Zoom Filtering
 dynamic: true              # Enable dynamic object-focused refinement pass
-dynamic_select: uncertain  # Dynamic window placement policy: 'uncertain', 'score', 'density', or 'frs'
+dynamic_select: uncertain  # Dynamic window placement policy: 'uncertain' (uncertainty-guided), 'effective_radius' (confidence-sorted exclusion), 'score', 'cover', 'density', or 'frs'
 zoom_filter: true          # Scale-aware filter: drop truncated edge artifacts & oversized objects from zoom crops
 zoom_max_box: 160          # Max dimension (px) in image space for detections kept from zoom crops
 edge_px: 2                 # Edge boundary clipping margin (px) to reject truncated objects

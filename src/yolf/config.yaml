@@ -26,7 +26,7 @@ grid_size: null
 grid: true
 
 # Layer 2 Dynamic Zoom Hyperparameters
-target_select: uncertain      # 'uncertain' (priors clustering) or 'score' (historical prior score)
+target_select: uncertain      # 'uncertain' (uncertainty-guided clustering), 'effective_radius' (confidence-sorted placed-tile suppression), or 'score'
 target_tile_size: 320         # Zoom refinement crop dimension (320px = 2x zoom into 640px detector input)
 max_targets: 6                # Maximum number of targeted zoom crops
 max_patch: null               # Legacy total budget override (null defaults to coverage grid + max_targets)
@@ -66,8 +66,8 @@ base_pass_conf: 0.05          # Discovery confidence; low-score priors seed zoom
 overlap: 0.2                  # Coverage-grid overlap fraction [0.0, 0.9]
 
 # Foveated Redundancy Suppression (FRS)
-frs: true                     # Suppress redundant zoom allocations inside placed windows
-frs_dynamic: true             # Derive the foveal radius from object scale rather than density
+frs: true                     # Suppress redundant zoom allocations inside placed zoom windows ('effective_radius'/'score' modes)
+frs_dynamic: true             # Derive per-object ratio scaling in 'score' mode unless 'radius' or 'effective_radius' overrides it
 
 # YOLF-v3 (EXP-015, owner adopted 2026-10-17; BENCHMARKING §5 V11): grid tiles
 # get the zoom windows' edge-touch test (drop boxes cut by an inner tile

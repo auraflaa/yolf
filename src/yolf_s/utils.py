@@ -17,6 +17,8 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from yolf.common.centrality import canonical_centrality_mode
+from yolf.common.spatial import target_window
+from yolf.params import canonical_target_select, parse_optional_float
 
 SCORING_LABELS = {
     'gaussian': 'Gaussian',
@@ -64,13 +66,15 @@ def effective_radius(
     Returns (alpha, radius).
     """
     n = len(obj_scales)
-    if manual_alpha is not None and str(manual_alpha).lower() not in ('auto', 'none', ''):
-        alpha = float(manual_alpha)
+    alpha_val = parse_optional_float(manual_alpha)
+    if alpha_val is not None:
+        alpha = alpha_val
     else:
         alpha = alpha_c * math.log10(10 + n)
 
-    if manual_radius is not None and str(manual_radius).lower() not in ('auto', 'none', ''):
-        radius = float(manual_radius)
+    radius_val = parse_optional_float(manual_radius)
+    if radius_val is not None:
+        radius = radius_val
     elif n > 0:
         radius = max(0.1, 1.0 - alpha * (sum(obj_scales) / n))
     else:
@@ -297,19 +301,15 @@ def dynamic_windows(
     """Generate dynamic zoom crops covering refinement candidates up to budget."""
     windows = []
     if budget > 0 and refine:
-        method_norm = str(method).strip().lower()
-        if method_norm in ('uncertain', 'cover'):
-            windows = select_uncertain_windows(
-                [_centroid(c['bbox']) for c in refine], width, height, crop, budget, 1
-            )
-        elif method_norm in ('score', 'frs'):
-            half = crop / 2.0
+        try:
+            mode = canonical_target_select(method)
+        except ValueError:
+            mode = 'uncertain'
+        if mode in ('effective_radius', 'score'):
             queue = sorted(refine, key=lambda c: c['score'], reverse=True)
             while queue and len(windows) < budget:
                 cx, cy = _centroid(queue.pop(0)['bbox'])
-                x1 = int(round(min(max(cx - half, 0), max(width - crop, 0))))
-                y1 = int(round(min(max(cy - half, 0), max(height - crop, 0))))
-                win = (x1, y1, min(width, x1 + int(crop)), min(height, y1 + int(crop)))
+                win = target_window(cx, cy, crop, width, height)
                 windows.append(win)
                 zone = foveal_suppression_zone(*win, frs_radius / 2.0)
                 queue = [c for c in queue if not centroid_in_foveal_zone(*_centroid(c['bbox']), zone)]

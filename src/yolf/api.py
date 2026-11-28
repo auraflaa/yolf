@@ -62,7 +62,7 @@ from yolf.errors import (
     ModelNotFoundError,
     YOLFError,
 )
-from yolf.params import normalize_params
+from yolf.params import canonical_target_select, normalize_params
 from yolf.presets import resolve_preset
 
 logger = get_logger("yolf.api")
@@ -395,6 +395,20 @@ def _coerce_config(config: Dict[str, Any]) -> Dict[str, Any]:
             config[key] = _as_bool(config[key], key)
     if "gnms_mode" in config and config["gnms_mode"] is not None:
         config["gnms_mode"] = canonical_gnms_mode(config["gnms_mode"])
+    for key, code in (
+        ("target_select", "INVALID_TARGET_SELECT"),
+        ("dynamic_select", "INVALID_DYNAMIC_SELECT"),
+    ):
+        if key in config and config[key] is not None:
+            try:
+                config[key] = canonical_target_select(config[key])
+            except ValueError as exc:
+                raise ConfigurationError(
+                    str(exc),
+                    code=code,
+                    details={key: config[key]},
+                    remediation="Choose 'uncertain' (uncertainty-guided) or 'effective_radius' (confidence-sorted placed-tile exclusion), or legacy 'score'.",
+                ) from exc
     return config
 
 
@@ -485,6 +499,22 @@ def _validate_config(config: Dict[str, Any]) -> None:
             details={"max_det": max_det},
             remediation="Set max_det to a positive detector cap (e.g. 300 or 500).",
         )
+    radius = config.get("radius")
+    if radius is not None and not (0.0 <= radius <= 1.0):
+        raise ConfigurationError(
+            f"radius must be in the range [0.0, 1.0], got {radius}.",
+            code="INVALID_RADIUS",
+            details={"radius": radius},
+            remediation="Set radius to a fraction in [0.0, 1.0] (e.g. 0.5 or 0.85), or None for adaptive Effective Radius.",
+        )
+    alpha_c = config.get("alpha_c")
+    if alpha_c is not None and alpha_c < 0.0:
+        raise ConfigurationError(
+            f"alpha_c must be non-negative, got {alpha_c}.",
+            code="INVALID_ALPHA_C",
+            details={"alpha_c": alpha_c},
+            remediation="Set alpha_c to a non-negative number (e.g. 1.0).",
+        )
 
 
 def validate_config(
@@ -522,6 +552,8 @@ def validate_config(
     overrides = _normalize_api_params(dict(params or {}))
     params_preset = overrides.pop("preset", None)
     overrides.pop("variant", None)
+    if variant_key == "s" and overrides.get("target_select") is not None and "dynamic_select" not in overrides:
+        overrides["dynamic_select"] = overrides["target_select"]
     config: Dict[str, Any] = dict(_VARIANT_DEFAULTS[variant_key])
     effective_preset = preset or params_preset
     if effective_preset:
@@ -1251,6 +1283,9 @@ class YOLF:
         base_pass_iou: Optional[float] = None,
         base_pass_conf: Optional[float] = None,
         global_nms_threshold: Optional[float] = None,
+        target_select: Optional[str] = None,
+        dynamic_select: Optional[str] = None,
+        radius: Optional[float] = None,
         max_history: Optional[int] = 1000,
         retain_source_image: bool = True,
         **kwargs,
@@ -1307,10 +1342,20 @@ class YOLF:
                 "base_pass_iou": base_pass_iou,
                 "base_pass_conf": base_pass_conf,
                 "global_nms_threshold": global_nms_threshold,
+                "target_select": target_select,
+                "dynamic_select": dynamic_select,
+                "radius": radius,
             }
         )
         explicit = {k: v for k, v in explicit.items() if v is not None}
         extra = _normalize_api_params(kwargs)
+        if (
+            self.variant == "s"
+            and explicit.get("target_select") is not None
+            and "dynamic_select" not in explicit
+            and extra.get("dynamic_select") is None
+        ):
+            explicit["dynamic_select"] = explicit["target_select"]
 
         config: Dict[str, Any] = dict(_VARIANT_DEFAULTS[self.variant])
         if preset:
@@ -1399,6 +1444,10 @@ class YOLF:
         self.frs = bool(config.get("frs", True))
         self.frs_dynamic = bool(config.get("frs_dynamic", True))
         self.routing = bool(config.get("routing", True))
+        self.target_select = str(
+            config.get("dynamic_select" if self.variant == "s" else "target_select", "uncertain")
+        )
+        self.radius = config.get("radius")
 
         try:
             self.model_adapter = create_model_adapter(
@@ -1527,6 +1576,12 @@ class YOLF:
         config.update(self._instance_overrides)
         if preset_name:
             config.update(_preset_config(str(preset_name)))
+        if (
+            variant == "s"
+            and normalized.get("target_select") is not None
+            and "dynamic_select" not in normalized
+        ):
+            normalized["dynamic_select"] = normalized["target_select"]
         config.update({k: v for k, v in normalized.items() if v is not None})
         config["variant"] = variant
 

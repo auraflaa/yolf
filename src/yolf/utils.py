@@ -15,6 +15,8 @@ import numpy as np
 
 from yolf.common.centrality import canonical_centrality_mode
 from yolf.common.logger import Logger
+from yolf.common.spatial import target_window
+from yolf.params import canonical_target_select, parse_optional_float
 
 
 def _debug_enabled() -> bool:
@@ -658,12 +660,14 @@ def centroid_in_foveal_zone(cx, cy, zone):
 def effective_radius(obj_scales, alpha_c=1.0, manual_alpha=None, manual_radius=None):
     """Density-aware effective radius (alpha, radius) of a tile or population."""
     n = len(obj_scales)
-    if manual_alpha is not None and str(manual_alpha).lower() not in ('auto', 'none', ''):
-        alpha = float(manual_alpha)
+    alpha_val = parse_optional_float(manual_alpha)
+    if alpha_val is not None:
+        alpha = alpha_val
     else:
         alpha = alpha_c * math.log10(10 + n)
-    if manual_radius is not None and str(manual_radius).lower() not in ('auto', 'none', ''):
-        radius = float(manual_radius)
+    radius_val = parse_optional_float(manual_radius)
+    if radius_val is not None:
+        radius = radius_val
     elif n > 0:
         radius = max(0.1, 1.0 - alpha * (sum(obj_scales) / n))
     else:
@@ -803,6 +807,139 @@ def windows_clear_of_large(windows, large_boxes):
             continue
         kept.append(w)
     return kept, len(windows) - len(kept)
+
+
+def plan_zoom_windows(
+    base_detections,
+    target_queue,
+    width,
+    height,
+    target_tile,
+    budget,
+    *,
+    target_select='uncertain',
+    ocl='image',
+    alpha_c=1.0,
+    manual_alpha=None,
+    manual_radius=None,
+    frs_enabled=True,
+    frs_dynamic=True,
+    uncertain_max_score=0.5,
+    uncertain_max_size=64.0,
+    target_min_count=2,
+    zoom_skip_large=0.0,
+    zoom_skip_score=0.25,
+):
+    """Plan Stage-3 zoom windows under uncertainty-guided or effective-radius policies.
+
+    Supported ``target_select`` modes (via :func:`canonical_target_select`):
+    - ``'uncertain'``: greedy max-coverage clustering over low-confidence, small priors.
+    - ``'effective_radius'``: confidence-sorted placement that computes the foveal
+      suppression zone on each *placed zoom tile* ``(wx1, wy1, wx2, wy2)`` and excludes
+      queued priors whose centroids fall inside that zone (respecting constant ``radius``
+      or adaptive ``effective_radius`` without being overwritten by ``frs_dynamic``).
+    - ``'score'``: legacy score-sorted placement with placed-tile suppression (using
+      per-object ratio scaling when ``frs_dynamic=True`` and ``manual_radius`` is unset).
+    """
+    mode = canonical_target_select(target_select)
+    ocl_norm = str(ocl or 'image').strip().lower()
+    global_alpha, global_radius = effective_radius(
+        [obj['obj_scale'] for obj in target_queue],
+        alpha_c,
+        manual_alpha,
+        manual_radius,
+    )
+    tile_alpha_list = []
+    tile_radius_list = []
+    if ocl_norm == 'image':
+        tile_alpha_list.append(round(global_alpha, 4))
+        tile_radius_list.append(round(global_radius, 4))
+
+    info = {
+        'target_select': mode,
+        'tile_alpha_list': tile_alpha_list,
+        'tile_radius_list': tile_radius_list,
+    }
+    if budget <= 0:
+        return [], info
+
+    if mode == 'uncertain':
+        u_score = float(uncertain_max_score)
+        u_size = float(uncertain_max_size)
+        cands = [
+            (
+                (o['orig_bbox'][0] + o['orig_bbox'][2]) / 2.0,
+                (o['orig_bbox'][1] + o['orig_bbox'][3]) / 2.0,
+            )
+            for o in base_detections
+            if o['score'] < u_score
+            and max(o['orig_bbox'][2] - o['orig_bbox'][0],
+                    o['orig_bbox'][3] - o['orig_bbox'][1]) <= u_size
+        ]
+        info['uncertain_candidates'] = len(cands)
+        wins = select_uncertain_windows(
+            cands, width, height, target_tile, max(0, int(budget)), target_min_count
+        )
+        skip_large = float(zoom_skip_large or 0)
+        info['zoom_skip_large'] = skip_large
+        if skip_large > 0:
+            skip_score = float(zoom_skip_score)
+            large = [
+                o['orig_bbox']
+                for o in base_detections
+                if o['score'] >= skip_score
+                and max(o['orig_bbox'][2] - o['orig_bbox'][0],
+                        o['orig_bbox'][3] - o['orig_bbox'][1]) >= skip_large
+            ]
+            wins, skipped = windows_clear_of_large(wins, large)
+            info['windows_skipped_large'] = skipped
+        return wins, info
+
+    queue = list(target_queue)
+    windows = []
+    explicit_radius = parse_optional_float(manual_radius)
+    while len(windows) < budget and queue:
+        target = queue.pop(0)
+        tx1, ty1, tx2, ty2 = target['orig_bbox']
+        cx = (tx1 + tx2) / 2.0
+        cy = (ty1 + ty2) / 2.0
+
+        win = target_window(cx, cy, target_tile, width, height)
+        windows.append(win)
+
+        if ocl_norm == 'tile':
+            tile_alpha, radius_used = effective_radius(
+                [obj['obj_scale'] for obj in queue],
+                alpha_c,
+                manual_alpha,
+                manual_radius,
+            )
+            tile_alpha_list.append(round(tile_alpha, 4))
+            tile_radius_list.append(round(radius_used, 4))
+        else:
+            radius_used = global_radius
+
+        if mode == 'score' and frs_dynamic and explicit_radius is None:
+            obj_w = max(1.0, float(tx2 - tx1))
+            obj_h = max(1.0, float(ty2 - ty1))
+            ratio = max(obj_w, obj_h) / max(1.0, float(target_tile))
+            radius_used = max(0.0, min(1.0, 1.0 - alpha_c * ratio))
+
+        if frs_enabled:
+            zone = foveal_suppression_zone(
+                win[0], win[1], win[2], win[3], radius_used / 2.0
+            )
+            queue = [
+                obj
+                for obj in queue
+                if not centroid_in_foveal_zone(
+                    (obj['orig_bbox'][0] + obj['orig_bbox'][2]) / 2.0,
+                    (obj['orig_bbox'][1] + obj['orig_bbox'][3]) / 2.0,
+                    zone,
+                )
+            ]
+
+    return windows, info
 
 
 def keep_zoom_detection(bbox_xyxy, win, width, height, max_box, edge_px=2):
