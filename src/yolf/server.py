@@ -24,10 +24,10 @@ Parameter precedence is: server startup defaults -> query string -> form fields
 -> JSON body.  Later layers win, and both canonical names and historical
 aliases are accepted.  See :mod:`yolf.params` for the canonical spelling.
 
-Security note: URL screening resolves the hostname before the pipeline fetches
-it, which mitigates straightforward SSRF but cannot fully prevent DNS
-rebinding.  Run the server with ``allow_remote_images=False`` (the default)
-whenever remote image input is not required.
+Security note: ``fetch_remote_image`` uses single-resolution DNS-pinned
+connections to prevent DNS rebinding (TOCTOU) SSRF.  Run the server with
+``allow_remote_images=False`` (the default) whenever remote image input is not
+required.
 """
 
 from __future__ import annotations
@@ -302,7 +302,7 @@ def _validate_image_size(image: np.ndarray, max_pixels: int) -> None:
             remediation=(
                 "Resize the image before upload or raise YOLF_MAX_IMAGE_PIXELS "
                 "after reviewing the server's memory budget. See "
-                "docs-src/security.md (Upload and pixel limits)."
+                "SECURITY.md (Upload and pixel limits)."
             ),
             status_code=413,
         )
@@ -442,7 +442,7 @@ def _validate_local_path(
                 status_code=403,
                 remediation=(
                     "Place the image inside YOLF_SERVER_INPUT_DIR or upload "
-                    "it. See docs-src/security.md (Local path inputs)."
+                    "it. See SECURITY.md (Local path inputs)."
                 ),
             )
     if not resolved.is_file():
@@ -495,7 +495,7 @@ def _source_from_mapping(
     input_dir: Optional[str],
     allowed_hosts: Iterable[str],
     max_pixels: int,
-    max_upload_bytes: int = 50 * 1024 * 1024,
+    max_upload_bytes: int = DEFAULT_MAX_UPLOAD_BYTES,
 ) -> Tuple[Optional[Any], str]:
     """Extract an image source from JSON/form fields with security guards."""
     if mapping.get("image_path"):
@@ -507,7 +507,7 @@ def _source_from_mapping(
                 remediation=(
                     "Upload image bytes, or restart with "
                     "YOLF_ALLOW_LOCAL_PATHS=1 and a restricted "
-                    "YOLF_SERVER_INPUT_DIR. See docs-src/security.md "
+                    "YOLF_SERVER_INPUT_DIR. See SECURITY.md "
                     "(Built-in Server Security Controls)."
                 ),
             )
@@ -528,7 +528,7 @@ def _source_from_mapping(
                 remediation=(
                     "Upload image bytes, or restart with "
                     "YOLF_ALLOW_REMOTE_IMAGES=1 after reviewing SSRF exposure. "
-                    "See docs-src/security.md (Built-in Server Security Controls)."
+                    "See SECURITY.md (Built-in Server Security Controls)."
                 ),
             )
         try:
@@ -742,8 +742,10 @@ def create_app(
     limiter = SlidingWindowRateLimiter(
         app.config["YOLF_RATE_LIMIT"], window_seconds=rate_window_seconds
     )
+    inference_lock = threading.Lock()
 
     app.config["YOLF_DETECTOR"] = detector
+    app.config["YOLF_INFERENCE_LOCK"] = inference_lock
     app.config["YOLF_VARIANT"] = eff_variant
     app.config["YOLF_MODEL"] = _safe_log_value(raw_model)
     app.config["YOLF_DEVICE"] = str(detector.device)
@@ -781,7 +783,7 @@ def create_app(
                 details={"limit": limiter.limit, "window_seconds": rate_window_seconds},
                 remediation=(
                     "Retry later or raise YOLF_SERVER_RATE_LIMIT (0 disables "
-                    "the limiter). See docs-src/security.md (Rate limiting)."
+                    "the limiter). See SECURITY.md (Rate limiting)."
                 ),
             )
             response.headers["Retry-After"] = str(max(1, int(retry_after + 0.5)))
@@ -802,7 +804,7 @@ def create_app(
                     remediation=(
                         "Send 'Authorization: Bearer <key>' or "
                         "'X-API-Key: <key>'. Configure the key with "
-                        "YOLF_SERVER_API_KEY or --api-key; see docs-src/security.md "
+                        "YOLF_SERVER_API_KEY or --api-key; see SECURITY.md "
                         "(Bearer authentication)."
                     ),
                 )
@@ -845,7 +847,7 @@ def create_app(
             remediation=(
             "Send 'Authorization: Bearer <key>' or 'X-API-Key: <key>'. "
             "Configure the key with YOLF_SERVER_API_KEY or --api-key; see "
-            "docs-src/security.md (Bearer authentication)."
+            "SECURITY.md (Bearer authentication)."
         ),
         )
 
@@ -879,7 +881,7 @@ def create_app(
             details={"max_upload_bytes": app.config["MAX_CONTENT_LENGTH"]},
             remediation=(
                 "Reduce the image size or raise YOLF_MAX_UPLOAD_BYTES after "
-                "reviewing the server's memory budget. See docs-src/security.md "
+                "reviewing the server's memory budget. See SECURITY.md "
                 "(Upload and pixel limits)."
             ),
         )
@@ -892,7 +894,7 @@ def create_app(
             429,
             remediation=(
                 "Retry later or raise YOLF_SERVER_RATE_LIMIT (0 disables the "
-                "limiter). See docs-src/security.md (Rate limiting)."
+                "limiter). See SECURITY.md (Rate limiting)."
             ),
         )
 
@@ -957,6 +959,8 @@ def create_app(
     @app.route("/info", methods=["GET"])
     def info():
         active_detector = app.config["YOLF_DETECTOR"]
+        with inference_lock:
+            analytics_snapshot = active_detector.get_analytics()
         return jsonify(
             {
                 "version": __version__,
@@ -969,7 +973,7 @@ def create_app(
                 "config": active_detector.get_config(),
                 "server_defaults": app.config["SERVER_DEFAULTS"],
                 "device_info": get_device_info(),
-                "server_analytics": active_detector.get_analytics(),
+                "server_analytics": analytics_snapshot,
             }
         ), 200
 
@@ -1110,9 +1114,10 @@ def create_app(
         )
 
         try:
-            res: DetectionResult = active_detector.predict(
-                source, **effective_params
-            )
+            with inference_lock:
+                res: DetectionResult = active_detector.predict(
+                    source, **effective_params
+                )
         except Exception:
             metrics.record_inference(
                 time.perf_counter() - started, 0, success=False
