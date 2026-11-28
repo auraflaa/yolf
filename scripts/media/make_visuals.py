@@ -27,6 +27,7 @@ from typing import Optional
 
 import matplotlib
 matplotlib.use("Agg")
+from matplotlib.colors import LinearSegmentedColormap
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 import numpy as np
@@ -237,14 +238,31 @@ def render_kernels_visual(out_path: Path, theme: str = "light") -> None:
     is_dark = theme == "dark"
     bg = "#0b0b0d" if is_dark else "#faf9f6"
     panel_win_bg = "#131826" if is_dark else "#eef2fb"
-    fg = "#f4f3ef" if is_dark else "#141518"
-    muted = "#a6a8b1" if is_dark else "#4f535c"
-    rule = "#323542" if is_dark else "#d4d2cb"
-    accent = "#7f98e0" if is_dark else "#425ec2"
-    c_small = "#34d399" if is_dark else "#0e7c7b"
-    c_large = "#f87171" if is_dark else "#d93829"
-    c_clip = "#f87171" if is_dark else "#d93829"
+    fg = "#f4f3ef" if is_dark else "#111827"
+    muted = "#9ca3af" if is_dark else "#4b5563"
+    rule = "#323542" if is_dark else "#cbd5e1"
+    accent = "#7f98e0" if is_dark else "#3b5bcc"
+    # Paper-aligned restrained palette: YOLF cobalt (16x16), paper rust (160x160),
+    # muted crimson clip zone, neutral slate NMS baseline.
+    c_small = "#7f98e0" if is_dark else "#1e3a8a"
+    c_large = "#e07a47" if is_dark else "#c2410c"
+    c_clip = "#b45353" if is_dark else "#991b1b"
     c_nms = "#6b7280" if is_dark else "#64748b"
+
+    if is_dark:
+        kernel_cmap = LinearSegmentedColormap.from_list(
+            "yolf_kernel_dark",
+            ["#0e1118", "#182136", "#2b4280", "#5a78cc", "#a5bbf0", "#eef3ff"],
+        )
+        contour_color = "#0b0f18"
+        contour_alpha = 0.55
+    else:
+        kernel_cmap = LinearSegmentedColormap.from_list(
+            "yolf_kernel_light",
+            ["#f4f6fb", "#d4def3", "#8ea7e0", "#425ec2", "#223470", "#111827"],
+        )
+        contour_color = "#ffffff"
+        contour_alpha = 0.68
 
     tile_size = 640.0
     cfg = {
@@ -302,19 +320,19 @@ def render_kernels_visual(out_path: Path, theme: str = "light") -> None:
         field = fields[mode]
         fmax = float(np.max(field))
         if mode == "gaussian":
-            ax_h.imshow(field, extent=[0, tile_size, 0, tile_size], origin="lower", cmap="viridis", vmin=0.0, vmax=max(fmax, 1e-6))
+            ax_h.imshow(field, extent=[0, tile_size, 0, tile_size], origin="lower", cmap=kernel_cmap, vmin=0.0, vmax=max(fmax, 1e-6))
             levels = [0.25 * fmax, 0.50 * fmax, 0.75 * fmax]
         else:
-            im_shared = ax_h.imshow(field, extent=[0, tile_size, 0, tile_size], origin="lower", cmap="viridis", vmin=0.0, vmax=1.0)
+            im_shared = ax_h.imshow(field, extent=[0, tile_size, 0, tile_size], origin="lower", cmap=kernel_cmap, vmin=0.0, vmax=1.0)
             levels = [0.25, 0.50, 0.75]
         ax_h.contour(
             np.linspace(0, tile_size, field.shape[1]),
             np.linspace(0, tile_size, field.shape[0]),
             field,
             levels=levels,
-            colors="white",
+            colors=contour_color,
             linewidths=0.65,
-            alpha=0.72,
+            alpha=contour_alpha,
         )
         ax_h.set_title(
             title,

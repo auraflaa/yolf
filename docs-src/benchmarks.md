@@ -46,13 +46,13 @@ Scalar defaults were chosen once on a disjoint 500-image `VisDrone-dev` subset u
   width: 100%;
   border-collapse: separate !important;
   border-spacing: 0 !important;
-  font-size: 0.82rem;
+  font-size: 0.79rem;
   line-height: 1.35;
   border: none !important;
   margin: 0 !important;
 }
 .yolf-tbl th, .yolf-tbl td {
-  padding: 0.56rem 0.62rem !important;
+  padding: 0.46rem 0.46rem !important;
   border-top: 1px solid var(--bt-rule-soft) !important;
   border-left: none !important;
   border-right: none !important;
@@ -151,6 +151,15 @@ Scalar defaults were chosen once on a disjoint 500-image `VisDrone-dev` subset u
 }
 .yolf-tbl sub { font-size: 0.72em; line-height: 0; vertical-align: -0.22em; }
 </style>
+
+---
+
+## Headline Bar Summary: Domains, Backbones & Seam Reliability
+
+Evaluated under fixed `640 px` inputs with zero retraining or per-dataset tuning (`AP@500` %, plus Seam Fragmentation Suppression Rate on frozen SAHI pools):
+
+![YOLF bar benchmarks across VisDrone-val, MOT17Det, KITTI, RF-DETR-Large, YOLO26x, VisDrone-testdev, and Seam FSR light](assets/yolf-benchmarks.png#only-light)
+![YOLF bar benchmarks across VisDrone-val, MOT17Det, KITTI, RF-DETR-Large, YOLO26x, VisDrone-testdev, and Seam FSR dark](assets/yolf-benchmarks-dark.png#only-dark)
 
 ---
 
