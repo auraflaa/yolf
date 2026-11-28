@@ -20,7 +20,7 @@ Scalar defaults were chosen once on a disjoint 500-image `VisDrone-dev` subset u
 @media screen and (min-width: 60em) {
   .md-sidebar--secondary {
     position: fixed;
-    top: 4.4rem;
+    top: 3.1rem !important;
     right: 0.85rem;
     width: auto;
     height: auto !important;
@@ -54,7 +54,7 @@ Scalar defaults were chosen once on a disjoint 500-image `VisDrone-dev` subset u
     top: calc(100% + 0.35rem);
     right: 0;
     width: 15.5rem;
-    max-height: calc(100vh - 7.5rem);
+    max-height: calc(100vh - 5.5rem);
     margin: 0;
     padding: 0.65rem 0.75rem;
     overflow-y: auto;
@@ -98,7 +98,7 @@ Scalar defaults were chosen once on a disjoint 500-image `VisDrone-dev` subset u
   }
   .md-sidebar--primary {
     position: fixed;
-    top: 4.4rem;
+    top: 3.1rem !important;
     left: 0.85rem;
     width: auto;
     height: auto !important;
@@ -132,7 +132,7 @@ Scalar defaults were chosen once on a disjoint 500-image `VisDrone-dev` subset u
     top: calc(100% + 0.35rem);
     left: 0;
     width: 15.5rem;
-    max-height: calc(100vh - 7.5rem);
+    max-height: calc(100vh - 5.5rem);
     margin: 0;
     padding: 0.65rem 0.75rem;
     overflow-y: auto;
