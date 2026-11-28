@@ -251,8 +251,6 @@
           
             
               
-                
-              
               <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
                 <div class="md-sidebar__scrollwrap">
                   <div class="md-sidebar__inner">
@@ -1515,9 +1513,7 @@
             
             
               
-                
-              
-              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" hidden>
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
                 <div class="md-sidebar__scrollwrap">
                   <div class="md-sidebar__inner">
                     
@@ -1704,8 +1700,6 @@
               <article class="md-content__inner md-typeset">
                 
                   
-  
-
 
 
   
@@ -1720,8 +1714,159 @@
 <p>These tables report <strong>both</strong> where YOLF leads and where simpler policies stay stronger. Under fixed <code>640 px</code> tiled inputs, <code>YOLF-A</code> leads all 5 domains (<code>YOLF</code> leads 4 and ties <code>GOIS</code> on <code>AI-TOD v2</code>) and <code>YOLF</code> leads all 5 detector architectures (<code>P = 1.000</code> vs. every comparator). Where a deployment runtime supports <strong>dynamic high-resolution single-pass shapes</strong> without severe large-object collapse, <code>SP-1280</code> edges past <code>640 px</code> YOLF on compact <code>FLIR Thermal</code> (<code>26.86</code> vs. <code>26.32</code>), <code>SP-1536</code> leads predominantly foreground <code>MOT17Det</code> (<code>35.73</code> vs. <code>33.76</code>), and <code>SP-2560</code> leads tiny <code>AI-TOD v2</code> (<code>3.40</code> vs. <code>2.55</code> at <code>3.1×</code> YOLF's latency).</p>
 </div>
 <style>
-/* Widen only the Benchmarks page so multi-column tables fit without horizontal scroll. */
-.md-grid { max-width: 78rem; }
+/* Benchmarks-only wide layout with floating hover-to-expand Navigation & TOC.
+   Scoped inside benchmarks.md so every other page keeps standard Material sidebars. */
+.md-grid { max-width: 84rem; }
+
+@media screen and (min-width: 60em) {
+  .md-sidebar--secondary {
+    position: fixed;
+    top: 3.35rem;
+    right: 0.85rem;
+    width: auto;
+    height: auto !important;
+    padding: 0;
+    z-index: 30;
+    pointer-events: auto;
+  }
+  .md-sidebar--secondary::before {
+    content: "Table of Contents";
+    display: inline-flex;
+    align-items: center;
+    padding: 0.38rem 0.78rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--md-default-fg-color--light);
+    background: var(--md-default-bg-color);
+    border: 1px solid var(--md-default-fg-color--lightest);
+    border-radius: 999px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+    transition: border-color 150ms ease, color 150ms ease;
+  }
+  .md-sidebar--secondary:hover::before,
+  .md-sidebar--secondary:focus-within::before {
+    color: var(--md-default-fg-color);
+    border-color: var(--md-default-fg-color--lighter);
+  }
+  .md-sidebar--secondary .md-sidebar__scrollwrap {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    right: 0;
+    width: 15.5rem;
+    max-height: calc(100vh - 6.5rem);
+    margin: 0;
+    padding: 0.65rem 0.75rem;
+    overflow-y: auto;
+    background: var(--md-default-bg-color);
+    border: 1px solid var(--md-default-fg-color--lightest);
+    border-radius: 0.5rem;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px);
+    pointer-events: none;
+    transition: opacity 160ms ease, transform 160ms ease, visibility 160ms ease;
+  }
+  .md-sidebar--secondary::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: 15.5rem;
+    height: 0.55rem;
+    display: none;
+  }
+  .md-sidebar--secondary:hover::after,
+  .md-sidebar--secondary:focus-within::after { display: block; }
+  .md-sidebar--secondary:hover .md-sidebar__scrollwrap,
+  .md-sidebar--secondary:focus-within .md-sidebar__scrollwrap {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  .md-sidebar--secondary .md-nav__title { display: none; }
+}
+
+@media screen and (min-width: 76.25em) {
+  .md-main__inner { display: block; }
+  .md-content {
+    margin: 0 auto;
+    max-width: 78rem;
+    padding-top: 1.5rem;
+  }
+  .md-sidebar--primary {
+    position: fixed;
+    top: 3.35rem;
+    left: 0.85rem;
+    width: auto;
+    height: auto !important;
+    padding: 0;
+    z-index: 30;
+    pointer-events: auto;
+  }
+  .md-sidebar--primary::before {
+    content: "Navigation";
+    display: inline-flex;
+    align-items: center;
+    padding: 0.38rem 0.78rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--md-default-fg-color--light);
+    background: var(--md-default-bg-color);
+    border: 1px solid var(--md-default-fg-color--lightest);
+    border-radius: 999px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+    transition: border-color 150ms ease, color 150ms ease;
+  }
+  .md-sidebar--primary:hover::before,
+  .md-sidebar--primary:focus-within::before {
+    color: var(--md-default-fg-color);
+    border-color: var(--md-default-fg-color--lighter);
+  }
+  .md-sidebar--primary .md-sidebar__scrollwrap {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    left: 0;
+    width: 15.5rem;
+    max-height: calc(100vh - 6.5rem);
+    margin: 0;
+    padding: 0.65rem 0.75rem;
+    overflow-y: auto;
+    background: var(--md-default-bg-color);
+    border: 1px solid var(--md-default-fg-color--lightest);
+    border-radius: 0.5rem;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px);
+    pointer-events: none;
+    transition: opacity 160ms ease, transform 160ms ease, visibility 160ms ease;
+  }
+  .md-sidebar--primary::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 15.5rem;
+    height: 0.55rem;
+    display: none;
+  }
+  .md-sidebar--primary:hover::after,
+  .md-sidebar--primary:focus-within::after { display: block; }
+  .md-sidebar--primary:hover .md-sidebar__scrollwrap,
+  .md-sidebar--primary:focus-within .md-sidebar__scrollwrap {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+}
+
 /* ============ Paper-Grade Benchmark Tables (Material light/dark synced) ============ */
 .yolf-tbl-wrap {
   --bt-fg: #141518;
@@ -2465,8 +2610,6 @@
 
 
 
-  
-
 
 
                 
@@ -2490,8 +2633,6 @@
         <footer class="md-footer">
   
     
-      
-        
       
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
