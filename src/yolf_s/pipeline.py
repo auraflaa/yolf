@@ -27,6 +27,7 @@ import torch
 
 from yolf.common.image_loader import load_image_from_mapping
 from yolf.common.logger import Logger
+from yolf.common.spatial import resolve_grid_placement
 from yolf.errors import ConfigurationError, InferenceError, YOLFError
 from yolf.params import canonical_target_select, coalesce, normalize_params, parse_optional_float, to_bool
 from yolf_s import utils
@@ -163,6 +164,10 @@ def run_pipeline(
         zoom_filter = bool(str(cfg.get('zoom_filter', True)).lower() in ('1', 'true', 'yes'))
         zoom_max_box = cfg.get('zoom_max_box')
         edge_px = int(cfg.get('edge_px', 2))
+        grid_placement, boundary_shift_grid = resolve_grid_placement(json_data, cfg)
+        grid_edge_drop = to_bool(coalesce(
+            json_data, cfg, 'grid_edge_drop', default=False, explicit=request_keys
+        ), default=False)
         fusion_weight = float(cfg.get('fusion_centrality_weight', 0.5))
         global_nms_thresh = float(coalesce(
             json_data, cfg, 'global_nms_threshold', 'fusion_iou_threshold',
@@ -210,7 +215,10 @@ def run_pipeline(
         cols, rows = utils.parse_grid_size(
             cfg.get('grid_size'), width, height, grid_reference
         )
-        tiles = utils.static_grid(width, height, cols, rows, tile_size, overlap)
+        tiles = utils.static_grid(
+            width, height, cols, rows, tile_size, overlap,
+            boundary_shift=boundary_shift_grid,
+        )
 
         # -------------------------------------------------------------------
         # Stage 2: Batched Static Tile Inference
@@ -305,7 +313,18 @@ def run_pipeline(
         # Stage 6: Single Shared Centrality NMS Fusion
         # -------------------------------------------------------------------
         t0 = time.perf_counter()
-        nms_inputs = direct + refine + unrouted + dyn_cands
+        static_pre_drop = direct + refine + unrouted
+        grid_edge_dropped = 0
+        if grid_edge_drop:
+            static_kept = []
+            for c in static_pre_drop:
+                if utils.touches_inner_edge(c['local_bbox'], c['source_window'], width, height, edge_px):
+                    grid_edge_dropped += 1
+                else:
+                    static_kept.append(c)
+        else:
+            static_kept = static_pre_drop
+        nms_inputs = static_kept + dyn_cands
         nms_result = utils.global_nms(
             nms_inputs, iou_threshold=global_nms_thresh,
             centrality_weight=fusion_weight, class_aware=class_aware,
@@ -372,6 +391,10 @@ def run_pipeline(
             'max_targets': budget,
             'zoom_filter': zoom_filter,
             'zoom_max_box': zoom_max_box,
+            'grid_placement': grid_placement,
+            'boundary_shift_grid': boundary_shift_grid,
+            'grid_edge_drop': grid_edge_drop,
+            'grid_edge_dropped': grid_edge_dropped,
             'tile_radius_list': sorted({round(r[1], 4) for r in radii.values()}) if radii else [],
             'tile_alpha_list': sorted({round(r[0], 4) for r in radii.values()}) if radii else [],
             'suppressed_centrality_list': [round(c, 4) for c in suppressed],

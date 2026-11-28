@@ -29,11 +29,15 @@ edge_px: 2                 # Edge boundary clipping margin (px) to reject trunca
 # Geometry-Aware NMS & Fusion
 fusion_centrality_weight: 0.5  # Centrality rank weight: rank = score * ((1 - w) + w * clip(centrality, 0, 1))
 global_nms_threshold: 0.4      # IoU threshold for global NMS suppression
-gnms_mode: centrality          # 'centrality', 'projection', 'corridor', or 'gaussian'
+gnms_mode: centrality          # 'centrality', 'projection', 'corridor', 'gaussian', 'inner_edge_cdf', or 'super_gaussian'
+grid_placement: edge_clipped   # 'edge_clipped' or 'boundary_shifted'
+grid_edge_drop: false
 class_aware: true              # Whether NMS runs per-class (true) or class-agnostic (false)
 
 # Kernel Hyperparameters
 sigma_scale: 0.25   # gaussian: sigma = sigma_scale * tile_dim (2-sigma ellipse inscribed in tile)
+tau_scale: 0.3333   # inner_edge_cdf: sigmoid temperature scale
+tau_sg: 0.85        # super_gaussian: flat-top gate scale
 beta: 0.5           # projection: scale exponent
 s_min: 0.05         # projection: scale floor
 lambda_pe: 1.0      # projection: penalty scaling

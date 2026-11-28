@@ -24,7 +24,7 @@ from yolf import utils
 from yolf.common.image_loader import load_image_from_mapping
 from yolf.common.logger import Logger
 from yolf.common.runtime import maybe_empty_cuda_cache
-from yolf.common.spatial import grid_windows
+from yolf.common.spatial import grid_windows, resolve_grid_placement
 from yolf.errors import ConfigurationError, InferenceError, YOLFError
 from yolf.params import canonical_target_select, coalesce, normalize_params, to_bool
 from yolf.predictor import Dataset, Predictor
@@ -313,13 +313,17 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         use_grid = to_bool(
             json_data.get('grid', merged_cfg.get('grid', True)), default=True
         )
+        grid_placement, boundary_shift_grid = resolve_grid_placement(json_data, merged_cfg)
         stage_metrics['grid'] = use_grid
+        stage_metrics['grid_placement'] = grid_placement
+        stage_metrics['boundary_shift_grid'] = boundary_shift_grid
         if use_grid:
             # The helper expands each cell by ``overlap`` and grows the window
             # to the cell size for explicit grid counts.
             slide_window.extend(
                 grid_windows(
-                    width, height, grid_size, win_size_x, win_size_y, overlap
+                    width, height, grid_size, win_size_x, win_size_y, overlap,
+                    boundary_shift=boundary_shift_grid,
                 )
             )
 
@@ -449,6 +453,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         # EXP-015: grid tiles get the edge-touch test too (the zoom filter's
         # "grid tiles see objects whole" assumption fails at grid borders).
         grid_edge_drop = str(json_data.get('grid_edge_drop', merged_cfg.get('grid_edge_drop', False))).lower() in ('1', 'true', 'yes')
+        stage_metrics['grid_edge_drop'] = grid_edge_drop
         grid_edge_dropped = 0
         trace_frag = str(json_data.get('trace_fragments', merged_cfg.get('trace_fragments', False))).lower() in ('1', 'true', 'yes')
         raw_src = []  # trace_fragments: (label, image xywh, origin, touches inner edge)
@@ -541,7 +546,8 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         # Inject ALL Base Pass objects with scale-aware trust
         base_pass_keepers = []
         tile_dim = Predictor.input_size
-        base_trust_px = float(json_data.get('base_trust_px', merged_cfg.get('base_trust_px', 160.0)))
+        raw_bt = json_data.get('base_trust_px', merged_cfg.get('base_trust_px', 160.0))
+        base_trust_px = 0.0 if raw_bt is None else float(raw_bt)
         base_scale = float(json_data.get('base_centrality_scale', merged_cfg.get('base_centrality_scale', 0.5)))
         stage_metrics['base_trust_px'] = base_trust_px
         stage_metrics['base_centrality_scale'] = base_scale
@@ -564,7 +570,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         for obj, base_q in zip(base_eligible, base_centralities):
             x1, y1, x2, y2 = obj['orig_bbox']
             bw, bh = x2 - x1, y2 - y1
-            if bw > base_trust_px or bh > base_trust_px:
+            if base_trust_px > 0 and (bw > base_trust_px or bh > base_trust_px):
                 centrality = 1.1  # Supreme trust for large objects
             else:
                 centrality = float(base_q) * base_scale

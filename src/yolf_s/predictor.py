@@ -20,7 +20,7 @@ import numpy as np
 import torch
 import yaml
 
-from yolf.common.device import DEFAULT_DEVICE
+from yolf.common.device import select_device
 from yolf.common.logger import Logger
 from yolf.common.model_guards import raise_load_failure
 from yolf.common.runtime import chunked, effective_dataset_files, max_batch
@@ -51,7 +51,7 @@ class Dataset:
         ]
 
         # Select device
-        device_str = device if device is not None else DEFAULT_DEVICE
+        device_str = select_device(device)
         if isinstance(device_str, str) and device_str.startswith("intel:"):
             self.device = device_str
             self.torch_device = torch.device("cpu")
@@ -77,11 +77,12 @@ class Dataset:
 
         # Handle OpenVINO export if device is intel
         if isinstance(self.device, str) and self.device.startswith("intel:"):
-            if self.model_path.endswith(".pt") or os.path.isfile(self.model_path):
-                ov_path = get_openvino_export_path(self.model_path)
+            if self.model_path.lower().endswith((".pt", ".pth")):
+                is_npu = self.device.lower() == "intel:npu"
+                ov_path = get_openvino_export_path(self.model_path, static=is_npu)
                 if not os.path.exists(ov_path):
                     Logger.info(f"Exporting PyTorch model to OpenVINO at {ov_path}...")
-                    exported = self.model.export(format="openvino", dynamic=True)
+                    exported = self.model.export(format="openvino", dynamic=not is_npu)
                     if exported and os.path.exists(exported) and os.path.abspath(exported) != os.path.abspath(ov_path):
                         import shutil
                         if os.path.exists(ov_path):

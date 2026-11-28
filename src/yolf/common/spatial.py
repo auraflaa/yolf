@@ -11,11 +11,53 @@ same boundary, grid-count, and residual-coverage rules.
 """
 
 import math
-from typing import Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 
+from yolf.errors import ConfigurationError
+
 Window = Tuple[int, int, int, int]
+GRID_PLACEMENTS: Tuple[str, ...] = ("edge_clipped", "boundary_shifted")
+
+
+def resolve_grid_placement(
+    payload: Optional[Mapping[str, Any]] = None,
+    cfg: Optional[Mapping[str, Any]] = None,
+) -> Tuple[str, bool]:
+    """Resolve ``grid_placement`` (``edge_clipped`` | ``boundary_shifted``) and bool flag."""
+    raw = None
+    if payload is not None and payload.get("grid_placement") is not None:
+        raw = payload.get("grid_placement")
+    elif cfg is not None and cfg.get("grid_placement") is not None and (
+        payload is None or payload.get("boundary_shift_grid") is None
+    ):
+        raw = cfg.get("grid_placement")
+
+    if raw is not None:
+        mode = str(raw).strip().lower().replace("-", "_")
+        if mode not in GRID_PLACEMENTS:
+            raise ConfigurationError(
+                f"Unknown grid_placement {raw!r}.",
+                code="INVALID_GRID_PLACEMENT",
+                details={"grid_placement": raw, "valid": list(GRID_PLACEMENTS)},
+                remediation="Choose 'edge_clipped' or 'boundary_shifted'.",
+            )
+        return mode, (mode == "boundary_shifted")
+
+    b_raw = None
+    if payload is not None and payload.get("boundary_shift_grid") is not None:
+        b_raw = payload.get("boundary_shift_grid")
+    elif cfg is not None and cfg.get("boundary_shift_grid") is not None:
+        b_raw = cfg.get("boundary_shift_grid")
+
+    if isinstance(b_raw, bool):
+        shifted = b_raw
+    elif b_raw is None:
+        shifted = False
+    else:
+        shifted = str(b_raw).strip().lower() in ("1", "true", "yes", "on")
+    return ("boundary_shifted" if shifted else "edge_clipped"), shifted
 
 
 def target_window(
@@ -43,12 +85,15 @@ def grid_windows(
     tile_w: float,
     tile_h: float,
     overlap: float,
+    boundary_shift: bool = False,
 ) -> List[Window]:
     """Build the Layer-1 coverage grid.
 
     ``grid_size`` may be an explicit column/row count.  When a cell is wider
     than the nominal tile, the effective window grows to the cell size so
-    adjacent cells cannot leave uncovered bands.
+    adjacent cells cannot leave uncovered bands.  When ``boundary_shift`` is
+    True, border tiles shift inward instead of clipping at image edges so
+    their full ``span_w x span_h`` magnification footprint is preserved.
     """
     cols = max(1, int(grid_size[0]))
     rows = max(1, int(grid_size[1]))
@@ -61,16 +106,24 @@ def grid_windows(
     tile_h = max(float(tile_h), patch_h)
     span_x = tile_w * (1.0 + float(overlap))
     span_y = tile_h * (1.0 + float(overlap))
+    span_w = min(width, max(1, int(math.ceil(span_x))))
+    span_h = min(height, max(1, int(math.ceil(span_y))))
 
     windows: List[Window] = []
     for j in range(rows):
         cy = (j + 0.5) * patch_h
         for i in range(cols):
             cx = (i + 0.5) * patch_w
-            x1 = max(0, math.floor(cx - span_x / 2))
-            y1 = max(0, math.floor(cy - span_y / 2))
-            x2 = min(width, math.ceil(cx + span_x / 2))
-            y2 = min(height, math.ceil(cy + span_y / 2))
+            if boundary_shift:
+                x1 = int(round(min(max(cx - span_w / 2.0, 0), max(width - span_w, 0))))
+                y1 = int(round(min(max(cy - span_h / 2.0, 0), max(height - span_h, 0))))
+                x2 = min(width, x1 + span_w)
+                y2 = min(height, y1 + span_h)
+            else:
+                x1 = max(0, math.floor(cx - span_x / 2))
+                y1 = max(0, math.floor(cy - span_y / 2))
+                x2 = min(width, math.ceil(cx + span_x / 2))
+                y2 = min(height, math.ceil(cy + span_y / 2))
             windows.append((x1, y1, x2, y2))
     return windows
 
@@ -84,6 +137,7 @@ def residual_windows(
     overlap: float,
     covered: Iterable[Window],
     budget: Optional[int] = None,
+    boundary_shift: bool = True,
 ) -> List[Window]:
     """Return grid windows that still contain uncovered pixels.
 
@@ -122,14 +176,20 @@ def residual_windows(
             gx2 = math.ceil(gcx + span_x / 2)
             gy2 = math.ceil(gcy + span_y / 2)
 
-            if gx1 < 0:
-                gx1, gx2 = 0, min(width, math.ceil(span_x))
-            if gy1 < 0:
-                gy1, gy2 = 0, min(height, math.ceil(span_y))
-            if gx2 > width:
-                gx2, gx1 = width, max(0, width - math.ceil(span_x))
-            if gy2 > height:
-                gy2, gy1 = height, max(0, height - math.ceil(span_y))
+            if boundary_shift:
+                if gx1 < 0:
+                    gx1, gx2 = 0, min(width, math.ceil(span_x))
+                if gy1 < 0:
+                    gy1, gy2 = 0, min(height, math.ceil(span_y))
+                if gx2 > width:
+                    gx2, gx1 = width, max(0, width - math.ceil(span_x))
+                if gy2 > height:
+                    gy2, gy1 = height, max(0, height - math.ceil(span_y))
+            else:
+                gx1 = max(0, gx1)
+                gy1 = max(0, gy1)
+                gx2 = min(width, gx2)
+                gy2 = min(height, gy2)
 
             if coverage[gy1:gy2, gx1:gx2].all():
                 continue
@@ -142,4 +202,10 @@ def residual_windows(
     return windows
 
 
-__all__ = ["target_window", "grid_windows", "residual_windows"]
+__all__ = [
+    "GRID_PLACEMENTS",
+    "resolve_grid_placement",
+    "target_window",
+    "grid_windows",
+    "residual_windows",
+]

@@ -13,7 +13,13 @@ from itertools import combinations as comb
 
 import numpy as np
 
-from yolf.common.centrality import canonical_centrality_mode
+from yolf.common.centrality import (
+    _gaussian_box_mass,
+    _normal_cdf,
+    calculate_centrality,
+    canonical_centrality_mode,
+    touches_inner_edge,
+)
 from yolf.common.logger import Logger
 
 
@@ -480,96 +486,8 @@ def find_contained_boxes(boxes):
     return mask
 
 
-def _gaussian_box_mass(xmin, xmax, ymin, ymax, cx, cy, sigma_x, sigma_y):
-    """
-    Probability mass of the 2D Gaussian N([cx, cy], diag(sigma_x^2, sigma_y^2))
-    contained in the axis-aligned box [xmin, xmax] x [ymin, ymax].
-
-    Used by the ``gaussian`` centrality kernel: the analytic, smooth, 2D analog of the inscribed-ellipse
-    "safe zone" of a tile.  Bounded in (0, 1) with strictly positive gradient,
-    so no clamp and no plateau.
-    """
-    sqrt2 = math.sqrt(2.0)
-    sx = sqrt2 * sigma_x
-    sy = sqrt2 * sigma_y
-    delta_x = math.erf((xmax - cx) / sx) - math.erf((xmin - cx) / sx)
-    delta_y = math.erf((ymax - cy) / sy) - math.erf((ymin - cy) / sy)
-    return 0.25 * delta_x * delta_y
-
-
-def calculate_centrality(bbox, batch_win_pos, score, gnms_mode, json_data):
-    """
-    Calculates the centrality score based on the chosen kernel:
-
-    - ``centrality``: plain normalized distance from the tile center (default)
-    - ``projection``: scale-weighted projection-effective score
-    - ``corridor``: ray-corridor occupancy at the far box edge
-    - ``gaussian``: 2D Gaussian coverage integral
-
-
-    bbox: [x1, y1, x2, y2] (local coordinates relative to the tile)
-    batch_win_pos: [tx1, ty1, tx2, ty2] (tile coordinates relative to the image)
-    score: float, model confidence score (used as fallback for PE if lambda < 0)
-    """
-    gnms_mode = canonical_centrality_mode(gnms_mode)
-    tile_w = float(batch_win_pos[2] - batch_win_pos[0])
-    tile_h = float(batch_win_pos[3] - batch_win_pos[1])
-    t_cx, t_cy = tile_w / 2.0, tile_h / 2.0
-    obj_cx = (bbox[0] + bbox[2]) / 2.0
-    obj_cy = (bbox[1] + bbox[3]) / 2.0
-
-    dist = np.sqrt((obj_cx - t_cx)**2 + (obj_cy - t_cy)**2)
-
-    # --- GNMS v4: principled smooth centrality kernels ---------------------
-    # No trig, no division by dist, no clamp.  Bounded in (0, 1) inherently,
-    # and strictly monotonic in box size (no saturation plateau).
-    if gnms_mode == 'gaussian':
-        # 2D Gaussian coverage integral: probability mass of the soft tile
-        # kernel that falls inside the object box (true 2D spatial overlap).
-        sigma_scale = float(os.getenv("GNMS_SIGMA_SCALE", json_data.get("sigma_scale", 0.25)))
-        sigma_x = sigma_scale * tile_w
-        sigma_y = sigma_scale * tile_h
-        return float(_gaussian_box_mass(
-            bbox[0], bbox[2], bbox[1], bbox[3], t_cx, t_cy, sigma_x, sigma_y))
-    # Calculate directional boundary limit R_dir
-    if dist < 1e-6:
-        R_dir = min(tile_w / 2.0, tile_h / 2.0)
-        C = 1.0
-        E = 0.0
-        S = 0.05
-    else:
-        dx = obj_cx - t_cx
-        dy = obj_cy - t_cy
-        cos_theta = dx / dist
-        sin_theta = dy / dist
-
-        r_dir_x = (tile_w / 2.0) / abs(cos_theta) if cos_theta != 0 else float("inf")
-        r_dir_y = (tile_h / 2.0) / abs(sin_theta) if sin_theta != 0 else float("inf")
-        R_dir = min(r_dir_x, r_dir_y)
-        C = max(0.0, 1.0 - (dist / R_dir))
-
-        w = bbox[2] - bbox[0]
-        h = bbox[3] - bbox[1]
-        E = (w / 2.0) * abs(cos_theta) + (h / 2.0) * abs(sin_theta)
-
-        if gnms_mode == "projection":
-            beta = float(os.getenv("GNMS_BETA", json_data.get("beta", 0.5)))
-            s_min = float(os.getenv("GNMS_S_MIN", json_data.get("s_min", 0.05)))
-            S = max(s_min, ((w * h) / (tile_w * tile_h)) ** beta)
-        else:
-            S = 1.0
-
-    if gnms_mode == 'centrality':
-        return float(C)
-    if gnms_mode == 'projection':
-        lambda_pe = float(os.getenv("GNMS_LAMBDA", json_data.get("lambda_pe", 1.0)))
-        if lambda_pe < 0:
-            return float(score)
-        return float(max(0.0, C * (1.0 - lambda_pe * S * (E / R_dir))))
-    if gnms_mode == 'corridor':
-        return float(max(0.0, 1.0 - (dist + E) / R_dir))
-    # fallback to plain centrality
-    return float(C)
+# Centrality & inner-edge helpers are canonicalized in yolf.common.centrality
+# (re-exported above).
 
 
 # ---------------------------------------------------------------------------

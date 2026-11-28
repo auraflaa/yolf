@@ -45,7 +45,30 @@ PRESETS: Dict[str, Dict[str, Any]] = {
         "target_select": "effective_radius",
         "dynamic_select": "effective_radius",
     },
+    # Locked paper benchmark protocol: Super-Gaussian GNMS, boundary-shifted
+    # coverage tiling, Stage 4 interior-border filtering, Base Trust, K=8 zooms,
+    # fragment containment disabled, and low-confidence AP@500 scoring.
+    "paper_campaign": {
+        "gnms_mode": "super_gaussian",
+        "grid_placement": "boundary_shifted",
+        "grid_edge_drop": True,
+        "fragment_contain": 0.0,
+        "target_tile_size": 320,
+        "max_targets": 8,
+        "overlap": 0.20,
+        "confidence": 0.01,
+        "threshold": 0.65,
+        "global_nms_threshold": 0.4,
+        "base_trust_px": 160,
+        "base_centrality_scale": 0.5,
+        "fusion_centrality_weight": 0.5,
+        "zoom_filter": True,
+        "zoom_max_box": 160,
+        "edge_px": 2,
+        "max_det": 500,
+    },
 }
+PRESETS["paper"] = dict(PRESETS["paper_campaign"])
 PRESETS["benchmark"] = dict(PRESETS["campaign_v3"])
 PRESETS["reproduce_v3"] = dict(PRESETS["campaign_v3"])
 

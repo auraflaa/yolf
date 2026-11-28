@@ -289,9 +289,10 @@ def _docs() -> None:
     console.print("   [cyan]yolf docs variants[/]    variant guide")
     console.print("   [cyan]yolf docs TOPIC --url[/]  print the URL only")
     console.print()
-    console.print("[dim]Topics:[/] quickstart, api, cli, cheatsheet, installation, "
-                  "architecture, variants, custom_models, hardware, edge, runtime, "
-                  "updating, errors, troubleshooting, faq")
+    console.print("[dim]Topics:[/] quickstart, benchmarks, api, cli, cheatsheet, "
+                  "hyperparameters, installation, architecture, variants, "
+                  "custom_models, hardware, edge, runtime, updating, errors, "
+                  "troubleshooting, faq")
 
 
 def _all_topics() -> None:

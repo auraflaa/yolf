@@ -24,7 +24,7 @@ import yaml
 from yolf.common.image_loader import load_image_from_mapping
 from yolf.common.logger import Logger
 from yolf.common.runtime import maybe_empty_cuda_cache
-from yolf.common.spatial import residual_windows
+from yolf.common.spatial import residual_windows, resolve_grid_placement
 from yolf.errors import ConfigurationError, InferenceError, YOLFError
 from yolf.params import canonical_target_select, coalesce, normalize_params, to_bool
 from yolf.utils import (
@@ -396,6 +396,9 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         # Adaptive Coverage Completion (Residual Integral Filling).  The helper
         # marks each appended window covered immediately, so clamped border
         # cells cannot enqueue duplicate crops.
+        grid_placement, boundary_shift_grid = resolve_grid_placement(json_data, merged_cfg)
+        stage_metrics['grid_placement'] = grid_placement
+        stage_metrics['boundary_shift_grid'] = boundary_shift_grid
         slide_window.extend(
             residual_windows(
                 width,
@@ -406,6 +409,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                 overlap,
                 slide_window,
                 residual_budget,
+                boundary_shift=boundary_shift_grid,
             )
         )
 
@@ -436,6 +440,9 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         edge_px = int(json_data.get('edge_px', merged_cfg.get('edge_px', 2)))
         stage_metrics['zoom_filter'] = zoom_filter
         zoom_dropped = 0
+        grid_edge_drop = str(json_data.get('grid_edge_drop', merged_cfg.get('grid_edge_drop', False))).lower() in ('1', 'true', 'yes')
+        grid_edge_dropped = 0
+        stage_metrics['grid_edge_drop'] = grid_edge_drop
         raw_candidates = []
 
         tile_predictions = []
@@ -499,6 +506,10 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
                             bbox, batch_win_pos, width, height, zoom_max_box, edge_px):
                         zoom_dropped += 1
                         continue
+                    if grid_edge_drop and batch_im_id >= n_targeted and utils.touches_inner_edge(
+                            bbox, batch_win_pos, width, height, edge_px):
+                        grid_edge_dropped += 1
+                        continue
 
                     # Calculate Centrality (Geometric Trust)
                     # ``centrality`` was computed for the whole tile above.
@@ -516,7 +527,8 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         # Inject ALL Base Pass objects with scale-aware trust
         base_pass_keepers = []
         tile_dim = Predictor.input_size
-        base_trust_px = float(json_data.get('base_trust_px', merged_cfg.get('base_trust_px', 160.0)) or 160.0)
+        raw_bt = json_data.get('base_trust_px', merged_cfg.get('base_trust_px', 160.0))
+        base_trust_px = 0.0 if raw_bt is None else float(raw_bt)
         base_scale = float(json_data.get('base_centrality_scale', merged_cfg.get('base_centrality_scale', 0.5)))
         stage_metrics['base_trust_px'] = base_trust_px
         stage_metrics['base_centrality_scale'] = base_scale
@@ -539,7 +551,7 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
         for obj, base_q in zip(base_eligible, base_centralities):
             x1, y1, x2, y2 = obj['orig_bbox']
             bw, bh = x2 - x1, y2 - y1
-            if bw > base_trust_px or bh > base_trust_px:
+            if base_trust_px > 0 and (bw > base_trust_px or bh > base_trust_px):
                 centrality = 1.1  # Supreme trust for large objects
             else:
                 centrality = float(base_q) * base_scale
@@ -626,6 +638,8 @@ def run_pipeline(json_data, dataset="default", dataset_instance=None, server_con
             bounding_boxes.extend(merged)
             all_suppressed_centralities.extend(suppressed_c)
 
+        if grid_edge_drop:
+            stage_metrics['grid_edge_dropped'] = grid_edge_dropped
         bounding_boxes = [box for box in bounding_boxes if float(box['score']) >= confidence]
         stage_metrics['suppressed_centrality_list'] = [round(c, 4) for c in all_suppressed_centralities]
         stage_metrics['patch_merging'] = round(time.perf_counter() - start1, 4)

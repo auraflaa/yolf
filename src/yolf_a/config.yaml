@@ -52,11 +52,15 @@ global_nms_threshold: 0.4     # IoU threshold for global NMS suppression
 sort_by_centrality: false
 
 # Centrality Kernel Hyperparameters
-gnms_mode: centrality          # 'centrality', 'projection', 'corridor', or 'gaussian'
+gnms_mode: centrality          # 'centrality', 'projection', 'corridor', 'gaussian', 'inner_edge_cdf', or 'super_gaussian'
+grid_placement: edge_clipped   # 'edge_clipped' or 'boundary_shifted'
+grid_edge_drop: false
 beta: 0.5
 s_min: 0.05
 lambda_pe: 1.0
 sigma_scale: 0.25
+tau_scale: 0.3333
+tau_sg: 0.85
 
 # Model Confidence & IoU Thresholds
 confidence: 0.25

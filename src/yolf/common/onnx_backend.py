@@ -510,6 +510,8 @@ class ONNXRuntimeAdapter(BaseDetectionModel):
                 requested = self._requested_device.lower()
                 if "gpu" in requested:
                     options["device_type"] = "GPU"
+                elif "npu" in requested:
+                    options["device_type"] = "NPU"
                 elif "cpu" in requested:
                     options["device_type"] = "CPU"
                 else:

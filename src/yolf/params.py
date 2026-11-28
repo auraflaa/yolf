@@ -107,9 +107,13 @@ PARAM_TYPES: Dict[str, type] = {
     "fusion": str,
     "fusion_centrality_weight": float,
     "sigma_scale": float,
+    "tau_scale": float,
+    "tau_sg": float,
     "beta": float,
     "s_min": float,
     "lambda_pe": float,
+    "grid_placement": str,
+    "boundary_shift_grid": bool,
     "max_targets": int,
     "max_patch": int,
     "max_det": int,
@@ -349,18 +353,26 @@ def add_hyperparameter_args(parser):
                         default=None,
                         help=(
                             "GNMS kernel (default: centrality). Accepted: "
-                            "centrality, projection, corridor, gaussian"
+                            "centrality, projection, corridor, gaussian, "
+                            "inner_edge_cdf, super_gaussian"
                         ))
     parser.add_argument("--sigma-scale", type=float, default=None,
                         help="Gaussian sigma scale for the gaussian kernel (default: 0.25)")
+    parser.add_argument("--tau-scale", type=float, default=None,
+                        help="Sigmoid temperature scale for the inner_edge_cdf kernel (default: 0.3333)")
+    parser.add_argument("--tau-sg", type=float, default=None,
+                        help="Flat-top scale for the super_gaussian kernel (default: 0.85)")
     parser.add_argument("--beta", type=float, default=None,
                         help="Scale exponent for projection (default: 0.5)")
     parser.add_argument("--s-min", type=float, default=None,
                         help="Scale floor for projection (default: 0.05)")
     parser.add_argument("--lambda-pe", type=float, default=None,
                         help="Projection penalty scaling for projection kernels (default: 1.0)")
+    parser.add_argument("--grid-placement", choices=["edge_clipped", "boundary_shifted"],
+                        default=None,
+                        help="Coverage grid border handling: 'edge_clipped' (default) or 'boundary_shifted'")
     parser.add_argument("--preset", default=None,
-                        help="Named operating point: 'default' (variant defaults) or 'fast' (fewer zoom targets, quicker run). Explicit flags override the preset.")
+                        help="Named operating point: 'default', 'fast', 'effective_radius', or benchmark presets ('paper_campaign', 'paper', 'campaign_v3'). Explicit flags override the preset.")
 
     parser.add_argument("--grid-size", "--tile-size", dest="grid_size", type=int, default=None,
                         help="Coverage grid slice size in pixels (default: 640)")

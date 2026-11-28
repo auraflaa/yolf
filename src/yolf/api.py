@@ -109,7 +109,10 @@ DEFAULT_BASE_CONFIG: Dict[str, Any] = {
     "edge_px": 2,
     "alpha_c": 1.0,
     "gnms_mode": "centrality",
+    "grid_placement": "edge_clipped",
     "sigma_scale": 0.25,
+    "tau_scale": 0.3333,
+    "tau_sg": 0.85,
     "beta": 0.5,
     "s_min": 0.05,
     "lambda_pe": 1.0,
@@ -151,7 +154,11 @@ DEFAULT_A_CONFIG: Dict[str, Any] = {
     "residual_coverage": True,
     "alpha_c": 1.0,
     "gnms_mode": "centrality",
+    "grid_placement": "edge_clipped",
+    "grid_edge_drop": False,
     "sigma_scale": 0.25,
+    "tau_scale": 0.3333,
+    "tau_sg": 0.85,
     "beta": 0.5,
     "s_min": 0.05,
     "lambda_pe": 1.0,
@@ -189,7 +196,11 @@ DEFAULT_S_CONFIG: Dict[str, Any] = {
     "edge_px": 2,
     "alpha_c": 1.0,
     "gnms_mode": "centrality",
+    "grid_placement": "edge_clipped",
+    "grid_edge_drop": False,
     "sigma_scale": 0.25,
+    "tau_scale": 0.3333,
+    "tau_sg": 0.85,
     "beta": 0.5,
     "s_min": 0.05,
     "lambda_pe": 1.0,
@@ -245,6 +256,8 @@ _FLOAT_KEYS = (
     "radius",
     "fusion_centrality_weight",
     "sigma_scale",
+    "tau_scale",
+    "tau_sg",
     "beta",
     "s_min",
     "lambda_pe",
@@ -262,7 +275,7 @@ def canonical_gnms_mode(value: Any) -> str:
     """Return the canonical centrality-kernel spelling.
 
     The canonical values are ``centrality``, ``projection``, ``corridor``,
-    and ``gaussian``. Legacy ``co_v1`` is accepted as an alias for
+    ``gaussian``, ``inner_edge_cdf``, and ``super_gaussian``. Legacy ``co_v1`` is accepted as an alias for
     ``corridor``.
     """
     return canonical_centrality_mode(str(value))
@@ -395,6 +408,11 @@ def _coerce_config(config: Dict[str, Any]) -> Dict[str, Any]:
             config[key] = _as_bool(config[key], key)
     if "gnms_mode" in config and config["gnms_mode"] is not None:
         config["gnms_mode"] = canonical_gnms_mode(config["gnms_mode"])
+    if "grid_placement" in config and config["grid_placement"] is not None:
+        from yolf.common.spatial import resolve_grid_placement
+
+        placement, _ = resolve_grid_placement({"grid_placement": config["grid_placement"]})
+        config["grid_placement"] = placement
     for key, code in (
         ("target_select", "INVALID_TARGET_SELECT"),
         ("dynamic_select", "INVALID_DYNAMIC_SELECT"),
@@ -1229,8 +1247,8 @@ class YOLF:
         target_tile_size: Layer-2 zoom crop size (alias ``zoom_size``).
         overlap: Coverage-grid overlap fraction (alias ``overlap_ratio``).
         gnms_mode: GNMS kernel (alias ``centrality_mode``). Default:
-            ``centrality``; ``projection``, ``corridor``, and ``gaussian``
-            are also available.
+            ``centrality``; ``projection``, ``corridor``, ``gaussian``,
+            ``inner_edge_cdf``, and ``super_gaussian`` are also available.
         device: ``'cuda'``, ``'rocm'``/``'hip'``, ``'mps'``, ``'xpu'``,
             ``'openvino'``, ``'intel:gpu'``, ``'intel:cpu'``,
             ``'dml'``/``'qualcomm'``, ``'cpu'``, or ``None`` for
@@ -1484,7 +1502,8 @@ class YOLF:
 
         self.backend = getattr(self.model_adapter, "backend_name", self.backend)
         self.provider = getattr(self.model_adapter, "provider", self.provider)
-        self.device = getattr(self.model_adapter, "device", self.device)
+        if device in (None, "", "auto", "default"):
+            self.device = getattr(self.model_adapter, "device", self.device)
         self._dataset_bridge = ModelDatasetBridge(
             self.model_adapter, device=self.device
         )

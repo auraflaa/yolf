@@ -590,7 +590,8 @@ class UltralyticsModelAdapter(BaseDetectionModel):
         """Export ``path`` to OpenVINO IR (if needed) and reload the model."""
         import shutil
 
-        ov_path = get_openvino_export_path(path)
+        is_npu = str(self.device).lower() == "intel:npu"
+        ov_path = get_openvino_export_path(path, static=is_npu)
         if os.path.exists(ov_path):
             reload_path = ov_path
         else:
@@ -601,7 +602,7 @@ class UltralyticsModelAdapter(BaseDetectionModel):
                 self.device,
             )
             try:
-                exported = self.model.export(format="openvino", dynamic=True)
+                exported = self.model.export(format="openvino", dynamic=not is_npu)
             except Exception as err:
                 raise ModelLoadError(
                     f"OpenVINO export of {path!r} failed: {err}",

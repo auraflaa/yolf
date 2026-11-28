@@ -28,9 +28,11 @@ DOCS_BASE_URL = "https://auraflaa.github.io/yolf/"
 
 DOCS_TOPICS = {
     "quickstart": f"{DOCS_BASE_URL}quickstart/",
+    "benchmarks": f"{DOCS_BASE_URL}benchmarks/",
     "api": f"{DOCS_BASE_URL}api/",
     "cli": f"{DOCS_BASE_URL}cli/",
     "cheatsheet": f"{DOCS_BASE_URL}cheatsheet/",
+    "hyperparameters": f"{DOCS_BASE_URL}hyperparameters/",
     "installation": f"{DOCS_BASE_URL}installation/",
     "architecture": f"{DOCS_BASE_URL}architecture/",
     "variants": f"{DOCS_BASE_URL}variants/",
@@ -546,9 +548,11 @@ or print the URL directly to the terminal.
         epilog="""
 Available Topics:
   quickstart      - 5-minute setup and walkthrough
+  benchmarks      - Multi-domain, cross-architecture, COCO, and ablation benchmarks
   api             - Python API reference (classes, methods, normalizers)
   cli             - Command-line interface usage and flags
   cheatsheet      - Quick reference cheatsheet
+  hyperparameters - Canonical parameter reference, aliases, and presets
   hardware        - Multi-GPU and hardware acceleration guide
   edge            - Jetson, OpenVINO, ONNX Runtime, TensorRT, RKNN
   updating        - Update checks and pip upgrades

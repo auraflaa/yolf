@@ -481,9 +481,12 @@ def download_weight_file(model_path_or_name: str, target_dir: Optional[str] = No
     return str(resolve_model_weights(model_path_or_name, weights_dir=target_dir))
 
 
-def get_openvino_export_path(model_path: str) -> str:
+def get_openvino_export_path(model_path: str, *, static: bool = False) -> str:
     """
-    Resolve structured OpenVINO model directory under weights/openvino/<model_stem>_openvino_model.
+    Resolve structured OpenVINO model directory under weights/openvino/.
+
+    Intel NPU requires static input shapes and uses a separate ``*_static_model``
+    directory so it does not collide with dynamic CPU/GPU exports.
     """
     abs_model = os.path.abspath(model_path)
     base_dir = os.path.dirname(abs_model)
@@ -497,7 +500,7 @@ def get_openvino_export_path(model_path: str) -> str:
     except OSError:
         weights_dir = str(get_weights_dir())
 
-    ov_dir = os.path.join(weights_dir, "openvino")
+    ov_dir = os.path.join(weights_dir, "openvino", "npu") if static else os.path.join(weights_dir, "openvino")
     os.makedirs(ov_dir, exist_ok=True)
     return os.path.join(ov_dir, f"{stem}_openvino_model")
 

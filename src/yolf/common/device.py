@@ -32,7 +32,16 @@ logger = logging.getLogger("yolf.device")
 
 #: Explicit requests that route through the Ultralytics OpenVINO backend.
 OPENVINO_DEVICE_ALIASES = frozenset(
-    {"openvino", "openvino:auto", "openvino:cpu", "openvino:gpu", "intel:cpu", "intel:gpu"}
+    {
+        "openvino",
+        "openvino:auto",
+        "openvino:cpu",
+        "openvino:gpu",
+        "openvino:npu",
+        "intel:cpu",
+        "intel:gpu",
+        "intel:npu",
+    }
 )
 
 #: AMD ROCm builds expose the CUDA API, so these aliases normalize to ``cuda``.
@@ -157,6 +166,20 @@ def _resolve_openvino_device(device_str: str) -> str:
                 devices=devices,
             )
         return "intel:gpu"
+
+    if device_str in ("openvino:npu", "intel:npu"):
+        has_npu = any(
+            device == "NPU" or device.startswith("NPU.") for device in devices
+        )
+        if not has_npu:
+            raise _openvino_error(
+                "OpenVINO NPU execution was requested (device='intel:npu'), but "
+                "no OpenVINO NPU device is available.",
+                "OPENVINO_NPU_UNAVAILABLE",
+                device_str,
+                devices=devices,
+            )
+        return "intel:npu"
 
     return "intel:cpu"
 

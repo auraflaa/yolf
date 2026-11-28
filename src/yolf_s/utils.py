@@ -12,11 +12,19 @@ Dynamic Zoom window placement, Scale-Aware Zoom filtering, and Centrality NMS.
 """
 
 import math
+import os
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
-from yolf.common.centrality import canonical_centrality_mode
+from yolf.common.centrality import (
+    _gaussian_box_mass,
+    _normal_cdf,
+    calculate_centrality,
+    calculate_centrality_many,
+    canonical_centrality_mode,
+    touches_inner_edge,
+)
 from yolf.common.spatial import target_window
 from yolf.params import canonical_target_select, parse_optional_float
 
@@ -25,6 +33,8 @@ SCORING_LABELS = {
     'projection': 'Projection',
     'corridor': 'Corridor',
     'centrality': 'Centrality',
+    'inner_edge_cdf': 'InnerEdgeCDF',
+    'super_gaussian': 'SuperGaussian',
 }
 
 
@@ -139,11 +149,12 @@ def static_grid(
     cols: int,
     rows: int,
     tile_size: Any = 640,
-    overlap: float = 0.0
+    overlap: float = 0.0,
+    boundary_shift: bool = False,
 ) -> List[Dict[str, Any]]:
     """Static n x m grid covering the entire image:
     Returns list of dicts: [{'id', 'row', 'col', 'window', 'center'}].
-    Guarantees full image coverage with optional overlap.
+    Guarantees full image coverage with optional overlap and boundary shift.
     """
     cols = min(max(1, int(cols)), max(1, int(width)))
     rows = min(max(1, int(rows)), max(1, int(height)))
@@ -159,10 +170,18 @@ def static_grid(
             base_h = cell_h if str(tile_size) == 'cell' else int(tile_size)
             win_w = max(base_w, math.ceil(cell_w * (1.0 + overlap)))
             win_h = max(base_h, math.ceil(cell_h * (1.0 + overlap)))
-            x1 = max(0, int(cx - win_w / 2.0))
-            y1 = max(0, int(cy - win_h / 2.0))
-            x2 = min(width, int(math.ceil(cx + win_w / 2.0)))
-            y2 = min(height, int(math.ceil(cy + win_h / 2.0)))
+            if boundary_shift:
+                span_w = min(width, max(1, int(win_w)))
+                span_h = min(height, max(1, int(win_h)))
+                x1 = int(round(min(max(cx - span_w / 2.0, 0), max(width - span_w, 0))))
+                y1 = int(round(min(max(cy - span_h / 2.0, 0), max(height - span_h, 0))))
+                x2 = min(width, x1 + span_w)
+                y2 = min(height, y1 + span_h)
+            else:
+                x1 = max(0, int(cx - win_w / 2.0))
+                y1 = max(0, int(cy - win_h / 2.0))
+                x2 = min(width, int(math.ceil(cx + win_w / 2.0)))
+                y2 = min(height, int(math.ceil(cy + win_h / 2.0)))
             tiles.append({
                 'id': f's{j}_{i}',
                 'row': j,
@@ -369,87 +388,8 @@ def windows_clear_of_large(
 
 
 # ---------------------------------------------------------------------------
-# Centrality & Geometry Calculations
+# Centrality & Geometry Calculations (canonicalized in yolf.common.centrality)
 # ---------------------------------------------------------------------------
-def _normal_cdf(x: float) -> float:
-    return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
-
-
-def _gaussian_box_mass(
-    x1: float, x2: float, y1: float, y2: float,
-    cx: float, cy: float, sigma_x: float, sigma_y: float
-) -> float:
-    mass_x = max(0.0, _normal_cdf((x2 - cx) / sigma_x) - _normal_cdf((x1 - cx) / sigma_x))
-    mass_y = max(0.0, _normal_cdf((y2 - cy) / sigma_y) - _normal_cdf((y1 - cy) / sigma_y))
-    return mass_x * mass_y
-
-
-def calculate_centrality(
-    bbox: List[float],
-    frame_pos: Tuple[int, int, int, int],
-    score: float,
-    gnms_mode: str = 'centrality',
-    cfg_data: Optional[Dict[str, Any]] = None
-) -> float:
-    """Computes geometric centrality of a detection relative to its frame/window."""
-    gnms_mode = canonical_centrality_mode(gnms_mode)
-    cfg = cfg_data or {}
-    px1, py1, px2, py2 = frame_pos
-    tile_w = float(px2 - px1)
-    tile_h = float(py2 - py1)
-
-    # Object center in local frame coordinates
-    obj_cx = (bbox[0] + bbox[2]) / 2.0
-    obj_cy = (bbox[1] + bbox[3]) / 2.0
-    t_cx = tile_w / 2.0
-    t_cy = tile_h / 2.0
-    dist = math.sqrt((obj_cx - t_cx) ** 2 + (obj_cy - t_cy) ** 2)
-
-    if gnms_mode == 'gaussian':
-        sigma_scale = float(cfg.get('sigma_scale', 0.25))
-        sigma_x = sigma_scale * tile_w
-        sigma_y = sigma_scale * tile_h
-        return float(_gaussian_box_mass(
-            bbox[0], bbox[2], bbox[1], bbox[3], t_cx, t_cy, sigma_x, sigma_y
-        ))
-
-    if dist < 1e-6:
-        R_dir = min(tile_w / 2.0, tile_h / 2.0)
-        C = 1.0
-        E = 0.0
-        S = 0.05
-    else:
-        dx = obj_cx - t_cx
-        dy = obj_cy - t_cy
-        cos_theta = dx / dist
-        sin_theta = dy / dist
-
-        r_dir_x = (tile_w / 2.0) / abs(cos_theta) if cos_theta != 0 else float("inf")
-        r_dir_y = (tile_h / 2.0) / abs(sin_theta) if sin_theta != 0 else float("inf")
-        R_dir = min(r_dir_x, r_dir_y)
-        C = max(0.0, 1.0 - (dist / R_dir))
-
-        w = bbox[2] - bbox[0]
-        h = bbox[3] - bbox[1]
-        E = (w / 2.0) * abs(cos_theta) + (h / 2.0) * abs(sin_theta)
-
-        if gnms_mode == "projection":
-            beta = float(cfg.get('beta', 0.5))
-            s_min = float(cfg.get('s_min', 0.05))
-            S = max(s_min, ((w * h) / (tile_w * tile_h)) ** beta)
-        else:
-            S = 1.0
-
-    if gnms_mode == 'centrality':
-        return float(C)
-    if gnms_mode == 'projection':
-        lambda_pe = float(cfg.get('lambda_pe', 1.0))
-        if lambda_pe < 0:
-            return float(score)
-        return float(max(0.0, C * (1.0 - lambda_pe * S * (E / R_dir))))
-    if gnms_mode == 'corridor':
-        return float(max(0.0, 1.0 - (dist + E) / R_dir))
-    return float(C)
 
 
 # ---------------------------------------------------------------------------
