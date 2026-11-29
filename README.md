@@ -752,29 +752,6 @@ not committed. The [`docs` workflow](.github/workflows/docs.yml) rebuilds it wit
 
 ---
 
-## Pre-Release Quality Assurance
-
-Pre-release validation on `qa/regression-testing` covers three QA rounds (baseline CPU audit, Google Colab Tesla T4 CUDA validation, and final remediation & clean-wheel closure):
-
-- **Test Suite:** `304 passed, 1 failed` (Round 1 baseline) → **`320 passed, 37 subtests passed, 0 failed`** (Round 3 final on Windows 11, Python 3.11.9); Round 2 Linux/Colab suite at commit `0f7dae17` passed `316 / 316`.
-- **Defects & Tests:** **12 documented defects addressed** (`YOLF-QA-001`..`012`) with **15 QA regression/critical-path test methods** (`tests/unit/test_qa_regressions.py` + `tests/contract/test_release_tools.py`).
-- **Coverage (Round 3):** **66.31%** statement (`5,028 / 7,582`), **53.88%** branch (`1,389 / 2,578`), **63.16%** combined (`qa/evidence/round3/coverage.xml`).
-- **Package & Clean-Wheel Installs (`yolf-0.1.1.dev157`):** `twine check --strict` passed; isolated clean-wheel installs outside the repository succeeded for `core`, `detect`, and `detect,server` (`pip check` clean, real `yolov8n.pt` inference, CLI `predict`, and local REST `/health` + `/predict`).
-- **Runtime & Hardware Validation:** CPU (`yolov8n.pt` across Base, YOLF-A, YOLF-S), CLI, REST, OpenVINO (`ci_cpu_integration.py` 5/5 ok with `intel:gpu`-selected IR export/run), and Round 2 Tesla T4 CUDA (`0f7dae17`: Base/YOLF-A/YOLF-S, CLI, REST, SAHI CUDA, ONNX `device="cuda"`).
-- **Remaining Limitations:** Round 3 code fixes were not re-run on CUDA (changes are input/schema validation and docs only); GitHub Actions CI (`actions/runs/45058701618`) is blocked by owner account billing limits; TensorRT Python SDK, non-T4 CUDA GPUs, and other accelerators (ROCm, MPS, XPU, DirectML, QNN, RKNN) are unvalidated on hardware.
-
-Key QA reports:
-- [Maintainer Handoff](qa/HANDOFF.md)
-- [QA Documentation Index](qa/README.md)
-- [Final Closure Matrix](qa/FINAL_CLOSURE_MATRIX.md)
-- [Defect Register](qa/DEFECT_REGISTER.md)
-- [Change Summary](qa/CHANGE_SUMMARY.md)
-- [Release Readiness](qa/RELEASE_READINESS.md)
-- [CPU vs GPU Benchmark](qa/CPU_GPU_BENCHMARK.md)
-- [Final Artifact Validation](qa/FINAL_ARTIFACT_VALIDATION.md)
-
----
-
 ## Contributing
 
 We welcome community contributions, bug reports, and suggestions. Development happens on the `dev` branch; pull requests target `dev`, and maintainers promote tested changes to `main`. Please read our [Contributing Guidelines](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before submitting pull requests.
