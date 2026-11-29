@@ -1,13 +1,7 @@
 name: docs
 
+# Docs deploy is strictly manual / on-demand (no automatic push builds).
 on:
-  push:
-    branches: [main]
-    paths:
-      - "docs-src/**"
-      - "mkdocs.yml"
-      - "overrides/**"
-      - ".github/workflows/docs.yml"
   workflow_dispatch:
 
 permissions:
