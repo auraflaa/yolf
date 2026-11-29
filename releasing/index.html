@@ -1885,7 +1885,7 @@ Intel XPU images are published for evaluation and remain <strong>in preview</str
 </tr>
 </tbody>
 </table>
-<p>The image name defaults to <code>auraflaa/yolf</code>. Set the <code>DOCKERHUB_IMAGE</code>
+<p>The image name defaults to <code>priyangshuxmukherjee/yolf</code>. Set the <code>DOCKERHUB_IMAGE</code>
 repository variable to use another namespace, for example
 <code>my-org/yolf</code>. It must include a namespace (<code>&lt;account&gt;/&lt;repository&gt;</code>).</p>
 <p>Docker publication is a manual choice. Set <code>publish_docker: true</code> in the
@@ -1897,13 +1897,13 @@ the release version, checks the <code>org.opencontainers.image.version</code> la
 imports <code>yolf.server.create_app</code>. The CUDA image additionally asserts that its
 PyTorch build has <code>torch.version.cuda</code> set. These checks prove the image is
 intact, not that accelerator inference has been validated on real hardware.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># CPU (supported)</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:cpu
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>auraflaa/yolf:cpu
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># CPU (supported, Windows / macOS / Linux)</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>priyangshuxmukherjee/yolf:cpu
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span>-v<span class="w"> </span>yolf_weights:/app/weights<span class="w"> </span>priyangshuxmukherjee/yolf:cpu
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
 <a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="c1"># CUDA image (preview; CUDA package runtime supported)</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>docker<span class="w"> </span>pull<span class="w"> </span>auraflaa/yolf:gpu
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>docker<span class="w"> </span>run<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span>-v<span class="w"> </span>./weights:/app/weights<span class="w"> </span>auraflaa/yolf:gpu
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>docker<span class="w"> </span>pull<span class="w"> </span>priyangshuxmukherjee/yolf:gpu
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>docker<span class="w"> </span>run<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>-p<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>-e<span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt<span class="w"> </span>-v<span class="w"> </span>yolf_weights:/app/weights<span class="w"> </span>priyangshuxmukherjee/yolf:gpu
 </code></pre></div>
 <p>All runtime images can be built from the tagged commit. Pass the same version
 argument so the installed package and OCI labels stay aligned with PyPI:</p>
