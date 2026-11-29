@@ -158,7 +158,7 @@ Intel XPU images are published for evaluation and remain **in preview**.
 | `<image>:xpu` | Intel XPU | Preview | Moving XPU tag |
 | `<image>:xpu-0.1.0` | Intel XPU | Preview | Immutable XPU tag |
 
-The image name defaults to `auraflaa/yolf`. Set the `DOCKERHUB_IMAGE`
+The image name defaults to `priyangshuxmukherjee/yolf`. Set the `DOCKERHUB_IMAGE`
 repository variable to use another namespace, for example
 `my-org/yolf`. It must include a namespace (`<account>/<repository>`).
 
@@ -174,13 +174,13 @@ PyTorch build has `torch.version.cuda` set. These checks prove the image is
 intact, not that accelerator inference has been validated on real hardware.
 
 ```bash
-# CPU (supported)
-docker pull auraflaa/yolf:cpu
-docker run -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:/app/weights auraflaa/yolf:cpu
+# CPU (supported, Windows / macOS / Linux)
+docker pull priyangshuxmukherjee/yolf:cpu
+docker run -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v yolf_weights:/app/weights priyangshuxmukherjee/yolf:cpu
 
 # CUDA image (preview; CUDA package runtime supported)
-docker pull auraflaa/yolf:gpu
-docker run --gpus all -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v ./weights:/app/weights auraflaa/yolf:gpu
+docker pull priyangshuxmukherjee/yolf:gpu
+docker run --gpus all -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v yolf_weights:/app/weights priyangshuxmukherjee/yolf:gpu
 ```
 
 All runtime images can be built from the tagged commit. Pass the same version

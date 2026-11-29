@@ -3,7 +3,8 @@
 <h3 align="center">Adaptive Small-Object Detection for High-Resolution Imagery</h3>
 
 <p align="center">
-  <a href="https://github.com/auraflaa/yolf/releases"><img src="https://img.shields.io/badge/status-pre--release-orange" alt="Pre-release"></a>
+  <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/badge/PyPI-v1.0.0-blue.svg" alt="PyPI v1.0.0"></a>
+  <a href="https://hub.docker.com/r/priyangshuxmukherjee/yolf"><img src="https://img.shields.io/badge/Docker-priyangshuxmukherjee%2Fyolf-2496ED.svg" alt="Docker Hub"></a>
   <a href="https://auraflaa.github.io/yolf/"><img src="https://img.shields.io/badge/docs-GitHub_Pages-blue.svg" alt="Documentation"></a>
   <a href="https://auraflaa.github.io/yolf/installation/"><img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="Python 3.9+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-blue.svg" alt="License"></a>
@@ -20,8 +21,8 @@
   <a href="#documentation">Docs</a>
 </p>
 
-> **Project status:** `v0.1.0` is available on PyPI (`pip install "yolf[detect]"`).
-> Docker images can be built locally from `docker/`.
+> **Project status:** `v1.0.0` is live on PyPI (`pip install yolf` / `pip install "yolf[detect]"`).
+> Prebuilt Docker images are on Docker Hub (`priyangshuxmukherjee/yolf`).
 >
 > **Model examples:** checkpoint names in commands are illustrative
 > placeholders. YOLF is model-agnostic; pass any supported detector checkpoint.
@@ -438,48 +439,43 @@ full request/response schema are in the
 
 ## Docker
 
-Server images are built by the manual Release workflow. A release run with
-`publish_docker: true` publishes a versioned CPU image plus versioned runtime
-images for CUDA, ROCm, OpenVINO, and Intel XPU. The package and Docker choices
-are independent. CPU and OpenVINO CPU images are supported; CUDA, ROCm,
-OpenVINO GPU, and Intel XPU images are in preview. You can also build any image
-locally from this repository.
+Prebuilt multi-runtime server images live on Docker Hub under [`priyangshuxmukherjee/yolf`](https://hub.docker.com/r/priyangshuxmukherjee/yolf) and run on **Windows (Docker Desktop / WSL2), macOS, and Linux** without cloning any source repository. A standalone PyPI-backed `docker/Dockerfile` is also included (`pip install "yolf[detect,server]"`).
 
-| Image | Runtime | Dockerfile | Build tag |
-|---|---|---|---|
-| CPU | CPU | `docker/Dockerfile.cpu` | `yolf:cpu` |
-| CUDA | NVIDIA CUDA | `docker/Dockerfile.gpu` | `yolf:gpu` |
-| ROCm | AMD ROCm | `docker/Dockerfile.rocm` | `yolf:rocm` |
-| OpenVINO | Intel CPU or GPU | `docker/Dockerfile.openvino` | `yolf:openvino` |
-| XPU | Intel Arc / Data Center GPU | `docker/Dockerfile.xpu` | `yolf:xpu` |
+| Image tag | Runtime | Platform(s) |
+|---|---|---|
+| `priyangshuxmukherjee/yolf:latest` / `:cpu` / `:cpu-1.0.0` | CPU | `linux/amd64`, `linux/arm64` |
+| `priyangshuxmukherjee/yolf:gpu` / `:gpu-1.0.0` | NVIDIA CUDA | `linux/amd64` |
+| `priyangshuxmukherjee/yolf:rocm` | AMD ROCm | `linux/amd64` |
+| `priyangshuxmukherjee/yolf:openvino` | Intel OpenVINO CPU/GPU | `linux/amd64` |
+| `priyangshuxmukherjee/yolf:xpu` | Intel Arc / Data Center GPU | `linux/amd64` |
 
-The manual Release workflow publishes `<image>:<version>` for CPU when
-`publish_docker: true` is selected, plus
-`<image>:cpu-<version>`, `<image>:gpu-<version>`, `<image>:rocm-<version>`,
-`<image>:openvino-<version>`, and `<image>:xpu-<version>`. Moving tags such as
-`:cpu`, `:gpu`, `:rocm`, `:openvino`, and `:xpu` point at the newest release for
-each runtime.
+Every image requires `YOLF_MODEL`. It downloads that checkpoint into `/app/weights` on first start; mount a named Docker volume (`yolf_weights:/app/weights`) or host path to reuse checkpoints across containers on any OS. There is no bundled or default checkpoint.
 
-Every image requires `YOLF_MODEL`. It downloads that checkpoint into
-`/app/weights` on first start; mount a weights directory to reuse it across
-containers. There is no bundled or default checkpoint.
-
-### CPU server
+### CPU server (Windows / macOS / Linux)
 
 ```bash
-docker build -f docker/Dockerfile.cpu -t yolf:cpu .
+# Linux / macOS
 docker run -p 5000:5000 \
   -e YOLF_MODEL=yolo26s.pt \
-  -v "$PWD/weights:/app/weights" yolf:cpu
+  -v yolf_weights:/app/weights \
+  priyangshuxmukherjee/yolf:cpu
 ```
 
-### CUDA server
+```powershell
+# Windows PowerShell
+docker run -p 5000:5000 `
+  -e YOLF_MODEL=yolo26s.pt `
+  -v yolf_weights:/app/weights `
+  priyangshuxmukherjee/yolf:cpu
+```
+
+### CUDA server (Linux / Windows WSL2 with NVIDIA GPU)
 
 ```bash
-docker build -f docker/Dockerfile.gpu -t yolf:gpu .
 docker run --gpus all -p 5000:5000 \
   -e YOLF_MODEL=yolo26s.pt \
-  -v "$PWD/weights:/app/weights" yolf:gpu
+  -v yolf_weights:/app/weights \
+  priyangshuxmukherjee/yolf:gpu
 ```
 
 ### ROCm server

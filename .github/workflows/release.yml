@@ -257,12 +257,12 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: release
-      url: https://hub.docker.com/r/${{ vars.DOCKERHUB_IMAGE || 'auraflaa/yolf' }}
+      url: https://hub.docker.com/r/${{ vars.DOCKERHUB_IMAGE || 'priyangshuxmukherjee/yolf' }}
     env:
       # Override with the DOCKERHUB_IMAGE repository variable when the image
       # lives under a different Docker Hub namespace.  The account must match
       # the DOCKERHUB_USERNAME secret used to log in.
-      DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE || 'auraflaa/yolf' }}
+      DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE || 'priyangshuxmukherjee/yolf' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -296,6 +296,7 @@ jobs:
         with:
           context: .
           file: docker/Dockerfile.cpu
+          platforms: linux/amd64,linux/arm64
           push: true
           build-args: |
             YOLF_BUILD_VERSION=${{ needs.build.outputs.version }}
@@ -353,9 +354,9 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: release
-      url: https://hub.docker.com/r/${{ vars.DOCKERHUB_IMAGE || 'auraflaa/yolf' }}
+      url: https://hub.docker.com/r/${{ vars.DOCKERHUB_IMAGE || 'priyangshuxmukherjee/yolf' }}
     env:
-      DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE || 'auraflaa/yolf' }}
+      DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE || 'priyangshuxmukherjee/yolf' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -453,7 +454,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: release
-      url: https://hub.docker.com/r/${{ vars.DOCKERHUB_IMAGE || 'auraflaa/yolf' }}
+      url: https://hub.docker.com/r/${{ vars.DOCKERHUB_IMAGE || 'priyangshuxmukherjee/yolf' }}
     strategy:
       fail-fast: false
       matrix:
@@ -468,7 +469,7 @@ jobs:
             dockerfile: docker/Dockerfile.xpu
             tag: xpu
     env:
-      DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE || 'auraflaa/yolf' }}
+      DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE || 'priyangshuxmukherjee/yolf' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
