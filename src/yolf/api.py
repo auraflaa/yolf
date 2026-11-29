@@ -62,7 +62,7 @@ from yolf.errors import (
     ModelNotFoundError,
     YOLFError,
 )
-from yolf.params import canonical_target_select, normalize_params
+from yolf.params import PARAM_TYPES, canonical_target_select, normalize_params
 from yolf.presets import resolve_preset
 
 logger = get_logger("yolf.api")
@@ -430,7 +430,12 @@ def _coerce_config(config: Dict[str, Any]) -> Dict[str, Any]:
     return config
 
 
-def _normalize_api_params(params: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+_ALLOWED_API_KEYS = frozenset(PARAM_TYPES.keys()) | frozenset({"collect_raw_candidates"})
+
+
+def _normalize_api_params(
+    params: Optional[Dict[str, Any]], *, strict: bool = False
+) -> Dict[str, Any]:
     """Canonicalize public aliases and collapse ``threshold`` to ``iou_threshold``."""
     normalized = normalize_params(params or {})
     # ``threshold`` is the pipeline's historical name for detector NMS.  At
@@ -439,6 +444,18 @@ def _normalize_api_params(params: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         normalized["iou_threshold"] = normalized.pop("threshold")
     else:
         normalized.pop("threshold", None)
+    if strict and normalized:
+        unknown = sorted(k for k in normalized if k not in _ALLOWED_API_KEYS)
+        if unknown:
+            raise ConfigurationError(
+                f"Unknown parameter(s): {', '.join(unknown)}.",
+                code="UNKNOWN_PARAMETER",
+                details={"unknown_parameters": unknown},
+                remediation=(
+                    "Check parameter spelling with `yolf.validate_config` or in the docs: "
+                    "https://auraflaa.github.io/yolf/hyperparameters/"
+                ),
+            )
     return normalized
 
 
@@ -567,7 +584,7 @@ def validate_config(
             details={"variant": variant},
             remediation="Choose 'base' (balanced), 'a' (aggressive), or 's' (small-object aerial).",
         )
-    overrides = _normalize_api_params(dict(params or {}))
+    overrides = _normalize_api_params(dict(params or {}), strict=True)
     params_preset = overrides.pop("preset", None)
     overrides.pop("variant", None)
     if variant_key == "s" and overrides.get("target_select") is not None and "dynamic_select" not in overrides:
@@ -1366,7 +1383,7 @@ class YOLF:
             }
         )
         explicit = {k: v for k, v in explicit.items() if v is not None}
-        extra = _normalize_api_params(kwargs)
+        extra = _normalize_api_params(kwargs, strict=True)
         if (
             self.variant == "s"
             and explicit.get("target_select") is not None
@@ -1580,7 +1597,7 @@ class YOLF:
         variant's defaults are the baseline and only user-supplied instance
         values (plus any preset) are carried across.
         """
-        normalized = _normalize_api_params(overrides)
+        normalized = _normalize_api_params(overrides, strict=True)
         preset_name = normalized.pop("preset", None)
         variant = str(normalized.get("variant", self.variant)).lower().strip()
         if variant not in _VARIANT_DEFAULTS:

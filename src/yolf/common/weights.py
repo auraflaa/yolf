@@ -145,17 +145,24 @@ def _checkpoint_is_valid(
 
 def _looks_like_hf_identifier(value: str) -> bool:
     """Return whether a string is an ``org/repo`` Hugging Face identifier."""
-    if value.startswith("hf:"):
+    text = str(value).strip()
+    if not text:
+        return False
+    if text.startswith("hf:"):
         return True
     if (
-        "/" not in value
-        or "\\" in value
-        or re.match(r"^[A-Za-z]:", value)
-        or os.path.isabs(value)
-        or os.path.exists(value)
+        text.startswith(("/", "./", "../", "~", "\\"))
+        or "/" not in text
+        or "\\" in text
+        or re.match(r"^[A-Za-z]:", text)
+        or os.path.isabs(text)
+        or os.path.exists(text)
     ):
         return False
-    suffix = Path(value).suffix.lower()
+    parts = text.split("/")
+    if len(parts) != 2 or not parts[0] or not parts[1]:
+        return False
+    suffix = Path(text).suffix.lower()
     return suffix not in {
         ".pt",
         ".pth",
@@ -168,6 +175,9 @@ def _looks_like_hf_identifier(value: str) -> bool:
         ".tflite",
         ".mlpackage",
         ".pb",
+        ".yaml",
+        ".yml",
+        ".json",
     }
 
 
@@ -418,6 +428,16 @@ def resolve_model_weights(
     if os.path.isdir(str_model):
         logger.debug(f"Model directory exists locally: {str_model}")
         return os.path.abspath(str_model)
+
+    # Explicit filesystem paths (containing directory separators or drive letters)
+    # that do not exist must not fall back to ./weights/<basename> or auto-download.
+    if (
+        "/" in str_model
+        or "\\" in str_model
+        or re.match(r"^[A-Za-z]:", str_model)
+        or os.path.isabs(str_model)
+    ):
+        return str_model
 
     # 4. Check in proper weights directory
     target_weights_dir = get_weights_dir(weights_dir)

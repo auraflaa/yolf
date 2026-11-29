@@ -42,6 +42,7 @@ from yolf.common.exceptions import (
 )
 from yolf.common.logger import get_logger
 from yolf.common.weights import (
+    _looks_like_hf_identifier,
     get_openvino_export_path,
     resolve_model_weights,
 )
@@ -514,6 +515,22 @@ class UltralyticsModelAdapter(BaseDetectionModel):
             ULTRALYTICS_LOGGER.setLevel(py_logging.WARNING)
         except Exception:
             pass
+
+        # Explicit filesystem paths (with directory separators or drive letters)
+        # must exist on disk rather than letting Ultralytics auto-download into
+        # an arbitrary missing directory.
+        if (
+            "/" in path
+            or "\\" in path
+            or (len(path) >= 2 and path[1] == ":")
+            or os.path.isabs(path)
+        ) and not os.path.exists(path):
+            raise ModelNotFoundError(
+                f"Model checkpoint not found at '{path}'.",
+                code="MODEL_NOT_FOUND",
+                details={"path": path},
+                remediation="Verify that the model file exists or pass a recognized checkpoint name (e.g. 'yolo26s.pt') to auto-download into ./weights/.",
+            )
 
         lower_path = path.lower()
         try:
@@ -1259,12 +1276,10 @@ def create_model_adapter(
         return TorchvisionDetectionAdapter(model, device=device, **kwargs)
 
     # 4. Check for Hugging Face identifiers
-    if isinstance(model, str) and (
-        model.startswith("hf:")
-        or ("/" in model and not os.path.exists(model))
-    ):
+    if isinstance(model, str) and _looks_like_hf_identifier(model.strip()):
         _reject_non_path_backend("Hugging Face model")
-        clean_id = model[3:] if model.startswith("hf:") else model
+        text = model.strip()
+        clean_id = text[3:] if text.startswith("hf:") else text
         return HuggingFaceModelAdapter(clean_id, device=device, **kwargs)
 
     # 5. Check if model is an instantiated PyTorch nn.Module (not Ultralytics YOLO)

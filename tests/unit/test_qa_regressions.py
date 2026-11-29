@@ -22,7 +22,13 @@ from yolf.api import YOLF
 from yolf.common.image_loader import load_image
 from yolf.common.models import MockDetectionModel, normalize_detection_output
 from yolf.common.spatial import grid_windows
-from yolf.errors import ConfigurationError, InferenceError, InvalidImageError
+from yolf.errors import (
+    ConfigurationError,
+    HardwareDeviceError,
+    InferenceError,
+    InvalidImageError,
+    ModelNotFoundError,
+)
 from yolf.params import parse_param_value, to_bool
 
 
@@ -353,3 +359,42 @@ class TestRound3Regressions(unittest.TestCase):
                 with self.assertRaises(InferenceError) as ctx:
                     normalize_detection_output(raw, image_shapes=shapes)
                 self.assertEqual(ctx.exception.code, "INVALID_DETECTION_SCHEMA")
+
+    def test_nonexistent_path_with_slash_raises_model_not_found(self):
+        """Missing checkpoint paths containing '/' must raise ModelNotFoundError, not HF error."""
+        for bad_path in (
+            "/nonexistent/model_12345.pt",
+            "/nonexistent/model_dir",
+            "./missing/weights/yolo11n.pt",
+            "weights/definitely_missing_999.pt",
+        ):
+            with self.subTest(bad_path=bad_path):
+                with self.assertRaises(ModelNotFoundError) as ctx:
+                    YOLF(model=bad_path, device="cpu")
+                self.assertEqual(ctx.exception.code, "MODEL_NOT_FOUND")
+
+    def test_unrecognized_device_raises_hardware_device_error(self):
+        """Garbage device names such as 'tpu:99' must fail fast instead of falling back to CPU."""
+        for bad_dev in ("tpu:99", "not_a_device", "quantum:0"):
+            with self.subTest(bad_dev=bad_dev):
+                with self.assertRaises(HardwareDeviceError) as ctx:
+                    YOLF(model=MockDetectionModel(), device=bad_dev)
+                self.assertEqual(ctx.exception.code, "INVALID_DEVICE")
+
+    def test_unknown_kwargs_rejected_in_init_predict_and_validate(self):
+        """Unknown keyword arguments must raise ConfigurationError(UNKNOWN_PARAMETER)."""
+        from yolf.api import validate_config
+
+        with self.assertRaises(ConfigurationError) as ctx1:
+            YOLF(model=MockDetectionModel(), totally_fake_param=123)
+        self.assertEqual(ctx1.exception.code, "UNKNOWN_PARAMETER")
+
+        detector = YOLF(model=MockDetectionModel(), device="cpu")
+        img = np.zeros((128, 128, 3), dtype=np.uint8)
+        with self.assertRaises(ConfigurationError) as ctx2:
+            detector.predict(img, totally_fake_param=123)
+        self.assertEqual(ctx2.exception.code, "UNKNOWN_PARAMETER")
+
+        with self.assertRaises(ConfigurationError) as ctx3:
+            validate_config({"totally_fake_param": 123})
+        self.assertEqual(ctx3.exception.code, "UNKNOWN_PARAMETER")

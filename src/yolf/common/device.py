@@ -416,6 +416,22 @@ def select_device(device: Optional[Union[str, Any]] = None) -> str:
                 return _resolve_directml_device(device_str)
 
             if torch is None:
+                known_torch_prefixes = ("cpu", "cuda", "mps", "xpu")
+                if not any(
+                    device_str == p or device_str.startswith(f"{p}:")
+                    for p in known_torch_prefixes
+                ):
+                    raise HardwareDeviceError(
+                        f"Unrecognized or unsupported execution device {device!r}.",
+                        code="INVALID_DEVICE",
+                        details={"requested_device": str(device)},
+                        remediation=(
+                            "Use a supported device such as 'cpu', 'cuda', 'cuda:0', "
+                            "'mps', 'xpu', 'rocm', 'intel:cpu', 'intel:gpu', 'intel:npu', "
+                            "'openvino', 'dml', or 'qualcomm', or omit device for automatic "
+                            "selection. Run `yolf env` to inspect available accelerators."
+                        ),
+                    )
                 if device_str not in ("cpu", ""):
                     logger.warning(
                         "PyTorch is not installed; ignoring device=%r and using CPU. "
@@ -450,9 +466,18 @@ def select_device(device: Optional[Union[str, Any]] = None) -> str:
             try:
                 _ = torch.device(device_str)
                 return device_str
-            except Exception:
-                logger.warning("Unrecognized device %r. Falling back to CPU.", device)
-                return "cpu"
+            except Exception as exc:
+                raise HardwareDeviceError(
+                    f"Unrecognized or unsupported execution device {device!r}.",
+                    code="INVALID_DEVICE",
+                    details={"requested_device": str(device)},
+                    remediation=(
+                        "Use a supported device such as 'cpu', 'cuda', 'cuda:0', "
+                        "'mps', 'xpu', 'rocm', 'intel:cpu', 'intel:gpu', 'intel:npu', "
+                        "'openvino', 'dml', or 'qualcomm', or omit device for automatic "
+                        "selection. Run `yolf env` to inspect available accelerators."
+                    ),
+                ) from exc
 
     if torch is None:
         return "cpu"
