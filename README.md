@@ -3,11 +3,11 @@
 <h3 align="center">Adaptive Small-Object Detection for High-Resolution Imagery</h3>
 
 <p align="center">
-  <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/badge/PyPI-v1.0.0-blue.svg" alt="PyPI v1.0.0"></a>
-  <a href="https://hub.docker.com/r/priyangshuxmukherjee/yolf"><img src="https://img.shields.io/badge/Docker-priyangshuxmukherjee%2Fyolf-2496ED.svg" alt="Docker Hub"></a>
+  <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/pypi/v/yolf.svg" alt="PyPI"></a>
+  <a href="https://hub.docker.com/r/priyangshuxmukherjee/yolf"><img src="https://img.shields.io/badge/Docker-yolf-2496ED.svg" alt="Docker Hub"></a>
   <a href="https://auraflaa.github.io/yolf/"><img src="https://img.shields.io/badge/docs-GitHub_Pages-blue.svg" alt="Documentation"></a>
   <a href="https://auraflaa.github.io/yolf/installation/"><img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="Python 3.9+"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-blue.svg" alt="License"></a>
+  <img src="https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-blue.svg" alt="License">
 </p>
 
 <p align="center">
@@ -21,9 +21,6 @@
   <a href="#documentation">Docs</a>
 </p>
 
-> **Project status:** `v1.0.0` is live on PyPI (`pip install yolf` / `pip install "yolf[detect]"`).
-> Prebuilt Docker images are on Docker Hub (`priyangshuxmukherjee/yolf`).
->
 > **Model examples:** checkpoint names in commands are illustrative
 > placeholders. YOLF is model-agnostic; pass any supported detector checkpoint.
 > The media examples below were generated with Base YOLF using **YOLO26s**.

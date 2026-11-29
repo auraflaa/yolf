@@ -144,14 +144,11 @@ all = [
 yolf = "yolf.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/auraflaa/yolf"
+Homepage = "https://auraflaa.github.io/yolf/"
 Documentation = "https://auraflaa.github.io/yolf/"
 Benchmarks = "https://auraflaa.github.io/yolf/benchmarks/"
-Repository = "https://github.com/auraflaa/yolf.git"
-Issues = "https://github.com/auraflaa/yolf/issues"
-Changelog = "https://github.com/auraflaa/yolf/releases"
 PyPI = "https://pypi.org/project/yolf/"
-Docker = "https://hub.docker.com/r/auraflaa/yolf"
+Docker = "https://hub.docker.com/r/priyangshuxmukherjee/yolf"
 "Custom Models" = "https://auraflaa.github.io/yolf/guide/custom-models/"
 "Runtime Support" = "https://auraflaa.github.io/yolf/guide/backend-validation/"
 "Edge Deployment" = "https://auraflaa.github.io/yolf/guide/edge-deployment/"
