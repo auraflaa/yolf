@@ -20,9 +20,8 @@
   <a href="#documentation">Docs</a>
 </p>
 
-> **Project status:** pre-release. `v0.1.0` is the first public release. Until
-> it is published, install from a checkout and build containers locally; PyPI
-> and release artifacts may not exist yet.
+> **Project status:** `v0.1.0` is available on PyPI (`pip install "yolf[detect]"`).
+> Docker images can be built locally from `docker/`.
 >
 > **Model examples:** checkpoint names in commands are illustrative
 > placeholders. YOLF is model-agnostic; pass any supported detector checkpoint.
