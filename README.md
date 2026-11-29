@@ -438,13 +438,13 @@ full request/response schema are in the
 
 Prebuilt multi-runtime server images live on Docker Hub under [`priyangshuxmukherjee/yolf`](https://hub.docker.com/r/priyangshuxmukherjee/yolf) and run on **Windows (Docker Desktop / WSL2), macOS, and Linux** without cloning any source repository. A standalone PyPI-backed `docker/Dockerfile` is also included (`pip install "yolf[detect,server]"`).
 
-| Image tag | Runtime | Platform(s) |
-|---|---|---|
-| `priyangshuxmukherjee/yolf:latest` / `:cpu` / `:cpu-1.0.0` | CPU | `linux/amd64`, `linux/arm64` |
-| `priyangshuxmukherjee/yolf:gpu` / `:gpu-1.0.0` | NVIDIA CUDA | `linux/amd64` |
-| `priyangshuxmukherjee/yolf:rocm` | AMD ROCm | `linux/amd64` |
-| `priyangshuxmukherjee/yolf:openvino` | Intel OpenVINO CPU/GPU | `linux/amd64` |
-| `priyangshuxmukherjee/yolf:xpu` | Intel Arc / Data Center GPU | `linux/amd64` |
+| Image tag | Runtime | Platform(s) | Status |
+|---|---|---|---|
+| `priyangshuxmukherjee/yolf:latest` / `:cpu` / `:cpu-1.0.1` | CPU | `linux/amd64` (`linux/arm64` coming soon) | **Live** |
+| `priyangshuxmukherjee/yolf:gpu` | NVIDIA CUDA | `linux/amd64` | Coming soon |
+| `priyangshuxmukherjee/yolf:rocm` | AMD ROCm | `linux/amd64` | Coming soon (preview) |
+| `priyangshuxmukherjee/yolf:openvino` | Intel OpenVINO CPU/GPU | `linux/amd64` | Coming soon (preview) |
+| `priyangshuxmukherjee/yolf:xpu` | Intel Arc / Data Center GPU | `linux/amd64` | Coming soon (preview) |
 
 Every image requires `YOLF_MODEL`. It downloads that checkpoint into `/app/weights` on first start; mount a named Docker volume (`yolf_weights:/app/weights`) or host path to reuse checkpoints across containers on any OS. There is no bundled or default checkpoint.
 

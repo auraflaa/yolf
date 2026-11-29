@@ -4,7 +4,7 @@ description: Set up, verify, and use YOLF (You Only Look Focused) for training-f
 license: PolyForm-Noncommercial-1.0.0
 compatibility: Python 3.9+ (3.11+ recommended); optional PyTorch, Ultralytics, OpenCV, or ONNX/OpenVINO/TensorRT runtime; network access for PyPI and model weights.
 metadata:
-  version: "0.1.0"
+  version: "1.0.1"
   package: "yolf"
   docs: "https://auraflaa.github.io/yolf/"
   repository: "https://github.com/auraflaa/yolf"
