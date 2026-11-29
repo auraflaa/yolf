@@ -398,3 +398,68 @@ class TestRound3Regressions(unittest.TestCase):
         with self.assertRaises(ConfigurationError) as ctx3:
             validate_config({"totally_fake_param": 123})
         self.assertEqual(ctx3.exception.code, "UNKNOWN_PARAMETER")
+
+    def test_callable_signature_filtering_and_label_preservation(self):
+        """Callables accepting only (images, conf=...) work without **kwargs and preserve custom labels."""
+        def custom_detector(images, conf=0.25):
+            out = []
+            for img in images:
+                h, w = img.shape[:2]
+                out.append([
+                    {"box": [w * 0.1, h * 0.1, w * 0.4, h * 0.4], "score": 0.91, "label": "synthetic-object", "class_id": 0},
+                    {"box": [w * 0.5, h * 0.5, w * 0.8, h * 0.8], "score": 0.85, "label": "vessel", "class_id": 7},
+                ])
+            return out
+
+        img = np.zeros((256, 256, 3), dtype=np.uint8)
+        for variant in ("base", "a", "s"):
+            with self.subTest(variant=variant):
+                det = YOLF(model=custom_detector, variant=variant, device="cpu", grid=False, enable_zoom=False)
+                res = det.predict(img)
+                self.assertIn("synthetic-object", res.labels)
+                self.assertIn("vessel", res.labels)
+                eval_labels = [
+                    b["label"] for b in res.to_evaluation("img")["img"]["bounding_boxes"]
+                ]
+                self.assertIn("synthetic-object", eval_labels)
+                self.assertIn("vessel", eval_labels)
+
+    def test_custom_class_names_injection(self):
+        """Explicit class_names override on YOLF maps numeric class IDs cleanly."""
+        def bare_detector(images):
+            return [[{"box": [10, 10, 80, 80], "score": 0.88, "class_id": 2}] for _ in images]
+
+        img = np.zeros((256, 256, 3), dtype=np.uint8)
+        det = YOLF(
+            model=bare_detector,
+            device="cpu",
+            grid=False,
+            enable_zoom=False,
+            class_names={2: "ambulance"},
+        )
+        res = det.predict(img)
+        self.assertEqual(res.labels, ["ambulance"])
+
+    def test_missing_ultralytics_raises_missing_dependency_error(self):
+        """Missing ultralytics must raise MissingDependencyError with pip install yolf[detect]."""
+        import builtins
+        from yolf.errors import MissingDependencyError
+
+        real_import = builtins.__import__
+
+        def _blocked_import(name, *args, **kwargs):
+            if name == "ultralytics" or name.startswith("ultralytics."):
+                raise ModuleNotFoundError("No module named 'ultralytics'", name="ultralytics")
+            return real_import(name, *args, **kwargs)
+
+        with tempfile.NamedTemporaryFile(suffix=".pt", delete=False) as tmp:
+            pt_path = tmp.name
+        try:
+            with patch.object(builtins, "__import__", side_effect=_blocked_import):
+                with self.assertRaises(MissingDependencyError) as ctx:
+                    YOLF(model=pt_path, device="cpu")
+            self.assertEqual(ctx.exception.code, "ULTRALYTICS_NOT_INSTALLED")
+            self.assertIn('pip install "yolf[detect]"', ctx.exception.remediation)
+        finally:
+            if os.path.exists(pt_path):
+                os.unlink(pt_path)

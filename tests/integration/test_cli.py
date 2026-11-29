@@ -355,6 +355,27 @@ class TestCLI(unittest.TestCase):
         finally:
             sys.stdout = saved_stdout
 
+    def test_cli_predict_help_minimal_by_default_and_extended_with_flag(self):
+        """predict --help is concise by default and exposes advanced flags only with -e."""
+        saved_stdout = sys.stdout
+        try:
+            sys.stdout = out_short = StringIO()
+            with self.assertRaises(SystemExit):
+                main(["predict", "--help"])
+            short_help = out_short.getvalue()
+            self.assertIn("--extended", short_help)
+            self.assertIn("--confidence", short_help)
+            self.assertNotIn("--tau-sg", short_help)
+
+            sys.stdout = out_ext = StringIO()
+            with self.assertRaises(SystemExit):
+                main(["predict", "--help", "-e"])
+            ext_help = out_ext.getvalue()
+            self.assertIn("--tau-sg", ext_help)
+            self.assertIn("--base-pass-iou", ext_help)
+        finally:
+            sys.stdout = saved_stdout
+
 
 if __name__ == "__main__":
     runner = unittest.main(exit=False)

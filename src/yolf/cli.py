@@ -356,7 +356,7 @@ def _print_detection_preview(result, limit: int = 10) -> None:
         print(f"  ... {total - shown} more; use --json for the complete result.")
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser(*, extended: bool = False) -> argparse.ArgumentParser:
     """Build the full argparse parser (import-light)."""
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument(
@@ -370,12 +370,25 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Suppress non-error output (logs still go to stderr).",
     )
+    common.add_argument(
+        "--extended",
+        "-e",
+        action="store_true",
+        help="With --help, show all advanced algorithmic hyperparameters.",
+    )
 
     # Subcommands accept the same runtime flags, but with SUPPRESS defaults so
     # ``yolf --quiet predict ...`` is not overwritten by the subparser default.
     sub_common = argparse.ArgumentParser(add_help=False)
     sub_common.add_argument("--debug", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     sub_common.add_argument("--quiet", "-q", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+    sub_common.add_argument(
+        "--extended",
+        "-e",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="With --help, show all advanced tiling, zoom, and GNMS hyperparameters.",
+    )
 
     parser = argparse.ArgumentParser(
         prog="yolf",
@@ -434,6 +447,8 @@ Examples:
   yolf predict --model yolo26s.pt aerial.jpg --json
   yolf predict --model yolo26s.pt image.tif --variant s --grid-size 800 --confidence 0.2
   yolf predict scene.jpg --model torchvision:fasterrcnn_resnet50_fpn --device cuda
+
+Tip: Pass -e / --extended with --help (e.g. 'yolf predict --help -e') for all advanced hyperparameters.
 """,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -460,7 +475,7 @@ Examples:
         action="store_true",
         help="Print one machine-readable JSON envelope (detections, telemetry, artifacts) to stdout.",
     )
-    add_hyperparameter_args(pred_parser)
+    add_hyperparameter_args(pred_parser, extended=extended)
 
     # Command: version
     subparsers.add_parser(
@@ -518,6 +533,8 @@ Examples:
   yolf serve --port 5002 --variant s --model yolo26s.pt --device cuda
   yolf serve --model yolo26s.pt --host 127.0.0.1 --port 8080 --no-zoom
   yolf serve --preset fast --model yolo26s.pt
+
+Tip: Pass -e / --extended with --help (e.g. 'yolf serve --help -e') for all advanced hyperparameters.
 """,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -535,7 +552,7 @@ Examples:
     serve_parser.add_argument("--allow-remote-images", action="store_true", default=None, help="Allow JSON 'image_url' inputs after SSRF screening. Disabled by default; pair with --allowed-hosts for a tighter allowlist.")
     serve_parser.add_argument("--input-dir", default=None, help="Root directory that local image paths must stay beneath. Use with --allow-local-paths.")
     serve_parser.add_argument("--allowed-hosts", default=None, help="Comma-separated hostnames allowed for --allow-remote-images, for example api.example.com,cdn.example.com.")
-    add_hyperparameter_args(serve_parser)
+    add_hyperparameter_args(serve_parser, extended=extended)
 
     # Command: docs (Documentation Redirection)
     docs_parser = subparsers.add_parser(
@@ -581,16 +598,23 @@ def main(argv=None):
         argv = sys.argv[1:]
     argv = list(argv)
 
+    extended = "-e" in argv or "--extended" in argv
     # The primary help is a small Rich navigation page, not argparse's full
-    # flag dump.  Per-command ``--help`` remains detailed and stable.
+    # flag dump.  Pass ``-e`` / ``--extended`` with ``--help`` for full CLI reference.
     if not argv:
         from yolf.cli_ui import run_navigation
 
         return run_navigation()
     if argv[0] in ("--help", "-h"):
+        if extended:
+            build_parser(extended=True).print_help()
+            return 0
         from yolf.cli_ui import render_overview
 
         render_overview()
+        return 0
+    if extended and len(argv) == 1:
+        build_parser(extended=True).print_help()
         return 0
     if argv[0] == "help":
         from yolf.cli_ui import render_help
@@ -600,7 +624,7 @@ def main(argv=None):
     if argv[0] in ("--update", "--upgrade"):
         argv[0] = "update"
 
-    parser = build_parser()
+    parser = build_parser(extended=extended)
     args = parser.parse_args(argv)
 
     if args.command == "update":

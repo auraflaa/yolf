@@ -10,6 +10,7 @@ Keeping this module free of torch/OpenCV/Flask is what makes ``yolf --help``,
 ``yolf --version``, and ``yolf docs`` work in a core-only installation.
 """
 
+import argparse
 import math
 from typing import Any, Dict, Iterable, Mapping, Optional, Tuple
 
@@ -330,25 +331,28 @@ def _cli_target_select(value: str) -> str:
     return clean
 
 
-def add_hyperparameter_args(parser):
+def add_hyperparameter_args(parser, *, extended: bool = False):
     """Register the shared detector/fusion hyperparameter CLI flags."""
+    def _ext(text: str) -> Any:
+        return text if extended else argparse.SUPPRESS
+
     parser.add_argument("--confidence", "--conf", "-c", type=float, default=None,
                         help="Candidate detection confidence threshold (default: 0.25)")
     parser.add_argument("--iou-threshold", "--iou", "--threshold", dest="iou_threshold",
                         type=float, default=None,
                         help="Detector NMS IoU threshold passed to the backend (default: 0.4)")
     parser.add_argument("--base-pass-iou", type=float, default=None,
-                        help="NMS IoU for the global base pass (default: 0.25)")
+                        help=_ext("NMS IoU for the global base pass (default: 0.25)"))
     parser.add_argument("--base-pass-conf", "--base-pass-confidence", dest="base_pass_conf",
                         type=float, default=None,
-                        help="Discovery confidence for the base pass (default: 0.05)")
+                        help=_ext("Discovery confidence for the base pass (default: 0.05)"))
     parser.add_argument("--global-nms-threshold", "--fusion-iou-threshold",
                         dest="global_nms_threshold", type=float, default=None,
-                        help="IoU threshold for global fusion (default: 0.4)")
+                        help=_ext("IoU threshold for global fusion (default: 0.4)"))
     parser.add_argument("--fusion", choices=["centrality_nms", "legacy_gnms"], default=None,
                         help="Fusion algorithm (default: centrality_nms)")
     parser.add_argument("--fusion-centrality-weight", type=float, default=None,
-                        help="Weight w in rank = score * ((1-w) + w*centrality) (default: 0.5)")
+                        help=_ext("Weight w in rank = score * ((1-w) + w*centrality) (default: 0.5)"))
     parser.add_argument("--centrality-mode", "--gnms-mode", dest="gnms_mode",
                         default=None,
                         help=(
@@ -357,120 +361,120 @@ def add_hyperparameter_args(parser):
                             "inner_edge_cdf, super_gaussian"
                         ))
     parser.add_argument("--sigma-scale", type=float, default=None,
-                        help="Gaussian sigma scale for the gaussian kernel (default: 0.25)")
+                        help=_ext("Gaussian sigma scale for the gaussian kernel (default: 0.25)"))
     parser.add_argument("--tau-scale", type=float, default=None,
-                        help="Sigmoid temperature scale for the inner_edge_cdf kernel (default: 0.3333)")
+                        help=_ext("Sigmoid temperature scale for the inner_edge_cdf kernel (default: 0.3333)"))
     parser.add_argument("--tau-sg", type=float, default=None,
-                        help="Flat-top scale for the super_gaussian kernel (default: 0.85)")
+                        help=_ext("Flat-top scale for the super_gaussian kernel (default: 0.85)"))
     parser.add_argument("--beta", type=float, default=None,
-                        help="Scale exponent for projection (default: 0.5)")
+                        help=_ext("Scale exponent for projection (default: 0.5)"))
     parser.add_argument("--s-min", type=float, default=None,
-                        help="Scale floor for projection (default: 0.05)")
+                        help=_ext("Scale floor for projection (default: 0.05)"))
     parser.add_argument("--lambda-pe", type=float, default=None,
-                        help="Projection penalty scaling for projection kernels (default: 1.0)")
+                        help=_ext("Projection penalty scaling for projection kernels (default: 1.0)"))
     parser.add_argument("--grid-placement", choices=["edge_clipped", "boundary_shifted"],
                         default=None,
-                        help="Coverage grid border handling: 'edge_clipped' (default) or 'boundary_shifted'")
+                        help=_ext("Coverage grid border handling: 'edge_clipped' (default) or 'boundary_shifted'"))
     parser.add_argument("--preset", default=None,
                         help="Named operating point: 'default', 'fast', 'effective_radius', or benchmark presets ('paper_campaign', 'paper', 'campaign_v3'). Explicit flags override the preset.")
 
     parser.add_argument("--grid-size", "--tile-size", dest="grid_size", type=int, default=None,
                         help="Coverage grid slice size in pixels (default: 640)")
     parser.add_argument("--static-tile-size", dest="tile_size", type=str, default=None,
-                        help="YOLF-S static tile size in pixels, or 'cell' (default: 640)")
+                        help=_ext("YOLF-S static tile size in pixels, or 'cell' (default: 640)"))
     parser.add_argument("--zoom-size", "--target-tile-size", dest="target_tile_size",
                         type=int, default=None, help="Layer-2 zoom crop size (default: 320)")
     parser.add_argument("--overlap-ratio", "--overlap", "--static-overlap", dest="overlap",
                         type=float, default=None,
-                        help="Overlap ratio between adjacent coverage/static tiles (default: 0.2 base, 0.0 a/s)")
+                        help=_ext("Overlap ratio between adjacent coverage/static tiles (default: 0.2 base, 0.0 a/s)"))
     parser.add_argument("--grid", dest="grid", action="store_true", default=None,
-                        help="Enable the native-resolution coverage grid (default: enabled)")
+                        help=_ext("Enable the native-resolution coverage grid (default: enabled)"))
     parser.add_argument("--no-grid", dest="grid", action="store_false", default=None,
-                        help="Disable the coverage grid; use only targeted refinement tiles")
+                        help=_ext("Disable the coverage grid; use only targeted refinement tiles"))
     parser.add_argument("--enable-zoom", dest="enable_zoom", action="store_true", default=None,
                         help="Enable Layer 2 zoom refinement (default: enabled)")
     parser.add_argument("--no-zoom", dest="enable_zoom", action="store_false", default=None,
                         help="Disable Layer 2 zoom refinement")
     parser.add_argument("--max-targets", type=int, default=None,
-                        help="Maximum dynamic zoom crop budget (default: 6)")
+                        help=_ext("Maximum dynamic zoom crop budget (default: 6)"))
     parser.add_argument("--max-patch", type=str, default=None,
-                        help="Total patch ceiling budget, or 'grid' for coverage grid only")
+                        help=_ext("Total patch ceiling budget, or 'grid' for coverage grid only"))
     parser.add_argument("--max-det", type=int, default=None,
-                        help="Detector cap per crop (default: Ultralytics 300; use 500 to match baseline runs)")
+                        help=_ext("Detector cap per crop (default: Ultralytics 300; use 500 to match baseline runs)"))
 
     parser.add_argument("--target-select", type=_cli_target_select,
                         choices=["uncertain", "effective_radius", "score"], default=None,
-                        help="Zoom allocation policy: 'uncertain' (uncertainty-guided) or 'effective_radius' (confidence-sorted placed-tile exclusion); 'score' for legacy scaling (default: uncertain)")
+                        help=_ext("Zoom allocation policy: 'uncertain' (uncertainty-guided) or 'effective_radius' (confidence-sorted placed-tile exclusion); 'score' for legacy scaling (default: uncertain)"))
     parser.add_argument("--target-min-count", type=int, default=None,
-                        help="Minimum priors to anchor a zoom window (default: 2)")
+                        help=_ext("Minimum priors to anchor a zoom window (default: 2)"))
     parser.add_argument("--uncertain-max-score", type=float, default=None,
-                        help="Upper confidence for uncertain priors (default: 0.5)")
+                        help=_ext("Upper confidence for uncertain priors (default: 0.5)"))
     parser.add_argument("--uncertain-max-size", type=int, default=None,
-                        help="Max box side px for uncertain priors (default: 64)")
+                        help=_ext("Max box side px for uncertain priors (default: 64)"))
     parser.add_argument("--zoom-skip-large", type=float, default=None,
-                        help="Skip zoom windows over confident objects above this size px (0 = off)")
+                        help=_ext("Skip zoom windows over confident objects above this size px (0 = off)"))
     parser.add_argument("--zoom-skip-score", type=float, default=None,
-                        help="Confidence threshold for --zoom-skip-large (default: 0.25)")
+                        help=_ext("Confidence threshold for --zoom-skip-large (default: 0.25)"))
 
     parser.add_argument("--routing", dest="routing", action="store_true", default=None,
-                        help="Enable tile-level Effective Radius routing (default: enabled for YOLF-S)")
+                        help=_ext("Enable tile-level Effective Radius routing (default: enabled for YOLF-S)"))
     parser.add_argument("--no-routing", dest="routing", action="store_false", default=None,
-                        help="Disable tile-level Effective Radius routing")
+                        help=_ext("Disable tile-level Effective Radius routing"))
     parser.add_argument("--route-conf", type=float, default=None,
-                        help="Min confidence evaluated for routing radius (default: 0.05)")
+                        help=_ext("Min confidence evaluated for routing radius (default: 0.05)"))
     parser.add_argument("--alpha-c", type=float, default=None,
                         help="Density scaling factor alpha_c (default: 1.0)")
     parser.add_argument("--alpha", type=float, default=None,
-                        help="Manual override for density alpha")
+                        help=_ext("Manual override for density alpha"))
     parser.add_argument("--radius", type=float, default=None,
-                        help="Manual override for foveal radius")
+                        help=_ext("Manual override for foveal radius"))
     parser.add_argument("--ocl", "--route-ocl", dest="ocl", choices=["image", "tile"], default=None,
-                        help="Operation calculation level (default: image base/A, tile S)")
+                        help=_ext("Operation calculation level (default: image base/A, tile S)"))
     parser.add_argument("--dynamic", dest="dynamic", action="store_true", default=None,
-                        help="Enable YOLF-S dynamic refinement (default: enabled)")
+                        help=_ext("Enable YOLF-S dynamic refinement (default: enabled)"))
     parser.add_argument("--no-dynamic", dest="dynamic", action="store_false", default=None,
-                        help="Disable YOLF-S dynamic refinement")
+                        help=_ext("Disable YOLF-S dynamic refinement"))
     parser.add_argument("--dynamic-select",
                         type=_cli_target_select,
                         choices=["uncertain", "effective_radius", "cover", "density", "score", "frs"],
                         default=None,
-                        help="YOLF-S dynamic window policy: 'uncertain' (uncertainty-guided) or 'effective_radius' (confidence-sorted exclusion) (default: uncertain)")
+                        help=_ext("YOLF-S dynamic window policy: 'uncertain' (uncertainty-guided) or 'effective_radius' (confidence-sorted exclusion) (default: uncertain)"))
     parser.add_argument("--class-aware", dest="class_aware", action="store_true", default=None,
-                        help="Run YOLF-S fusion per class (default: enabled)")
+                        help=_ext("Run YOLF-S fusion per class (default: enabled)"))
     parser.add_argument("--class-agnostic", dest="class_aware", action="store_false", default=None,
-                        help="Merge classes during YOLF-S fusion")
+                        help=_ext("Merge classes during YOLF-S fusion"))
     parser.add_argument("--sort-by-centrality", dest="sort_by_centrality",
                         action="store_true", default=None,
-                        help="Sort legacy GNMS candidates by centrality instead of score")
+                        help=_ext("Sort legacy GNMS candidates by centrality instead of score"))
     parser.add_argument("--diagnostics", dest="diagnostics", action="store_true", default=None,
-                        help="Include per-detection YOLF-S routing provenance")
+                        help=_ext("Include per-detection YOLF-S routing provenance"))
 
     parser.add_argument("--zoom-filter", dest="zoom_filter", action="store_true", default=None,
-                        help="Enable zoom scale-aware filter (default: enabled)")
+                        help=_ext("Enable zoom scale-aware filter (default: enabled)"))
     parser.add_argument("--no-zoom-filter", dest="zoom_filter", action="store_false", default=None,
-                        help="Disable zoom scale-aware filter")
+                        help=_ext("Disable zoom scale-aware filter"))
     parser.add_argument("--zoom-max-box", type=float, default=None,
-                        help="Max box px allowed from zoom crops (default: 160)")
+                        help=_ext("Max box px allowed from zoom crops (default: 160)"))
     parser.add_argument("--edge-px", type=int, default=None,
-                        help="Margin px to reject boundary edge boxes (default: 2)")
+                        help=_ext("Margin px to reject boundary edge boxes (default: 2)"))
     parser.add_argument("--base-trust-px", type=float, default=None,
-                        help="Size px above which base boxes receive C=1.1 (default: 160)")
+                        help=_ext("Size px above which base boxes receive C=1.1 (default: 160)"))
     parser.add_argument("--base-centrality-scale", type=float, default=None,
-                        help="Centrality multiplier for smaller base boxes (default: 0.5)")
+                        help=_ext("Centrality multiplier for smaller base boxes (default: 0.5)"))
     parser.add_argument("--fragment-contain", type=float, default=None,
-                        help="Containment threshold for dropping interior fragments (base only; default: 0.8)")
+                        help=_ext("Containment threshold for dropping interior fragments (base only; default: 0.8)"))
     parser.add_argument("--grid-edge-drop", dest="grid_edge_drop", action="store_true", default=None,
-                        help="Drop boxes cut by inner grid seams (base only; default: enabled)")
+                        help=_ext("Drop boxes cut by inner grid seams (base only; default: enabled)"))
     parser.add_argument("--no-grid-edge-drop", dest="grid_edge_drop", action="store_false", default=None,
-                        help="Keep boxes cut by grid seams")
+                        help=_ext("Keep boxes cut by grid seams"))
     parser.add_argument("--frs", dest="frs", action="store_true", default=None,
-                        help="Enable Foveated Redundancy Suppression (default: enabled; active with score/FRS selection)")
+                        help=_ext("Enable Foveated Redundancy Suppression (default: enabled; active with score/FRS selection)"))
     parser.add_argument("--no-frs", dest="frs", action="store_false", default=None,
-                        help="Disable Foveated Redundancy Suppression")
+                        help=_ext("Disable Foveated Redundancy Suppression"))
     parser.add_argument("--frs-dynamic", dest="frs_dynamic", action="store_true", default=None,
-                        help="Enable dynamic rho sizing for FRS (default: enabled)")
+                        help=_ext("Enable dynamic rho sizing for FRS (default: enabled)"))
     parser.add_argument("--no-frs-dynamic", dest="frs_dynamic", action="store_false", default=None,
-                        help="Disable dynamic rho sizing for FRS")
+                        help=_ext("Disable dynamic rho sizing for FRS"))
     return parser
 
 

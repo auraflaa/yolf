@@ -1105,21 +1105,32 @@ class DetectionResult:
 class ModelDatasetBridge:
     """Adapt a :class:`BaseDetectionModel` to the pipeline Dataset interface."""
 
-    def __init__(self, model_adapter: BaseDetectionModel, device: str = "cpu"):
+    def __init__(
+        self,
+        model_adapter: BaseDetectionModel,
+        device: str = "cpu",
+        class_names: Optional[Union[Dict[int, str], List[str]]] = None,
+    ):
         self.model = model_adapter
         self.device = str(device)
         self.torch_device = torch.device("cpu")
         self.dname = "model"
         names_dict = (
-            getattr(model_adapter, "names", None)
-            or getattr(model_adapter, "class_names", None)
-            or getattr(model_adapter, "id2label", None)
+            class_names
+            if class_names is not None
+            else (
+                getattr(model_adapter, "names", None)
+                or getattr(model_adapter, "class_names", None)
+                or getattr(model_adapter, "id2label", None)
+            )
         )
         if not names_dict:
             inner_model = getattr(model_adapter, "model", None)
             names_dict = getattr(inner_model, "names", None) or getattr(
                 getattr(inner_model, "config", None), "id2label", None
             )
+        self._explicit_names = bool(names_dict)
+        self._dynamic_names: Dict[int, str] = {}
         if isinstance(names_dict, dict):
             normalized_names: Dict[int, str] = {}
             for key, value in names_dict.items():
@@ -1142,7 +1153,9 @@ class ModelDatasetBridge:
         return list(self._seen_labels)
 
     def label(self, class_id: int) -> str:
-        if 0 <= class_id < len(self.names):
+        if class_id in self._dynamic_names:
+            lbl = self._dynamic_names[class_id]
+        elif 0 <= class_id < len(self.names):
             lbl = self.names[class_id]
         else:
             lbl = str(class_id)
@@ -1186,8 +1199,16 @@ class ModelDatasetBridge:
                 for det in det_records:
                     b = det["box"]
                     score = float(det.get("score", 0.0))
-                    cls_id = float(det.get("class_id", 0))
-                    lbl = det.get("label", str(int(cls_id)))
+                    cls_idx = int(det.get("class_id", 0))
+                    cls_id = float(cls_idx)
+                    lbl = str(det.get("label", str(cls_idx)))
+                    if lbl and (
+                        not self._explicit_names
+                        or cls_idx >= len(self.names)
+                        or self.names[cls_idx] == str(cls_idx)
+                    ):
+                        if lbl != str(cls_idx):
+                            self._dynamic_names[cls_idx] = lbl
                     self._seen_labels.add(lbl)
                     rows.append(
                         [
@@ -1323,6 +1344,7 @@ class YOLF:
         radius: Optional[float] = None,
         max_history: Optional[int] = 1000,
         retain_source_image: bool = True,
+        class_names: Optional[Union[Dict[int, str], List[str]]] = None,
         **kwargs,
     ):
         if model is _REQUIRED_MODEL or model is None or (
@@ -1484,6 +1506,9 @@ class YOLF:
         )
         self.radius = config.get("radius")
 
+        adapter_kwargs: Dict[str, Any] = {}
+        if class_names is not None:
+            adapter_kwargs["class_names"] = class_names
         try:
             self.model_adapter = create_model_adapter(
                 model,
@@ -1491,6 +1516,7 @@ class YOLF:
                 backend=self.backend,
                 provider=self.provider,
                 backend_options=self.backend_options,
+                **adapter_kwargs,
             )
         except YOLFError:
             raise
@@ -1522,7 +1548,7 @@ class YOLF:
         if device in (None, "", "auto", "default"):
             self.device = getattr(self.model_adapter, "device", self.device)
         self._dataset_bridge = ModelDatasetBridge(
-            self.model_adapter, device=self.device
+            self.model_adapter, device=self.device, class_names=class_names
         )
 
         self.last_result: Optional[DetectionResult] = None

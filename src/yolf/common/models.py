@@ -538,13 +538,22 @@ class UltralyticsModelAdapter(BaseDetectionModel):
                 try:
                     from ultralytics import RTDETR
                     self.model = RTDETR(path)
+                except ImportError:
+                    raise
                 except Exception:
                     from ultralytics import YOLO
                     self.model = YOLO(path, task=self.task)
             else:
                 from ultralytics import YOLO
                 self.model = YOLO(path, task=self.task)
-        except ConfigurationError:
+        except ImportError as err:
+            raise MissingDependencyError(
+                f"Ultralytics runtime is required to load '{path}': {err}",
+                code="ULTRALYTICS_NOT_INSTALLED",
+                details={"path": path, "error": str(err)},
+                remediation='Install detection dependencies with: pip install "yolf[detect]"',
+            ) from err
+        except (ConfigurationError, MissingDependencyError):
             raise
         except Exception as err:
             if not os.path.exists(path):
@@ -894,10 +903,11 @@ class TorchvisionDetectionAdapter(BaseDetectionModel):
         try:
             import torchvision.models.detection as tv_detection
         except ImportError as err:
-            raise ModelLoadError(
+            raise MissingDependencyError(
                 "torchvision is required to load Torchvision detection models.",
-                code="TORCHVISION_MISSING",
-                remediation="Run `pip install torchvision` to enable Torchvision detection models.",
+                code="TORCHVISION_NOT_INSTALLED",
+                details={"error": str(err)},
+                remediation='Install detection dependencies with: pip install "yolf[detect]"',
             ) from err
 
         if not hasattr(tv_detection, clean_name):
@@ -1028,8 +1038,15 @@ class HuggingFaceModelAdapter(BaseDetectionModel):
                         ),
                     ) from err
             self.model.eval()
-        except (ConfigurationError, HardwareDeviceError):
+        except (ConfigurationError, HardwareDeviceError, MissingDependencyError):
             raise
+        except ImportError as e:
+            raise MissingDependencyError(
+                f"transformers is required to load Hugging Face model {self.model_id!r}: {e}",
+                code="TRANSFORMERS_NOT_INSTALLED",
+                details={"model_id": self.model_id, "error": str(e)},
+                remediation='Install Hugging Face dependencies with: pip install "yolf[hf]"',
+            ) from e
         except Exception as e:
             logger.warning(f"Failed to load Hugging Face model {self.model_id}: {e}")
             raise ModelLoadError(
@@ -1169,31 +1186,56 @@ class CallableDetectionAdapter(BaseDetectionModel):
 
     backend_name = "callable"
 
-    def __init__(self, fn: Callable, device: Optional[str] = None, **kwargs):
+    def __init__(
+        self,
+        fn: Callable,
+        device: Optional[str] = None,
+        class_names: Optional[Union[Dict[int, str], List[str]]] = None,
+        **kwargs,
+    ):
         super().__init__(model_path="callable", device=device, **kwargs)
         self.fn = fn
+        resolved_names = (
+            class_names
+            if class_names is not None
+            else getattr(fn, "names", getattr(fn, "class_names", None))
+        )
+        self.class_names = resolved_names
+        if resolved_names is not None:
+            self.names = resolved_names
 
     def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
         if not images:
             return []
+        candidate_kwargs: Dict[str, Any] = {"conf": conf, **kwargs}
         try:
             signature = inspect.signature(self.fn)
-            accepts_conf = "conf" in signature.parameters or any(
+            has_var_kw = any(
                 parameter.kind == parameter.VAR_KEYWORD
                 for parameter in signature.parameters.values()
             )
-        except (TypeError, ValueError):
-            accepts_conf = True
-        try:
-            if accepts_conf:
-                raw_output = self.fn(images, conf=conf, **kwargs)
+            if has_var_kw:
+                call_kwargs = candidate_kwargs
             else:
-                raw_output = self.fn(images)
+                call_kwargs = {
+                    k: v
+                    for k, v in candidate_kwargs.items()
+                    if k in signature.parameters
+                }
+        except (TypeError, ValueError):
+            call_kwargs = {"conf": conf}
+        try:
+            raw_output = self.fn(images, **call_kwargs)
         except Exception as err:
             raise InferenceError(f"Callable model failed: {err}", code="CALLABLE_FAILED") from err
 
         image_shapes = [img.shape[:2] for img in images]
-        return normalize_detection_output(raw_output, image_shapes=image_shapes, conf_threshold=conf)
+        return normalize_detection_output(
+            raw_output,
+            image_shapes=image_shapes,
+            conf_threshold=conf,
+            class_names=self.class_names,
+        )
 
 
 class MockDetectionModel(BaseDetectionModel):
