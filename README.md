@@ -34,11 +34,11 @@
 > [Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/).
 
 <p align="center">
-  <img src="docs-src/assets/yolf-banner.jpg" alt="Base YOLF (YOLO26s) detections at a VisDrone intersection with cars, pedestrians, and a motorcycle" width="100%">
+  <img src="https://raw.githubusercontent.com/auraflaa/yolf/main/docs-src/assets/yolf-banner.jpg" alt="Base YOLF (YOLO26s) detections at a VisDrone intersection with cars, pedestrians, and a motorcycle" width="100%">
 </p>
 
 <p align="center">
-  <sub>Base YOLF detections at a VisDrone intersection (cars, pedestrians, and a motorcycle) using compact <strong>YOLO26s</strong>. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="docs-src/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
+  <sub>Base YOLF detections at a VisDrone intersection (cars, pedestrians, and a motorcycle) using compact <strong>YOLO26s</strong>. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="https://raw.githubusercontent.com/auraflaa/yolf/main/docs-src/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
 </p>
 
 ---
@@ -59,11 +59,11 @@ YOLF does **not** retrain or modify the detector weights. It changes *where* and
 > **Compute model:** the coverage grid is still evaluated by default. YOLF saves compute by avoiding a uniform *fine-grained* scan of the whole image, not by skipping coarse coverage. The `--no-grid` ablation runs only discovery plus targeted windows.
 
 <p align="center">
-  <img src="docs-src/assets/yolf-demo.gif" alt="Animated Base YOLF (YOLO26s) pipeline on a VisDrone aerial highway scene: global discovery pass in blue (11 detections), sliding static coverage grid, 4 dynamic targeted zoom crops, and geometry-aware fusion converging to 20 green final detections" width="100%">
+  <img src="https://raw.githubusercontent.com/auraflaa/yolf/main/docs-src/assets/yolf-demo.gif" alt="Animated Base YOLF (YOLO26s) pipeline on a VisDrone aerial highway scene: global discovery pass in blue (11 detections), sliding static coverage grid, 4 dynamic targeted zoom crops, and geometry-aware fusion converging to 20 green final detections" width="100%">
 </p>
 
 <p align="center">
-  <sub>Literal Base YOLF (<strong>YOLO26s</strong>) execution trace on a VisDrone aerial highway scene: <strong>blue</strong> temporary detections from the global discovery pass (11 objects, 1 person) and sliding coverage/zoom windows, <strong>dashed red</strong> suppressed duplicates during geometry-aware fusion (67 removed), and <strong>green</strong> final converged detections (20 objects, 8 people). Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="docs-src/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
+  <sub>Literal Base YOLF (<strong>YOLO26s</strong>) execution trace on a VisDrone aerial highway scene: <strong>blue</strong> temporary detections from the global discovery pass (11 objects, 1 person) and sliding coverage/zoom windows, <strong>dashed red</strong> suppressed duplicates during geometry-aware fusion (67 removed), and <strong>green</strong> final converged detections (20 objects, 8 people). Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="https://raw.githubusercontent.com/auraflaa/yolf/main/docs-src/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
 </p>
 
 ---
@@ -74,9 +74,9 @@ Evaluated with fixed defaults across five imaging domains and five detector arch
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs-src/assets/yolf-benchmarks-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs-src/assets/yolf-benchmarks.png">
-    <img src="docs-src/assets/yolf-benchmarks.png" alt="YOLF benchmark comparison across VisDrone-val, MOT17Det, KITTI, FLIR Thermal, and VisDrone seam fragmentation" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/auraflaa/yolf/main/docs-src/assets/yolf-benchmarks-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/auraflaa/yolf/main/docs-src/assets/yolf-benchmarks.png">
+    <img src="https://raw.githubusercontent.com/auraflaa/yolf/main/docs-src/assets/yolf-benchmarks.png" alt="YOLF benchmark comparison across VisDrone-val, MOT17Det, KITTI, FLIR Thermal, and VisDrone seam fragmentation" width="100%">
   </picture>
 </p>
 
