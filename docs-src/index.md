@@ -28,11 +28,6 @@ deploying a specific accelerator. Use your detector library for the model and
 its local post-processing; YOLF owns coverage, resolution, and global
 reconciliation.
 
-!!! warning "Pre-release"
-    `v0.1.0` is the first public release. Until it is published, install from a
-    checkout (`pip install -e ".[detect]"`) or a local wheel; PyPI and Docker
-    Hub artifacts may not exist yet.
-
 ```bash
 pip install "yolf[detect]"
 ```

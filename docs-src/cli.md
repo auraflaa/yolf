@@ -5,10 +5,6 @@ description: "Every YOLF command and flag: predict, serve, env, docs, JSON outpu
 
 # Command-Line Interface (CLI) Reference
 
-!!! note "Pre-release"
-    The examples assume `yolf` is installed. Until `v0.1.0` is published,
-    install from a checkout or a local wheel.
-
 The `yolf` command-line executable provides direct access to all execution
 modalities, diagnostics, and online documentation:
 - **`yolf`** / **`yolf --help`**: A small Rich navigation overview. With no

@@ -20,8 +20,8 @@ versions without installing anything. The JSON form is stable for scripts:
 
 ```json
 {
-  "current_version": "0.1.0",
-  "latest_version": "0.1.1",
+  "current_version": "1.0.0",
+  "latest_version": "1.0.1",
   "update_available": true,
   "checked": true
 }

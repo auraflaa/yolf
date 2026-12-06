@@ -5,10 +5,6 @@ description: "YOLF, YOLFA, YOLFS, DetectionResult, model adapters, configuration
 
 # Python API Reference
 
-!!! note "Pre-release"
-    The examples assume `yolf` is installed. Until `v0.1.0` is published,
-    install from a checkout or a local wheel.
-
 ## Framework Classes: `YOLF`, `YOLFA`, `YOLFS`
 
 The primary interface for YOLF when used as a Python package (Modality 1).

@@ -5,11 +5,6 @@ description: "Install YOLF from PyPI, choose CPU, CUDA, ROCm, MPS, XPU, OpenVINO
 
 # Installation Guide
 
-!!! warning "Pre-release"
-    `v0.1.0` is the first public release. Until it is published, install from a
-    checkout (`pip install -e ".[detect]"`) or a local wheel; PyPI and Docker
-    Hub artifacts may not exist yet.
-
 ## 1. Install
 
 ```bash

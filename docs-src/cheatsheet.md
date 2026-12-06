@@ -5,10 +5,6 @@ description: "Copy-paste YOLF snippets for the Python API, CLI, server, Docker, 
 
 # YOLF Cheatsheet
 
-!!! note "Pre-release"
-    Until `v0.1.0` is published, install from a checkout or a local wheel. The
-    PyPI and Docker Hub commands below assume the release artifacts exist.
-
 ## Install
 
 ```bash

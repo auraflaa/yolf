@@ -7,11 +7,6 @@ description: "Run adaptive small-object detection in Python, from the CLI, throu
 
 Get up and running with YOLF across its 3 distinct execution modalities.
 
-!!! warning "Pre-release"
-    `v0.1.0` is the first public release. Until it is published, install from a
-    checkout (`pip install -e ".[detect]"`) or a local wheel; PyPI and Docker
-    Hub artifacts may not exist yet.
-
 ---
 
 ## 1. Installation

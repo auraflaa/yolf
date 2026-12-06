@@ -5,11 +5,6 @@ description: "Frequently asked questions about YOLF installation, detectors, var
 
 # Frequently Asked Questions
 
-!!! warning "Pre-release"
-    `v0.1.0` is the first public release. Until it is published, install from a
-    checkout (`pip install -e ".[detect]"`) or a local wheel; PyPI and Docker
-    Hub artifacts may not exist yet.
-
 ### What is YOLF?
 
 YOLF is a training-free inference layer for high-resolution imagery. It wraps a
