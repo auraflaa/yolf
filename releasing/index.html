@@ -1368,21 +1368,38 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#docker-hub-tags" class="md-nav__link">
+  <a href="#docker-hub-ghcr-tags" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Docker Hub tags
+        Docker Hub &amp; GHCR tags
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Docker Hub &amp; GHCR tags">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#release-verification-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Release verification status
       
     </span>
   </a>
   
 </li>
+        
+      </ul>
+    </nav>
+  
+</li>
       
         <li class="md-nav__item">
-  <a href="#docker-hub-secrets" class="md-nav__link">
+  <a href="#docker-hub-ghcr-secrets" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Docker Hub secrets
+        Docker Hub &amp; GHCR secrets
       
     </span>
   </a>
@@ -1520,21 +1537,38 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#docker-hub-tags" class="md-nav__link">
+  <a href="#docker-hub-ghcr-tags" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Docker Hub tags
+        Docker Hub &amp; GHCR tags
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Docker Hub &amp; GHCR tags">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#release-verification-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Release verification status
       
     </span>
   </a>
   
 </li>
+        
+      </ul>
+    </nav>
+  
+</li>
       
         <li class="md-nav__item">
-  <a href="#docker-hub-secrets" class="md-nav__link">
+  <a href="#docker-hub-ghcr-secrets" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Docker Hub secrets
+        Docker Hub &amp; GHCR secrets
       
     </span>
   </a>
@@ -1798,9 +1832,11 @@ Release publication.</p>
 </code></pre></div>
 <p>There is no tag-push trigger and no <code>PUBLISH_DOCKER</code> repository variable. Both
 publication choices are made in the manual workflow dispatch.</p>
-<h2 id="docker-hub-tags">Docker Hub tags<a class="headerlink" href="#docker-hub-tags" title="Permanent link">&para;</a></h2>
-<p>CPU and OpenVINO CPU images are supported. CUDA, ROCm, OpenVINO GPU, and
-Intel XPU images are published for evaluation and remain <strong>in preview</strong>.</p>
+<h2 id="docker-hub-ghcr-tags">Docker Hub &amp; GHCR tags<a class="headerlink" href="#docker-hub-ghcr-tags" title="Permanent link">&para;</a></h2>
+<p>CPU (<code>linux/amd64</code>) is published and verified on Docker Hub (<code>priyangshuxmukherjee/yolf</code>).
+Multi-arch CPU (<code>linux/arm64</code>), CUDA, ROCm, OpenVINO, Intel XPU images, and the
+GitHub Container Registry (<code>ghcr.io/auraflaa/yolf</code>) mirror are configured in
+<code>.github/workflows/release.yml</code> and marked <strong>coming soon</strong> until built and pushed via CI.</p>
 <table>
 <thead>
 <tr>
@@ -1812,82 +1848,60 @@ Intel XPU images are published for evaluation and remain <strong>in preview</str
 </thead>
 <tbody>
 <tr>
-<td><code>&lt;image&gt;:0.1.0</code></td>
-<td>CPU</td>
-<td>Supported</td>
-<td>Immutable CPU release tag (use this in production)</td>
-</tr>
-<tr>
-<td><code>&lt;image&gt;:latest</code></td>
-<td>CPU</td>
-<td>Supported</td>
-<td>Most recent CPU release</td>
-</tr>
-<tr>
-<td><code>&lt;image&gt;:cpu</code></td>
-<td>CPU</td>
-<td>Supported</td>
-<td>Most recent CPU release</td>
-</tr>
-<tr>
-<td><code>&lt;image&gt;:cpu-0.1.0</code></td>
-<td>CPU</td>
-<td>Supported</td>
-<td>Immutable CPU release tag</td>
+<td><code>&lt;image&gt;:1.0.1</code> / <code>:latest</code> / <code>:cpu</code> / <code>:cpu-1.0.1</code></td>
+<td>CPU (<code>linux/amd64</code>)</td>
+<td><strong>Live &amp; verified</strong></td>
+<td>Published CPU release (<code>linux/arm64</code> coming soon)</td>
 </tr>
 <tr>
 <td><code>&lt;image&gt;:gpu</code>, <code>&lt;image&gt;:cuda</code></td>
 <td>CUDA</td>
-<td>Preview</td>
+<td>Coming soon (preview)</td>
 <td>Moving CUDA tags</td>
 </tr>
 <tr>
-<td><code>&lt;image&gt;:gpu-0.1.0</code>, <code>&lt;image&gt;:cuda-0.1.0</code></td>
+<td><code>&lt;image&gt;:gpu-&lt;ver&gt;</code>, <code>&lt;image&gt;:cuda-&lt;ver&gt;</code></td>
 <td>CUDA</td>
-<td>Preview</td>
+<td>Coming soon (preview)</td>
 <td>Immutable CUDA tags</td>
 </tr>
 <tr>
-<td><code>&lt;image&gt;:rocm</code></td>
+<td><code>&lt;image&gt;:rocm</code>, <code>&lt;image&gt;:rocm-&lt;ver&gt;</code></td>
 <td>AMD ROCm</td>
-<td>Preview</td>
-<td>Moving ROCm tag</td>
+<td>Coming soon (preview)</td>
+<td>ROCm tags</td>
 </tr>
 <tr>
-<td><code>&lt;image&gt;:rocm-0.1.0</code></td>
-<td>AMD ROCm</td>
-<td>Preview</td>
-<td>Immutable ROCm tag</td>
-</tr>
-<tr>
-<td><code>&lt;image&gt;:openvino</code></td>
+<td><code>&lt;image&gt;:openvino</code>, <code>&lt;image&gt;:openvino-&lt;ver&gt;</code></td>
 <td>Intel OpenVINO</td>
-<td>Preview</td>
-<td>Moving OpenVINO tag</td>
+<td>Coming soon (preview)</td>
+<td>OpenVINO tags</td>
 </tr>
 <tr>
-<td><code>&lt;image&gt;:openvino-0.1.0</code></td>
-<td>Intel OpenVINO</td>
-<td>Preview</td>
-<td>Immutable OpenVINO tag</td>
-</tr>
-<tr>
-<td><code>&lt;image&gt;:xpu</code></td>
+<td><code>&lt;image&gt;:xpu</code>, <code>&lt;image&gt;:xpu-&lt;ver&gt;</code></td>
 <td>Intel XPU</td>
-<td>Preview</td>
-<td>Moving XPU tag</td>
-</tr>
-<tr>
-<td><code>&lt;image&gt;:xpu-0.1.0</code></td>
-<td>Intel XPU</td>
-<td>Preview</td>
-<td>Immutable XPU tag</td>
+<td>Coming soon (preview)</td>
+<td>Intel XPU tags</td>
 </tr>
 </tbody>
 </table>
-<p>The image name defaults to <code>priyangshuxmukherjee/yolf</code>. Set the <code>DOCKERHUB_IMAGE</code>
-repository variable to use another namespace, for example
-<code>my-org/yolf</code>. It must include a namespace (<code>&lt;account&gt;/&lt;repository&gt;</code>).</p>
+<p>The Docker Hub image defaults to <code>priyangshuxmukherjee/yolf</code> (override with the
+<code>DOCKERHUB_IMAGE</code> repository variable). In CI, every Docker publish job also
+authenticates to <code>ghcr.io</code> with <code>GITHUB_TOKEN</code> (<code>packages: write</code>) and mirrors
+the same tags to <code>ghcr.io/auraflaa/yolf</code> with OCI <code>org.opencontainers.image.*</code>
+metadata (including <code>annotation-index.org.opencontainers.image.description</code> for
+multi-arch manifests).</p>
+<h3 id="release-verification-status">Release verification status<a class="headerlink" href="#release-verification-status" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Run and verified:</strong></li>
+<li>PyPI <code>yolf 1.0.1</code> (<code>pip install yolf</code> / <code>pip install "yolf[detect]"</code>), wheel and sdist uploaded and live.</li>
+<li>Docker Hub CPU image (<code>priyangshuxmukherjee/yolf:1.0.1</code>, <code>:cpu-1.0.1</code>, <code>:cpu</code>, <code>:latest</code>, <code>linux/amd64</code>): built, container import/version checked (<code>yolf.__version__ == "1.0.1"</code>, <code>yolf.server.create_app</code>), and pushed.</li>
+<li><code>docker/docker-compose.yml</code> validated with <code>docker compose config -q</code> (cross-OS <code>yolf_weights</code> named volume).</li>
+<li>GitHub Release <code>v1.0.1</code> published with wheel/sdist assets and MkDocs deployed to <code>gh-pages</code>.</li>
+<li><strong>Not yet run / unverified:</strong></li>
+<li>End-to-end GitHub Actions <code>release.yml</code> execution (PyPI OIDC Trusted Publishing, multi-arch <code>linux/arm64</code> CPU build, and <code>ghcr.io/auraflaa/yolf</code> mirror push) — pending CI budget availability.</li>
+<li>Container builds and pushes for CUDA (<code>:gpu</code>), ROCm (<code>:rocm</code>), OpenVINO (<code>:openvino</code>), Intel XPU (<code>:xpu</code>), and standalone PyPI <code>docker/Dockerfile</code> — not yet built or runtime-tested in containers.</li>
+</ul>
 <p>Docker publication is a manual choice. Set <code>publish_docker: true</code> in the
 Release workflow when you want the images; leave it false for a package-only
 release. There is no tag-triggered default.</p>
@@ -1920,8 +1934,8 @@ argument so the installed package and OCI labels stay aligned with PyPI:</p>
 </code></pre></div>
 <p>The CUDA build can start on a CPU-only host with <code>-e YOLF_DEVICE=cpu</code>, but the
 CPU image is smaller and is the correct choice there.</p>
-<h2 id="docker-hub-secrets">Docker Hub secrets<a class="headerlink" href="#docker-hub-secrets" title="Permanent link">&para;</a></h2>
-<p>Add these <strong>repository secrets</strong> (Settings → Secrets and variables → Actions):</p>
+<h2 id="docker-hub-ghcr-secrets">Docker Hub &amp; GHCR secrets<a class="headerlink" href="#docker-hub-ghcr-secrets" title="Permanent link">&para;</a></h2>
+<p>Add these <strong>environment secrets</strong> inside the protected <code>release</code> environment (Settings → Environments → <code>release</code>):</p>
 <table>
 <thead>
 <tr>
@@ -1932,7 +1946,7 @@ CPU image is smaller and is the correct choice there.</p>
 <tbody>
 <tr>
 <td><code>DOCKERHUB_USERNAME</code></td>
-<td>Docker Hub account that owns the image namespace</td>
+<td>Docker Hub account that owns the image namespace (<code>priyangshuxmukherjee</code>)</td>
 </tr>
 <tr>
 <td><code>DOCKERHUB_TOKEN</code></td>
@@ -1940,6 +1954,7 @@ CPU image is smaller and is the correct choice there.</p>
 </tr>
 </tbody>
 </table>
+<p>GHCR (<code>ghcr.io/auraflaa/yolf</code>) uses the built-in <code>GITHUB_TOKEN</code> (<code>packages: write</code>) and requires no extra secret. For PyPI, configure Trusted Publishing (OIDC) or add <code>PYPI_API_TOKEN</code> inside the <code>pypi</code> environment.</p>
 <p>If the publish job stops with
 <code>Docker Hub credentials are missing</code>, add both secrets exactly as named above.
 If it stops with <code>is not a namespaced Docker Hub repository</code>, set
