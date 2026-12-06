@@ -138,29 +138,39 @@ gh workflow run Release --ref v0.1.0 \
 There is no tag-push trigger and no `PUBLISH_DOCKER` repository variable. Both
 publication choices are made in the manual workflow dispatch.
 
-## Docker Hub tags
+## Docker Hub & GHCR tags
 
-CPU and OpenVINO CPU images are supported. CUDA, ROCm, OpenVINO GPU, and
-Intel XPU images are published for evaluation and remain **in preview**.
+CPU (`linux/amd64`) is published and verified on Docker Hub (`priyangshuxmukherjee/yolf`).
+Multi-arch CPU (`linux/arm64`), CUDA, ROCm, OpenVINO, Intel XPU images, and the
+GitHub Container Registry (`ghcr.io/auraflaa/yolf`) mirror are configured in
+`.github/workflows/release.yml` and marked **coming soon** until built and pushed via CI.
 
 | Tag | Runtime | Status | Meaning |
 |---|---|---|---|
-| `<image>:0.1.0` | CPU | Supported | Immutable CPU release tag (use this in production) |
-| `<image>:latest` | CPU | Supported | Most recent CPU release |
-| `<image>:cpu` | CPU | Supported | Most recent CPU release |
-| `<image>:cpu-0.1.0` | CPU | Supported | Immutable CPU release tag |
-| `<image>:gpu`, `<image>:cuda` | CUDA | Preview | Moving CUDA tags |
-| `<image>:gpu-0.1.0`, `<image>:cuda-0.1.0` | CUDA | Preview | Immutable CUDA tags |
-| `<image>:rocm` | AMD ROCm | Preview | Moving ROCm tag |
-| `<image>:rocm-0.1.0` | AMD ROCm | Preview | Immutable ROCm tag |
-| `<image>:openvino` | Intel OpenVINO | Preview | Moving OpenVINO tag |
-| `<image>:openvino-0.1.0` | Intel OpenVINO | Preview | Immutable OpenVINO tag |
-| `<image>:xpu` | Intel XPU | Preview | Moving XPU tag |
-| `<image>:xpu-0.1.0` | Intel XPU | Preview | Immutable XPU tag |
+| `<image>:1.0.1` / `:latest` / `:cpu` / `:cpu-1.0.1` | CPU (`linux/amd64`) | **Live & verified** | Published CPU release (`linux/arm64` coming soon) |
+| `<image>:gpu`, `<image>:cuda` | CUDA | Coming soon (preview) | Moving CUDA tags |
+| `<image>:gpu-<ver>`, `<image>:cuda-<ver>` | CUDA | Coming soon (preview) | Immutable CUDA tags |
+| `<image>:rocm`, `<image>:rocm-<ver>` | AMD ROCm | Coming soon (preview) | ROCm tags |
+| `<image>:openvino`, `<image>:openvino-<ver>` | Intel OpenVINO | Coming soon (preview) | OpenVINO tags |
+| `<image>:xpu`, `<image>:xpu-<ver>` | Intel XPU | Coming soon (preview) | Intel XPU tags |
 
-The image name defaults to `priyangshuxmukherjee/yolf`. Set the `DOCKERHUB_IMAGE`
-repository variable to use another namespace, for example
-`my-org/yolf`. It must include a namespace (`<account>/<repository>`).
+The Docker Hub image defaults to `priyangshuxmukherjee/yolf` (override with the
+`DOCKERHUB_IMAGE` repository variable). In CI, every Docker publish job also
+authenticates to `ghcr.io` with `GITHUB_TOKEN` (`packages: write`) and mirrors
+the same tags to `ghcr.io/auraflaa/yolf` with OCI `org.opencontainers.image.*`
+metadata (including `annotation-index.org.opencontainers.image.description` for
+multi-arch manifests).
+
+### Release verification status
+
+- **Run and verified:**
+  - PyPI `yolf 1.0.1` (`pip install yolf` / `pip install "yolf[detect]"`), wheel and sdist uploaded and live.
+  - Docker Hub CPU image (`priyangshuxmukherjee/yolf:1.0.1`, `:cpu-1.0.1`, `:cpu`, `:latest`, `linux/amd64`): built, container import/version checked (`yolf.__version__ == "1.0.1"`, `yolf.server.create_app`), and pushed.
+  - `docker/docker-compose.yml` validated with `docker compose config -q` (cross-OS `yolf_weights` named volume).
+  - GitHub Release `v1.0.1` published with wheel/sdist assets and MkDocs deployed to `gh-pages`.
+- **Not yet run / unverified:**
+  - End-to-end GitHub Actions `release.yml` execution (PyPI OIDC Trusted Publishing, multi-arch `linux/arm64` CPU build, and `ghcr.io/auraflaa/yolf` mirror push) — pending CI budget availability.
+  - Container builds and pushes for CUDA (`:gpu`), ROCm (`:rocm`), OpenVINO (`:openvino`), Intel XPU (`:xpu`), and standalone PyPI `docker/Dockerfile` — not yet built or runtime-tested in containers.
 
 Docker publication is a manual choice. Set `publish_docker: true` in the
 Release workflow when you want the images; leave it false for a package-only
@@ -202,14 +212,16 @@ docker build --build-arg YOLF_BUILD_VERSION=0.1.0 \
 The CUDA build can start on a CPU-only host with `-e YOLF_DEVICE=cpu`, but the
 CPU image is smaller and is the correct choice there.
 
-## Docker Hub secrets
+## Docker Hub & GHCR secrets
 
-Add these **repository secrets** (Settings → Secrets and variables → Actions):
+Add these **environment secrets** inside the protected `release` environment (Settings → Environments → `release`):
 
 | Secret | Value |
 |---|---|
-| `DOCKERHUB_USERNAME` | Docker Hub account that owns the image namespace |
+| `DOCKERHUB_USERNAME` | Docker Hub account that owns the image namespace (`priyangshuxmukherjee`) |
 | `DOCKERHUB_TOKEN` | Docker Hub access token with **Read & Write** scope |
+
+GHCR (`ghcr.io/auraflaa/yolf`) uses the built-in `GITHUB_TOKEN` (`packages: write`) and requires no extra secret. For PyPI, configure Trusted Publishing (OIDC) or add `PYPI_API_TOKEN` inside the `pypi` environment.
 
 If the publish job stops with
 `Docker Hub credentials are missing`, add both secrets exactly as named above.
