@@ -157,11 +157,11 @@ class ReleaseWorkflowContractTests(unittest.TestCase):
         self.assertIn("id-token: write", text)
         self.assertIn("YOLF_BUILD_VERSION=${{ needs.build.outputs.version }}", text)
 
-    def test_tests_workflow_builds_gpu_image(self):
-        text = (ROOT / ".github" / "workflows" / "tests.yml").read_text(
+    def test_release_workflow_builds_gpu_image(self):
+        text = (ROOT / ".github" / "workflows" / "release.yml").read_text(
             encoding="utf-8"
         )
-        self.assertIn("docker-gpu", text)
+        self.assertIn("publish-docker-gpu", text)
         self.assertIn("docker/Dockerfile.gpu", text)
         self.assertIn("torch.version.cuda", text)
 
