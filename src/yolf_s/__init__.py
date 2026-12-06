@@ -8,8 +8,18 @@
 YOLF-S: Static-First Adaptive Inference for Small-Object Detection
 """
 
-from yolf_s import pipeline, utils
+import importlib
+
+from yolf_s import utils
 from yolf_s.config import Config
-from yolf_s.predictor import Dataset, Predictor
 
 __all__ = ['Config', 'Predictor', 'Dataset', 'pipeline', 'utils']
+
+
+def __getattr__(name: str):
+    if name == 'pipeline':
+        return importlib.import_module('yolf_s.pipeline')
+    if name in ('Predictor', 'Dataset'):
+        mod = importlib.import_module('yolf_s.predictor')
+        return getattr(mod, name)
+    raise AttributeError(f"module 'yolf_s' has no attribute {name!r}")

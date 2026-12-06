@@ -108,14 +108,14 @@ markdown_extensions:
   - pymdownx.tabbed: {alternate_style: true}
 
 extra:
-  version: 0.1.0
+  version: 1.0.1
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/auraflaa/yolf
     - icon: fontawesome/brands/python
       link: https://pypi.org/project/yolf/
     - icon: fontawesome/brands/docker
-      link: https://hub.docker.com/r/auraflaa/yolf
+      link: https://hub.docker.com/r/priyangshuxmukherjee/yolf
 
 extra_css:
   - assets/stylesheets/elements.css

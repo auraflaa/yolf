@@ -135,10 +135,13 @@ class ReleaseWorkflowContractTests(unittest.TestCase):
         )
         for tag in (
             "${{ env.DOCKERHUB_IMAGE }}:latest",
-            "${{ env.DOCKERHUB_IMAGE }}:cpu",
+            "${{ env.DOCKERHUB_IMAGE }}:${{ needs.build.outputs.version }}",
             "${{ env.DOCKERHUB_IMAGE }}:gpu",
-            "${{ env.DOCKERHUB_IMAGE }}:cuda",
+            "${{ env.DOCKERHUB_IMAGE }}:gpu-${{ needs.build.outputs.version }}",
             "${{ env.DOCKERHUB_IMAGE }}:${{ matrix.tag }}",
+            "${{ env.GHCR_IMAGE }}:latest",
+            "${{ env.GHCR_IMAGE }}:gpu",
+            "${{ env.GHCR_IMAGE }}:${{ matrix.tag }}",
         ):
             self.assertIn(tag, text)
 

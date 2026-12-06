@@ -73,10 +73,9 @@ class TestReleaseHelper(unittest.TestCase):
             # until the first public release tag is published.
             self.assertIn(f"v{version}", readme)
         else:
-            self.assertIn("github/v/tag/auraflaa/yolf", readme)
-            self.assertIn("<image>:<version>", readme)
             self.assertIn("pypi/v/yolf", readme)
-            self.assertIn("docker/v/auraflaa/yolf", readme)
+            self.assertIn("pepy.tech/badge/yolf", readme)
+            self.assertIn("priyangshuxmukherjee/yolf", readme)
 
     def test_docs_home_uses_native_repository_widget(self):
         index = (ROOT / "docs-src" / "index.md").read_text(encoding="utf-8")

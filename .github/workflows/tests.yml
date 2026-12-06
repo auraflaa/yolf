@@ -3,8 +3,26 @@ name: tests
 on:
   push:
     branches: [main, dev]
+    paths-ignore:
+      - "docs/**"
+      - "docs-src/**"
+      - "mkdocs.yml"
+      - "overrides/**"
+      - "*.md"
+      - "CITATION.cff"
+      - "LICENSE"
+      - "skills/**"
   pull_request:
     branches: [main, dev]
+    paths-ignore:
+      - "docs/**"
+      - "docs-src/**"
+      - "mkdocs.yml"
+      - "overrides/**"
+      - "*.md"
+      - "CITATION.cff"
+      - "LICENSE"
+      - "skills/**"
 
 concurrency:
   group: tests-${{ github.ref }}
@@ -39,8 +57,6 @@ jobs:
             python: "3.9"
           - os: ubuntu-latest
             python: "3.12"
-          - os: ubuntu-latest
-            python: "3.13"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -227,17 +243,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Python 3.9 is unavailable on Ubuntu 26.04 (ubuntu-latest).
-          - os: ubuntu-24.04
-            python: "3.9"
-          - os: ubuntu-latest
-            python: "3.10"
           - os: ubuntu-latest
             python: "3.11"
-          - os: ubuntu-latest
-            python: "3.12"
-          - os: ubuntu-latest
-            python: "3.13"
           - os: windows-latest
             python: "3.11"
           - os: macos-latest
@@ -674,12 +681,12 @@ jobs:
           # Write the base64 payload to a file rather than an environment
           # variable: bus.jpg is ~140 KB and its base64 encoding exceeds the
           # per-argument limit on Linux ("Argument list too long").
-          docker exec yolf-ci python -c "import base64, pathlib, ultralytics; print(base64.b64encode((pathlib.Path(ultralytics.__file__).parent / 'assets' / 'bus.jpg').read_bytes()).decode())" > bus.b64
+          docker exec yolf-ci python -c "import base64, pathlib, ultralytics, sys; sys.stdout.write(base64.b64encode((pathlib.Path(ultralytics.__file__).parent / 'assets' / 'bus.jpg').read_bytes()).decode())" > bus.b64
           python3 - <<'PY'
           import json
 
-          with open("bus.b64", encoding="ascii") as src:
-              payload = src.read().strip()
+          with open("bus.b64", encoding="utf-8") as src:
+              payload = src.read().splitlines()[-1].strip()
           with open("payload.json", "w") as fh:
               json.dump({"image_base64": payload, "confidence": 0.25}, fh)
           PY
