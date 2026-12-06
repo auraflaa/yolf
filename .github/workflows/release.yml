@@ -315,12 +315,8 @@ jobs:
           tags: |
             ${{ env.DOCKERHUB_IMAGE }}:${{ needs.build.outputs.version }}
             ${{ env.DOCKERHUB_IMAGE }}:latest
-            ${{ env.DOCKERHUB_IMAGE }}:cpu
-            ${{ env.DOCKERHUB_IMAGE }}:cpu-${{ needs.build.outputs.version }}
             ${{ env.GHCR_IMAGE }}:${{ needs.build.outputs.version }}
             ${{ env.GHCR_IMAGE }}:latest
-            ${{ env.GHCR_IMAGE }}:cpu
-            ${{ env.GHCR_IMAGE }}:cpu-${{ needs.build.outputs.version }}
           outputs: type=image,annotation-index.org.opencontainers.image.description=YOLF Adaptive High-Resolution Object Detection - CPU Inference Server
           labels: |
             org.opencontainers.image.version=${{ needs.build.outputs.version }}
@@ -424,13 +420,9 @@ jobs:
             YOLF_BUILD_VERSION=${{ needs.build.outputs.version }}
           tags: |
             ${{ env.DOCKERHUB_IMAGE }}:gpu
-            ${{ env.DOCKERHUB_IMAGE }}:cuda
             ${{ env.DOCKERHUB_IMAGE }}:gpu-${{ needs.build.outputs.version }}
-            ${{ env.DOCKERHUB_IMAGE }}:cuda-${{ needs.build.outputs.version }}
             ${{ env.GHCR_IMAGE }}:gpu
-            ${{ env.GHCR_IMAGE }}:cuda
             ${{ env.GHCR_IMAGE }}:gpu-${{ needs.build.outputs.version }}
-            ${{ env.GHCR_IMAGE }}:cuda-${{ needs.build.outputs.version }}
           labels: |
             org.opencontainers.image.version=${{ needs.build.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}

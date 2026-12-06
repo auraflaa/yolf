@@ -6,7 +6,7 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile.cpu
-    image: priyangshuxmukherjee/yolf:cpu
+    image: priyangshuxmukherjee/yolf:latest
     container_name: yolf-cpu-server
     restart: unless-stopped
     init: true

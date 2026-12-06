@@ -147,12 +147,11 @@ GitHub Container Registry (`ghcr.io/auraflaa/yolf`) mirror are configured in
 
 | Tag | Runtime | Status | Meaning |
 |---|---|---|---|
-| `<image>:1.0.1` / `:latest` / `:cpu` / `:cpu-1.0.1` | CPU (`linux/amd64`) | **Live & verified** | Published CPU release (`linux/arm64` coming soon) |
-| `<image>:gpu`, `<image>:cuda` | CUDA | Coming soon (preview) | Moving CUDA tags |
-| `<image>:gpu-<ver>`, `<image>:cuda-<ver>` | CUDA | Coming soon (preview) | Immutable CUDA tags |
-| `<image>:rocm`, `<image>:rocm-<ver>` | AMD ROCm | Coming soon (preview) | ROCm tags |
-| `<image>:openvino`, `<image>:openvino-<ver>` | Intel OpenVINO | Coming soon (preview) | OpenVINO tags |
-| `<image>:xpu`, `<image>:xpu-<ver>` | Intel XPU | Coming soon (preview) | Intel XPU tags |
+| `<image>:latest`, `<image>:1.0.1` | CPU (`linux/amd64`) | **Live & verified** | Default CPU image (`linux/arm64` coming soon) |
+| `<image>:gpu`, `<image>:gpu-<ver>` | CUDA | Coming soon (preview) | NVIDIA CUDA image |
+| `<image>:rocm`, `<image>:rocm-<ver>` | AMD ROCm | Coming soon (preview) | AMD ROCm image |
+| `<image>:openvino`, `<image>:openvino-<ver>` | Intel OpenVINO | Coming soon (preview) | Intel OpenVINO image |
+| `<image>:xpu`, `<image>:xpu-<ver>` | Intel XPU | Coming soon (preview) | Intel XPU image |
 
 The Docker Hub image defaults to `priyangshuxmukherjee/yolf` (override with the
 `DOCKERHUB_IMAGE` repository variable). In CI, every Docker publish job also
@@ -165,7 +164,7 @@ multi-arch manifests).
 
 - **Run and verified:**
   - PyPI `yolf 1.0.1` (`pip install yolf` / `pip install "yolf[detect]"`), wheel and sdist uploaded and live.
-  - Docker Hub CPU image (`priyangshuxmukherjee/yolf:1.0.1`, `:cpu-1.0.1`, `:cpu`, `:latest`, `linux/amd64`): built, container import/version checked (`yolf.__version__ == "1.0.1"`, `yolf.server.create_app`), and pushed.
+  - Docker Hub CPU image (`priyangshuxmukherjee/yolf:latest`, `:1.0.1`, `linux/amd64`): built, container import/version checked (`yolf.__version__ == "1.0.1"`, `yolf.server.create_app`), and pushed.
   - `docker/docker-compose.yml` validated with `docker compose config -q` (cross-OS `yolf_weights` named volume).
   - GitHub Release `v1.0.1` published with wheel/sdist assets and MkDocs deployed to `gh-pages`.
 - **Not yet run / unverified:**
@@ -185,8 +184,8 @@ intact, not that accelerator inference has been validated on real hardware.
 
 ```bash
 # CPU (supported, Windows / macOS / Linux)
-docker pull priyangshuxmukherjee/yolf:cpu
-docker run -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v yolf_weights:/app/weights priyangshuxmukherjee/yolf:cpu
+docker pull priyangshuxmukherjee/yolf:latest
+docker run -p 5000:5000 -e YOLF_MODEL=yolo26s.pt -v yolf_weights:/app/weights priyangshuxmukherjee/yolf:latest
 
 # CUDA image (preview; CUDA package runtime supported)
 docker pull priyangshuxmukherjee/yolf:gpu

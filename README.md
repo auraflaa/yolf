@@ -441,7 +441,7 @@ Prebuilt multi-runtime server images live on Docker Hub under [`priyangshuxmukhe
 
 | Image tag | Runtime | Platform(s) | Status |
 |---|---|---|---|
-| `priyangshuxmukherjee/yolf:latest` / `:cpu` / `:cpu-1.0.1` | CPU | `linux/amd64` (`linux/arm64` coming soon) | **Live** |
+| `priyangshuxmukherjee/yolf:latest` / `:1.0.1` | CPU | `linux/amd64` (`linux/arm64` coming soon) | **Live** |
 | `priyangshuxmukherjee/yolf:gpu` | NVIDIA CUDA | `linux/amd64` | Coming soon |
 | `priyangshuxmukherjee/yolf:rocm` | AMD ROCm | `linux/amd64` | Coming soon (preview) |
 | `priyangshuxmukherjee/yolf:openvino` | Intel OpenVINO CPU/GPU | `linux/amd64` | Coming soon (preview) |
@@ -456,7 +456,7 @@ Every image requires `YOLF_MODEL`. It downloads that checkpoint into `/app/weigh
 docker run -p 5000:5000 \
   -e YOLF_MODEL=yolo26s.pt \
   -v yolf_weights:/app/weights \
-  priyangshuxmukherjee/yolf:cpu
+  priyangshuxmukherjee/yolf:latest
 ```
 
 ```powershell
@@ -464,7 +464,7 @@ docker run -p 5000:5000 \
 docker run -p 5000:5000 `
   -e YOLF_MODEL=yolo26s.pt `
   -v yolf_weights:/app/weights `
-  priyangshuxmukherjee/yolf:cpu
+  priyangshuxmukherjee/yolf:latest
 ```
 
 ### CUDA server (Linux / Windows WSL2 with NVIDIA GPU)
