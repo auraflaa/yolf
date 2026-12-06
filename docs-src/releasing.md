@@ -212,7 +212,7 @@ docker build --build-arg YOLF_BUILD_VERSION=0.1.0 \
 The CUDA build can start on a CPU-only host with `-e YOLF_DEVICE=cpu`, but the
 CPU image is smaller and is the correct choice there.
 
-## Docker Hub & GHCR secrets
+## Docker Hub secrets
 
 Add these **environment secrets** inside the protected `release` environment (Settings → Environments → `release`):
 
