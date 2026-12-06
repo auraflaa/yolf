@@ -437,7 +437,7 @@ full request/response schema are in the
 
 ## Docker
 
-Prebuilt multi-runtime server images live on Docker Hub under [`priyangshuxmukherjee/yolf`](https://hub.docker.com/r/priyangshuxmukherjee/yolf) and run on **Windows (Docker Desktop / WSL2), macOS, and Linux** without cloning any source repository. A standalone PyPI-backed `docker/Dockerfile` is also included (`pip install "yolf[detect,server]"`).
+Prebuilt multi-runtime server images live on Docker Hub under [`priyangshuxmukherjee/yolf`](https://hub.docker.com/r/priyangshuxmukherjee/yolf) (and are mirrored to `ghcr.io/auraflaa/yolf` on CI releases) and run on **Windows (Docker Desktop / WSL2), macOS, and Linux** without cloning any source repository. A standalone PyPI-backed `docker/Dockerfile` is also included (`pip install "yolf[detect,server]"`).
 
 | Image tag | Runtime | Platform(s) | Status |
 |---|---|---|---|

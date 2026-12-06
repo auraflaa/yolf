@@ -14,7 +14,8 @@ ARG TORCH_INDEX_URL="https://download.pytorch.org/whl/cpu"
 LABEL maintainer="YOLF Authors"
 LABEL description="YOLF Adaptive High-Resolution Object Detection - Standalone Inference Server"
 LABEL org.opencontainers.image.title="YOLF Inference Server"
-LABEL org.opencontainers.image.source="https://pypi.org/project/yolf/"
+LABEL org.opencontainers.image.description="YOLF Adaptive High-Resolution Object Detection - Standalone Inference Server"
+LABEL org.opencontainers.image.source="https://github.com/auraflaa/yolf"
 LABEL org.opencontainers.image.licenses="PolyForm-Noncommercial-1.0.0"
 
 ENV DEBIAN_FRONTEND=noninteractive \
