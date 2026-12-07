@@ -771,3 +771,7 @@ GitHub's "Cite this repository" button reads the same file.
 YOLF is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). The license permits noncommercial research, academic, and evaluation use; it is not an OSI-approved open-source license.
 
 For commercial licensing, enterprise deployment, or patent permissions, contact the authors.
+
+---
+
+<p align="center">If it is useful to you, a ⭐ helps other people find it.</p>

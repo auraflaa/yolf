@@ -3,7 +3,7 @@
 # ==============================================================================
 FROM python:3.11-slim-bookworm
 
-ARG YOLF_BUILD_VERSION=1.0.1
+ARG YOLF_BUILD_VERSION=1.0.2
 
 LABEL maintainer="YOLF Authors"
 LABEL description="YOLF Adaptive High-Resolution Object Detection - OpenVINO Inference Server"
