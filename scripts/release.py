@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import urllib.request
@@ -157,6 +158,76 @@ def _docker(version: str, image: str, runtime: str) -> int:
     return result.returncode
 
 
+def _bump(version: str) -> int:
+    """Update hardcoded release version strings across metadata, Dockerfiles, and docs."""
+    new = _version(version)
+    version_file = ROOT / "src" / "yolf" / "_version.py"
+    current_match = re.search(
+        r'__version__\s*=\s*"([^"]+)"', version_file.read_text(encoding="utf-8")
+    )
+    old = current_match.group(1) if current_match else None
+
+    replacements: list[tuple[Path, list[tuple[str, str]]]] = [
+        (version_file, [(r'(__version__\s*=\s*")[^"]+(")', rf"\g<1>{new}\g<2>")]),
+        (
+            ROOT / "pyproject.toml",
+            [(r'(fallback_version\s*=\s*")[^"]+(")', rf"\g<1>{new}\g<2>")],
+        ),
+        (ROOT / "CITATION.cff", [(r'(?m)^(version:\s*")[^"]+(")', rf"\g<1>{new}\g<2>")]),
+        (ROOT / "mkdocs.yml", [(r"(?m)^(\s+version:\s*)[^\s#]+", rf"\g<1>{new}")]),
+        (
+            ROOT / "skills" / "yolf" / "SKILL.md",
+            [(r'(?m)^(\s+version:\s*")[^"]+(")', rf"\g<1>{new}\g<2>")],
+        ),
+        (
+            ROOT / "docs-src" / "llms.txt",
+            [(r"(released \(v)[^\s)]+", rf"\g<1>{new}")],
+        ),
+        (
+            ROOT / "docs-src" / "updating.md",
+            [
+                (r'("latest_version":\s*")[^"]+(")', rf'\g<1>{new}\g<2>'),
+                (r"(priyangshuxmukherjee/yolf:)[^\s`]+", rf"\g<1>{new}"),
+            ],
+        ),
+        (
+            ROOT / "README.md",
+            [(r"(priyangshuxmukherjee/yolf:latest` / `:)[^`]+(`)", rf"\g<1>{new}\g<2>")],
+        ),
+    ]
+
+    for dockerfile in sorted((ROOT / "docker").glob("Dockerfile*")):
+        replacements.append(
+            (dockerfile, [(r"(?m)^(ARG YOLF_BUILD_VERSION=)[^\s]+", rf"\g<1>{new}")])
+        )
+
+    releasing = ROOT / "docs-src" / "releasing.md"
+    if old and old != new and releasing.is_file():
+        replacements.append(
+            (releasing, [(re.escape(old), new)])
+        )
+
+    updated: list[str] = []
+    for path, patterns in replacements:
+        if not path.is_file():
+            continue
+        original = path.read_text(encoding="utf-8")
+        text = original
+        for pattern, repl in patterns:
+            text = re.sub(pattern, repl, text)
+        if text != original:
+            path.write_text(text, encoding="utf-8")
+            updated.append(str(path.relative_to(ROOT)))
+
+    if updated:
+        print(f"Updated version to {new} in {len(updated)} file(s):")
+        for item in updated:
+            print(f"  - {item}")
+    else:
+        print(f"All tracked files already at {new}.")
+    return 0
+
+
 def _status() -> None:
     print(f"Branch:        {_git('rev-parse', '--abbrev-ref', 'HEAD')}")
     dirty = _git("status", "--porcelain")
@@ -189,6 +260,11 @@ independently. CI tests run separately and are not a release dependency.
 
     sub.add_parser("status", help="Show branch, tree, SCM version, tags, and PyPI.")
 
+    bump = sub.add_parser(
+        "bump", help="Update version strings across metadata, Dockerfiles, and docs."
+    )
+    bump.add_argument("version")
+
     check = sub.add_parser("check", help="Validate a version before tagging.")
     check.add_argument("version")
 
@@ -215,6 +291,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         if args.command == "status":
             _status()
             return 0
+        if args.command == "bump":
+            return _bump(args.version)
         if args.command == "check":
             _check(args.version)
             return 0
