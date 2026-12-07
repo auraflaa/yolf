@@ -2,7 +2,6 @@
 #
 # Licensed under the Apache License, Version 2.0.
 # See the LICENSE file for the full license text.
-# Commercial use requires a separate license.
 
 """Regression tests added during YOLF pre-release QA (YOLF-QA-002..012 and residual checks)."""
 

@@ -443,7 +443,7 @@ Prebuilt multi-runtime server images live on Docker Hub under [`priyangshuxmukhe
 
 | Image tag | Runtime | Platform(s) | Status |
 |---|---|---|---|
-| `priyangshuxmukherjee/yolf:latest` / `:1.0.1` | CPU | `linux/amd64` (`linux/arm64` coming soon) | **Live** |
+| `priyangshuxmukherjee/yolf:latest` / `:1.0.3` | CPU | `linux/amd64` (`linux/arm64` coming soon) | **Live** |
 | `priyangshuxmukherjee/yolf:gpu` | NVIDIA CUDA | `linux/amd64` | Coming soon |
 | `priyangshuxmukherjee/yolf:rocm` | AMD ROCm | `linux/amd64` | Coming soon (preview) |
 | `priyangshuxmukherjee/yolf:openvino` | Intel OpenVINO CPU/GPU | `linux/amd64` | Coming soon (preview) |

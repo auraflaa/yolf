@@ -164,7 +164,7 @@ multi-arch manifests).
 
 - **Run and verified:**
   - PyPI `yolf 1.0.3` (`pip install yolf` / `pip install "yolf[detect]"`), wheel and sdist uploaded and live (`Apache-2.0`).
-  - Docker Hub CPU image (`priyangshuxmukherjee/yolf:latest`, `:1.0.1`, `linux/amd64`): built, container import/version checked (`yolf.__version__ == "1.0.1"`, `yolf.server.create_app`), and pushed.
+  - Docker Hub CPU image (`priyangshuxmukherjee/yolf:latest`, `:1.0.3`, `linux/amd64`): built with Apache-2.0 metadata and pushed (same `latest` / `<version>` tagging).
   - `docker/docker-compose.yml` validated with `docker compose config -q` (cross-OS `yolf_weights` named volume).
   - GitHub Release `v1.0.3` published with wheel/sdist assets and MkDocs deployed to `gh-pages`.
 - **Not yet run / unverified:**

@@ -2,7 +2,6 @@
 #
 # Licensed under the Apache License, Version 2.0.
 # See the LICENSE file for the full license text.
-# Commercial use requires a separate license.
 
 """
 YOLF-S: Static-First Adaptive Inference for Small-Object Detection

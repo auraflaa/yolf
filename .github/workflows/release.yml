@@ -350,11 +350,11 @@ jobs:
         run: |
           VERSION="${{ needs.build.outputs.version }}"
           {
-            echo "### Docker Hub — CPU"
+            echo "### Docker Hub & GHCR — CPU"
             echo ""
             echo "- Image: \`${DOCKERHUB_IMAGE}:${VERSION}\`"
-            echo "- Moving tags: \`:latest\`, \`:cpu\`"
-            echo "- Versioned tag: \`:cpu-${VERSION}\`"
+            echo "- Mirror: \`${GHCR_IMAGE}:${VERSION}\`"
+            echo "- Moving tag: \`:latest\`"
             echo "- Digest: \`${{ steps.push.outputs.digest }}\`"
             echo ""
             echo "Pull with: \`docker pull ${DOCKERHUB_IMAGE}:${VERSION}\`"
