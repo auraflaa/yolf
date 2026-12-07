@@ -1624,7 +1624,7 @@ immutable container.</p>
 <h2 id="docker-updates">Docker updates<a class="headerlink" href="#docker-updates" title="Permanent link">&para;</a></h2>
 <p>Containers are immutable by design. Pull the new release tag and recreate the
 service rather than running <code>yolf update</code> inside the container:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>docker<span class="w"> </span>pull<span class="w"> </span>priyangshuxmukherjee/yolf:cpu-1.0.1
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>docker<span class="w"> </span>pull<span class="w"> </span>priyangshuxmukherjee/yolf:1.0.3
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">YOLF_MODEL</span><span class="o">=</span>yolo26s.pt
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--profile<span class="w"> </span>cpu<span class="w"> </span>up<span class="w"> </span>-d
 </code></pre></div>
