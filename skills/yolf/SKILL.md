@@ -1,7 +1,7 @@
 ---
 name: yolf
 description: Set up, verify, and use YOLF (You Only Look Focused) for training-free adaptive small-object detection on high-resolution, aerial, satellite, maritime, and surveillance imagery. Use when the user mentions YOLF, You Only Look Focused, adaptive or tiled inference, small objects in a large image, or asks to install, run, serve, tune, or troubleshoot YOLF. Do not use for plain Ultralytics training, generic YOLO inference without YOLF, or YOLF repository development.
-license: PolyForm-Noncommercial-1.0.0
+license: Apache-2.0
 compatibility: Python 3.9+ (3.11+ recommended); optional PyTorch, Ultralytics, OpenCV, or ONNX/OpenVINO/TensorRT runtime; network access for PyPI and model weights.
 metadata:
   version: "1.0.1"

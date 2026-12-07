@@ -8,7 +8,7 @@
   <a href="https://hub.docker.com/r/priyangshuxmukherjee/yolf"><img src="https://img.shields.io/badge/Docker-yolf-2496ED.svg" alt="Docker Hub"></a>
   <a href="https://auraflaa.github.io/yolf/"><img src="https://img.shields.io/badge/docs-GitHub_Pages-blue.svg" alt="Documentation"></a>
   <a href="https://auraflaa.github.io/yolf/installation/"><img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="Python 3.9+"></a>
-  <img src="https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-blue.svg" alt="License">
+  <img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0">
 </p>
 
 <p align="center">
@@ -22,6 +22,8 @@
   <a href="#documentation">Docs</a>
 </p>
 
+> **Source repository:** [`auraflaa/yolf`](https://github.com/auraflaa/yolf) on GitHub will be made public soon (packages and containers are already live on PyPI and Docker Hub).
+>
 > **Model examples:** checkpoint names in commands are illustrative
 > placeholders. YOLF is model-agnostic; pass any supported detector checkpoint.
 > The media examples below were generated with Base YOLF using **YOLO26s**.
@@ -78,7 +80,7 @@ Evaluated with fixed defaults across five imaging domains and five detector arch
   </picture>
 </p>
 
-Under fixed `640 px` inputs, YOLF leads all five evaluated detector architectures (`P = 1.000` vs. every comparator) and all five imaging domains (`YOLF-A` leads all 5; base `YOLF` leads 4 and ties `GOIS` on AI-TOD v2), while cutting tile-seam fragments by **2.6×** (`9.3%` vs. `24.2%` FSR) and avoiding the large-object collapse of uniform slicing on COCO val2017 and MOT17Det.
+Under fixed `640 px` inputs, YOLF leads all five evaluated detector architectures (`100%` bootstrap win probability, `P(ΔAP > 0) = 1.000` over 1,000 resamples vs. every comparator) and all five imaging domains (`YOLF-A` leads all 5; base `YOLF` leads 4 and ties `GOIS` on AI-TOD v2), while cutting tile-seam fragments by **2.6×** (`9.3%` vs. `24.2%` FSR) and avoiding the large-object collapse of uniform slicing on COCO val2017 and MOT17Det.
 
 See the full **[Benchmarks & Paper Tables](https://auraflaa.github.io/yolf/benchmarks/)** for all five domains, dynamic single-pass scaling (`SP-1280`–`SP-2560`), T4 latency & VRAM, 95% bootstrap CIs, COCO val2017 control, 13-rule controlled reconciliation, and kernel/zoom ablations — including operating regimes where scaled single-pass inference remains preferable.
 
@@ -768,9 +770,7 @@ GitHub's "Cite this repository" button reads the same file.
 
 ## License
 
-YOLF is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). The license permits noncommercial research, academic, and evaluation use; it is not an OSI-approved open-source license.
-
-For commercial licensing, enterprise deployment, or patent permissions, contact the authors.
+YOLF is open-source under the [Apache License 2.0](LICENSE).
 
 ---
 

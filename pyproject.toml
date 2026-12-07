@@ -10,7 +10,7 @@ readme = "README.md"
 authors = [
     { name = "Priyangshu Mukherjee", email = "priyangshumukherjee07@gmail.com" }
 ]
-license = "PolyForm-Noncommercial-1.0.0"
+license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.9"
 classifiers = [
@@ -19,6 +19,7 @@ classifiers = [
     "Environment :: GPU",
     "Intended Audience :: Science/Research",
     "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.9",
@@ -162,7 +163,7 @@ Docker = "https://hub.docker.com/r/priyangshuxmukherjee/yolf"
 # overrides it with the resolved tag through
 # ``SETUPTOOLS_SCM_PRETEND_VERSION``.
 version_file = "src/yolf/_version_scm.py"
-fallback_version = "1.0.2"
+fallback_version = "1.0.3"
 version_scheme = "guess-next-dev"
 local_scheme = "no-local-version"
 

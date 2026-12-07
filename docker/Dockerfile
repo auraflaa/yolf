@@ -16,7 +16,7 @@ LABEL description="YOLF Adaptive High-Resolution Object Detection - Standalone I
 LABEL org.opencontainers.image.title="YOLF Inference Server"
 LABEL org.opencontainers.image.description="YOLF Adaptive High-Resolution Object Detection - Standalone Inference Server"
 LABEL org.opencontainers.image.source="https://github.com/auraflaa/yolf"
-LABEL org.opencontainers.image.licenses="PolyForm-Noncommercial-1.0.0"
+LABEL org.opencontainers.image.licenses="Apache-2.0"
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \

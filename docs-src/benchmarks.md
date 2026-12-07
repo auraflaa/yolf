@@ -10,7 +10,7 @@ YOLF is a **training-free adaptive inference framework**: every table below eval
 Scalar defaults were chosen once on a disjoint 500-image `VisDrone-dev` subset under frozen COCO `YOLOv8x` and held fixed across all five domains, all five architectures, domain-trained `visdrone-yolov8m`, and `COCO val2017`.
 
 !!! info "Operating regimes at a glance"
-    These tables report **both** where YOLF leads and where simpler policies stay stronger. Under fixed `640 px` tiled inputs, `YOLF-A` leads all 5 domains (`YOLF` leads 4 and ties `GOIS` on `AI-TOD v2`) and `YOLF` leads all 5 detector architectures (`P = 1.000` vs. every comparator). Where a deployment runtime supports **dynamic high-resolution single-pass shapes** without severe large-object collapse, `SP-1280` edges past `640 px` YOLF on compact `FLIR Thermal` (`26.86` vs. `26.32`), `SP-1536` leads predominantly foreground `MOT17Det` (`35.73` vs. `33.76`), and `SP-2560` leads tiny `AI-TOD v2` (`3.40` vs. `2.55` at `3.1×` YOLF's latency).
+    These tables report **both** where YOLF leads and where simpler policies stay stronger. Under fixed `640 px` tiled inputs, `YOLF-A` leads all 5 domains (`YOLF` leads 4 and ties `GOIS` on `AI-TOD v2`) and `YOLF` leads all 5 detector architectures (`100%` bootstrap win probability, `P(ΔAP > 0) = 1.000` over 1,000 resamples vs. every comparator). Where a deployment runtime supports **dynamic high-resolution single-pass shapes** without severe large-object collapse, `SP-1280` edges past `640 px` YOLF on compact `FLIR Thermal` (`26.86` vs. `26.32`), `SP-1536` leads predominantly foreground `MOT17Det` (`35.73` vs. `33.76`), and `SP-2560` leads tiny `AI-TOD v2` (`3.40` vs. `2.55` at `3.1×` YOLF's latency).
 
 <style>
 /* Benchmarks-only wide layout with floating hover-to-expand Navigation & TOC.
@@ -366,7 +366,7 @@ Measured on an isolated NVIDIA Tesla T4 (`FP32`): **mean latency (`ms/img`) / pe
 
 <div class="yolf-tbl-wrap" id="tbl-arch"></div>
 
-YOLF ranks first on **all five architectures** with **`P(YOLF > baseline) = 1.000`** against every comparator (`+2.73` to `+5.13 AP` over `SAHI-NMS`; `+3.05` to `+3.06 AP` over native dense-head `SCAHI` on YOLO; `+3.98` to `+5.18 AP` over `SCAHI` on one-to-one transformers). On `YOLOv8x` and `YOLO26x`, dense-head `SCAHI` slightly leads large-object `AP<sub>L</sub>` (`64.88` vs. `63.26` and `66.44` vs. `65.60`) while trailing overall AP by over 3 points.
+YOLF ranks first on **all five architectures** with **`100%` bootstrap win probability (`P(YOLF > baseline) = 1.000` across 1,000 paired image resamples)** against every comparator (`+2.73` to `+5.13 AP` over `SAHI-NMS`; `+3.05` to `+3.06 AP` over native dense-head `SCAHI` on YOLO; `+3.98` to `+5.18 AP` over `SCAHI` on one-to-one transformers). On `YOLOv8x` and `YOLO26x`, dense-head `SCAHI` slightly leads large-object `AP<sub>L</sub>` (`64.88` vs. `63.26` and `66.44` vs. `65.60`) while trailing overall AP by over 3 points.
 
 ---
 
@@ -398,7 +398,7 @@ To isolate geometric reconciliation from crop scheduling, all 13 post-decode mer
 
 **What this controlled test separates:**
 
-- Replacing `SAHI-NMS` with Full YOLF Reconciliation on **unchanged SAHI crops** adds **`+1.94 AP`** on `VisDrone-val` (`P = 1.000`) and **`+11.41 AP`** on `MOT17Det` (`P = 1.000`), cutting `FSR` **2.6×** on `VisDrone-val` (`24.2% → 9.3%`) and driving `TIDE Dupe` to **`0.02%` / `0.01%`**.
+- Replacing `SAHI-NMS` with Full YOLF Reconciliation on **unchanged SAHI crops** adds **`+1.94 AP`** on `VisDrone-val` (`P(ΔAP > 0) = 1.000`, 100% bootstrap win probability) and **`+11.41 AP`** on `MOT17Det` (`P(ΔAP > 0) = 1.000`, sequence-clustered bootstrap), cutting `FSR` **2.6×** on `VisDrone-val` (`24.2% → 9.3%`) and driving `TIDE Dupe` to **`0.02%` / `0.01%`**.
 - Pairing `FSR` with `TIDE` exposes each baseline's trade-off: `SAHI-GreedyNMM` gets the lowest `FSR` (`3.2%` / `25.8%`) only by over-merging neighboring objects (`Miss` jumps to `27.91%` / `30.95%`, dropping VisDrone AP to `17.97`), while `Soft-NMS` gets lowest `Miss` by leaving severed duplicates active (`1.08%` / `1.46%` `Dupe`).
 - `Ultralytics-Cut` reaches `23.33` / `33.44 AP` here **only because external SAHI supplies a full-frame pass** (standalone `Ultralytics-Tile` in Table 1 drops to `24.60` on `MOT17Det`), and edges `Full YOLF Reconciliation` on `MOT17Det` (`33.44` vs. `32.71`) through its looser `IoU = 0.50` global NMS cutoff (`21.88%` vs. `23.94%` `Miss`), whereas Full YOLF halves surviving near-seam tile fragments within `32 px` (`5.8%` / `7.1%` vs. `11.8%` / `13.6%`).
 
