@@ -1711,7 +1711,7 @@
 <p>Scalar defaults were chosen once on a disjoint 500-image <code>VisDrone-dev</code> subset under frozen COCO <code>YOLOv8x</code> and held fixed across all five domains, all five architectures, domain-trained <code>visdrone-yolov8m</code>, and <code>COCO val2017</code>.</p>
 <div class="admonition info">
 <p class="admonition-title">Operating regimes at a glance</p>
-<p>These tables report <strong>both</strong> where YOLF leads and where simpler policies stay stronger. Under fixed <code>640 px</code> tiled inputs, <code>YOLF-A</code> leads all 5 domains (<code>YOLF</code> leads 4 and ties <code>GOIS</code> on <code>AI-TOD v2</code>) and <code>YOLF</code> leads all 5 detector architectures (<code>P = 1.000</code> vs. every comparator). Where a deployment runtime supports <strong>dynamic high-resolution single-pass shapes</strong> without severe large-object collapse, <code>SP-1280</code> edges past <code>640 px</code> YOLF on compact <code>FLIR Thermal</code> (<code>26.86</code> vs. <code>26.32</code>), <code>SP-1536</code> leads predominantly foreground <code>MOT17Det</code> (<code>35.73</code> vs. <code>33.76</code>), and <code>SP-2560</code> leads tiny <code>AI-TOD v2</code> (<code>3.40</code> vs. <code>2.55</code> at <code>3.1×</code> YOLF's latency).</p>
+<p>These tables report <strong>both</strong> where YOLF leads and where simpler policies stay stronger. Under fixed <code>640 px</code> tiled inputs, <code>YOLF-A</code> leads all 5 domains (<code>YOLF</code> leads 4 and ties <code>GOIS</code> on <code>AI-TOD v2</code>) and <code>YOLF</code> leads all 5 detector architectures (<code>100%</code> bootstrap win probability, <code>P(ΔAP &gt; 0) = 1.000</code> over 1,000 resamples vs. every comparator). Where a deployment runtime supports <strong>dynamic high-resolution single-pass shapes</strong> without severe large-object collapse, <code>SP-1280</code> edges past <code>640 px</code> YOLF on compact <code>FLIR Thermal</code> (<code>26.86</code> vs. <code>26.32</code>), <code>SP-1536</code> leads predominantly foreground <code>MOT17Det</code> (<code>35.73</code> vs. <code>33.76</code>), and <code>SP-2560</code> leads tiny <code>AI-TOD v2</code> (<code>3.40</code> vs. <code>2.55</code> at <code>3.1×</code> YOLF's latency).</p>
 </div>
 <style>
 /* Benchmarks-only wide layout with floating hover-to-expand Navigation & TOC.
@@ -2049,7 +2049,7 @@
 <p><code>VisDrone-val</code> (548 images), reporting <strong><code>AP@500 / AP&lt;sub&gt;S&lt;/sub&gt; / AP&lt;sub&gt;L&lt;/sub&gt;</code> (%)</strong> and 1,000-draw paired bootstrap 95% confidence intervals. YOLF interacts exclusively with decoded boxes across all five paradigms; <code>SCAHI</code> uses native pre-NMS dense heads (<code>†</code>) on YOLO models and falls back to its post-NMS black-box mode (<code>‡</code>) on transformers and Faster R-CNN.</p>
 <div class="yolf-tbl-wrap" id="tbl-arch"></div>
 
-<p>YOLF ranks first on <strong>all five architectures</strong> with <strong><code>P(YOLF &gt; baseline) = 1.000</code></strong> against every comparator (<code>+2.73</code> to <code>+5.13 AP</code> over <code>SAHI-NMS</code>; <code>+3.05</code> to <code>+3.06 AP</code> over native dense-head <code>SCAHI</code> on YOLO; <code>+3.98</code> to <code>+5.18 AP</code> over <code>SCAHI</code> on one-to-one transformers). On <code>YOLOv8x</code> and <code>YOLO26x</code>, dense-head <code>SCAHI</code> slightly leads large-object <code>AP&lt;sub&gt;L&lt;/sub&gt;</code> (<code>64.88</code> vs. <code>63.26</code> and <code>66.44</code> vs. <code>65.60</code>) while trailing overall AP by over 3 points.</p>
+<p>YOLF ranks first on <strong>all five architectures</strong> with <strong><code>100%</code> bootstrap win probability (<code>P(YOLF &gt; baseline) = 1.000</code> across 1,000 paired image resamples)</strong> against every comparator (<code>+2.73</code> to <code>+5.13 AP</code> over <code>SAHI-NMS</code>; <code>+3.05</code> to <code>+3.06 AP</code> over native dense-head <code>SCAHI</code> on YOLO; <code>+3.98</code> to <code>+5.18 AP</code> over <code>SCAHI</code> on one-to-one transformers). On <code>YOLOv8x</code> and <code>YOLO26x</code>, dense-head <code>SCAHI</code> slightly leads large-object <code>AP&lt;sub&gt;L&lt;/sub&gt;</code> (<code>64.88</code> vs. <code>63.26</code> and <code>66.44</code> vs. <code>65.60</code>) while trailing overall AP by over 3 points.</p>
 <hr />
 <h2 id="4-domain-trained-aerial-transfer-coco-val2017-control">4. Domain-Trained Aerial Transfer &amp; COCO val2017 Control<a class="headerlink" href="#4-domain-trained-aerial-transfer-coco-val2017-control" title="Permanent link">&para;</a></h2>
 <h3 id="4a-domain-trained-10-class-aerial-visdrone-yolov8m">4a. Domain-Trained 10-Class Aerial (<code>visdrone-yolov8m</code>)<a class="headerlink" href="#4a-domain-trained-10-class-aerial-visdrone-yolov8m" title="Permanent link">&para;</a></h3>
@@ -2069,7 +2069,7 @@
 
 <p><strong>What this controlled test separates:</strong></p>
 <ul>
-<li>Replacing <code>SAHI-NMS</code> with Full YOLF Reconciliation on <strong>unchanged SAHI crops</strong> adds <strong><code>+1.94 AP</code></strong> on <code>VisDrone-val</code> (<code>P = 1.000</code>) and <strong><code>+11.41 AP</code></strong> on <code>MOT17Det</code> (<code>P = 1.000</code>), cutting <code>FSR</code> <strong>2.6×</strong> on <code>VisDrone-val</code> (<code>24.2% → 9.3%</code>) and driving <code>TIDE Dupe</code> to <strong><code>0.02%</code> / <code>0.01%</code></strong>.</li>
+<li>Replacing <code>SAHI-NMS</code> with Full YOLF Reconciliation on <strong>unchanged SAHI crops</strong> adds <strong><code>+1.94 AP</code></strong> on <code>VisDrone-val</code> (<code>P(ΔAP &gt; 0) = 1.000</code>, 100% bootstrap win probability) and <strong><code>+11.41 AP</code></strong> on <code>MOT17Det</code> (<code>P(ΔAP &gt; 0) = 1.000</code>, sequence-clustered bootstrap), cutting <code>FSR</code> <strong>2.6×</strong> on <code>VisDrone-val</code> (<code>24.2% → 9.3%</code>) and driving <code>TIDE Dupe</code> to <strong><code>0.02%</code> / <code>0.01%</code></strong>.</li>
 <li>Pairing <code>FSR</code> with <code>TIDE</code> exposes each baseline's trade-off: <code>SAHI-GreedyNMM</code> gets the lowest <code>FSR</code> (<code>3.2%</code> / <code>25.8%</code>) only by over-merging neighboring objects (<code>Miss</code> jumps to <code>27.91%</code> / <code>30.95%</code>, dropping VisDrone AP to <code>17.97</code>), while <code>Soft-NMS</code> gets lowest <code>Miss</code> by leaving severed duplicates active (<code>1.08%</code> / <code>1.46%</code> <code>Dupe</code>).</li>
 <li><code>Ultralytics-Cut</code> reaches <code>23.33</code> / <code>33.44 AP</code> here <strong>only because external SAHI supplies a full-frame pass</strong> (standalone <code>Ultralytics-Tile</code> in Table 1 drops to <code>24.60</code> on <code>MOT17Det</code>), and edges <code>Full YOLF Reconciliation</code> on <code>MOT17Det</code> (<code>33.44</code> vs. <code>32.71</code>) through its looser <code>IoU = 0.50</code> global NMS cutoff (<code>21.88%</code> vs. <code>23.94%</code> <code>Miss</code>), whereas Full YOLF halves surviving near-seam tile fragments within <code>32 px</code> (<code>5.8%</code> / <code>7.1%</code> vs. <code>11.8%</code> / <code>13.6%</code>).</li>
 </ul>
@@ -2682,7 +2682,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      YOLF is released under the PolyForm Noncommercial License 1.0.0
+      YOLF is released under the Apache License 2.0
     </div>
   
   
@@ -2725,7 +2725,7 @@
       
       
     
-    <a href="https://hub.docker.com/r/auraflaa/yolf" target="_blank" rel="noopener" title="hub.docker.com" class="md-social__link">
+    <a href="https://hub.docker.com/r/priyangshuxmukherjee/yolf" target="_blank" rel="noopener" title="hub.docker.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M349.9 236.3h-66.1v-59.4h66.1zm0-204.3h-66.1v60.7h66.1zm78.2 144.8H362v59.4h66.1zm-156.3-72.1h-66.1v60.1h66.1zm78.1 0h-66.1v60.1h66.1zm276.8 100c-14.4-9.7-47.6-13.2-73.1-8.4-3.3-24-16.7-44.9-41.1-63.7l-14-9.3-9.3 14c-18.4 27.8-23.4 73.6-3.7 103.8-8.7 4.7-25.8 11.1-48.4 10.7H2.4c-8.7 50.8 5.8 116.8 44 162.1 37.1 43.9 92.7 66.2 165.4 66.2 157.4 0 273.9-72.5 328.4-204.2 21.4.4 67.6.1 91.3-45.2 1.5-2.5 6.6-13.2 8.5-17.1zm-511.1-27.9h-66v59.4h66.1v-59.4zm78.1 0h-66.1v59.4h66.1zm78.1 0h-66.1v59.4h66.1zm-78.1-72.1h-66.1v60.1h66.1z"/></svg>
     </a>
   
@@ -2744,7 +2744,7 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "0.1.0"}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "1.0.3"}</script>
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
