@@ -60,3 +60,21 @@ keywords:
   - image processing
   - benchmarking
   - reproducibility
+
+preferred-citation:
+  type: article
+  title: "You Only Look Focused: Detector-Guided Region Allocation and Geometry-Driven Global Suppression"
+  authors:
+    - family-names: Mukherjee
+      given-names: Priyangshu
+    - family-names: Reddy
+      given-names: Rao Kumar Shrinidhi
+    - family-names: Hathwar T N
+      given-names: Ankitha
+    - family-names: Basha
+      given-names: S. H. Shabbeer
+  year: 2026
+  identifiers:
+    - type: other
+      value: "arXiv:2612.08125"
+  url: "https://arxiv.org/abs/2612.08125"

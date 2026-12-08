@@ -169,4 +169,4 @@ one-image check.
 
 ---
 
-<sub>YOLF is released under the Apache License 2.0. Media attribution lives in <a href="assets/ATTRIBUTION.txt">docs-src/assets/ATTRIBUTION.txt</a>.</sub>
+<sub>YOLF is released under the Apache License 2.0. Citation: <a href="https://arxiv.org/abs/2612.08125">arXiv:2612.08125</a>. Media attribution lives in <a href="assets/ATTRIBUTION.txt">docs-src/assets/ATTRIBUTION.txt</a>.</sub>

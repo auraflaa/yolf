@@ -788,17 +788,6 @@ not committed. The [`docs` workflow](https://github.com/auraflaa/yolf/blob/main/
 - [Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/)
 - [Troubleshooting](https://auraflaa.github.io/yolf/troubleshooting/)
 
-### Interactive Notebooks
-
-**Quickstart** (VisDrone scenes, variants, Python/CLI API, presets & kernels):  
-[![Open In Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://www.kaggle.com/code/priyangshumukherjee/yolf-quickstart-adaptive-small-object-detection)
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_quickstart.ipynb)
-
-**Follow-up notebooks:**
-- **High-Res Detection Analysis** (slicing tradeoffs & failure analysis) — [Kaggle](https://www.kaggle.com/code/priyangshumukherjee/high-res-detection-tradeoffs-and-failure-analysis) · [Colab](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/high_res_detection_analysis.ipynb)
-- **YOLF in Production** (CPU/GPU/ONNX/OpenVINO, batching & REST serving) — [Kaggle](https://www.kaggle.com/code/priyangshumukherjee/yolf-in-production-runtimes-and-rest-serving) · [Colab](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_production_guide.ipynb)
-- **YOLF on CPU & Edge** (CPU-only ONNX, OpenVINO & latency tuning) — [Kaggle](https://www.kaggle.com/code/priyangshumukherjee/yolf-on-cpu-and-edge-onnx-and-openvino-guide) · [Colab](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_cpu_edge_guide.ipynb)
-
 ---
 
 ## Contributing
@@ -809,8 +798,19 @@ We welcome community contributions, bug reports, and suggestions. Development ha
 
 ## Citation
 
-If you use the software, cite the metadata in [`CITATION.cff`](https://github.com/auraflaa/yolf/blob/main/CITATION.cff);
-GitHub's "Cite this repository" button reads the same file.
+If you use YOLF in your work, please cite the [arXiv preprint](https://arxiv.org/abs/2612.08125) (also available via [`CITATION.cff`](https://github.com/auraflaa/yolf/blob/main/CITATION.cff)):
+
+```bibtex
+@misc{mukherjee2026lookfocuseddetectorguidedregion,
+      title={You Only Look Focused: Detector-Guided Region Allocation and Geometry-Driven Global Suppression},
+      author={Priyangshu Mukherjee and Rao Kumar Shrinidhi Reddy and Ankitha Hathwar T N and S. H. Shabbeer Basha},
+      year={2026},
+      eprint={2612.08125},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2612.08125},
+}
+```
 
 ---
 
