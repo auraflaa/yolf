@@ -37,7 +37,7 @@ CLI registers shared flags for both `predict` and `serve`.
 | `enable_zoom` | `--enable-zoom`, `--no-zoom` | `true` | `true` | ignored | Enable Layer-2 zoom refinement |
 | `overlap` | `overlap_ratio`, `static_overlap`; `--overlap-ratio`, `--overlap`, `--static-overlap` | `0.2` | `0.0` | `0.0` | Fractional overlap between adjacent tiles |
 | `max_targets` | `--max-targets` | `6` | `6` | `6` | Maximum targeted/zoom crop budget; `0` disables |
-| `max_det` | `--max-det` | `300` | `300` | `300` | Detector cap per crop; use `500` to match the paper/baseline protocol |
+| `max_det` | `--max-det` | `300` | `300` | `300` | Detector cap per crop; use `500` to match the benchmark evaluation protocol |
 | `max_patch` | `max_patches`, `patches`; `--max-patch` | `null` | `null` | ignored | Total patch ceiling; `"grid"` means coverage-grid only |
 | `target_select` | `--target-select` | `uncertain` | `uncertain` | — | Base/A zoom policy: `uncertain`, `effective_radius`, or legacy `score` |
 | `target_min_count` | `--target-min-count` | `2` | `2` | — | Minimum priors required to anchor a window |
@@ -55,7 +55,7 @@ CLI registers shared flags for both `predict` and `serve`.
 |---|---|---|---|---|---|
 | `fusion` | `--fusion` | `centrality_nms` | `centrality_nms` | always centrality | `centrality_nms` or `legacy_gnms` |
 | `fusion_centrality_weight` | `--fusion-centrality-weight` | `0.5` | `0.5` | `0.5` | How strongly spatial trust influences fusion ranking; higher values favor centrally located detections |
-| `gnms_mode` | `--centrality-mode`, `--gnms-mode` | `centrality` | `centrality` | `centrality` | GNMS kernel: `centrality`, `projection`, `corridor`, `gaussian`, `inner_edge_cdf`, or `super_gaussian` (paper default) |
+| `gnms_mode` | `--centrality-mode`, `--gnms-mode` | `centrality` | `centrality` | `centrality` | GNMS kernel: `centrality`, `projection`, `corridor`, `gaussian`, `inner_edge_cdf`, or `super_gaussian` (benchmark default) |
 | `tau_sg` | `--tau-sg` | `0.85` | `0.85` | `0.85` | Flat-top gate scale for `super_gaussian` |
 | `tau_scale` | `--tau-scale` | `0.3333` | `0.3333` | `0.3333` | Sigmoid temperature scale for `inner_edge_cdf` |
 | `base_trust_px` | `--base-trust-px` | `160` | `160` | — | Base detections above this side receive elevated spatial trust (`0` disables) |
@@ -94,12 +94,12 @@ CLI registers shared flags for both `predict` and `serve`.
 | `default` | `{}` | Variant defaults |
 | `fast` | `max_targets=2`, `target_select=score` | Smaller/faster interactive run |
 | `effective_radius` | `target_select=effective_radius`, `dynamic_select=effective_radius` | Confidence-sorted zoom placement with Effective Radius placed-tile suppression |
-| `paper_campaign` | `gnms_mode=super_gaussian`, `grid_placement=boundary_shifted`, `grid_edge_drop=true`, `fragment_contain=0.0`, `max_targets=8`, `confidence=0.01`, `iou_threshold=0.65`, `max_det=500` | Locked paper benchmark protocol; low-confidence AP@500 scoring (not for everyday inference) |
-| `paper` | Alias of `paper_campaign` | Paper benchmark reproduction |
+| `paper_campaign` | `gnms_mode=super_gaussian`, `grid_placement=boundary_shifted`, `grid_edge_drop=true`, `fragment_contain=0.0`, `max_targets=8`, `confidence=0.01`, `iou_threshold=0.65`, `max_det=500` | Locked benchmark protocol; low-confidence AP@500 scoring (not for everyday inference) |
+| `paper` | Alias of `paper_campaign` | Benchmark reproduction |
 | `campaign_v3` | `confidence=0.01`, `iou_threshold=0.65`, `base_pass_iou=0.25`, `gnms_mode=projection` | Legacy v3 campaign reproduction; not an everyday default |
-| `campaign` | Alias of `campaign_v3` | Paper/campaign reproduction |
-| `benchmark` | Alias of `campaign_v3` | Paper/campaign reproduction |
-| `reproduce_v3` | Alias of `campaign_v3` | Paper/campaign reproduction |
+| `campaign` | Alias of `campaign_v3` | Benchmark reproduction |
+| `benchmark` | Alias of `campaign_v3` | Benchmark reproduction |
+| `reproduce_v3` | Alias of `campaign_v3` | Benchmark reproduction |
 
 The campaign presets reproduce the low-confidence v3 operating point. They intentionally produce many boxes and are not recommended for
 normal inference.

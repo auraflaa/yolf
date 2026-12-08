@@ -458,7 +458,7 @@ Named presets:
 - `fast` — fewer zoom targets and score-based selection; interactive only.
 - `effective_radius` — confidence-sorted zoom placement with Effective Radius
   placed-tile suppression.
-- `paper_campaign`, `paper` — locked paper benchmark protocol (`super_gaussian`
+- `paper_campaign`, `paper` — locked benchmark protocol (`super_gaussian`
   GNMS, `boundary_shifted` grid, `K=8`, `confidence=0.01`). Not for everyday
   inference.
 - `campaign_v3`, `campaign`, `benchmark`, `reproduce_v3` — legacy low-confidence

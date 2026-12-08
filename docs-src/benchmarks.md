@@ -166,7 +166,7 @@ Scalar defaults were chosen once on a disjoint 500-image `VisDrone-dev` subset u
   }
 }
 
-/* ============ Paper-Grade Benchmark Tables (Material light/dark synced) ============ */
+/* ============ Benchmark Tables (Material light/dark synced) ============ */
 .yolf-tbl-wrap {
   --bt-fg: #141518;
   --bt-muted: #525760;
@@ -482,7 +482,7 @@ Enabling `K = 8` zoom crops delivers large small-target gains on `VisDrone-val` 
     root.innerHTML = `<div class="yolf-tbl-scroll"><table class="yolf-tbl">${thead}${tbody}</table></div>${legendHtml}${footHtml}`;
   }
 
-  /* ---- Table 1: Five-Domain Accuracy & Single-Pass Scaling (Paper Table 3a) ---- */
+  /* ---- Table 1: Five-Domain Accuracy & Single-Pass Scaling ---- */
   const TBL_DOMAINS_ACC = {
     headers: [
       { label: "Method" },
@@ -596,7 +596,7 @@ Enabling `K = 8` zoom crops delivers large small-target gains on `VisDrone-val` 
     footnote: "Frozen COCO YOLOv8x, FP32, AP@500 (%). AI-TOD v2 has AP_L = 0.0 by dataset scale, and frozen COCO YOLOv8x has an 11.47% candidate-pool recall ceiling on its tiny 800×800 frames."
   };
 
-  /* ---- Table 2: Isolated Tesla T4 Latency & VRAM (Paper Table 3b) ---- */
+  /* ---- Table 2: Isolated Tesla T4 Latency & VRAM ---- */
   const TBL_DOMAINS_EFF = {
     headers: [
       { label: "Method" },
@@ -625,7 +625,7 @@ Enabling `K = 8` zoom crops delivers large small-target gains on `VisDrone-val` 
     footnote: "Isolated Tesla T4 timing (200-image subset inside the shared multi-framework harness for SP-640 and all tiled frameworks; standalone full-split sweep after post-load counter reset for SP-1280/1536/2560† — standalone SP-640 peak allocated memory is 597.1 MB, explaining why standalone SP-1280 reads lower than harness SP-640)."
   };
 
-  /* ---- Table 3: Cross-Architecture Generalization (Paper Table 5) ---- */
+  /* ---- Table 3: Cross-Architecture Generalization ---- */
   const TBL_ARCH = {
     headers: [
       { label: "Detector Backbone" },
@@ -687,7 +687,7 @@ Enabling `K = 8` zoom crops delivers large small-target gains on `VisDrone-val` 
     footnote: "VisDrone-val (548 images), AP@500 (%). SCAHI uses native pre-NMS dense heads (†) on YOLO models and post-NMS black-box fallback (‡) on transformers and Faster R-CNN; YOLF uses the identical decoded-box interface on all five. Every 1,000-draw paired bootstrap CI yields P(YOLF > baseline) = 1.000."
   };
 
-  /* ---- Table 4a: Domain-Trained VisDrone (Paper Table 6a) ---- */
+  /* ---- Table 4a: Domain-Trained VisDrone ---- */
   const TBL_VISDRONE_SOTA = {
     headers: [
       { label: "Method" },
@@ -719,7 +719,7 @@ Enabling `K = 8` zoom crops delivers large small-target gains on `VisDrone-val` 
     footnote: "Public 10-class dronefreak/visdrone-yolov8m checkpoint. Official VisDrone AP excludes ignore regions per benchmark protocol. YOLF runs 1.81×–1.95× faster than sequential SAHI-NMS on this lighter backbone via batched crop inference."
   };
 
-  /* ---- Table 4b: COCO val2017 Control (Paper Table 6b) ---- */
+  /* ---- Table 4b: COCO val2017 Control ---- */
   const TBL_COCO = {
     headers: [
       { label: "Method" },
@@ -757,7 +757,7 @@ Enabling `K = 8` zoom crops delivers large small-target gains on `VisDrone-val` 
     footnote: "All 5,000 images of COCO val2017 under frozen YOLOv8x. Per-image predictions were not archived for the SP-1280 scaling run, so AP@100 is unavailable for SP-1280."
   };
 
-  /* ---- Table 5: Controlled Fusion on Identical SAHI Pools (Paper Table 4) ---- */
+  /* ---- Table 5: Controlled Fusion on Identical SAHI Pools ---- */
   const TBL_FUSION = {
     headers: [
       { label: "Fusion Rule" },
@@ -817,7 +817,7 @@ Enabling `K = 8` zoom crops delivers large small-target gains on `VisDrone-val` 
     footnote: "All 13 rows consume the exact same frozen SAHI raw slice candidate pool per dataset (YOLOv8x, D_max = 500 per tile, integer-rounded coordinates), which is why SAHI-NMS here (21.32 / 21.30) differs slightly from live Table 1 (21.64 / 22.10)."
   };
 
-  /* ---- Table 6a: GNMS Kernel Ablation (Paper Table 7a) ---- */
+  /* ---- Table 6a: GNMS Kernel Ablation ---- */
   const TBL_KERNELS = {
     headers: [
       { label: "GNMS Kernel (K=8 Rank)" },
@@ -869,7 +869,7 @@ Enabling `K = 8` zoom crops delivers large small-target gains on `VisDrone-val` 
     footnote: "Unfiltered ablation baseline (YOLOv8x, edge-clipped grid, Stage 4 off, Base Trust off). All rows evaluate the identical K = 8 candidate pool per split. Once Stage 4 + Base Trust are enabled (Table 5), center-only Super-Gaussian outperforms Projection on both VisDrone-val and MOT17Det."
   };
 
-  /* ---- Table 6b: Targeted Zoom Budget Ablation (Paper Table 7b) ---- */
+  /* ---- Table 6b: Targeted Zoom Budget Ablation ---- */
   const TBL_ZOOM = {
     headers: [
       { label: "Split" },

@@ -102,7 +102,7 @@ recreate.
 
 - `yolf update` refuses in CI: pass `--yes` or update in the deployment
   pipeline.
-- The reported version is `0.1.0`: the checkout has no Git metadata. Use a
+- The reported version is the `fallback_version`: the checkout has no Git metadata. Use a
   tagged checkout or pass `--build-arg YOLF_BUILD_VERSION=<version>` when
   building Docker images.
 - The version check is cached: delete the platform cache file or set

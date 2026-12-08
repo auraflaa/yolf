@@ -28,9 +28,6 @@ deploying a specific accelerator. Use your detector library for the model and
 its local post-processing; YOLF owns coverage, resolution, and global
 reconciliation.
 
-!!! note "Source repository"
-    The [`auraflaa/yolf`](https://github.com/auraflaa/yolf) GitHub repository will be made public soon; PyPI (`pip install yolf`) and Docker Hub (`priyangshuxmukherjee/yolf`) are already live.
-
 ```bash
 pip install "yolf[detect]"
 ```

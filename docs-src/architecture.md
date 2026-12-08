@@ -64,7 +64,7 @@ Detections from all passes (global, tile, and zoom) are merged with a single
 global suppression pass:
 - Candidates are ranked by confidence and a geometric reliability kernel
   (`centrality`, `projection`, `corridor`, `gaussian`, `inner_edge_cdf`, or the
-  paper-selected flat-top `super_gaussian`).
+  flat-top `super_gaussian`).
 - Cross-tile duplicates are suppressed at the configured global IoU threshold.
 - Base-pass objects above `base_trust_px` keep elevated trust (`1.1`) so a large
   object is not replaced by a high-scoring tile fragment.

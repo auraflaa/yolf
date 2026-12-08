@@ -293,11 +293,11 @@ assert yolf.__version__ == version('yolf'); print(yolf.__version__)"
 | Symptom | Cause and fix |
 |---|---|
 | `Tag vX.Y.Z resolved to A.B.C` | The tag does not match the version setuptools-scm computed. Fetch tags (`git fetch --tags`) and re-tag the correct commit. |
-| Wheel version is `0.1.0` on a tag | The checkout was shallow. The workflow uses `fetch-depth: 0`; do the same in any mirror or fork. |
+| Wheel version falls back to `fallback_version` on a tag | The checkout was shallow. The workflow uses `fetch-depth: 0`; do the same in any mirror or fork. |
 | `Docker Hub credentials are missing` | Add `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`; see [Docker Hub secrets](#docker-hub-secrets). |
 | Docker job skipped on a tag | Set `publish_docker: true` in the manual Release dispatch and make sure the run uses the `v*` tag ref. |
 | Manual publish job skipped | Production manual runs must select a `v*` tag; `pypi_target` defaults to `none` and `dry_run` defaults to `true`. |
-| Docker image reports the fallback `0.1.0` | Pass `--build-arg YOLF_BUILD_VERSION=<version>` or let the release workflow supply it. |
+| Docker image reports the fallback version | Pass `--build-arg YOLF_BUILD_VERSION=<version>` or let the release workflow supply it. |
 | PyPI rejects the version | Confirm the tag is PEP 440 (`v1.0.0`, `v1.0.2rc1`) and that no local `+` segment is present. |
 | `Get Pages site failed` | Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**, then rerun the docs workflow. |
 | Docs deploy is stale after a docs change | Check the `docs` workflow run for `main`; generated `docs/` is not committed and is rebuilt from `docs-src/`. |

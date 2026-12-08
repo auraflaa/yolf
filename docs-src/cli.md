@@ -81,7 +81,7 @@ The full per-variant matrix is in the [README hyperparameter reference](https://
 | `--grid` / `--no-grid` | flag | enabled | Enable or disable the native-resolution coverage grid. |
 | `--enable-zoom` / `--no-zoom` | flag | enabled | Base/A zoom refinement toggle. |
 | `--max-targets` | `int` | `6` | Maximum targeted/zoom crop budget. |
-| `--max-det` | `int` | `300` | Detector cap per crop; use `500` for paper/baseline parity. |
+| `--max-det` | `int` | `300` | Detector cap per crop; use `500` for benchmark evaluation parity. |
 | `--max-patch` | `str` | none | Total patch ceiling, or `grid` for coverage-grid only. |
 | `--target-select` | `str` | `uncertain` | Base/A zoom policy: `uncertain`, `effective_radius`, or legacy `score`. |
 | `--target-min-count` | `int` | `2` | Minimum priors to anchor an uncertain window. |
@@ -238,7 +238,7 @@ yolf --docs [TOPIC]
 |---|---|---|
 | *(empty)* | Documentation Homepage | `https://auraflaa.github.io/yolf/` |
 | `quickstart` | Quickstart Tutorial | `https://auraflaa.github.io/yolf/quickstart/` |
-| `benchmarks` | Benchmarks & Paper Tables | `https://auraflaa.github.io/yolf/benchmarks/` |
+| `benchmarks` | Benchmarks | `https://auraflaa.github.io/yolf/benchmarks/` |
 | `api` | Python API Reference | `https://auraflaa.github.io/yolf/api/` |
 | `cli` | CLI Command Reference | `https://auraflaa.github.io/yolf/cli/` |
 | `cheatsheet` | Developer Cheatsheet | `https://auraflaa.github.io/yolf/cheatsheet/` |
