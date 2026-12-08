@@ -7,6 +7,12 @@ description: "Run adaptive small-object detection in Python, from the CLI, throu
 
 Get up and running with YOLF across its 3 distinct execution modalities.
 
+!!! tip "Run interactively on Kaggle or Google Colab"
+    [![Open In Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://www.kaggle.com/code/priyangshumukherjee/yolf-quickstart-adaptive-small-object-detection)
+    [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_quickstart.ipynb)
+
+    Follow-up notebooks: [High-Res Detection Analysis](https://www.kaggle.com/code/priyangshumukherjee/high-res-detection-tradeoffs-and-failure-analysis) · [YOLF in Production](https://www.kaggle.com/code/priyangshumukherjee/yolf-in-production-runtimes-and-rest-serving) · [YOLF on CPU & Edge](https://www.kaggle.com/code/priyangshumukherjee/yolf-on-cpu-and-edge-onnx-and-openvino-guide) · [All notebooks](examples.md#interactive-notebooks)
+
 ---
 
 ## 1. Installation

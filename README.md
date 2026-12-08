@@ -753,14 +753,14 @@ not committed. The [`docs` workflow](.github/workflows/docs.yml) rebuilds it wit
 
 ### Interactive Notebooks
 
-Run YOLF interactively on **Kaggle** or **Google Colab** (with VisDrone scenes):
+**Quickstart** (VisDrone scenes, variants, Python/CLI API, presets & kernels):  
+[![Open In Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://www.kaggle.com/code/priyangshumukherjee/yolf-quickstart-adaptive-small-object-detection)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_quickstart.ipynb)
 
-| Notebook | Focus | Hardware | Kaggle | Colab |
-|---|---|---|---|---|
-| [YOLF Quickstart](notebooks/yolf_quickstart.ipynb) | Variants, Python/CLI API, presets & kernels | GPU (T4) | [![Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://www.kaggle.com/code/priyangshumukherjee/yolf-quickstart-adaptive-small-object-detection) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_quickstart.ipynb) |
-| [High-Res Detection Analysis](notebooks/high_res_detection_analysis.ipynb) | Slicing tradeoffs, Pareto plots & failure analysis | GPU (T4) | [![Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://www.kaggle.com/code/priyangshumukherjee/high-res-detection-tradeoffs-and-failure-analysis) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/high_res_detection_analysis.ipynb) |
-| [YOLF in Production](notebooks/yolf_production_guide.ipynb) | CPU/GPU/ONNX/OpenVINO, batching & REST serving | GPU (T4) | [![Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://www.kaggle.com/code/priyangshumukherjee/yolf-in-production-runtimes-and-rest-serving) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_production_guide.ipynb) |
-| [YOLF on CPU & Edge](notebooks/yolf_cpu_edge_guide.ipynb) | CPU-only ONNX, OpenVINO & latency tuning | CPU | [![Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://www.kaggle.com/code/priyangshumukherjee/yolf-on-cpu-and-edge-onnx-and-openvino-guide) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_cpu_edge_guide.ipynb) |
+**Follow-up notebooks:**
+- **High-Res Detection Analysis** (slicing tradeoffs & failure analysis) — [Kaggle](https://www.kaggle.com/code/priyangshumukherjee/high-res-detection-tradeoffs-and-failure-analysis) · [Colab](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/high_res_detection_analysis.ipynb)
+- **YOLF in Production** (CPU/GPU/ONNX/OpenVINO, batching & REST serving) — [Kaggle](https://www.kaggle.com/code/priyangshumukherjee/yolf-in-production-runtimes-and-rest-serving) · [Colab](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_production_guide.ipynb)
+- **YOLF on CPU & Edge** (CPU-only ONNX, OpenVINO & latency tuning) — [Kaggle](https://www.kaggle.com/code/priyangshumukherjee/yolf-on-cpu-and-edge-onnx-and-openvino-guide) · [Colab](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_cpu_edge_guide.ipynb)
 
 ---
 

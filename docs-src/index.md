@@ -45,6 +45,8 @@ result.save("annotated.jpg")
 `model` is required in the Python API, and `--model` is required in the CLI.
 YOLF does not choose a checkpoint for you.
 
+Try YOLF interactively in the [Quickstart notebook on Kaggle](https://www.kaggle.com/code/priyangshumukherjee/yolf-quickstart-adaptive-small-object-detection) or [Google Colab](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_quickstart.ipynb) — see [all notebooks](examples.md#interactive-notebooks).
+
 ## What you can do
 
 <div class="grid cards" markdown>
