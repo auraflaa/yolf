@@ -35,15 +35,15 @@ only validates and prepares a tag:
 
 ```bash
 python scripts/release.py status
-python scripts/release.py check 0.1.0
-python scripts/release.py tag 0.1.0 --push
+python scripts/release.py check 1.0.4
+python scripts/release.py tag 1.0.4 --push
 ```
 
 Build a local release image with:
 
 ```bash
-python scripts/release.py docker 0.1.0 --runtime cpu
-python scripts/release.py docker 0.1.0 --runtime gpu
+python scripts/release.py docker 1.0.4 --runtime cpu
+python scripts/release.py docker 1.0.4 --runtime gpu
 ```
 
 Supported runtimes are `cpu`, `gpu`, `rocm`, `openvino`, and `xpu`.

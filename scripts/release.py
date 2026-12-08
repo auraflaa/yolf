@@ -12,10 +12,10 @@ manual Release workflow.  Publication remains an explicit workflow action.
 
 Examples:
     python scripts/release.py status
-    python scripts/release.py check 0.1.0
-    python scripts/release.py tag 0.1.0 --push
-    python scripts/release.py docker 0.1.0
-    python scripts/release.py docker 0.1.0 --runtime gpu
+    python scripts/release.py check 1.0.4
+    python scripts/release.py tag 1.0.4 --push
+    python scripts/release.py docker 1.0.4
+    python scripts/release.py docker 1.0.4 --runtime gpu
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ from typing import Optional
 from packaging.version import InvalidVersion, Version
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_IMAGE = "auraflaa/yolf"
+DEFAULT_IMAGE = "priyangshuxmukherjee/yolf"
 DOCKERFILES = {
     "cpu": "docker/Dockerfile.cpu",
     "gpu": "docker/Dockerfile.gpu",
@@ -247,10 +247,10 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 The tag identifies the source:
-  python scripts/release.py tag 0.1.0 --push
+  python scripts/release.py tag 1.0.4 --push
 
 Then run the Release workflow on demand from that tag:
-  gh workflow run Release --ref v0.1.0 -f pypi_target=pypi -f publish_docker=false -f dry_run=false
+  gh workflow run Release --ref v1.0.4 -f pypi_target=pypi -f publish_docker=false -f dry_run=false
 
 The workflow builds and verifies, then publishes the package and/or Docker
 independently. CI tests run separately and are not a release dependency.

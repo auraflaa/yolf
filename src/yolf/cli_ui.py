@@ -255,9 +255,9 @@ def _update() -> None:
 def _release() -> None:
     _title("Release (maintainers)", "Manual releases; the tag identifies the source.")
     console.print("   [cyan]python scripts/release.py status[/]")
-    console.print("   [cyan]python scripts/release.py check 0.1.0[/]")
-    console.print("   [cyan]python scripts/release.py tag 0.1.0 --push[/]")
-    console.print("   [cyan]python scripts/release.py docker 0.1.0[/]")
+    console.print("   [cyan]python scripts/release.py check 1.0.4[/]")
+    console.print("   [cyan]python scripts/release.py tag 1.0.4 --push[/]")
+    console.print("   [cyan]python scripts/release.py docker 1.0.4[/]")
     console.print()
     console.print(
         "   A [bold]vX.Y.Z[/bold] tag identifies the source; it does not publish "

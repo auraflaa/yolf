@@ -11,4 +11,4 @@ a dependency-free value when ``yolf`` is imported directly from a source tree
 that has not been installed or built.  See ``docs-src/releasing.md``.
 """
 
-__version__ = "1.0.3"
+__version__ = "1.0.4"

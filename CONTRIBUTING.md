@@ -1,6 +1,6 @@
 # Contributing to YOLF
 
-Thank you for your interest in contributing to **YOLF (You Only Look Focused)**! YOLF is a source-available, training-free adaptive inference framework for small-object detection on high-resolution imagery (released under the PolyForm Noncommercial License 1.0.0).
+Thank you for your interest in contributing to **YOLF (You Only Look Focused)**! YOLF is an open-source, training-free adaptive inference framework for small-object detection on high-resolution imagery (released under the Apache License 2.0).
 
 We welcome contributions of all types: bug fixes, performance optimizations, support for new hardware accelerators and model frameworks, documentation improvements, and algorithmic refinements.
 
@@ -228,12 +228,12 @@ Package and Docker publication are independent choices.
 1. **Tag the source.** The tag is the single source of truth for the package
    and Docker image version. The tag itself does not publish.
    ```bash
-   git tag -a v0.1.0 -m "YOLF 0.1.0"
-   git push origin v0.1.0
+   git tag -a v1.0.4 -m "YOLF 1.0.4"
+   git push origin v1.0.4
    ```
 2. **Run the Release workflow from that tag.** Choose package, Docker, or both:
    ```bash
-   gh workflow run Release --ref v0.1.0 \
+   gh workflow run Release --ref v1.0.4 \
      -f pypi_target=pypi -f publish_docker=false -f dry_run=false
    ```
 3. **What the workflow does:**

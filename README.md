@@ -181,7 +181,7 @@ npx skills add auraflaa/yolf@yolf
 The skill is a single `SKILL.md` with no helper scripts. It walks a compatible
 agent through checking the environment, installing the right `yolf` extra,
 verifying hardware, and running a smoke test before inference. It lives in
-[`skills/yolf`](skills/yolf). See [Agent skill](https://auraflaa.github.io/yolf/guide/agent-skill/)
+[`skills/yolf`](https://github.com/auraflaa/yolf/tree/main/skills/yolf). See [Agent skill](https://auraflaa.github.io/yolf/guide/agent-skill/)
 for install and manual-copy instructions.
 
 Calling `YOLF(...)` without the detector extra raises `MissingDependencyError` with the exact install command instead of an import traceback.
@@ -736,8 +736,8 @@ Error codes and remediation strings are documented in [Errors](https://auraflaa.
 ## Documentation
 
 Full documentation: **[auraflaa.github.io/yolf](https://auraflaa.github.io/yolf/)**.
-The source lives in [`docs-src/`](docs-src/); the generated `docs/` directory is
-not committed. The [`docs` workflow](.github/workflows/docs.yml) rebuilds it with
+The source lives in [`docs-src/`](https://github.com/auraflaa/yolf/tree/main/docs-src); the generated `docs/` directory is
+not committed. The [`docs` workflow](https://github.com/auraflaa/yolf/blob/main/.github/workflows/docs.yml) rebuilds it with
 `mkdocs build --strict` and deploys it to GitHub Pages.
 
 - [Quickstart](https://auraflaa.github.io/yolf/quickstart/)
@@ -766,20 +766,20 @@ not committed. The [`docs` workflow](.github/workflows/docs.yml) rebuilds it wit
 
 ## Contributing
 
-We welcome community contributions, bug reports, and suggestions. Development happens on the `dev` branch; pull requests target `dev`, and maintainers promote tested changes to `main`. Please read our [Contributing Guidelines](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before submitting pull requests.
+We welcome community contributions, bug reports, and suggestions. Development happens on the `dev` branch; pull requests target `dev`, and maintainers promote tested changes to `main`. Please read our [Contributing Guidelines](https://github.com/auraflaa/yolf/blob/main/CONTRIBUTING.md) and [Code of Conduct](https://github.com/auraflaa/yolf/blob/main/CODE_OF_CONDUCT.md) before submitting pull requests.
 
 ---
 
 ## Citation
 
-If you use the software, cite the metadata in [`CITATION.cff`](CITATION.cff);
+If you use the software, cite the metadata in [`CITATION.cff`](https://github.com/auraflaa/yolf/blob/main/CITATION.cff);
 GitHub's "Cite this repository" button reads the same file.
 
 ---
 
 ## License
 
-YOLF is open-source under the [Apache License 2.0](LICENSE).
+YOLF is open-source under the [Apache License 2.0](https://github.com/auraflaa/yolf/blob/main/LICENSE).
 
 ---
 

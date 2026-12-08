@@ -108,7 +108,7 @@ markdown_extensions:
   - pymdownx.tabbed: {alternate_style: true}
 
 extra:
-  version: 1.0.3
+  version: 1.0.4
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/auraflaa/yolf
