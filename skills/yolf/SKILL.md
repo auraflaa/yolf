@@ -577,3 +577,7 @@ Use this skill for **using** YOLF. Do not use it for:
 - Custom models: https://auraflaa.github.io/yolf/guide/custom-models/
 - Errors: https://auraflaa.github.io/yolf/errors/
 - Troubleshooting: https://auraflaa.github.io/yolf/troubleshooting/
+- YOLF vs. SAHI: `https://auraflaa.github.io/yolf/guide/yolf-vs-sahi/`
+- Kaggle Quickstart: `https://www.kaggle.com/code/priyangshumukherjee/yolf-quickstart-adaptive-small-object-detection`
+- Colab Quickstart: `https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_quickstart.ipynb`
+- Preprint: `https://arxiv.org/abs/2612.08125`

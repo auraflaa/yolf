@@ -60,6 +60,7 @@ nav:
       - YOLF-S: variants/s.md
   - Guides:
       - How YOLF works: architecture.md
+      - YOLF vs. SAHI: guide/yolf-vs-sahi.md
       - Custom models: guide/custom-models.md
       - Adapting detectors: guide/adapting-detectors.md
       - Agent skill: guide/agent-skill.md

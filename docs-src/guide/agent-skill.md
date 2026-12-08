@@ -42,5 +42,11 @@ install, download, or update it. That keeps one source of truth in
 `skills/yolf/SKILL.md`, avoids a second supply-chain path inside the inference
 CLI, and prevents version skew between the installed package and the skill.
 
-If the repository is not public yet, the `npx` command will not resolve until
-`skills/yolf/SKILL.md` is committed and the repository is visible.
+## Compatible agents
+
+The `skills/yolf/SKILL.md` file follows the open Agent Skills specification and works with:
+
+- **Vercel `skills` CLI** (`npx skills add auraflaa/yolf@yolf`)
+- **Claude Code** (`.claude/skills/yolf/SKILL.md`)
+- **Cursor** (`.cursor/skills/yolf/SKILL.md`)
+- **Antigravity / Gemini CLI / Codex** (`SKILL.md` skill directories)
