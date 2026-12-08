@@ -5,7 +5,7 @@ FROM python:3.11-slim-bookworm
 
 # The release workflow passes the tag-derived version so the installed package
 # and OCI labels match the published PyPI release.
-ARG YOLF_BUILD_VERSION=1.0.4
+ARG YOLF_BUILD_VERSION=1.0.5
 
 LABEL maintainer="YOLF Authors"
 LABEL description="YOLF Adaptive High-Resolution Object Detection - CPU Inference Server"

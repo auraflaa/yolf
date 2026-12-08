@@ -2,6 +2,19 @@
 
 All notable changes to YOLF are documented in this file.
 
+## [1.0.5] - 2026-12-08
+
+### Security & Reliability
+- Blocked non-global and CGNAT (`100.64.0.0/10`) / IPv4-mapped SSRF targets in `image_loader.py`, added pre-decode Pillow decompression-bomb checks, and closed socket/TLS descriptors on all error paths.
+- Fixed `/metrics` unbounded path cardinality (`<unmatched>` sentinel), capped `SlidingWindowRateLimiter` key growth, and fixed `max_upload_bytes=0` handling in `server.py`.
+- Fixed `verify_checkpoint_checksum` manifest hash lookup on `.tmp` downloads and switched to atomic `os.replace()` in `weights.py` and `updater.py`.
+- Fixed `detector.predict(..., retain_source_image=...)`, `YOLFS(..., enable_zoom=False)`, `yolf update --check --force`, `openvino` NPU backend routing, and `ONNXRuntimeAdapter` per-call `max_det`.
+
+### Packaging, CI & Docs
+- Added `MANIFEST.in` pruning non-package repository assets (shrinking sdist from 5.52 MB to ~290 KB), removed unused `requests` from core dependencies, and added `opencv-python-headless`/`Pillow` to `yolf[server]`.
+- Fixed `release.yml` `wheel-check`, `SHA256SUMS.txt` artifact separation, and multi-arch CPU QEMU/annotations; scoped `docs.yml` permissions.
+- Enabled Mermaid diagram rendering in `mkdocs.yml` and verified the full 358-test suite plus live Docker E2E server checks.
+
 ## [1.0.4] - 2026-12-08
 
 ### Added

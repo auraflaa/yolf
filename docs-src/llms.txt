@@ -4,7 +4,7 @@
 
 - Docs: https://auraflaa.github.io/yolf/
 - Source: https://github.com/auraflaa/yolf
-- Status: released (v1.0.4 on PyPI; Apache-2.0 license).
+- Status: released (v1.0.5 on PyPI; Apache-2.0 license).
 - Package: https://pypi.org/project/yolf/
 - Docker: https://hub.docker.com/r/priyangshuxmukherjee/yolf
 - Install: `pip install "yolf[detect]"`

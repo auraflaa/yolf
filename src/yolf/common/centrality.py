@@ -190,22 +190,10 @@ def calculate_centrality_many(
     cfg = json_data or {}
     mode = canonical_centrality_mode(gnms_mode)
     if mode == "gaussian":
-        tile_w = float(batch_win_pos[2] - batch_win_pos[0])
-        tile_h = float(batch_win_pos[3] - batch_win_pos[1])
-        if tile_w <= 0 or tile_h <= 0:
-            return np.zeros((boxes.shape[0],), dtype=np.float64)
-        sigma_scale = float(cfg.get("sigma_scale", cfg.get("sigma_ratio", 0.25)))
-        sigma_x = max(1e-6, sigma_scale * tile_w)
-        sigma_y = max(1e-6, sigma_scale * tile_h)
-        t_cx = (float(batch_win_pos[0]) + float(batch_win_pos[2])) / 2.0
-        t_cy = (float(batch_win_pos[1]) + float(batch_win_pos[3])) / 2.0
         return np.asarray(
             [
-                _gaussian_box_mass(
-                    float(box[0]), float(box[1]), float(box[2]), float(box[3]),
-                    t_cx, t_cy, sigma_x, sigma_y,
-                )
-                for box in boxes
+                calculate_centrality(box, batch_win_pos, score, mode, cfg)
+                for box, score in zip(boxes, scores)
             ],
             dtype=np.float64,
         )
