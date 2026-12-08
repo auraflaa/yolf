@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Comprehensive YOLF evaluation: five-domain accuracy and single-pass scaling, Tesla T4 latency and VRAM, cross-architecture 95% CIs, domain-trained aerial and COCO val2017 control, 13-rule controlled reconciliation, and kernel/zoom ablations.">
+        <meta name="description" content="YOLF evaluation: five-domain accuracy and single-pass scaling, Tesla T4 latency and VRAM, cross-architecture 95% CIs, domain-trained aerial and COCO val2017 control, 13-rule controlled reconciliation, and kernel/zoom ablations.">
       
       
       
@@ -67,12 +67,11 @@
   
   <meta name="keywords" content="YOLF, You Only Look Focused, object detection, small object detection, high resolution imagery, large image inference, sliced inference, adaptive inference, aerial imagery, satellite imagery, remote sensing, UAV, drone, surveillance, YOLOv8, YOLO11, YOLO26, RT-DETR, RF-DETR, Ultralytics, PyTorch, Centrality NMS, Super-Gaussian GNMS, edge AI, ONNX Runtime, TensorRT, OpenVINO, Jetson, RKNN">
   <meta name="theme-color" content="#0b0f14">
-  <link rel="icon" type="image/png" sizes="256x256" href="https://auraflaa.github.io/yolf/assets/favicon.png?v=1">
   <link rel="apple-touch-icon" sizes="256x256" href="https://auraflaa.github.io/yolf/assets/favicon.png?v=1">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="YOLF">
   <meta property="og:title" content="Benchmarks">
-  <meta property="og:description" content="Comprehensive YOLF evaluation: five-domain accuracy and single-pass scaling, Tesla T4 latency and VRAM, cross-architecture 95% CIs, domain-trained aerial and COCO val2017 control, 13-rule controlled reconciliation, and kernel/zoom ablations.">
+  <meta property="og:description" content="YOLF evaluation: five-domain accuracy and single-pass scaling, Tesla T4 latency and VRAM, cross-architecture 95% CIs, domain-trained aerial and COCO val2017 control, 13-rule controlled reconciliation, and kernel/zoom ablations.">
   <meta property="og:url" content="https://auraflaa.github.io/yolf/benchmarks/">
   <meta property="og:image" content="https://auraflaa.github.io/yolf/assets/social-card.png?v=7">
   <meta property="og:image:width" content="1200">
@@ -80,7 +79,7 @@
   <meta property="og:image:alt" content="YOLF: training-free adaptive small-object detection">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Benchmarks">
-  <meta name="twitter:description" content="Comprehensive YOLF evaluation: five-domain accuracy and single-pass scaling, Tesla T4 latency and VRAM, cross-architecture 95% CIs, domain-trained aerial and COCO val2017 control, 13-rule controlled reconciliation, and kernel/zoom ablations.">
+  <meta name="twitter:description" content="YOLF evaluation: five-domain accuracy and single-pass scaling, Tesla T4 latency and VRAM, cross-architecture 95% CIs, domain-trained aerial and COCO val2017 control, 13-rule controlled reconciliation, and kernel/zoom ablations.">
   <meta name="twitter:image" content="https://auraflaa.github.io/yolf/assets/social-card.png?v=7">
   
 
@@ -111,10 +110,6 @@
     <div data-md-component="announce">
       
     </div>
-    
-      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
-        
-      </div>
     
     
       
@@ -520,10 +515,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-practical-guidance-honest-limitations" class="md-nav__link">
+  <a href="#7-practical-guidance-and-limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. Practical Guidance &amp; Honest Limitations
+        7. Practical Guidance and Limitations
       
     </span>
   </a>
@@ -1676,10 +1671,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-practical-guidance-honest-limitations" class="md-nav__link">
+  <a href="#7-practical-guidance-and-limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. Practical Guidance &amp; Honest Limitations
+        7. Practical Guidance and Limitations
       
     </span>
   </a>
@@ -2087,7 +2082,7 @@
 
 <p>Enabling <code>K = 8</code> zoom crops delivers large small-target gains on <code>VisDrone-val</code> (<code>+1.86 AP / +2.67 AP&lt;sub&gt;S&lt;/sub&gt;</code>), <code>FLIR Thermal</code> (<code>+2.29 AP&lt;sub&gt;S&lt;/sub&gt;</code>), and <code>AI-TOD v2</code> (<code>+0.32 AP</code>). Without Stage 4 or Base Trust, zoom crops <strong>hurt</strong> foreground-heavy <code>KITTI</code> (<code>−1.88</code>) and <code>MOT17Det</code> (<code>−0.97</code>) because truncated foreground slices survive merging; enabling full YOLF reconciliation reverses both drops (<code>+2.42 AP</code> to <code>30.38</code> on <code>KITTI</code>, <code>+10.00 AP</code> to <code>33.76</code> on <code>MOT17Det</code>).</p>
 <hr />
-<h2 id="7-practical-guidance-honest-limitations">7. Practical Guidance &amp; Honest Limitations<a class="headerlink" href="#7-practical-guidance-honest-limitations" title="Permanent link">&para;</a></h2>
+<h2 id="7-practical-guidance-and-limitations">7. Practical Guidance and Limitations<a class="headerlink" href="#7-practical-guidance-and-limitations" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Use <code>YOLF</code> (base) or <code>YOLF-A</code></strong> when deploying frozen detectors at a fixed nominal input shape (<code>640 px</code>) on high-resolution mixed-scale scenes (<code>VisDrone</code>, <code>KITTI</code>, surveillance, maritime, or mixed <code>COCO</code>-like streams). Prefer <strong><code>YOLF-A</code></strong> when you want <strong>10–25% lower latency</strong> at identical AP.</li>
 <li><strong>Use <code>YOLF-S</code></strong> on dedicated small-object aerial/satellite/thermal workloads where peak GPU memory is tight (<code>23–42%</code> lower VRAM) and foreground-scale objects rarely span tile seams.</li>
@@ -2744,7 +2739,7 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "1.0.4"}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
