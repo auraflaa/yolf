@@ -12,7 +12,7 @@ from itertools import combinations as comb
 
 import numpy as np
 
-from yolf.common.centrality import (
+from yolf.common.centrality import (  # noqa: F401
     _gaussian_box_mass,
     _normal_cdf,
     calculate_centrality,

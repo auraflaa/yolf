@@ -11,12 +11,11 @@ Dynamic Zoom window placement, Scale-Aware Zoom filtering, and Centrality NMS.
 """
 
 import math
-import os
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Tuple
 
 import numpy as np
 
-from yolf.common.centrality import (
+from yolf.common.centrality import (  # noqa: F401
     _gaussian_box_mass,
     _normal_cdf,
     calculate_centrality,

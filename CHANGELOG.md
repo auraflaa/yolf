@@ -1,0 +1,35 @@
+# Changelog
+
+All notable changes to YOLF are documented in this file.
+
+## [1.0.4] - 2026-12-08
+
+### Added
+- Interactive Kaggle and Google Colab notebook suite under [`notebooks/`](notebooks/README.md) (`yolf_quickstart.ipynb`, `high_res_detection_analysis.ipynb`, `yolf_production_guide.ipynb`, `yolf_cpu_edge_guide.ipynb`).
+- Automated `python scripts/release.py bump <version>` helper to keep metadata, Dockerfiles, and docs synchronized.
+- Repository structure map in `README.md`.
+
+### Fixed
+- Converted relative links in `README.md` to absolute GitHub URLs for PyPI rendering.
+- Updated `CONTRIBUTING.md`, source file headers, and JSON-LD metadata to Apache License 2.0.
+- Cleaned up unused imports across `src/` and `scripts/media/`.
+
+## [1.0.3] - 2026-12-07
+
+### Changed
+- Switched project license from PolyForm Noncommercial 1.0.0 to **Apache License 2.0**.
+- Clarified statistical bootstrap notation (`P(ΔAP > 0) = 1.000` over 1,000 resamples) in `README.md` and benchmark docs.
+- Published `1.0.3` / `latest` CPU container images to Docker Hub (`priyangshuxmukherjee/yolf`) and GHCR (`ghcr.io/auraflaa/yolf`).
+
+## [1.0.1] - 2026-11-29
+
+### Changed
+- Streamlined CI workflows and Docker release tagging (`latest` + versioned tags).
+- Updated documentation landing pages and PyPI project links.
+
+## [1.0.0] - 2026-11-29
+
+### Added
+- Initial public PyPI release (`pip install yolf` / `pip install "yolf[detect,server]"`).
+- Python API (`YOLF`, `YOLFA`, `YOLFS`, `detect`), CLI (`yolf predict`, `yolf serve`, `yolf env`, `yolf update`), and Flask/Gunicorn REST server.
+- Multi-runtime support across PyTorch (CPU, CUDA, MPS, XPU), ONNX Runtime, OpenVINO, and TensorRT.

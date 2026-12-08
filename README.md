@@ -733,6 +733,26 @@ Error codes and remediation strings are documented in [Errors](https://auraflaa.
 
 ---
 
+## Repository Structure
+
+```text
+yolf/
+├── src/
+│   ├── yolf/          # Core package, Python API, CLI, REST server, and shared runtime/fusion modules
+│   ├── yolf_a/        # YOLF-A (aggressive refinement-first variant)
+│   └── yolf_s/        # YOLF-S (small-object tile-routing variant)
+├── notebooks/         # Interactive Kaggle & Google Colab notebooks
+├── docker/            # Multi-runtime Dockerfiles (CPU, CUDA, OpenVINO, ROCm, XPU) & Compose
+├── docs-src/          # MkDocs documentation source (published to auraflaa.github.io/yolf)
+├── skills/yolf/       # Agent skill specification
+├── scripts/           # Release helper, compatibility checks, and media generation
+└── tests/             # Unit, integration, contract, and system tests
+```
+
+See [`CHANGELOG.md`](https://github.com/auraflaa/yolf/blob/main/CHANGELOG.md) for release history.
+
+---
+
 ## Documentation
 
 Full documentation: **[auraflaa.github.io/yolf](https://auraflaa.github.io/yolf/)**.
