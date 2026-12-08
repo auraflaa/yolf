@@ -82,6 +82,7 @@
   <meta name="twitter:description" content="Install the single-file YOLF agent skill with npx skills, or copy SKILL.md manually. The Python CLI does not bundle a skill downloader.">
   <meta name="twitter:image" content="https://auraflaa.github.io/yolf/assets/social-card.png?v=7">
   
+  
 
   </head>
   
@@ -706,6 +707,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../yolf-vs-sahi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    YOLF vs. SAHI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../custom-models/" class="md-nav__link">
         
   
@@ -848,6 +877,17 @@
     <span class="md-ellipsis">
       
         Why there is no yolf --skill downloader
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#compatible-agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compatible agents
       
     </span>
   </a>
@@ -1439,6 +1479,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#compatible-agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compatible agents
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1487,8 +1538,14 @@ models or code at runtime. It uses the installed CLI's own help:</p>
 install, download, or update it. That keeps one source of truth in
 <code>skills/yolf/SKILL.md</code>, avoids a second supply-chain path inside the inference
 CLI, and prevents version skew between the installed package and the skill.</p>
-<p>If the repository is not public yet, the <code>npx</code> command will not resolve until
-<code>skills/yolf/SKILL.md</code> is committed and the repository is visible.</p>
+<h2 id="compatible-agents">Compatible agents<a class="headerlink" href="#compatible-agents" title="Permanent link">&para;</a></h2>
+<p>The <code>skills/yolf/SKILL.md</code> file follows the open Agent Skills specification and works with:</p>
+<ul>
+<li><strong>Vercel <code>skills</code> CLI</strong> (<code>npx skills add auraflaa/yolf@yolf</code>)</li>
+<li><strong>Claude Code</strong> (<code>.claude/skills/yolf/SKILL.md</code>)</li>
+<li><strong>Cursor</strong> (<code>.cursor/skills/yolf/SKILL.md</code>)</li>
+<li><strong>Antigravity / Gemini CLI / Codex</strong> (<code>SKILL.md</code> skill directories)</li>
+</ul>
 
 
 

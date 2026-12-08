@@ -82,6 +82,56 @@
   <meta name="twitter:description" content="Frequently asked questions about YOLF installation, detectors, variants, hardware, server, Docker, outputs, updates, and contributions.">
   <meta name="twitter:image" content="https://auraflaa.github.io/yolf/assets/social-card.png?v=7">
   
+  
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Does YOLF require retraining my object detector?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. YOLF is a training-free inference layer that wraps a frozen detector checkpoint and changes where and at what resolution the detector runs."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does YOLF include a default model checkpoint?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. You must pass a checkpoint explicitly via model= in Python or --model in the CLI. YOLF supports Ultralytics YOLO/RT-DETR, Torchvision, Hugging Face, ONNX Runtime, OpenVINO, and TensorRT."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does YOLF differ from uniform slicing (SAHI)?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "YOLF combines global discovery, a coverage grid, targeted zoom refinement on dense or uncertain regions, and geometry-aware global fusion, reducing tile-seam fragmentation by 2.6x while avoiding large-object collapse on COCO val2017 and MOT17Det."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which hardware runtimes are supported?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native TensorRT are supported. ROCm, MPS, Windows DirectML, Core ML, QNN, and RKNN are in preview."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "When should I use plain single-pass inference instead of YOLF?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "If objects are already large enough to be detected in a single pass or if high-resolution single-pass scaling (e.g., SP-1280+) meets your accuracy and latency target, plain inference is simpler and faster."
+        }
+      }
+    ]
+  }
+  </script>
+  
 
   </head>
   
@@ -684,6 +734,34 @@
     
   
     How YOLF works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/yolf-vs-sahi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    YOLF vs. SAHI
   
 
     

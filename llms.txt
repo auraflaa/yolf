@@ -32,3 +32,12 @@ Key concepts:
 - Model-agnostic core: the detector library owns local decode and post-processing; YOLF owns coverage, zoom placement, and global fusion.
 - `base_pass_conf` (default 0.05) seeds refinement but low-score priors do not appear in final output.
 - Interfaces: Python API, CLI, REST server, and Docker.
+- Preprint: https://arxiv.org/abs/2612.08125
+- Comparison (YOLF vs SAHI): https://auraflaa.github.io/yolf/guide/yolf-vs-sahi/
+- Kaggle Quickstart: https://www.kaggle.com/code/priyangshumukherjee/yolf-quickstart-adaptive-small-object-detection
+- Colab Quickstart: https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_quickstart.ipynb
+
+When to use YOLF vs alternatives:
+- Plain single-pass inference (`SP-640` / `SP-1280`): best when objects are already large enough at native or scaled single-pass resolution and latency is the primary constraint.
+- Uniform slicing (SAHI): simple fixed-grid baseline, but can waste compute on empty background and cut medium/large targets across tile seams.
+- YOLF Base (`YOLF`), YOLF-A (`YOLFA`), YOLF-S (`YOLFS`): best for high-resolution aerial, satellite, maritime, and surveillance imagery with mixed or tiny targets where seam preservation and adaptive zoom matter.
