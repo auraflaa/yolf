@@ -2,6 +2,14 @@
 
 All notable changes to YOLF are documented in this file.
 
+## [1.0.6] - 2026-12-09
+
+### Documentation & Ecosystem
+- Added distinct semantic brand-colored badges and **Open in Kaggle** / **Open in Colab** quickstart badges to `README.md`, `docs-src/index.md`, and `pyproject.toml` (`[project.urls]`).
+- Added an **Interactive Notebooks** quickstart table in `README.md` linking all 4 Kaggle and Google Colab notebooks.
+- Fixed Kaggle notebook badge layout by wrapping badges in a borderless 1-row HTML table so Kaggle does not stack them vertically.
+- Added an **Ecosystem-wide release checklist** to `docs-src/releasing.md` covering GitHub, PyPI, GitHub Pages, Docker Hub, GHCR, and Kaggle/Colab notebooks.
+
 ## [1.0.5] - 2026-12-08
 
 ### Security & Reliability

@@ -3,12 +3,17 @@
 <h3 align="center">Adaptive Small-Object Detection for High-Resolution Imagery</h3>
 
 <p align="center">
-  <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/pypi/v/yolf?color=blue" alt="PyPI"></a>
+  <a href="https://pypi.org/project/yolf/"><img src="https://img.shields.io/pypi/v/yolf?color=0073B7&logo=pypi&logoColor=white" alt="PyPI"></a>
   <a href="https://pepy.tech/projects/yolf"><img src="https://static.pepy.tech/badge/yolf" alt="Downloads"></a>
-  <a href="https://hub.docker.com/r/priyangshuxmukherjee/yolf"><img src="https://img.shields.io/badge/Docker-yolf-2496ED.svg" alt="Docker Hub"></a>
-  <a href="https://auraflaa.github.io/yolf/"><img src="https://img.shields.io/badge/docs-GitHub_Pages-blue.svg" alt="Documentation"></a>
-  <a href="https://auraflaa.github.io/yolf/installation/"><img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="Python 3.9+"></a>
-  <img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0">
+  <a href="https://hub.docker.com/r/priyangshuxmukherjee/yolf"><img src="https://img.shields.io/badge/Docker-yolf-2496ED?logo=docker&logoColor=white" alt="Docker Hub"></a>
+  <a href="https://auraflaa.github.io/yolf/"><img src="https://img.shields.io/badge/Docs-GitHub_Pages-7C3AED?logo=materialformkdocs&logoColor=white" alt="Documentation"></a>
+  <a href="https://auraflaa.github.io/yolf/installation/"><img src="https://img.shields.io/badge/Python-3.9+-10B981?logo=python&logoColor=white" alt="Python 3.9+"></a>
+  <a href="https://github.com/auraflaa/yolf/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-D97706?logo=apache&logoColor=white" alt="License: Apache-2.0"></a>
+</p>
+
+<p align="center">
+  <a href="https://www.kaggle.com/code/priyangshumukherjee/yolf-quickstart-adaptive-small-object-detection"><img src="https://img.shields.io/badge/Quickstart-Open_in_Kaggle-20BEFF?logo=kaggle&logoColor=white" alt="Open in Kaggle"></a>
+  <a href="https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_quickstart.ipynb"><img src="https://img.shields.io/badge/Quickstart-Open_in_Colab-F9AB00?logo=googlecolab&logoColor=white" alt="Open in Colab"></a>
 </p>
 
 <p align="center">
@@ -16,6 +21,7 @@
   <a href="#benchmarks">Benchmarks</a> ·
   <a href="#installation">Install</a> ·
   <a href="#quickstart">Quickstart</a> ·
+  <a href="#interactive-notebooks">Notebooks</a> ·
   <a href="#paradigms">Variants</a> ·
   <a href="#python-api">API</a> ·
   <a href="#devices-and-platforms">Backend status</a> ·
@@ -261,6 +267,17 @@ Docker server images are published by the manual Release workflow from a
 and Intel XPU images are preview. Build commands, Compose profiles, and
 environment variables are in the Docker section below.
 
+### Interactive Notebooks
+
+Run YOLF directly on **Kaggle** or **Google Colab**:
+
+| Notebook | Focus | Hardware | Kaggle | Colab |
+|---|---|---|---|---|
+| `yolf_quickstart.ipynb` | Quickstart, variants, Python/CLI API, presets & kernels | GPU (T4) | [![Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://www.kaggle.com/code/priyangshumukherjee/yolf-quickstart-adaptive-small-object-detection) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_quickstart.ipynb) |
+| `high_res_detection_analysis.ipynb` | Multi-strategy slicing, tradeoffs & failure analysis | GPU (T4) | [![Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://www.kaggle.com/code/priyangshumukherjee/high-res-detection-tradeoffs-and-failure-analysis) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/high_res_detection_analysis.ipynb) |
+| `yolf_production_guide.ipynb` | CPU/GPU/ONNX/OpenVINO runtimes, batching & REST serving | GPU (T4) | [![Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://www.kaggle.com/code/priyangshumukherjee/yolf-in-production-runtimes-and-rest-serving) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_production_guide.ipynb) |
+| `yolf_cpu_edge_guide.ipynb` | CPU-only ONNX, OpenVINO, and latency-budget tuning | CPU | [![Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://www.kaggle.com/code/priyangshumukherjee/yolf-on-cpu-and-edge-onnx-and-openvino-guide) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_cpu_edge_guide.ipynb) |
+
 ---
 
 ## Paradigms
@@ -441,7 +458,7 @@ Prebuilt multi-runtime server images live on Docker Hub under [`priyangshuxmukhe
 
 | Image tag | Runtime | Platform(s) | Status |
 |---|---|---|---|
-| `priyangshuxmukherjee/yolf:latest` / `:1.0.5` | CPU | `linux/amd64` (`linux/arm64` coming soon) | **Live** |
+| `priyangshuxmukherjee/yolf:latest` / `:1.0.6` | CPU | `linux/amd64` (`linux/arm64` coming soon) | **Live** |
 | `priyangshuxmukherjee/yolf:gpu` | NVIDIA CUDA | `linux/amd64` | Coming soon |
 | `priyangshuxmukherjee/yolf:rocm` | AMD ROCm | `linux/amd64` | Coming soon (preview) |
 | `priyangshuxmukherjee/yolf:openvino` | Intel OpenVINO CPU/GPU | `linux/amd64` | Coming soon (preview) |
