@@ -1634,7 +1634,7 @@ recreate.</p>
 <ul>
 <li><code>yolf update</code> refuses in CI: pass <code>--yes</code> or update in the deployment
   pipeline.</li>
-<li>The reported version is <code>0.1.0</code>: the checkout has no Git metadata. Use a
+<li>The reported version is the <code>fallback_version</code>: the checkout has no Git metadata. Use a
   tagged checkout or pass <code>--build-arg YOLF_BUILD_VERSION=&lt;version&gt;</code> when
   building Docker images.</li>
 <li>The version check is cached: delete the platform cache file or set

@@ -1666,7 +1666,7 @@ CLI registers shared flags for both <code>predict</code> and <code>serve</code>.
 <td><code>300</code></td>
 <td><code>300</code></td>
 <td><code>300</code></td>
-<td>Detector cap per crop; use <code>500</code> to match the paper/baseline protocol</td>
+<td>Detector cap per crop; use <code>500</code> to match the benchmark evaluation protocol</td>
 </tr>
 <tr>
 <td><code>max_patch</code></td>
@@ -1785,7 +1785,7 @@ CLI registers shared flags for both <code>predict</code> and <code>serve</code>.
 <td><code>centrality</code></td>
 <td><code>centrality</code></td>
 <td><code>centrality</code></td>
-<td>GNMS kernel: <code>centrality</code>, <code>projection</code>, <code>corridor</code>, <code>gaussian</code>, <code>inner_edge_cdf</code>, or <code>super_gaussian</code> (paper default)</td>
+<td>GNMS kernel: <code>centrality</code>, <code>projection</code>, <code>corridor</code>, <code>gaussian</code>, <code>inner_edge_cdf</code>, or <code>super_gaussian</code> (benchmark default)</td>
 </tr>
 <tr>
 <td><code>tau_sg</code></td>
@@ -1950,12 +1950,12 @@ name in new configurations.</p>
 <tr>
 <td><code>paper_campaign</code></td>
 <td><code>gnms_mode=super_gaussian</code>, <code>grid_placement=boundary_shifted</code>, <code>grid_edge_drop=true</code>, <code>fragment_contain=0.0</code>, <code>max_targets=8</code>, <code>confidence=0.01</code>, <code>iou_threshold=0.65</code>, <code>max_det=500</code></td>
-<td>Locked paper benchmark protocol; low-confidence AP@500 scoring (not for everyday inference)</td>
+<td>Locked benchmark protocol; low-confidence AP@500 scoring (not for everyday inference)</td>
 </tr>
 <tr>
 <td><code>paper</code></td>
 <td>Alias of <code>paper_campaign</code></td>
-<td>Paper benchmark reproduction</td>
+<td>Benchmark reproduction</td>
 </tr>
 <tr>
 <td><code>campaign_v3</code></td>
@@ -1965,17 +1965,17 @@ name in new configurations.</p>
 <tr>
 <td><code>campaign</code></td>
 <td>Alias of <code>campaign_v3</code></td>
-<td>Paper/campaign reproduction</td>
+<td>Benchmark reproduction</td>
 </tr>
 <tr>
 <td><code>benchmark</code></td>
 <td>Alias of <code>campaign_v3</code></td>
-<td>Paper/campaign reproduction</td>
+<td>Benchmark reproduction</td>
 </tr>
 <tr>
 <td><code>reproduce_v3</code></td>
 <td>Alias of <code>campaign_v3</code></td>
-<td>Paper/campaign reproduction</td>
+<td>Benchmark reproduction</td>
 </tr>
 </tbody>
 </table>

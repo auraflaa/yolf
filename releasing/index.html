@@ -2015,7 +2015,7 @@ imported version matches the installed metadata:</p>
 <td>The tag does not match the version setuptools-scm computed. Fetch tags (<code>git fetch --tags</code>) and re-tag the correct commit.</td>
 </tr>
 <tr>
-<td>Wheel version is <code>0.1.0</code> on a tag</td>
+<td>Wheel version falls back to <code>fallback_version</code> on a tag</td>
 <td>The checkout was shallow. The workflow uses <code>fetch-depth: 0</code>; do the same in any mirror or fork.</td>
 </tr>
 <tr>
@@ -2031,7 +2031,7 @@ imported version matches the installed metadata:</p>
 <td>Production manual runs must select a <code>v*</code> tag; <code>pypi_target</code> defaults to <code>none</code> and <code>dry_run</code> defaults to <code>true</code>.</td>
 </tr>
 <tr>
-<td>Docker image reports the fallback <code>0.1.0</code></td>
+<td>Docker image reports the fallback version</td>
 <td>Pass <code>--build-arg YOLF_BUILD_VERSION=&lt;version&gt;</code> or let the release workflow supply it.</td>
 </tr>
 <tr>

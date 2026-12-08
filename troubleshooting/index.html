@@ -1518,10 +1518,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#docker-image-reports-version-010-instead-of-the-release-tag" class="md-nav__link">
+  <a href="#docker-image-reports-the-fallback-version-instead-of-the-release-tag" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Docker Image Reports Version 0.1.0 Instead of the Release Tag
+        Docker Image Reports the Fallback Version Instead of the Release Tag
       
     </span>
   </a>
@@ -1808,10 +1808,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#docker-image-reports-version-010-instead-of-the-release-tag" class="md-nav__link">
+  <a href="#docker-image-reports-the-fallback-version-instead-of-the-release-tag" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Docker Image Reports Version 0.1.0 Instead of the Release Tag
+        Docker Image Reports the Fallback Version Instead of the Release Tag
       
     </span>
   </a>
@@ -1950,10 +1950,10 @@
 <li><strong>Cause</strong>: Multiple installations, an editable checkout, or a different interpreter owns the <code>yolf</code> executable.</li>
 <li><strong>Fix</strong>: Run <code>python -m yolf --version</code> with the intended interpreter, check <code>which yolf</code> / <code>Get-Command yolf</code>, and reinstall from the checkout with <code>python -m pip install --force-reinstall .</code>.</li>
 </ul>
-<h3 id="docker-image-reports-version-010-instead-of-the-release-tag">Docker Image Reports Version <code>0.1.0</code> Instead of the Release Tag<a class="headerlink" href="#docker-image-reports-version-010-instead-of-the-release-tag" title="Permanent link">&para;</a></h3>
+<h3 id="docker-image-reports-the-fallback-version-instead-of-the-release-tag">Docker Image Reports the Fallback Version Instead of the Release Tag<a class="headerlink" href="#docker-image-reports-the-fallback-version-instead-of-the-release-tag" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Symptom</strong>: A locally built image reports <code>0.1.0</code> even though the checkout is newer.</li>
-<li><strong>Cause</strong>: The build had no Git metadata (<code>.dockerignore</code> excludes <code>.git</code>) and no version argument, so setuptools-scm used its <code>0.1.0</code> fallback.</li>
+<li><strong>Symptom</strong>: A locally built image reports the <code>fallback_version</code> instead of the expected release tag.</li>
+<li><strong>Cause</strong>: The build had no Git metadata (<code>.dockerignore</code> excludes <code>.git</code>) and no version argument, so setuptools-scm used its <code>fallback_version</code>.</li>
 <li><strong>Fix</strong>: Build with <code>--build-arg YOLF_BUILD_VERSION=&lt;version&gt;</code>.</li>
 </ul>
 

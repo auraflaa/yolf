@@ -1738,7 +1738,7 @@ resolution, without retraining the underlying detector.</p>
 global suppression pass:
 - Candidates are ranked by confidence and a geometric reliability kernel
   (<code>centrality</code>, <code>projection</code>, <code>corridor</code>, <code>gaussian</code>, <code>inner_edge_cdf</code>, or the
-  paper-selected flat-top <code>super_gaussian</code>).
+  flat-top <code>super_gaussian</code>).
 - Cross-tile duplicates are suppressed at the configured global IoU threshold.
 - Base-pass objects above <code>base_trust_px</code> keep elevated trust (<code>1.1</code>) so a large
   object is not replaced by a high-scoring tile fragment.</p>
