@@ -147,7 +147,7 @@ GitHub Container Registry (`ghcr.io/auraflaa/yolf`) mirror are configured in
 
 | Tag | Runtime | Status | Meaning |
 |---|---|---|---|
-| `<image>:latest`, `<image>:1.0.3` | CPU (`linux/amd64`) | **Live & verified** | Default CPU image (`linux/arm64` coming soon) |
+| `<image>:latest`, `<image>:1.0.6` | CPU (`linux/amd64`) | **Live & verified** | Default CPU image (`linux/arm64` coming soon) |
 | `<image>:gpu`, `<image>:gpu-<ver>` | CUDA | Coming soon (preview) | NVIDIA CUDA image |
 | `<image>:rocm`, `<image>:rocm-<ver>` | AMD ROCm | Coming soon (preview) | AMD ROCm image |
 | `<image>:openvino`, `<image>:openvino-<ver>` | Intel OpenVINO | Coming soon (preview) | Intel OpenVINO image |
@@ -164,7 +164,7 @@ multi-arch manifests).
 
 - **Run and verified:**
   - PyPI `yolf 1.0.6` (`pip install yolf` / `pip install "yolf[detect]"`), wheel and sdist uploaded and live (`Apache-2.0`).
-  - Docker Hub CPU image (`priyangshuxmukherjee/yolf:latest`, `:1.0.3`, `linux/amd64`): built with Apache-2.0 metadata and pushed (same `latest` / `<version>` tagging).
+  - Docker Hub CPU image (`priyangshuxmukherjee/yolf:latest`, `:1.0.6`, `linux/amd64`): built with Apache-2.0 metadata and pushed (same `latest` / `<version>` tagging).
   - `docker/docker-compose.yml` validated with `docker compose config -q` (cross-OS `yolf_weights` named volume).
   - GitHub Release `v1.0.6` published with wheel/sdist assets and MkDocs deployed to `gh-pages`.
 - **Not yet run / unverified:**
