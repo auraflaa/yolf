@@ -67,7 +67,7 @@ def get_log_dir() -> Optional[Path]:
     for candidate in candidates:
         try:
             candidate.mkdir(parents=True, exist_ok=True)
-            probe = candidate / ".write-test"
+            probe = candidate / f".write-test.{os.getpid()}"
             probe.touch(exist_ok=True)
             probe.unlink(missing_ok=True)
             return candidate

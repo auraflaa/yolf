@@ -6,7 +6,7 @@ description: "Practical YOLF recipes for aerial imagery, maritime scenes, batch 
 # Examples
 
 These recipes use the public Python API and CLI. They are intentionally short;
-the [API reference](api.md) and [hyperparameter guide](cheatsheet.md) cover every
+the [API reference](api.md) and [hyperparameter guide](hyperparameters.md) cover every
 knob.
 
 ## Aerial and satellite imagery

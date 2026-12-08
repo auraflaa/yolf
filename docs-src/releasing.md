@@ -26,7 +26,7 @@ The build uses [setuptools-scm](https://setuptools-scm.readthedocs.io/) with
 | Git state | Package version |
 |---|---|
 | Commit tagged `v1.0.4` | `1.0.4` |
-| Commit after `v1.0.4` | `1.0.4.devN` |
+| Commit after `v1.0.4` | `1.0.5.devN` |
 | Source archive or Docker build with no `.git` | `1.0.4` fallback (overridden by the release workflow) |
 
 Local version segments such as `+g<hash>` are disabled so PyPI accepts every

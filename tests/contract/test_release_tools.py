@@ -49,7 +49,7 @@ class TestReleaseHelper(unittest.TestCase):
         self.assertEqual(fallback.group(1), version)
 
         mkdocs = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
-        site_version = re.search(r"^\s+version:\s*([^\s#]+)", mkdocs, re.MULTILINE)
+        site_version = re.search(r"^\s+package_version:\s*([^\s#]+)", mkdocs, re.MULTILINE)
         self.assertIsNotNone(site_version)
         self.assertEqual(site_version.group(1), version)
 

@@ -332,8 +332,10 @@ def resolve_backend_plan(
         elif text not in (
             "intel:gpu",
             "intel:cpu",
+            "intel:npu",
             "openvino:gpu",
             "openvino:cpu",
+            "openvino:npu",
         ):
             raise ConfigurationError(
                 f"backend='openvino' cannot run on device {device!r}.",

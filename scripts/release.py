@@ -174,7 +174,7 @@ def _bump(version: str) -> int:
             [(r'(fallback_version\s*=\s*")[^"]+(")', rf"\g<1>{new}\g<2>")],
         ),
         (ROOT / "CITATION.cff", [(r'(?m)^(version:\s*")[^"]+(")', rf"\g<1>{new}\g<2>")]),
-        (ROOT / "mkdocs.yml", [(r"(?m)^(\s+version:\s*)[^\s#]+", rf"\g<1>{new}")]),
+        (ROOT / "mkdocs.yml", [(r"(?m)^(\s+package_version:\s*)[^\s#]+", rf"\g<1>{new}")]),
         (
             ROOT / "skills" / "yolf" / "SKILL.md",
             [(r'(?m)^(\s+version:\s*")[^"]+(")', rf"\g<1>{new}\g<2>")],

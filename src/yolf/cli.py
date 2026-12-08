@@ -280,7 +280,7 @@ def _run_update(args) -> int:
         )
 
     print(f"YOLF v{info.current_version} is up to date.")
-    if getattr(args, "force", False):
+    if getattr(args, "force", False) and not getattr(args, "check", False):
         return perform_update(
             assume_yes=bool(getattr(args, "yes", False)),
             force=True,
@@ -344,7 +344,7 @@ def _print_detection_preview(result, limit: int = 10) -> None:
     for index, det in enumerate(result.to_dict()[:shown], start=1):
         label = str(det["label"])
         if len(label) > 20:
-            label = label[:19] + "..."
+            label = label[:17] + "..."
         box = det["box"]
         box_text = f"{box[0]:.0f}, {box[1]:.0f}, {box[2]:.0f}, {box[3]:.0f}"
         print(
@@ -537,7 +537,7 @@ Tip: Pass -e / --extended with --help (e.g. 'yolf serve --help -e') for all adva
 """,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    serve_parser.add_argument("--port", "-p", type=int, default=_env_int("YOLF_SERVER_PORT", 5000), help="Port to listen on. Default: $YOLF_SERVER_PORT or 5000.")
+    serve_parser.add_argument("--port", "-p", type=int, default=_env_int("YOLF_SERVER_PORT", _env_int("YOLF_PORT", 5000)), help="Port to listen on. Default: $YOLF_SERVER_PORT or 5000.")
     serve_parser.add_argument("--host", default=os.environ.get("YOLF_SERVER_HOST") or os.environ.get("YOLF_HOST") or "127.0.0.1", help="Interface to bind. Default: 127.0.0.1 (local only); pass 0.0.0.0 explicitly to accept remote connections.")
     serve_parser.add_argument("--variant", "-V", choices=["base", "a", "s"], default=os.environ.get("YOLF_VARIANT", "base"), help="Default tiling strategy: 'base' balanced, 'a' aggressive crowded-scene refinement, or 's' static-first aerial. Default: $YOLF_VARIANT or base. Docs: https://auraflaa.github.io/yolf/variants/")
     _add_model_argument(serve_parser)

@@ -13,6 +13,15 @@ __pycache__/
 .coverage
 htmlcov/
 site/
+notebooks/
+runs/
+templates/
+*.engine
+*.bin
+*_openvino_model/
+.env
+.vscode/
+.idea/
 dist/
 build/
 *.egg-info/

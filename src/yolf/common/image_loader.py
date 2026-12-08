@@ -160,13 +160,20 @@ def fetch_remote_image(
         )
 
     for address in addresses:
+        effective = (
+            getattr(address, "ipv4_mapped", None)
+            or getattr(address, "sixtofour", None)
+            or (address.teredo[1] if getattr(address, "teredo", None) else None)
+            or address
+        )
         if (
-            address.is_private
-            or address.is_loopback
-            or address.is_link_local
-            or address.is_reserved
-            or address.is_multicast
-            or address.is_unspecified
+            not effective.is_global
+            or effective.is_private
+            or effective.is_loopback
+            or effective.is_link_local
+            or effective.is_reserved
+            or effective.is_multicast
+            or effective.is_unspecified
         ):
             raise InvalidImageError(
                 "Image URL resolves to a private, loopback, or otherwise non-public address.",
@@ -177,6 +184,8 @@ def fetch_remote_image(
 
     target_ip = str(addresses[0])
 
+    sock = None
+    conn = None
     try:
         sock = socket.create_connection((target_ip, port), timeout=timeout)
         sock.settimeout(timeout)
@@ -189,9 +198,10 @@ def fetch_remote_image(
             conn = http.client.HTTPConnection(host, port=port, timeout=timeout)
             conn.sock = sock
 
+        host_header = f"[{host}]" if ":" in host else host
         path = (parsed.path or "/") + (f"?{parsed.query}" if parsed.query else "")
         req_headers = {
-            "Host": host if not parsed.port else f"{host}:{parsed.port}",
+            "Host": host_header if not parsed.port else f"{host_header}:{parsed.port}",
             "User-Agent": "Mozilla/5.0 (YOLF-Image-Loader/1.0)",
             "Accept": "image/*",
         }
@@ -251,22 +261,18 @@ def fetch_remote_image(
 
         chunks = []
         total_bytes = 0
-        try:
-            while True:
-                chunk = resp.read(65536)
-                if not chunk:
-                    break
-                total_bytes += len(chunk)
-                if total_bytes > max_bytes:
-                    raise InvalidImageError(
-                        f"Remote image exceeded maximum allowed size ({max_bytes} bytes).",
-                        code="IMAGE_TOO_LARGE",
-                        details={"max_bytes": max_bytes, "bytes_read": total_bytes},
-                    )
-                chunks.append(chunk)
-        finally:
-            conn.close()
-
+        while True:
+            chunk = resp.read(65536)
+            if not chunk:
+                break
+            total_bytes += len(chunk)
+            if total_bytes > max_bytes:
+                raise InvalidImageError(
+                    f"Remote image exceeded maximum allowed size ({max_bytes} bytes).",
+                    code="IMAGE_TOO_LARGE",
+                    details={"max_bytes": max_bytes, "bytes_read": total_bytes},
+                )
+            chunks.append(chunk)
     except InvalidImageError:
         raise
     except Exception as exc:
@@ -276,6 +282,11 @@ def fetch_remote_image(
             details={"url": url, "error": str(exc)},
             remediation="Verify network connection and URL accessibility.",
         ) from exc
+    finally:
+        if conn is not None:
+            conn.close()
+        elif sock is not None:
+            sock.close()
 
     raw_bytes = b"".join(chunks)
     if not raw_bytes:
@@ -283,7 +294,37 @@ def fetch_remote_image(
             "Remote image payload is empty.", code="IMAGE_ARRAY_EMPTY"
         )
 
-    img_array = np.asarray(bytearray(raw_bytes), dtype=np.uint8)
+    if max_pixels and max_pixels > 0:
+        import io
+        from PIL import Image
+
+        prev_max = Image.MAX_IMAGE_PIXELS
+        Image.MAX_IMAGE_PIXELS = max_pixels
+        try:
+            with Image.open(io.BytesIO(raw_bytes)) as probe:
+                pw, ph = probe.size
+            if (pw * ph) > max_pixels:
+                raise InvalidImageError(
+                    f"Image is too large: {pw}x{ph} exceeds the {max_pixels} pixel server limit.",
+                    code="IMAGE_TOO_LARGE",
+                    details={"width": pw, "height": ph, "max_pixels": max_pixels},
+                    status_code=413,
+                )
+        except InvalidImageError:
+            raise
+        except Image.DecompressionBombError as exc:
+            raise InvalidImageError(
+                f"Image exceeds the {max_pixels} pixel server limit.",
+                code="IMAGE_TOO_LARGE",
+                details={"max_pixels": max_pixels},
+                status_code=413,
+            ) from exc
+        except Exception:
+            pass
+        finally:
+            Image.MAX_IMAGE_PIXELS = prev_max
+
+    img_array = np.frombuffer(raw_bytes, dtype=np.uint8)
     bgr_img = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
     if bgr_img is None:
         raise InvalidImageError(

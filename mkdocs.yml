@@ -102,13 +102,17 @@ markdown_extensions:
   - tables
   - toc: {permalink: true}
   - pymdownx.details
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.highlight: {anchor_linenums: true}
   - pymdownx.inlinehilite
   - pymdownx.tabbed: {alternate_style: true}
 
 extra:
-  version: 1.0.4
+  package_version: 1.0.4
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/auraflaa/yolf

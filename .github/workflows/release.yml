@@ -208,13 +208,21 @@ jobs:
           mkdir -p wheel-check
           cp -r tests wheel-check/tests
           cd wheel-check
-          ../full-env/bin/python -m pytest -q tests
+          ../full-env/bin/python -m pytest -q tests --ignore=tests/contract
 
       - name: Generate SHA256 checksums
         run: |
-          cd dist
-          sha256sum * > SHA256SUMS.txt
-          cat SHA256SUMS.txt
+          mkdir -p checksums
+          (cd dist && sha256sum *) > checksums/SHA256SUMS.txt
+          cat checksums/SHA256SUMS.txt
+
+      - name: Upload checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-checksums
+          path: checksums/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload distribution artifacts
         uses: actions/upload-artifact@v4
@@ -286,6 +294,9 @@ jobs:
             exit 1
           fi
 
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -317,7 +328,8 @@ jobs:
             ${{ env.DOCKERHUB_IMAGE }}:latest
             ${{ env.GHCR_IMAGE }}:${{ needs.build.outputs.version }}
             ${{ env.GHCR_IMAGE }}:latest
-          outputs: type=image,annotation-index.org.opencontainers.image.description=YOLF Adaptive High-Resolution Object Detection - CPU Inference Server
+          annotations: |
+            index:org.opencontainers.image.description=YOLF Adaptive High-Resolution Object Detection - CPU Inference Server
           labels: |
             org.opencontainers.image.version=${{ needs.build.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}
@@ -391,6 +403,9 @@ jobs:
             echo "::error::DOCKERHUB_IMAGE=${DOCKERHUB_IMAGE} is not a namespaced Docker Hub repository. See docs-src/releasing.md#docker-hub-secrets."
             exit 1
           fi
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -515,6 +530,9 @@ jobs:
             echo "::error::DOCKERHUB_IMAGE=${DOCKERHUB_IMAGE} is not a namespaced Docker Hub repository. See docs-src/releasing.md#docker-hub-secrets."
             exit 1
           fi
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3

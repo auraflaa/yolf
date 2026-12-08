@@ -50,6 +50,7 @@ def get_logger(name: str = "yolf") -> logging.Logger:
     """
     log = logging.getLogger(name)
     log.setLevel(LOG_LEVEL)
+    log.propagate = False
 
     # Avoid duplicate handlers if already configured.  The lock keeps two
     # first-use threads from installing a console/file handler each.
@@ -85,7 +86,16 @@ def set_log_level(level: int) -> None:
     """Dynamically update global log level across handlers."""
     global LOG_LEVEL
     LOG_LEVEL = level
-    for log_name in ("yolf", "yolf.server", "yolf.models", "yolf.api", "common"):
+    for log_name in (
+        "yolf",
+        "yolf.server",
+        "yolf.models",
+        "yolf.api",
+        "yolf.edge",
+        "yolf.weights",
+        "yolf.device",
+        "common",
+    ):
         lg = logging.getLogger(log_name)
         lg.setLevel(level)
         for h in lg.handlers:

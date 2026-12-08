@@ -246,12 +246,14 @@ class SlidingWindowRateLimiter:
             events.append(now)
             # Opportunistically drop idle keys so a long-lived server does not
             # accumulate one deque per client address forever.
-            if len(self._events) > 4096:
+            while len(self._events) > 4096:
                 stale = [
                     k for k, q in self._events.items() if not q or q[-1] <= cutoff
                 ]
                 for k in stale:
                     self._events.pop(k, None)
+                if len(self._events) > 4096:
+                    self._events.pop(next(iter(self._events)), None)
             return True, 0.0
 
 
@@ -370,7 +372,7 @@ def _decode_base64_image(
     raw: str, *, max_pixels: int, max_bytes: Optional[int] = None
 ) -> np.ndarray:
     text = raw.strip()
-    if max_bytes is not None and len(text) > (max_bytes * 4 // 3) + 4:
+    if max_bytes and max_bytes > 0 and len(text) > (max_bytes * 2) + 256:
         raise InvalidImageError(
             "Base64 image payload exceeds the server byte limit.",
             code="IMAGE_TOO_LARGE",
@@ -387,6 +389,13 @@ def _decode_base64_image(
     # RFC 4648 permits line breaks in encoded data, but not arbitrary
     # characters. Strip whitespace, then validate the alphabet strictly.
     text = "".join(text.split())
+    if max_bytes and max_bytes > 0 and len(text) > (max_bytes * 4 // 3) + 4:
+        raise InvalidImageError(
+            "Base64 image payload exceeds the server byte limit.",
+            code="IMAGE_TOO_LARGE",
+            details={"max_bytes": max_bytes},
+            status_code=413,
+        )
     try:
         data = base64.b64decode(text, validate=True)
     except (binascii.Error, ValueError) as exc:
@@ -703,7 +712,8 @@ def create_app(
         allowed_hosts = [h for h in raw_hosts.split(",") if h.strip()]
 
     app = Flask(__name__)
-    app.config["MAX_CONTENT_LENGTH"] = max(0, int(max_upload_bytes))
+    _max_upload_cap = max(0, int(max_upload_bytes))
+    app.config["MAX_CONTENT_LENGTH"] = _max_upload_cap if _max_upload_cap > 0 else None
     app.config["YOLF_MAX_UPLOAD_BYTES"] = app.config["MAX_CONTENT_LENGTH"]
     app.config["YOLF_MAX_IMAGE_PIXELS"] = max(0, int(max_image_pixels))
     app.config["YOLF_ALLOW_LOCAL_PATHS"] = bool(allow_local_paths)
@@ -813,7 +823,7 @@ def create_app(
 
     @app.after_request
     def _record_request(response):
-        endpoint = request.url_rule.rule if request.url_rule else request.path
+        endpoint = request.url_rule.rule if request.url_rule else "<unmatched>"
         metrics.record_request(request.method, endpoint, response.status_code)
         return response
 
@@ -858,7 +868,7 @@ def create_app(
             404,
             remediation=(
                 "Available endpoints: POST /predict, GET /health, GET /info, "
-                "GET /metrics. See docs-src/api.md (REST API reference)."
+                "GET /metrics. See https://auraflaa.github.io/yolf/api/ (REST API reference)."
             ),
         )
 
@@ -1042,7 +1052,7 @@ def create_app(
                     code="INVALID_JSON",
                     remediation=(
                         "Send a valid JSON object, upload image bytes, or use "
-                        "multipart/form-data. See docs-src/api.md (Endpoints)."
+                        "multipart/form-data. See https://auraflaa.github.io/yolf/api/ (Endpoints)."
                     ),
                 )
             if not isinstance(json_data, dict):
@@ -1052,7 +1062,7 @@ def create_app(
                     details={"type": type(json_data).__name__},
                     remediation=(
                         "Wrap fields in a top-level JSON object, e.g. "
-                        '{"image_base64": "..."}. See docs-src/api.md (Endpoints).'
+                        '{"image_base64": "..."}. See https://auraflaa.github.io/yolf/api/ (Endpoints).'
                     ),
                 )
             source, source_desc = _source_from_mapping(
@@ -1208,8 +1218,8 @@ def run_server(
         "=" * 64,
         f"  YOLF Inference REST Server v{__version__}",
         f"  Listening on:   http://{host}:{port}",
-        f"  Model:          {model}",
-        f"  Variant:        {variant.upper()}",
+        f"  Model:          {app.config['YOLF_MODEL']}",
+        f"  Variant:        {app.config['YOLF_VARIANT'].upper()}",
         f"  Active Device:  {app.config['YOLF_DEVICE']}",
         f"  Backend:        {app.config['YOLF_BACKEND']} "
         f"({app.config['YOLF_PROVIDER'] or 'default provider'})",

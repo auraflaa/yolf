@@ -1,5 +1,5 @@
 ---
-title: "YOLF — adaptive small-object detection"
+title: "Adaptive small-object detection"
 description: "YOLF is a training-free inference layer for high-resolution imagery. Keep your detector, change where it looks."
 ---
 

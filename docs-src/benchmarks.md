@@ -1,6 +1,6 @@
 ---
 title: "Benchmarks"
-description: "Comprehensive YOLF evaluation: five-domain accuracy and single-pass scaling, Tesla T4 latency and VRAM, cross-architecture 95% CIs, domain-trained aerial and COCO val2017 control, 13-rule controlled reconciliation, and kernel/zoom ablations."
+description: "YOLF evaluation: five-domain accuracy and single-pass scaling, Tesla T4 latency and VRAM, cross-architecture 95% CIs, domain-trained aerial and COCO val2017 control, 13-rule controlled reconciliation, and kernel/zoom ablations."
 ---
 
 # Benchmarks
@@ -425,7 +425,7 @@ Enabling `K = 8` zoom crops delivers large small-target gains on `VisDrone-val` 
 
 ---
 
-## 7. Practical Guidance & Honest Limitations
+## 7. Practical Guidance and Limitations
 
 - **Use `YOLF` (base) or `YOLF-A`** when deploying frozen detectors at a fixed nominal input shape (`640 px`) on high-resolution mixed-scale scenes (`VisDrone`, `KITTI`, surveillance, maritime, or mixed `COCO`-like streams). Prefer **`YOLF-A`** when you want **10–25% lower latency** at identical AP.
 - **Use `YOLF-S`** on dedicated small-object aerial/satellite/thermal workloads where peak GPU memory is tight (`23–42%` lower VRAM) and foreground-scale objects rarely span tile seams.

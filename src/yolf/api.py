@@ -1231,12 +1231,11 @@ class ModelDatasetBridge:
 
 def _load_image_source(source: Any) -> Tuple[np.ndarray, Optional[str]]:
     """Convert a source into a BGR NumPy array and optional local path."""
-    source_str = str(source)
-    path_str = (
-        source_str
-        if isinstance(source, (str, Path)) and os.path.exists(source_str)
-        else None
-    )
+    path_str = None
+    if isinstance(source, (str, os.PathLike)):
+        candidate = os.fsdecode(os.fspath(source))
+        if len(candidate) <= 4096 and os.path.exists(candidate):
+            path_str = candidate
     bgr_img, _, _ = load_image(source)
     return bgr_img, path_str
 
@@ -1622,6 +1621,10 @@ class YOLF:
         variant's defaults are the baseline and only user-supplied instance
         values (plus any preset) are carried across.
         """
+        if not overrides:
+            cfg = dict(self._config)
+            cfg["variant"] = self.variant
+            return cfg
         normalized = _normalize_api_params(overrides, strict=True)
         preset_name = normalized.pop("preset", None)
         variant = str(normalized.get("variant", self.variant)).lower().strip()
@@ -1725,7 +1728,9 @@ class YOLF:
         img, path_str = _load_image_source(source)
         h, w = img.shape[:2]
 
-        config = self._resolve_run_config(dict(overrides))
+        run_overrides = dict(overrides)
+        retain_override = run_overrides.pop("retain_source_image", None)
+        config = self._resolve_run_config(run_overrides)
         run_preset = overrides.get("preset", self.preset)
         run_preset = str(run_preset) if run_preset else None
         variant = str(config.pop("variant", self.variant)).lower().strip()
@@ -1867,9 +1872,9 @@ class YOLF:
             source_image=img
             if (
                 self._retain_source_image
-                if overrides.get("retain_source_image") is None
+                if retain_override is None
                 else _as_bool(
-                    overrides.get("retain_source_image"),
+                    retain_override,
                     "retain_source_image",
                 )
             )

@@ -143,6 +143,8 @@ def residual_windows(
     Adding a window marks its pixels covered immediately, so adjacent clamped
     windows cannot enqueue the same residual crop twice.
     """
+    if budget is not None and int(budget) <= 0:
+        return []
     coverage = np.zeros((height, width), dtype=bool)
     for x1, y1, x2, y2 in covered:
         coverage[y1:y2, x1:x2] = True

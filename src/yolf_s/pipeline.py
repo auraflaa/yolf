@@ -140,8 +140,10 @@ def run_pipeline(
         manual_alpha = cfg.get('alpha')
         manual_radius = cfg.get('radius')
         ocl = str(cfg.get('route_ocl', cfg.get('ocl', 'tile'))).lower()
-        use_routing = bool(str(cfg.get('routing', True)).lower() in ('1', 'true', 'yes'))
-        use_dynamic = bool(str(cfg.get('dynamic', True)).lower() in ('1', 'true', 'yes'))
+        use_routing = to_bool(coalesce(json_data, cfg, 'routing', default=True, explicit=request_keys), default=True)
+        dynamic_flag = to_bool(coalesce(json_data, cfg, 'dynamic', default=True, explicit=request_keys), default=True)
+        enable_zoom_flag = to_bool(coalesce(json_data, cfg, 'enable_zoom', default=True, explicit=request_keys), default=True)
+        use_dynamic = dynamic_flag and enable_zoom_flag
         raw_dynamic_select = coalesce(
             json_data, cfg, 'dynamic_select', default='uncertain', explicit=request_keys
         )

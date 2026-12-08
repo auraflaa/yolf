@@ -98,7 +98,9 @@ def _write_cache(data: Dict[str, Any]) -> None:
     path = update_cache_path()
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+        tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+        os.replace(tmp, path)
     except OSError:
         pass
 
@@ -119,14 +121,23 @@ def fetch_latest_version(timeout: float = DEFAULT_TIMEOUT_SECONDS) -> Optional[s
     inference.
     """
     current = get_current_version()
+    url = os.environ.get("YOLF_PYPI_JSON_URL", PYPI_JSON_URL)
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != "https" and not (
+        parsed.scheme == "http" and parsed.hostname in ("127.0.0.1", "localhost")
+    ):
+        return None
     request = urllib.request.Request(
-        os.environ.get("YOLF_PYPI_JSON_URL", PYPI_JSON_URL),
+        url,
         headers={"User-Agent": f"yolf/{current} (update-check)"},
     )
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             payload = json.loads(response.read(1_000_000).decode("utf-8"))
-        version = payload.get("info", {}).get("version")
+        if not isinstance(payload, dict):
+            return None
+        info = payload.get("info")
+        version = info.get("version") if isinstance(info, dict) else None
         if not version:
             return None
         candidate = str(version).strip()

@@ -39,7 +39,7 @@ ASSET_URL_TEMPLATES = [
 
 # Known Ultralytics / YOLO model checkpoint prefixes
 KNOWN_YOLO_PREFIXES = (
-    "yolov8", "yolo11", "yolov9", "yolov10", "yolov5",
+    "yolov8", "yolo11", "yolo12", "yolo26", "yolov9", "yolov10", "yolov5",
     "rtdetr", "yolo_world", "yolov8x-world", "yolov8s-world",
     "yolov8m-world", "yolov8l-world"
 )
@@ -70,6 +70,8 @@ def verify_checkpoint_checksum(
     path: Union[str, Path],
     expected_sha256: Optional[str] = None,
     raise_on_mismatch: bool = True,
+    *,
+    manifest_name: Optional[str] = None,
 ) -> bool:
     """
     Verify the SHA-256 checksum of a checkpoint file against expected or known manifest hash.
@@ -78,7 +80,7 @@ def verify_checkpoint_checksum(
     the known manifest hash is used. If no hash is known or provided, returns True.
     """
     p = Path(path)
-    filename = p.name
+    filename = manifest_name or p.name
     expected = (expected_sha256 or KNOWN_CHECKPOINT_SHA256.get(filename, "")).lower().strip()
     if not expected:
         return True
@@ -298,6 +300,7 @@ def download_model_weights(
                             temp_target,
                             expected_sha256=expected_sha256,
                             raise_on_mismatch=True,
+                            manifest_name=filename,
                         )
                     os.replace(temp_target, target_path)
                 finally:
@@ -327,7 +330,10 @@ def download_model_weights(
         try:
             req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=timeout) as response:
-                total_size = int(response.headers.get("Content-Length", 0))
+                try:
+                    total_size = int(response.headers.get("Content-Length", 0))
+                except (TypeError, ValueError):
+                    total_size = 0
                 chunk_size = 1024 * 1024  # 1 MB chunks
                 bytes_downloaded = 0
 
@@ -347,10 +353,13 @@ def download_model_weights(
                 # Move temp file to final destination after checksum validation
                 if temp_path.stat().st_size > 0:
                     if verify_checksum:
-                        verify_checkpoint_checksum(temp_path, expected_sha256=expected_sha256, raise_on_mismatch=True)
-                    if target_path.exists():
-                        target_path.unlink()
-                    temp_path.rename(target_path)
+                        verify_checkpoint_checksum(
+                            temp_path,
+                            expected_sha256=expected_sha256,
+                            raise_on_mismatch=True,
+                            manifest_name=filename,
+                        )
+                    os.replace(temp_path, target_path)
                     download_success = True
                     logger.info(f"Successfully downloaded {filename} to {target_path} ({bytes_downloaded / 1e6:.1f}MB)")
                     break

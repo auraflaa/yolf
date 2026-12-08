@@ -1,0 +1,9 @@
+prune docs-src
+prune notebooks
+prune docker
+prune .github
+prune scripts
+prune skills
+prune overrides
+prune weights
+exclude mkdocs.yml .dockerignore .gitattributes .gitignore
