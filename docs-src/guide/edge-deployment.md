@@ -25,6 +25,8 @@ workstation and an edge board.
 | TensorRT | `.engine`, `.plan` | `tensorrt` | `cuda` | **Supported** |
 | OpenVINO | IR directory | `openvino` | `intel:gpu`, `intel:cpu` | **Supported** for CPU/GPU |
 | RKNN | `.rknn` | `rknn` | RK3588/RK3588S NPU | Preview |
+| LiteRT / TFLite | `.tflite` | `tflite` / `litert` / `edgetpu` | `cpu`, `edgetpu` (Coral TPU) | Preview |
+| NCNN | `.param` + `.bin` / `*_ncnn_model/` | `ncnn` | `cpu` (ARM NEON), `vulkan` | Preview |
 | CoreML | `.onnx` | `coreml` or `onnxruntime` | `coreml` provider | Preview |
 | DirectML | `.onnx` | `directml` or `onnxruntime` | `dml` provider | Preview |
 | Qualcomm QNN | `.onnx` | `qnn` or `onnxruntime` | `qnn` provider | Preview |
@@ -113,7 +115,18 @@ Install `rknn-toolkit2` on the export host and `rknn-toolkit-lite2` on the
 board. Rockchip distributes these packages outside PyPI for most releases.
 YOLF imports `rknnlite.api.RKNNLite` only when `backend="rknn"` is requested.
 
-### Apple CoreML, Qualcomm QNN, Windows DirectML
+For `.tflite` models, install `ai-edge-litert` (or `tflite-runtime`) for `backend="tflite"`, or `ncnn` for `backend="ncnn"` on Raspberry Pi / ARM SBCs.
+
+## Microprocessors & Microcontrollers (Raspberry Pi, Arduino, ESP32)
+
+YOLF supports small edge chips at two tiers depending on available RAM:
+
+- **Edge Microprocessors / Linux SBCs (Raspberry Pi Zero 2 W / Pi 4 / Pi 5, Coral Edge TPU, Orange Pi):**
+  Run Python `yolf` directly with `backend="tflite"` (`pip install ai-edge-litert`, or `device="edgetpu"` for Coral USB Accelerator) or `backend="ncnn"` (`pip install ncnn` for fast ARM NEON CPU inference).
+- **PSRAM Microcontrollers (Arduino Portenta H7, Nicla Vision, ESP32-S3 8 MB PSRAM, STM32N6):**
+  Include [`embedded/yolf_micro.h`](https://github.com/auraflaa/yolf/blob/main/embedded/yolf_micro.h) — a zero-allocation (`malloc`-free) C99/C++11 single-header implementation of YOLF's grid generation, targeted zoom crop placement, coordinate mapping, and centrality-weighted fusion for LiteRT Micro / ESP-DL / CMSIS-NN.
+- **RAM-Constrained MCUs (Arduino Uno / Nano / ESP32-CAM):**
+  Capture a JPEG frame on the microcontroller and `POST` it to `yolf serve` (`POST /predict`) over Wi-Fi/Ethernet.
 
 ```bash
 # macOS

@@ -109,6 +109,11 @@ def _error_docs_url(code: str) -> str:
     if code == "MISSING_OPTIONAL_DEPENDENCY":
         return f"{DOCS_BASE_URL}installation/"
     if (
+        code.startswith(("TFLITE_", "NCNN_"))
+        or code in {"INVALID_TFLITE_MODEL", "INVALID_NCNN_MODEL"}
+    ):
+        return f"{DOCS_BASE_URL}guide/edge-deployment/"
+    if (
         code.startswith(("DEVICE_", "HARDWARE_", "BACKEND_"))
         or code in {"INVALID_ONNX_MODEL", "INVALID_RKNN_MODEL", "INVALID_OPENVINO_MODEL"}
         or "UNAVAILABLE" in code

@@ -896,3 +896,331 @@ class RKNNLiteAdapter(BaseDetectionModel):
 
     def __del__(self):  # pragma: no cover - best-effort cleanup
         self.close()
+
+
+def _load_tflite_interpreter():
+    """Import LiteRT / TFLite Interpreter and optional delegate loader."""
+    for mod_name in ("ai_edge_litert.interpreter", "tflite_runtime.interpreter", "tensorflow.lite"):
+        try:
+            import importlib
+
+            mod = importlib.import_module(mod_name)
+            interp = getattr(mod, "Interpreter", None)
+            if interp is not None:
+                return interp, getattr(mod, "load_delegate", None)
+        except ImportError:
+            continue
+    raise MissingDependencyError(
+        "TFLite/LiteRT backend requires 'ai-edge-litert' or 'tflite-runtime'.",
+        code="MISSING_OPTIONAL_DEPENDENCY",
+        remediation="Install with: pip install ai-edge-litert (or tflite-runtime on older ARM boards).",
+    )
+
+
+class TFLiteAdapter(BaseDetectionModel):
+    """Edge adapter for LiteRT / TFLite (`.tflite`) and Coral Edge TPU."""
+
+    backend_name = "tflite"
+
+    def __init__(
+        self,
+        model_path: str,
+        device: Optional[str] = None,
+        class_names: Optional[Any] = None,
+        imgsz: Optional[Tuple[int, int]] = None,
+        max_det: int = 300,
+        delegate: Optional[str] = None,
+        num_threads: Optional[int] = None,
+        **kwargs: Any,
+    ):
+        path = str(model_path)
+        if not Path(path).is_file():
+            raise ModelNotFoundError(
+                f"TFLite model not found: {path}",
+                code="MODEL_NOT_FOUND",
+                details={"path": path},
+                remediation="Pass an existing .tflite file path. Docs: https://auraflaa.github.io/yolf/guide/edge-deployment/",
+            )
+
+        Interpreter, load_delegate = _load_tflite_interpreter()
+        use_edgetpu = (
+            str(delegate or "").strip().lower() in ("edgetpu", "coral")
+            or str(device or "").strip().lower() in ("edgetpu", "coral", "tpu")
+        )
+        delegates = []
+        if use_edgetpu:
+            if load_delegate is None:
+                raise HardwareDeviceError(
+                    "Edge TPU delegate requested, but load_delegate is unavailable in this TFLite runtime.",
+                    code="TFLITE_DELEGATE_FAILED",
+                    details={"path": path},
+                )
+            import sys as _sys
+
+            lib_name = (
+                "edgetpu.dll"
+                if _sys.platform.startswith("win")
+                else ("libedgetpu.1.dylib" if _sys.platform == "darwin" else "libedgetpu.so.1")
+            )
+            try:
+                delegates.append(load_delegate(lib_name))
+            except Exception as exc:
+                raise HardwareDeviceError(
+                    f"Failed to load Coral Edge TPU delegate ({lib_name}): {exc}",
+                    code="TFLITE_DELEGATE_FAILED",
+                    details={"path": path, "library": lib_name, "error": str(exc)},
+                    remediation="Connect the Coral Edge TPU and install libedgetpu, or run with device='cpu'.",
+                ) from exc
+
+        interp_kwargs: Dict[str, Any] = {}
+        if delegates:
+            interp_kwargs["experimental_delegates"] = delegates
+        if num_threads is not None:
+            interp_kwargs["num_threads"] = int(num_threads)
+
+        try:
+            self._interpreter = Interpreter(model_path=path, **interp_kwargs)
+            self._interpreter.allocate_tensors()
+        except Exception as exc:
+            raise ModelLoadError(
+                f"Failed to load TFLite model {path!r}: {exc}",
+                code="MODEL_LOAD_FAILED",
+                details={"path": path, "error": str(exc)},
+                remediation="Verify the .tflite file and LiteRT/TFLite runtime version.",
+            ) from exc
+
+        in_det = self._interpreter.get_input_details()[0]
+        self._in_index = in_det["index"]
+        self._in_dtype = np.dtype(in_det["dtype"])
+        self._in_quant = in_det.get("quantization", (0.0, 0))
+        in_shape = tuple(int(x) for x in in_det["shape"])
+        if len(in_shape) == 4 and in_shape[1] == 3 and in_shape[3] != 3:
+            self.layout = "nchw"
+            default_hw = (in_shape[2], in_shape[3])
+        elif len(in_shape) == 4:
+            self.layout = "nhwc"
+            default_hw = (in_shape[1], in_shape[2])
+        else:
+            self.layout = "nhwc"
+            default_hw = (640, 640)
+
+        metadata = RKNNLiteAdapter._load_metadata(path)
+        meta_hw = metadata.get("imgsz") or imgsz or default_hw
+        if isinstance(meta_hw, int):
+            meta_hw = (meta_hw, meta_hw)
+        self.input_hw = (int(meta_hw[0]), int(meta_hw[1]))
+        self.max_det = int(max_det)
+        self.end2end = _metadata_flag(metadata, "end2end")
+        resolved_names = _parse_names(class_names if class_names is not None else metadata.get("names"))
+        super().__init__(model_path=path, device="cpu", **kwargs)
+        self.device = "edgetpu" if use_edgetpu else "cpu"
+        self.names = resolved_names
+        self._out_details = self._interpreter.get_output_details()
+
+    def _prepare_input(self, image: np.ndarray) -> Tuple[np.ndarray, float, Tuple[float, float]]:
+        cv2 = _require_cv2()
+        if image.ndim == 2:
+            image = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+        elif image.ndim == 3 and image.shape[2] == 4:
+            image = cv2.cvtColor(image, cv2.COLOR_BGRA2BGR)
+        letterboxed, ratio, pad = _letterbox(image, self.input_hw)
+        rgb = cv2.cvtColor(letterboxed, cv2.COLOR_BGR2RGB)
+        arr = rgb.astype(np.float32) / 255.0
+        if self.layout == "nchw":
+            arr = np.transpose(arr, (2, 0, 1))
+        arr = np.expand_dims(arr, axis=0)
+        if self._in_dtype in (np.int8, np.uint8):
+            scale, zp = self._in_quant
+            if scale and float(scale) > 0.0:
+                arr = np.round(arr / float(scale) + float(zp))
+            else:
+                arr = arr * 255.0
+            info = np.iinfo(self._in_dtype)
+            arr = np.clip(arr, info.min, info.max).astype(self._in_dtype)
+        else:
+            arr = arr.astype(self._in_dtype, copy=False)
+        return np.ascontiguousarray(arr), ratio, pad
+
+    def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs: Any) -> List[List[Dict[str, Any]]]:
+        if not images:
+            return []
+        iou_threshold = float(kwargs.get("iou", 0.45))
+        detections: List[List[Dict[str, Any]]] = []
+        for image in images:
+            tensor, ratio, pad = self._prepare_input(image)
+            try:
+                self._interpreter.set_tensor(self._in_index, tensor)
+                self._interpreter.invoke()
+                raw_outs = []
+                for od in self._out_details:
+                    out_arr = np.asarray(self._interpreter.get_tensor(od["index"]))
+                    scale, zp = od.get("quantization", (0.0, 0))
+                    if np.issubdtype(out_arr.dtype, np.integer) and scale and float(scale) > 0.0:
+                        out_arr = (out_arr.astype(np.float32) - float(zp)) * float(scale)
+                    else:
+                        out_arr = out_arr.astype(np.float32, copy=False)
+                    raw_outs.append(out_arr)
+            except Exception as exc:
+                raise InferenceError(
+                    f"TFLite inference failed: {exc}",
+                    code="TFLITE_INFERENCE_FAILED",
+                    details={"input_shape": list(tensor.shape)},
+                    remediation="Verify the .tflite model input shape and delegate.",
+                ) from exc
+
+            # Ultralytics TFLite exports often emit normalized [0, 1] box coordinates.
+            if len(raw_outs) == 1 and raw_outs[0].ndim == 3:
+                arr0 = raw_outs[0]
+                if arr0.shape[1] < arr0.shape[2]:
+                    # (1, 4+C, N)
+                    if arr0.shape[1] >= 4 and float(np.max(np.abs(arr0[:, :4, :]))) <= 2.0:
+                        arr0 = arr0.copy()
+                        arr0[:, 0::2, :] *= float(self.input_hw[1])
+                        arr0[:, 1::2, :] *= float(self.input_hw[0])
+                        raw_outs[0] = arr0
+                elif arr0.shape[2] >= 4 and float(np.max(np.abs(arr0[:, :, :4]))) <= 2.0:
+                    arr0 = arr0.copy()
+                    arr0[:, :, 0::2] *= float(self.input_hw[1])
+                    arr0[:, :, 1::2] *= float(self.input_hw[0])
+                    raw_outs[0] = arr0
+
+            decoded = _decode_yolo_output(
+                raw_outs,
+                conf_threshold=conf,
+                iou_threshold=iou_threshold,
+                original_shapes=[image.shape[:2]],
+                ratios=[ratio],
+                pads=[pad],
+                class_names=self.names,
+                max_det=self.max_det,
+                end2end_hint=self.end2end,
+            )
+            detections.extend(decoded[:1])
+        return detections
+
+
+class NCNNAdapter(BaseDetectionModel):
+    """Edge adapter for Tencent NCNN models (`.param` + `.bin` or `*_ncnn_model/`)."""
+
+    backend_name = "ncnn"
+
+    def __init__(
+        self,
+        model_path: str,
+        device: Optional[str] = None,
+        class_names: Optional[Any] = None,
+        imgsz: Optional[Tuple[int, int]] = None,
+        max_det: int = 300,
+        **kwargs: Any,
+    ):
+        p = Path(model_path)
+        if p.is_dir():
+            params = sorted(p.glob("*.param"))
+            bins = sorted(p.glob("*.bin"))
+            if not params or not bins:
+                raise ModelNotFoundError(
+                    f"NCNN directory must contain .param and .bin files: {model_path}",
+                    code="MODEL_NOT_FOUND",
+                    details={"path": str(model_path)},
+                )
+            param_path, bin_path = str(params[0]), str(bins[0])
+        else:
+            param_path = str(p)
+            bin_path = str(p.with_suffix(".bin"))
+            if not Path(param_path).is_file() or not Path(bin_path).is_file():
+                raise ModelNotFoundError(
+                    f"NCNN .param or .bin file not found: {param_path} / {bin_path}",
+                    code="MODEL_NOT_FOUND",
+                    details={"param": param_path, "bin": bin_path},
+                )
+
+        try:
+            import ncnn
+        except ImportError as exc:
+            raise MissingDependencyError(
+                "NCNN backend requires the 'ncnn' package.",
+                code="MISSING_OPTIONAL_DEPENDENCY",
+                remediation="Install with: pip install ncnn",
+            ) from exc
+
+        self._ncnn = ncnn
+        self._net = ncnn.Net()
+        use_vulkan = str(device or "").strip().lower() in ("vulkan", "gpu")
+        if hasattr(self._net, "opt") and use_vulkan:
+            self._net.opt.use_vulkan_compute = True
+        try:
+            self._net.load_param(param_path)
+            self._net.load_model(bin_path)
+        except Exception as exc:
+            raise ModelLoadError(
+                f"Failed to load NCNN model {param_path!r}: {exc}",
+                code="MODEL_LOAD_FAILED",
+                details={"param": param_path, "bin": bin_path, "error": str(exc)},
+            ) from exc
+
+        metadata = RKNNLiteAdapter._load_metadata(param_path)
+        meta_hw = metadata.get("imgsz") or imgsz or (640, 640)
+        if isinstance(meta_hw, int):
+            meta_hw = (meta_hw, meta_hw)
+        self.input_hw = (int(meta_hw[0]), int(meta_hw[1]))
+        self.max_det = int(max_det)
+        self.end2end = _metadata_flag(metadata, "end2end")
+        resolved_names = _parse_names(class_names if class_names is not None else metadata.get("names"))
+        super().__init__(model_path=param_path, device="cpu", **kwargs)
+        self.device = "vulkan" if use_vulkan else "cpu"
+        self.names = resolved_names
+        in_names = list(self._net.input_names()) if hasattr(self._net, "input_names") else ["in0"]
+        out_names = list(self._net.output_names()) if hasattr(self._net, "output_names") else ["out0"]
+        self._in_name = in_names[0]
+        self._out_names = out_names
+
+    def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs: Any) -> List[List[Dict[str, Any]]]:
+        if not images:
+            return []
+        cv2 = _require_cv2()
+        iou_threshold = float(kwargs.get("iou", 0.45))
+        detections: List[List[Dict[str, Any]]] = []
+        for image in images:
+            img = image
+            if img.ndim == 2:
+                img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+            elif img.ndim == 3 and img.shape[2] == 4:
+                img = cv2.cvtColor(img, cv2.COLOR_BGRA2BGR)
+            letterboxed, ratio, pad = _letterbox(img, self.input_hw)
+            try:
+                mat_in = self._ncnn.Mat.from_pixels(
+                    np.ascontiguousarray(letterboxed),
+                    self._ncnn.Mat.PixelType.PIXEL_BGR2RGB,
+                    self.input_hw[1],
+                    self.input_hw[0],
+                )
+                mat_in.substract_mean_normalize([0.0, 0.0, 0.0], [1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0])
+                ex = self._net.create_extractor()
+                ex.input(self._in_name, mat_in)
+                raw_outs = []
+                for out_name in self._out_names:
+                    _, mat_out = ex.extract(out_name)
+                    arr = np.asarray(mat_out, dtype=np.float32)
+                    if arr.ndim == 2:
+                        arr = np.expand_dims(arr, axis=0)
+                    raw_outs.append(arr)
+            except Exception as exc:
+                raise InferenceError(
+                    f"NCNN inference failed: {exc}",
+                    code="NCNN_INFERENCE_FAILED",
+                    details={"input_hw": list(self.input_hw)},
+                ) from exc
+
+            decoded = _decode_yolo_output(
+                raw_outs,
+                conf_threshold=conf,
+                iou_threshold=iou_threshold,
+                original_shapes=[image.shape[:2]],
+                ratios=[ratio],
+                pads=[pad],
+                class_names=self.names,
+                max_det=self.max_det,
+                end2end_hint=self.end2end,
+            )
+            detections.extend(decoded[:1])
+        return detections

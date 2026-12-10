@@ -57,6 +57,11 @@ BACKEND_ALIASES: Dict[str, str] = {
     "intel": "openvino",
     "rknn": "rknn",
     "rockchip": "rknn",
+    "tflite": "tflite",
+    "litert": "tflite",
+    "edgetpu": "tflite",
+    "coral": "tflite",
+    "ncnn": "ncnn",
     "coreml": "onnxruntime",
     "directml": "onnxruntime",
     "dml": "onnxruntime",
@@ -182,6 +187,16 @@ def infer_backend_from_model(model: Any) -> str:
             return "onnxruntime" if _module_available("onnxruntime") else "ultralytics"
         if lower.endswith(".rknn"):
             return "rknn"
+        if lower.endswith(".tflite"):
+            if (
+                _module_available("ai_edge_litert")
+                or _module_available("tflite_runtime")
+                or _module_available("tensorflow.lite")
+            ):
+                return "tflite"
+            return "ultralytics"
+        if lower.endswith(".param"):
+            return "ncnn" if _module_available("ncnn") else "ultralytics"
         if lower.endswith(".xml"):
             return "openvino"
         if os.path.isdir(path):
@@ -194,7 +209,9 @@ def infer_backend_from_model(model: Any) -> str:
                 return "openvino"
             if any(name.endswith(".rknn") for name in lowered):
                 return "rknn"
-        if lower.endswith((".pt", ".pth", ".tflite", ".mlpackage", ".pb")):
+            if any(name.endswith(".param") for name in lowered) and any(name.endswith(".bin") for name in lowered):
+                return "ncnn" if _module_available("ncnn") else "ultralytics"
+        if lower.endswith((".pt", ".pth", ".mlpackage", ".pb")):
             return "ultralytics"
 
     return "ultralytics"
@@ -215,7 +232,7 @@ def normalize_backend(backend: Optional[str] = None, model: Any = None) -> str:
             },
             remediation=(
                 "Use backend='auto', 'ultralytics', 'onnxruntime', 'tensorrt', "
-                "'openvino', 'rknn', 'coreml', 'directml', or 'qnn'."
+                "'openvino', 'rknn', 'tflite', 'ncnn', 'coreml', 'directml', or 'qnn'."
             ),
         )
     return BACKEND_ALIASES[raw]
@@ -367,6 +384,18 @@ def resolve_backend_plan(
         # The RKNN runtime owns the NPU.  The PyTorch device layer is not used.
         return BackendPlan(resolved, None, "rknn")
 
+    if resolved == "tflite":
+        dev_text = "" if device is None else str(device).strip().lower()
+        if raw_backend in ("edgetpu", "coral") or dev_text in ("edgetpu", "coral", "tpu"):
+            return BackendPlan(resolved, None, "edgetpu")
+        return BackendPlan(resolved, None, "cpu")
+
+    if resolved == "ncnn":
+        dev_text = "" if device is None else str(device).strip().lower()
+        if dev_text in ("vulkan", "gpu"):
+            return BackendPlan(resolved, None, "vulkan")
+        return BackendPlan(resolved, None, "cpu")
+
     # Ultralytics does not use an ONNX Runtime execution provider; reporting
     # one in metadata would be misleading.
     return BackendPlan(resolved, None, device)
@@ -394,6 +423,12 @@ def backend_diagnostics() -> Dict[str, Any]:
             openvino_devices = []
 
     rknn_available = _module_available("rknnlite") or _module_available("rknn")
+    tflite_available = (
+        _module_available("ai_edge_litert")
+        or _module_available("tflite_runtime")
+        or _module_available("tensorflow.lite")
+    )
+    ncnn_available = _module_available("ncnn")
     tensorrt_available = _module_available("tensorrt")
     ultralytics_available = _module_available("ultralytics")
 
@@ -421,5 +456,14 @@ def backend_diagnostics() -> Dict[str, Any]:
             "available": rknn_available,
             "version": _distribution_version("rknn-toolkit-lite2")
             or _distribution_version("rknn-toolkit2"),
+        },
+        "tflite": {
+            "available": tflite_available,
+            "version": _distribution_version("ai-edge-litert")
+            or _distribution_version("tflite-runtime"),
+        },
+        "ncnn": {
+            "available": ncnn_available,
+            "version": _distribution_version("ncnn"),
         },
     }

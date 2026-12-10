@@ -1847,6 +1847,38 @@ def create_model_adapter(
             **adapter_options,
         )
 
+    if plan.backend == "tflite":
+        if not lower.endswith(".tflite"):
+            raise ConfigurationError(
+                "backend='tflite' requires a .tflite file.",
+                code="INVALID_TFLITE_MODEL",
+                details={"path": str_model},
+                remediation="Export the detector with format='tflite' or 'edgetpu'.",
+            )
+        from yolf.common.onnx_backend import TFLiteAdapter
+
+        return TFLiteAdapter(
+            str_model,
+            device=plan.device,
+            **adapter_options,
+        )
+
+    if plan.backend == "ncnn":
+        if not (lower.endswith(".param") or os.path.isdir(str_model)):
+            raise ConfigurationError(
+                "backend='ncnn' requires a .param file or NCNN model directory.",
+                code="INVALID_NCNN_MODEL",
+                details={"path": str_model},
+                remediation="Export the detector with format='ncnn'.",
+            )
+        from yolf.common.onnx_backend import NCNNAdapter
+
+        return NCNNAdapter(
+            str_model,
+            device=plan.device,
+            **adapter_options,
+        )
+
     if plan.backend == "tensorrt":
         return TensorRTModelAdapter(
             str_model,
