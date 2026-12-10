@@ -38,6 +38,7 @@ from yolf.common.exceptions import (
     MissingDependencyError,
     ModelLoadError,
     ModelNotFoundError,
+    YOLFError,
 )
 from yolf.common.logger import get_logger
 from yolf.common.weights import (
@@ -309,15 +310,16 @@ def normalize_detection_output(
             data_map = getattr(item, "data", None)
             if isinstance(data_map, dict) and "class_name" in data_map:
                 names_seq = data_map["class_name"]
-                if len(names_seq) >= len(dets):
-                    # Map per-box class_name for records that survived conf_threshold.
+                raw_xyxy = _extract_boxes_array(item.xyxy)
+                if len(names_seq) >= len(raw_xyxy):
                     raw_scores = getattr(item, "confidence", None)
-                    raw_xyxy = _extract_boxes_array(item.xyxy)
                     scores_arr = _extract_1d_field(raw_scores, len(raw_xyxy), np.float32, "scores", 1.0)
-                    kept_idx = [i for i in range(len(raw_xyxy)) if float(scores_arr[i]) >= conf_threshold]
+                    kept_idx = [
+                        i for i in range(len(raw_xyxy))
+                        if _validate_score(scores_arr[i]) >= conf_threshold
+                    ]
                     for rec, orig_i in zip(dets, kept_idx):
-                        if orig_i < len(names_seq):
-                            rec["label"] = str(names_seq[orig_i])
+                        rec["label"] = str(names_seq[orig_i])
             batch_output.append(dets)
             continue
 
@@ -328,16 +330,33 @@ def normalize_detection_output(
             and isinstance(getattr(item, "predictions", None), (list, tuple))
         ):
             for pred in item.predictions:
-                score = _validate_score(getattr(pred, "confidence", 1.0))
-                if score < conf_threshold:
-                    continue
-                cx = float(getattr(pred, "x"))
-                cy = float(getattr(pred, "y"))
-                w = float(getattr(pred, "width"))
-                h = float(getattr(pred, "height"))
+                try:
+                    if isinstance(pred, dict):
+                        score = _validate_score(pred.get("confidence", 1.0))
+                        if score < conf_threshold:
+                            continue
+                        cx = float(pred["x"])
+                        cy = float(pred["y"])
+                        w = float(pred["width"])
+                        h = float(pred["height"])
+                        cid = _validate_class_id(pred.get("class_id", 0))
+                        lbl = pred.get("class_name") or pred.get("class") or _get_label(cid)
+                    else:
+                        score = _validate_score(getattr(pred, "confidence", 1.0))
+                        if score < conf_threshold:
+                            continue
+                        cx = float(pred.x)
+                        cy = float(pred.y)
+                        w = float(pred.width)
+                        h = float(pred.height)
+                        cid = _validate_class_id(getattr(pred, "class_id", 0))
+                        lbl = getattr(pred, "class_name", None) or getattr(pred, "class", None) or _get_label(cid)
+                except (AttributeError, KeyError, TypeError, ValueError) as exc:
+                    raise InferenceError(
+                        f"Roboflow prediction has invalid schema: {exc}",
+                        code="INVALID_DETECTION_SCHEMA",
+                    ) from exc
                 coords = _validate_box([cx - w / 2.0, cy - h / 2.0, cx + w / 2.0, cy + h / 2.0])
-                cid = _validate_class_id(getattr(pred, "class_id", 0))
-                lbl = getattr(pred, "class_name", None) or getattr(pred, "class", None) or _get_label(cid)
                 dets.append({
                     "box": coords,
                     "score": score,
@@ -1355,6 +1374,15 @@ class MockDetectionModel(BaseDetectionModel):
         return batch_output
 
 
+def _to_names_dict(class_names: Optional[Union[Dict[int, str], List[str], Tuple[str, ...]]]) -> Dict[int, str]:
+    """Normalize a list, tuple, or dict of class names into ``{int: str}``."""
+    if isinstance(class_names, dict):
+        return {int(k): str(v) for k, v in class_names.items()}
+    if isinstance(class_names, (list, tuple)):
+        return {i: str(v) for i, v in enumerate(class_names)}
+    return {}
+
+
 class RFDETRDetectionAdapter(BaseDetectionModel):
     """Adapter for Roboflow RF-DETR models (``rfdetr`` package)."""
 
@@ -1376,8 +1404,8 @@ class RFDETRDetectionAdapter(BaseDetectionModel):
         class_names: Optional[Union[Dict[int, str], List[str]]] = None,
         **kwargs,
     ):
-        self.device = select_device(device)
-        self._model = None
+        model_label = model if isinstance(model, str) else type(model).__name__
+        super().__init__(model_path=model_label, device=device, **kwargs)
         self.class_names = class_names
         if isinstance(model, str):
             variant = model.split(":", 1)[1].strip().lower() if ":" in model else model.strip().lower()
@@ -1401,23 +1429,32 @@ class RFDETRDetectionAdapter(BaseDetectionModel):
             if pretrain_weights:
                 init_kwargs["pretrain_weights"] = pretrain_weights
             init_kwargs.update(kwargs)
-            self._model = cls(**init_kwargs)
+            self._model: Any = cls(**init_kwargs)
         else:
             self._model = model
         if self.class_names is None:
             self.class_names = getattr(self._model, "class_names", None)
+        self.names = _to_names_dict(self.class_names)
 
-    def predict(self, images: Union[np.ndarray, List[np.ndarray]], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
-        if isinstance(images, np.ndarray):
-            images = [images]
+    def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
+        if not images:
+            return []
         from PIL import Image
         raw_outputs = []
         shapes = [(img.shape[0], img.shape[1]) for img in images]
-        for img in images:
-            rgb = img[:, :, ::-1] if img.ndim == 3 and img.shape[2] >= 3 else img
-            pil_img = Image.fromarray(np.ascontiguousarray(rgb))
-            raw_outputs.append(self._model.predict(pil_img, threshold=conf))
+        try:
+            for img in images:
+                rgb = img[:, :, 2::-1] if img.ndim == 3 and img.shape[2] >= 3 else img
+                pil_img = Image.fromarray(np.ascontiguousarray(rgb))
+                raw_outputs.append(self._model.predict(pil_img, threshold=conf))
+        except YOLFError:
+            raise
+        except Exception as err:
+            raise InferenceError(f"RF-DETR inference failed: {err}", code="RFDETR_INFERENCE_FAILED") from err
         return normalize_detection_output(raw_outputs, shapes, conf_threshold=conf, class_names=self.class_names)
+
+    def predict(self, images: Union[np.ndarray, List[np.ndarray]], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
+        return self(images, conf=conf, **kwargs)
 
 
 class RoboflowInferenceAdapter(BaseDetectionModel):
@@ -1433,10 +1470,16 @@ class RoboflowInferenceAdapter(BaseDetectionModel):
         class_names: Optional[Union[Dict[int, str], List[str]]] = None,
         **kwargs,
     ):
-        self.device = select_device(device)
+        model_label = model if isinstance(model, str) else type(model).__name__
+        super().__init__(model_path=model_label, device=device, **kwargs)
         self.class_names = class_names
         if isinstance(model, str):
             model_id = model.split(":", 1)[1].strip() if ":" in model else model.strip()
+            if not model_id:
+                raise ConfigurationError(
+                    "Roboflow model identifier cannot be empty (expected 'roboflow:<model_id>').",
+                    code="INVALID_MODEL_ID",
+                )
             try:
                 from inference import get_model
             except ImportError as exc:
@@ -1445,21 +1488,30 @@ class RoboflowInferenceAdapter(BaseDetectionModel):
                     code="MISSING_OPTIONAL_DEPENDENCY",
                     remediation="Install with: pip install inference",
                 ) from exc
-            self._model = get_model(model_id=model_id, api_key=api_key, **kwargs)
+            self._model: Any = get_model(model_id=model_id, api_key=api_key, **kwargs)
         else:
             self._model = model
+        self.names = _to_names_dict(self.class_names)
 
-    def predict(self, images: Union[np.ndarray, List[np.ndarray]], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
-        if isinstance(images, np.ndarray):
-            images = [images]
+    def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
+        if not images:
+            return []
         raw_outputs = []
         shapes = [(img.shape[0], img.shape[1]) for img in images]
-        for img in images:
-            res = self._model.infer(img, confidence=conf)
-            if isinstance(res, (list, tuple)) and len(res) == 1:
-                res = res[0]
-            raw_outputs.append(res)
+        try:
+            for img in images:
+                res = self._model.infer(img, confidence=conf)
+                if isinstance(res, (list, tuple)) and len(res) == 1:
+                    res = res[0]
+                raw_outputs.append(res)
+        except YOLFError:
+            raise
+        except Exception as err:
+            raise InferenceError(f"Roboflow Inference failed: {err}", code="ROBOFLOW_INFERENCE_FAILED") from err
         return normalize_detection_output(raw_outputs, shapes, conf_threshold=conf, class_names=self.class_names)
+
+    def predict(self, images: Union[np.ndarray, List[np.ndarray]], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
+        return self(images, conf=conf, **kwargs)
 
 
 class MMDetectionAdapter(BaseDetectionModel):
@@ -1475,14 +1527,21 @@ class MMDetectionAdapter(BaseDetectionModel):
         class_names: Optional[Union[Dict[int, str], List[str]]] = None,
         **kwargs,
     ):
-        self.device = select_device(device)
+        model_label = model if isinstance(model, str) else type(model).__name__
+        super().__init__(model_path=model_label, device=device, **kwargs)
         self.class_names = class_names
         if isinstance(model, str):
             spec = model.split(":", 1)[1].strip() if model.startswith("mmdet:") else model.strip()
+            ckpt_path: Optional[str]
             if "::" in spec:
                 cfg_path, ckpt_path = spec.split("::", 1)
             else:
                 cfg_path, ckpt_path = spec, checkpoint_path
+            if not cfg_path.strip():
+                raise ConfigurationError(
+                    "MMDetection config path cannot be empty (expected 'mmdet:<config>::<checkpoint>').",
+                    code="INVALID_MODEL_CONFIG",
+                )
             try:
                 from mmdet.apis import init_detector
             except ImportError as exc:
@@ -1491,7 +1550,7 @@ class MMDetectionAdapter(BaseDetectionModel):
                     code="MISSING_OPTIONAL_DEPENDENCY",
                     remediation="Install with: pip install mmdet mmengine",
                 ) from exc
-            self._model = init_detector(cfg_path, ckpt_path, device=str(self.device))
+            self._model: Any = init_detector(cfg_path, ckpt_path, device=str(self.device))
         else:
             self._model = model
         if self.class_names is None:
@@ -1500,10 +1559,11 @@ class MMDetectionAdapter(BaseDetectionModel):
                 self.class_names = list(meta["classes"])
             elif hasattr(self._model, "CLASSES"):
                 self.class_names = list(self._model.CLASSES)
+        self.names = _to_names_dict(self.class_names)
 
-    def predict(self, images: Union[np.ndarray, List[np.ndarray]], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
-        if isinstance(images, np.ndarray):
-            images = [images]
+    def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
+        if not images:
+            return []
         try:
             from mmdet.apis import inference_detector
         except ImportError as exc:
@@ -1514,19 +1574,30 @@ class MMDetectionAdapter(BaseDetectionModel):
             ) from exc
         shapes = [(img.shape[0], img.shape[1]) for img in images]
         raw_outputs = []
-        for img in images:
-            res = inference_detector(self._model, img)
-            # MMDet v2 returns a list of per-class (N, 5) arrays; flatten to (M, 6) [x1,y1,x2,y2,score,cls_id]
-            if isinstance(res, (list, tuple)) and not hasattr(res, "pred_instances"):
-                rows = []
-                for cls_id, cls_arr in enumerate(res):
-                    arr = np.asarray(cls_arr)
-                    if arr.ndim == 2 and arr.shape[0] > 0 and arr.shape[1] >= 5:
-                        cls_col = np.full((arr.shape[0], 1), cls_id, dtype=arr.dtype)
-                        rows.append(np.hstack([arr[:, :5], cls_col]))
-                res = np.vstack(rows) if rows else np.zeros((0, 6), dtype=np.float32)
-            raw_outputs.append(res)
+        try:
+            for img in images:
+                res = inference_detector(self._model, img)
+                # MMDet v2 instance-seg models return (bbox_result, segm_result).
+                if isinstance(res, tuple) and len(res) == 2 and isinstance(res[0], list):
+                    res = res[0]
+                # MMDet v2 returns a list of per-class (N, 5) arrays; flatten to (M, 6) [x1,y1,x2,y2,score,cls_id]
+                if isinstance(res, (list, tuple)) and not hasattr(res, "pred_instances"):
+                    rows = []
+                    for cls_id, cls_arr in enumerate(res):
+                        arr = np.asarray(cls_arr)
+                        if arr.ndim == 2 and arr.shape[0] > 0 and arr.shape[1] >= 5:
+                            cls_col = np.full((arr.shape[0], 1), cls_id, dtype=arr.dtype)
+                            rows.append(np.hstack([arr[:, :5], cls_col]))
+                    res = np.vstack(rows) if rows else np.zeros((0, 6), dtype=np.float32)
+                raw_outputs.append(res)
+        except YOLFError:
+            raise
+        except Exception as err:
+            raise InferenceError(f"MMDetection inference failed: {err}", code="MMDET_INFERENCE_FAILED") from err
         return normalize_detection_output(raw_outputs, shapes, conf_threshold=conf, class_names=self.class_names)
+
+    def predict(self, images: Union[np.ndarray, List[np.ndarray]], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
+        return self(images, conf=conf, **kwargs)
 
 
 class Detectron2Adapter(BaseDetectionModel):
@@ -1541,20 +1612,29 @@ class Detectron2Adapter(BaseDetectionModel):
         class_names: Optional[Union[Dict[int, str], List[str]]] = None,
         **kwargs,
     ):
-        self.device = select_device(device)
+        super().__init__(model_path=type(predictor).__name__, device=device, **kwargs)
         self._predictor = predictor
         self.class_names = class_names
         if self.class_names is None:
             meta = getattr(predictor, "metadata", None)
             if meta is not None and hasattr(meta, "thing_classes"):
                 self.class_names = list(meta.thing_classes)
+        self.names = _to_names_dict(self.class_names)
+
+    def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
+        if not images:
+            return []
+        shapes = [(img.shape[0], img.shape[1]) for img in images]
+        try:
+            raw_outputs = [self._predictor(img) for img in images]
+        except YOLFError:
+            raise
+        except Exception as err:
+            raise InferenceError(f"Detectron2 inference failed: {err}", code="DETECTRON2_INFERENCE_FAILED") from err
+        return normalize_detection_output(raw_outputs, shapes, conf_threshold=conf, class_names=self.class_names)
 
     def predict(self, images: Union[np.ndarray, List[np.ndarray]], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
-        if isinstance(images, np.ndarray):
-            images = [images]
-        shapes = [(img.shape[0], img.shape[1]) for img in images]
-        raw_outputs = [self._predictor(img) for img in images]
-        return normalize_detection_output(raw_outputs, shapes, conf_threshold=conf, class_names=self.class_names)
+        return self(images, conf=conf, **kwargs)
 
 
 def create_model_adapter(

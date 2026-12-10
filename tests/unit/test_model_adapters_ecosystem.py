@@ -1,10 +1,12 @@
-from types import SimpleNamespace
 import sys
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 import torch
 
-from yolf.common.exceptions import ConfigurationError, MissingDependencyError
+from yolf import YOLF
+from yolf.common.exceptions import ConfigurationError, InferenceError, MissingDependencyError
 from yolf.models import (
     Detectron2Adapter,
     MMDetectionAdapter,
@@ -15,31 +17,38 @@ from yolf.models import (
 )
 
 
-def test_normalize_supervision_detections():
+def test_normalize_supervision_detections_and_rounding_alignment():
     sv = SimpleNamespace(
-        xyxy=np.array([[10, 20, 50, 60], [1, 2, 3, 4]], dtype=np.float32),
-        confidence=np.array([0.85, 0.10], dtype=np.float32),
-        class_id=np.array([2, 0], dtype=np.int32),
-        data={"class_name": ["car", "person"]},
+        xyxy=np.array([[10, 20, 50, 60], [1, 2, 3, 4], [5, 5, 15, 15]], dtype=np.float32),
+        confidence=np.array([0.85, 0.24999, 0.70], dtype=np.float32),
+        class_id=np.array([2, 0, 1], dtype=np.int32),
+        data={"class_name": ["car", "noise", "truck"]},
     )
+    # 0.24999 rounds to 0.2500 in _validate_score, so all 3 survive and labels must stay aligned.
     out = normalize_detection_output([sv], [(100, 100)], conf_threshold=0.25)
-    assert len(out) == 1 and len(out[0]) == 1
-    assert out[0][0]["label"] == "car"
-    assert out[0][0]["class_id"] == 2
-    assert out[0][0]["box"] == [10.0, 20.0, 50.0, 60.0]
+    assert [d["label"] for d in out[0]] == ["car", "noise", "truck"]
+
+    out_strict = normalize_detection_output([sv], [(100, 100)], conf_threshold=0.5)
+    assert [d["label"] for d in out_strict[0]] == ["car", "truck"]
 
 
-def test_normalize_roboflow_predictions():
+def test_normalize_roboflow_predictions_object_dict_and_malformed():
     resp = SimpleNamespace(
         predictions=[
             SimpleNamespace(x=50.0, y=60.0, width=20.0, height=40.0, confidence=0.9, class_id=1, class_name="drone"),
+            {"x": 20.0, "y": 20.0, "width": 10.0, "height": 10.0, "confidence": 0.8, "class_id": 2, "class": "uav"},
             SimpleNamespace(x=10.0, y=10.0, width=4.0, height=4.0, confidence=0.05, class_id=0, class_name="noise"),
         ]
     )
     out = normalize_detection_output([resp], [(100, 100)], conf_threshold=0.25)
-    assert len(out[0]) == 1
+    assert len(out[0]) == 2
     assert out[0][0]["box"] == [40.0, 40.0, 60.0, 80.0]
     assert out[0][0]["label"] == "drone"
+    assert out[0][1]["label"] == "uav"
+
+    bad_resp = SimpleNamespace(predictions=[{"x": 10.0}])
+    with pytest.raises(InferenceError):
+        normalize_detection_output([bad_resp], [(100, 100)], conf_threshold=0.25)
 
 
 def test_normalize_mmdet_and_detectron2():
@@ -64,7 +73,7 @@ def test_normalize_mmdet_and_detectron2():
     assert out_d2_bare[0][0]["box"] == [5.0, 5.0, 25.0, 35.0]
 
 
-def test_rfdetr_adapter_converts_bgr_to_rgb():
+def test_rfdetr_adapter_converts_bgr_and_bgra_to_rgb():
     seen = {}
 
     class FakeRFDETR:
@@ -82,16 +91,21 @@ def test_rfdetr_adapter_converts_bgr_to_rgb():
     FakeRFDETR.__module__ = "rfdetr.detr"
     adapter = create_model_adapter(FakeRFDETR(), device="cpu")
     assert isinstance(adapter, RFDETRDetectionAdapter)
+    assert adapter.names == {0: "vehicle"}
+    assert adapter.predict_batch([]) == []
 
-    bgr = np.zeros((8, 8, 3), dtype=np.uint8)
-    bgr[..., 0] = 255  # B=255, G=0, R=0
-    res = adapter.predict(bgr, conf=0.3)
-    assert seen["arr"][0, 0].tolist() == [0, 0, 255]  # converted to RGB
+    bgra = np.zeros((8, 8, 4), dtype=np.uint8)
+    bgra[..., 0] = 255  # B
+    bgra[..., 1] = 10   # G
+    bgra[..., 2] = 20   # R
+    bgra[..., 3] = 128  # A (must be dropped)
+    res = adapter.predict_batch([bgra], conf=0.3)
+    assert seen["arr"][0, 0].tolist() == [20, 10, 255]
     assert seen["threshold"] == 0.3
     assert res[0][0]["label"] == "vehicle"
 
 
-def test_roboflow_mmdet_detectron2_adapters(monkeypatch):
+def test_roboflow_mmdet_detectron2_adapters_and_yolf_pipeline(monkeypatch):
     class FakeRFModel:
         def infer(self, img, confidence=0.25):
             return [
@@ -105,12 +119,12 @@ def test_roboflow_mmdet_detectron2_adapters(monkeypatch):
     FakeRFModel.__module__ = "inference.models.yolo"
     rf_adapter = create_model_adapter(FakeRFModel(), device="cpu")
     assert isinstance(rf_adapter, RoboflowInferenceAdapter)
-    assert rf_adapter.predict(np.zeros((32, 32, 3), dtype=np.uint8), conf=0.25)[0][0]["label"] == "tank"
+    assert rf_adapter.predict_batch([np.zeros((32, 32, 3), dtype=np.uint8)], conf=0.25)[0][0]["label"] == "tank"
 
-    # MMDet v2 list-of-arrays via fake mmdet.apis.inference_detector
+    # MMDet v2 instance-seg 2-tuple (bbox_result, segm_result)
     fake_apis = SimpleNamespace(
         init_detector=lambda cfg, ckpt, device="cpu": None,
-        inference_detector=lambda model, img: [np.array([[1.0, 2.0, 11.0, 12.0, 0.9]], dtype=np.float32)],
+        inference_detector=lambda model, img: ([np.array([[1.0, 2.0, 11.0, 12.0, 0.9]], dtype=np.float32)], [[]]),
     )
     monkeypatch.setitem(sys.modules, "mmdet", SimpleNamespace(apis=fake_apis))
     monkeypatch.setitem(sys.modules, "mmdet.apis", fake_apis)
@@ -121,7 +135,8 @@ def test_roboflow_mmdet_detectron2_adapters(monkeypatch):
     FakeMMModel.__module__ = "mmdet.models.detectors.faster_rcnn"
     mm_adapter = create_model_adapter(FakeMMModel(), device="cpu")
     assert isinstance(mm_adapter, MMDetectionAdapter)
-    assert mm_adapter.predict(np.zeros((32, 32, 3), dtype=np.uint8), conf=0.25)[0][0]["label"] == "pedestrian"
+    assert mm_adapter.names == {0: "pedestrian"}
+    assert mm_adapter.predict_batch([np.zeros((32, 32, 3), dtype=np.uint8)], conf=0.25)[0][0]["label"] == "pedestrian"
 
     class FakeD2Predictor:
         metadata = SimpleNamespace(thing_classes=["cyclist"])
@@ -138,13 +153,26 @@ def test_roboflow_mmdet_detectron2_adapters(monkeypatch):
     FakeD2Predictor.__module__ = "detectron2.engine.defaults"
     d2_adapter = create_model_adapter(FakeD2Predictor(), device="cpu")
     assert isinstance(d2_adapter, Detectron2Adapter)
-    assert d2_adapter.predict(np.zeros((32, 32, 3), dtype=np.uint8), conf=0.25)[0][0]["label"] == "cyclist"
+    assert d2_adapter.names == {0: "cyclist"}
+
+    # End-to-end through real YOLF pipeline (exercises BaseDetectionModel.__call__ -> predict_batch)
+    img = np.zeros((128, 128, 3), dtype=np.uint8)
+    for ad in (rf_adapter, mm_adapter, d2_adapter):
+        det = YOLF(model=ad, device="cpu")
+        result = det.predict(img)
+        assert result.count >= 1
 
 
-def test_string_prefixes_and_missing_deps(monkeypatch):
+def test_string_prefixes_empty_ids_and_missing_deps(monkeypatch):
     monkeypatch.delitem(sys.modules, "rfdetr", raising=False)
     with pytest.raises(MissingDependencyError):
         create_model_adapter("rfdetr:base", device="cpu")
 
     with pytest.raises(ConfigurationError):
         create_model_adapter("rfdetr:base", backend="onnxruntime", device="cpu")
+
+    with pytest.raises(ConfigurationError):
+        create_model_adapter("roboflow:   ", device="cpu")
+
+    with pytest.raises(ConfigurationError):
+        create_model_adapter("mmdet:   ", device="cpu")
