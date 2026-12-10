@@ -36,6 +36,15 @@ DOCS_TOPICS = {
     "architecture": f"{DOCS_BASE_URL}architecture/",
     "variants": f"{DOCS_BASE_URL}variants/",
     "custom_models": f"{DOCS_BASE_URL}guide/custom-models/",
+    "adapting_detectors": f"{DOCS_BASE_URL}guide/adapting-detectors/",
+    "sahi": f"{DOCS_BASE_URL}guide/yolf-vs-sahi/",
+    "yolf_vs_sahi": f"{DOCS_BASE_URL}guide/yolf-vs-sahi/",
+    "comparison": f"{DOCS_BASE_URL}guide/yolf-vs-sahi/",
+    "agent_skill": f"{DOCS_BASE_URL}guide/agent-skill/",
+    "skill": f"{DOCS_BASE_URL}guide/agent-skill/",
+    "examples": f"{DOCS_BASE_URL}examples/",
+    "glossary": f"{DOCS_BASE_URL}glossary/",
+    "releasing": f"{DOCS_BASE_URL}releasing/",
     "hardware": f"{DOCS_BASE_URL}guide/hardware/",
     "edge": f"{DOCS_BASE_URL}guide/edge-deployment/",
     "runtime": f"{DOCS_BASE_URL}guide/backend-validation/",
@@ -92,11 +101,18 @@ def _redirect_native_stdout_to_stderr():
 def _error_docs_url(code: str) -> str:
     """Return the most useful documentation page for an error code."""
     code = str(code).upper()
-    if code == "MODEL_REQUIRED":
+    if (
+        code in {"MODEL_REQUIRED", "INVALID_DETECTION_SCHEMA", "CALLABLE_FAILED"}
+        or code.startswith(("INVALID_MODEL_", "RFDETR_", "ROBOFLOW_", "MMDET_", "DETECTRON2_"))
+    ):
         return f"{DOCS_BASE_URL}guide/custom-models/"
     if code == "MISSING_OPTIONAL_DEPENDENCY":
         return f"{DOCS_BASE_URL}installation/"
-    if code.startswith(("DEVICE_", "HARDWARE_")) or "UNAVAILABLE" in code:
+    if (
+        code.startswith(("DEVICE_", "HARDWARE_", "BACKEND_"))
+        or code in {"INVALID_ONNX_MODEL", "INVALID_RKNN_MODEL", "INVALID_OPENVINO_MODEL"}
+        or "UNAVAILABLE" in code
+    ):
         return f"{DOCS_BASE_URL}guide/backend-validation/"
     if code == "CONFIG_ERROR" or code.startswith("INVALID_"):
         return f"{DOCS_BASE_URL}hyperparameters/"
@@ -111,6 +127,15 @@ def _format_cli_error(err) -> str:
         f"\n[ERROR] {err.__class__.__name__} ({err.code})",
         f"  {err.message}",
     ]
+    details = getattr(err, "details", None)
+    if isinstance(details, dict) and details:
+        detail_parts = [
+            f"{k}={v!r}"
+            for k, v in details.items()
+            if v is not None and not (k == "error" and str(v) == str(err.message))
+        ]
+        if detail_parts:
+            lines.append("  Details: " + ", ".join(detail_parts[:5]))
     if err.remediation:
         lines.append("  Remediation:")
         for part in str(err.remediation).splitlines():

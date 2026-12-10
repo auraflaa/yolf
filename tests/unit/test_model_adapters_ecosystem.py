@@ -176,3 +176,38 @@ def test_string_prefixes_empty_ids_and_missing_deps(monkeypatch):
 
     with pytest.raises(ConfigurationError):
         create_model_adapter("mmdet:   ", device="cpu")
+
+
+def test_adapter_loader_exceptions_and_cli_error_formatting(monkeypatch):
+    from yolf import open_docs
+    from yolf.cli import _error_docs_url, _format_cli_error, resolve_docs_url
+    from yolf.common.exceptions import ModelLoadError, ModelNotFoundError
+
+    def _raise_fnf(cfg, ckpt, device="cpu"):
+        raise FileNotFoundError(ckpt)
+
+    def _raise_rt(cfg, ckpt, device="cpu"):
+        raise RuntimeError("incompatible checkpoint")
+
+    fake_mmdet_fnf = SimpleNamespace(init_detector=_raise_fnf)
+    monkeypatch.setitem(sys.modules, "mmdet", SimpleNamespace(apis=fake_mmdet_fnf))
+    monkeypatch.setitem(sys.modules, "mmdet.apis", fake_mmdet_fnf)
+    with pytest.raises(ModelNotFoundError) as exc_fnf:
+        create_model_adapter("mmdet:cfg.py::missing.pth", device="cpu")
+    assert "custom-models" in exc_fnf.value.remediation
+
+    fake_mmdet_rt = SimpleNamespace(init_detector=_raise_rt)
+    monkeypatch.setitem(sys.modules, "mmdet", SimpleNamespace(apis=fake_mmdet_rt))
+    monkeypatch.setitem(sys.modules, "mmdet.apis", fake_mmdet_rt)
+    with pytest.raises(ModelLoadError) as exc_rt:
+        create_model_adapter("mmdet:cfg.py::bad.pth", device="cpu")
+    assert exc_rt.value.details["config"] == "cfg.py"
+
+    assert _error_docs_url("RFDETR_INFERENCE_FAILED").endswith("guide/custom-models/")
+    assert _error_docs_url("BACKEND_REQUIRES_PATH").endswith("guide/backend-validation/")
+    formatted = _format_cli_error(exc_rt.value)
+    assert "Details: config='cfg.py'" in formatted
+
+    assert resolve_docs_url("sahi").endswith("guide/yolf-vs-sahi/")
+    assert resolve_docs_url("agent-skill").endswith("guide/agent-skill/")
+    assert open_docs("examples").endswith("examples/")

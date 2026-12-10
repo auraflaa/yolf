@@ -1429,7 +1429,24 @@ class RFDETRDetectionAdapter(BaseDetectionModel):
             if pretrain_weights:
                 init_kwargs["pretrain_weights"] = pretrain_weights
             init_kwargs.update(kwargs)
-            self._model: Any = cls(**init_kwargs)
+            try:
+                self._model: Any = cls(**init_kwargs)
+            except YOLFError:
+                raise
+            except FileNotFoundError as exc:
+                raise ModelNotFoundError(
+                    f"RF-DETR weights file not found: {pretrain_weights or exc}",
+                    code="MODEL_NOT_FOUND",
+                    details={"variant": variant, "pretrain_weights": pretrain_weights},
+                    remediation="Pass a valid local 'pretrain_weights' path or omit it to use default RF-DETR weights. Docs: https://auraflaa.github.io/yolf/guide/custom-models/",
+                ) from exc
+            except Exception as exc:
+                raise ModelLoadError(
+                    f"Failed to initialize RF-DETR {cls_name}: {exc}",
+                    code="MODEL_LOAD_FAILED",
+                    details={"variant": variant, "device": str(self.device), "error": str(exc)},
+                    remediation="Verify 'rfdetr' installation, checkpoint compatibility, and target device. Docs: https://auraflaa.github.io/yolf/guide/custom-models/",
+                ) from exc
         else:
             self._model = model
         if self.class_names is None:
@@ -1488,7 +1505,24 @@ class RoboflowInferenceAdapter(BaseDetectionModel):
                     code="MISSING_OPTIONAL_DEPENDENCY",
                     remediation="Install with: pip install inference",
                 ) from exc
-            self._model: Any = get_model(model_id=model_id, api_key=api_key, **kwargs)
+            try:
+                self._model: Any = get_model(model_id=model_id, api_key=api_key, **kwargs)
+            except YOLFError:
+                raise
+            except FileNotFoundError as exc:
+                raise ModelNotFoundError(
+                    f"Roboflow model artifact not found for {model_id!r}: {exc}",
+                    code="MODEL_NOT_FOUND",
+                    details={"model_id": model_id},
+                    remediation="Check the Roboflow model_id ('project/version') or local model path. Docs: https://auraflaa.github.io/yolf/guide/custom-models/",
+                ) from exc
+            except Exception as exc:
+                raise ModelLoadError(
+                    f"Failed to load Roboflow Inference model {model_id!r}: {exc}",
+                    code="MODEL_LOAD_FAILED",
+                    details={"model_id": model_id, "error": str(exc)},
+                    remediation="Verify ROBOFLOW_API_KEY / api_key, network access, and model_id. Docs: https://auraflaa.github.io/yolf/guide/custom-models/",
+                ) from exc
         else:
             self._model = model
         self.names = _to_names_dict(self.class_names)
@@ -1550,7 +1584,24 @@ class MMDetectionAdapter(BaseDetectionModel):
                     code="MISSING_OPTIONAL_DEPENDENCY",
                     remediation="Install with: pip install mmdet mmengine",
                 ) from exc
-            self._model: Any = init_detector(cfg_path, ckpt_path, device=str(self.device))
+            try:
+                self._model: Any = init_detector(cfg_path, ckpt_path, device=str(self.device))
+            except YOLFError:
+                raise
+            except FileNotFoundError as exc:
+                raise ModelNotFoundError(
+                    f"MMDetection config or checkpoint not found: {exc}",
+                    code="MODEL_NOT_FOUND",
+                    details={"config": cfg_path, "checkpoint": ckpt_path},
+                    remediation="Pass 'mmdet:<config.py>::<checkpoint.pth>' with existing file paths. Docs: https://auraflaa.github.io/yolf/guide/custom-models/",
+                ) from exc
+            except Exception as exc:
+                raise ModelLoadError(
+                    f"Failed to initialize MMDetection model from {cfg_path!r}: {exc}",
+                    code="MODEL_LOAD_FAILED",
+                    details={"config": cfg_path, "checkpoint": ckpt_path, "device": str(self.device), "error": str(exc)},
+                    remediation="Verify 'mmdet'/'mmengine' versions, config/checkpoint compatibility, and device. Docs: https://auraflaa.github.io/yolf/guide/custom-models/",
+                ) from exc
         else:
             self._model = model
         if self.class_names is None:
