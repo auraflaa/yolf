@@ -17,6 +17,7 @@ try:
 except ImportError:
     torch = None
 
+from yolf import pipeline as base_pipeline
 from yolf.api import (
     DEFAULT_A_CONFIG,
     DEFAULT_BASE_CONFIG,
@@ -26,7 +27,6 @@ from yolf.api import (
     DetectionResult,
 )
 from yolf.common.models import MockDetectionModel
-from yolf import pipeline as base_pipeline
 from yolf_s import pipeline, utils
 from yolf_s.config import Config
 

@@ -13,6 +13,7 @@ import unittest
 import numpy as np
 
 from yolf import YOLF, YOLFA, YOLFS
+from yolf import utils as base_utils
 from yolf.common.centrality import CENTRALITY_MODES, canonical_centrality_mode
 from yolf.common.models import MockDetectionModel
 from yolf.common.spatial import (
@@ -23,7 +24,6 @@ from yolf.common.spatial import (
 )
 from yolf.errors import ConfigurationError
 from yolf.presets import list_presets, resolve_preset
-from yolf import utils as base_utils
 from yolf_a import utils as a_utils
 from yolf_s import utils as s_utils
 

@@ -8,9 +8,9 @@
 import importlib
 import math
 import os
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
@@ -442,6 +442,7 @@ class TestRound3Regressions(unittest.TestCase):
     def test_missing_ultralytics_raises_missing_dependency_error(self):
         """Missing ultralytics must raise MissingDependencyError with pip install yolf[detect]."""
         import builtins
+
         from yolf.errors import MissingDependencyError
 
         real_import = builtins.__import__

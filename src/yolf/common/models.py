@@ -1310,7 +1310,7 @@ class CallableDetectionAdapter(BaseDetectionModel):
         )
         self.class_names = resolved_names
         if resolved_names is not None:
-            self.names = resolved_names
+            self.names = _to_names_dict(resolved_names)
 
     def predict_batch(self, images: List[np.ndarray], conf: float = 0.25, **kwargs) -> List[List[Dict[str, Any]]]:
         if not images:

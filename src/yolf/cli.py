@@ -18,6 +18,7 @@ import contextlib
 import json
 import os
 import sys
+from typing import Optional
 
 from yolf import __version__
 from yolf.errors import ConfigurationError, MissingDependencyError, YOLFError
@@ -55,7 +56,7 @@ DOCS_TOPICS = {
 }
 
 
-def resolve_docs_url(topic: str = None) -> str:
+def resolve_docs_url(topic: Optional[str] = None) -> str:
     """Resolve a topic name to a target documentation URL."""
     if not topic:
         return DOCS_BASE_URL
@@ -150,7 +151,7 @@ def _format_cli_error(err) -> str:
     return "\n".join(lines) + "\n"
 
 
-def open_docs_url(topic: str = None, print_only: bool = False) -> str:
+def open_docs_url(topic: Optional[str] = None, print_only: bool = False) -> str:
     """Open a documentation URL in a web browser, or return it for printing."""
     import webbrowser
 
@@ -220,9 +221,9 @@ def _add_model_argument(parser: argparse.ArgumentParser) -> None:
         metavar="MODEL",
         help=(
             "Required unless YOLF_MODEL is set. Use a local .pt/.onnx/.engine/"
-            ".rknn file or an OpenVINO IR directory; an Ultralytics name such "
-            "as yolo26s.pt (downloaded on first use); torchvision:<model>; or "
-            "a Hugging Face ID such as facebook/detr-resnet-50. Examples: "
+            ".rknn/.tflite file, an NCNN .param/dir, or an OpenVINO IR directory; "
+            "an Ultralytics name such as yolo26s.pt (downloaded on first use); or "
+            "torchvision:/hf:/rfdetr:/roboflow:/mmdet: identifiers. Examples: "
             "--model yolo26s.pt, --model ./weights/custom.pt, "
             "--model torchvision:fasterrcnn_resnet50_fpn. "
             "There is no default checkpoint. Docs: "
@@ -258,9 +259,10 @@ def _add_backend_arguments(parser: argparse.ArgumentParser) -> None:
         help=(
             "How to load the model. 'auto' (recommended) picks by file type: "
             ".pt -> Ultralytics, .onnx -> ONNX Runtime, .engine/.plan -> "
-            "TensorRT, OpenVINO IR -> OpenVINO, .rknn -> RKNN. Override with "
-            "'ultralytics', 'onnxruntime', 'tensorrt', 'openvino', or 'rknn'. "
-            "Usually leave unset. Default: $YOLF_BACKEND or auto."
+            "TensorRT, OpenVINO IR -> OpenVINO, .rknn -> RKNN, .tflite -> "
+            "LiteRT/TFLite, .param/NCNN dir -> NCNN. Override with 'ultralytics', "
+            "'onnxruntime', 'tensorrt', 'openvino', 'rknn', 'tflite', 'edgetpu', "
+            "or 'ncnn'. Usually leave unset. Default: $YOLF_BACKEND or auto."
         ),
     )
     parser.add_argument(

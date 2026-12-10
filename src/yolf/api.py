@@ -1801,9 +1801,18 @@ class YOLF:
             if box is None:
                 continue
             boxes.append(box)
-            scores.append(float(det.get("score", det.get("confidence", 0.0))))
-            labels.append(str(det.get("label", det.get("class_name", "object"))))
-            class_ids.append(int(det.get("class_id", det.get("class", 0))))
+            raw_score = det.get("score")
+            if raw_score is None:
+                raw_score = det.get("confidence")
+            scores.append(0.0 if raw_score is None else float(raw_score))
+            raw_label = det.get("label")
+            if raw_label is None:
+                raw_label = det.get("class_name")
+            labels.append("object" if raw_label is None else str(raw_label))
+            raw_cid = det.get("class_id")
+            if raw_cid is None:
+                raw_cid = det.get("class")
+            class_ids.append(0 if raw_cid is None else int(raw_cid))
 
         if variant == "s":
             inference_seconds = float(stage_metrics.get("static_inference", 0.0)) + float(

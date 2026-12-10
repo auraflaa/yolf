@@ -494,7 +494,7 @@ class ONNXRuntimeAdapter(BaseDetectionModel):
             if "trt_engine_cache_enable" not in options:
                 options["trt_engine_cache_enable"] = True
             if "trt_engine_cache_path" not in options:
-                cache_dir = Path(self.model_path).parent / ".trt_cache"
+                cache_dir = Path(self.model_path or ".").parent / ".trt_cache"
                 try:
                     cache_dir.mkdir(parents=True, exist_ok=True)
                 except OSError:
@@ -1069,19 +1069,19 @@ class TFLiteAdapter(BaseDetectionModel):
                 ) from exc
 
             # Ultralytics TFLite exports often emit normalized [0, 1] box coordinates.
-            if len(raw_outs) == 1 and raw_outs[0].ndim == 3:
+            if len(raw_outs) == 1 and raw_outs[0].ndim == 3 and raw_outs[0].size > 0:
                 arr0 = raw_outs[0]
                 if arr0.shape[1] < arr0.shape[2]:
-                    # (1, 4+C, N)
+                    # (1, 4+C, N) — scale only box channels 0..3, never class scores!
                     if arr0.shape[1] >= 4 and float(np.max(np.abs(arr0[:, :4, :]))) <= 2.0:
                         arr0 = arr0.copy()
-                        arr0[:, 0::2, :] *= float(self.input_hw[1])
-                        arr0[:, 1::2, :] *= float(self.input_hw[0])
+                        arr0[:, 0:4:2, :] *= float(self.input_hw[1])
+                        arr0[:, 1:4:2, :] *= float(self.input_hw[0])
                         raw_outs[0] = arr0
                 elif arr0.shape[2] >= 4 and float(np.max(np.abs(arr0[:, :, :4]))) <= 2.0:
                     arr0 = arr0.copy()
-                    arr0[:, :, 0::2] *= float(self.input_hw[1])
-                    arr0[:, :, 1::2] *= float(self.input_hw[0])
+                    arr0[:, :, 0:4:2] *= float(self.input_hw[1])
+                    arr0[:, :, 1:4:2] *= float(self.input_hw[0])
                     raw_outs[0] = arr0
 
             decoded = _decode_yolo_output(
@@ -1149,8 +1149,10 @@ class NCNNAdapter(BaseDetectionModel):
         if hasattr(self._net, "opt") and use_vulkan:
             self._net.opt.use_vulkan_compute = True
         try:
-            self._net.load_param(param_path)
-            self._net.load_model(bin_path)
+            rc_param = self._net.load_param(param_path)
+            rc_bin = self._net.load_model(bin_path)
+            if (isinstance(rc_param, int) and rc_param != 0) or (isinstance(rc_bin, int) and rc_bin != 0):
+                raise RuntimeError(f"load_param={rc_param}, load_model={rc_bin}")
         except Exception as exc:
             raise ModelLoadError(
                 f"Failed to load NCNN model {param_path!r}: {exc}",
@@ -1169,8 +1171,8 @@ class NCNNAdapter(BaseDetectionModel):
         super().__init__(model_path=param_path, device="cpu", **kwargs)
         self.device = "vulkan" if use_vulkan else "cpu"
         self.names = resolved_names
-        in_names = list(self._net.input_names()) if hasattr(self._net, "input_names") else ["in0"]
-        out_names = list(self._net.output_names()) if hasattr(self._net, "output_names") else ["out0"]
+        in_names = (list(self._net.input_names()) if hasattr(self._net, "input_names") else []) or ["in0"]
+        out_names = (list(self._net.output_names()) if hasattr(self._net, "output_names") else []) or ["out0"]
         self._in_name = in_names[0]
         self._out_names = out_names
 
@@ -1199,7 +1201,9 @@ class NCNNAdapter(BaseDetectionModel):
                 ex.input(self._in_name, mat_in)
                 raw_outs = []
                 for out_name in self._out_names:
-                    _, mat_out = ex.extract(out_name)
+                    ret, mat_out = ex.extract(out_name)
+                    if isinstance(ret, int) and ret != 0:
+                        raise RuntimeError(f"ncnn extractor.extract({out_name!r}) returned {ret}")
                     arr = np.asarray(mat_out, dtype=np.float32)
                     if arr.ndim == 2:
                         arr = np.expand_dims(arr, axis=0)

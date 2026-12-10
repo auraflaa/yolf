@@ -296,6 +296,7 @@ def fetch_remote_image(
 
     if max_pixels and max_pixels > 0:
         import io
+
         from PIL import Image
 
         prev_max = Image.MAX_IMAGE_PIXELS

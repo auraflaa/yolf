@@ -25,11 +25,12 @@ from pathlib import Path
 from typing import Optional
 
 import matplotlib
+
 matplotlib.use("Agg")
-from matplotlib.colors import LinearSegmentedColormap
 import matplotlib.pyplot as plt
-from matplotlib.gridspec import GridSpec
 import numpy as np
+from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.gridspec import GridSpec
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC_DIR = ROOT / "src"

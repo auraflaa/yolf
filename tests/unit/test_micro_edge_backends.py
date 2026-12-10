@@ -180,3 +180,106 @@ def test_embedded_c_header_exists():
     text = header.read_text(encoding="utf-8")
     assert "yolf_generate_grid" in text
     assert "yolf_gnms_fuse" in text
+
+
+def test_tflite_preserves_score_and_handles_empty_output(monkeypatch, tmp_path):
+    tflite_file = tmp_path / "yolo26n.tflite"
+    tflite_file.write_bytes(b"TFL3")
+    (tmp_path / "metadata.yaml").write_text("imgsz: [64, 64]\nnames:\n  0: car\n", encoding="utf-8")
+
+    # Normalized [0, 1] box + score=0.90 in channel 4: score must NOT be multiplied by 64!
+    outputs_to_return = [
+        np.array([[[0.5], [0.5], [0.25], [0.25], [0.90]]], dtype=np.float32),
+        np.zeros((1, 5, 0), dtype=np.float32),
+    ]
+
+    class FakeInterp:
+        def __init__(self, model_path, **kwargs):
+            self.idx = 0
+
+        def allocate_tensors(self):
+            pass
+
+        def get_input_details(self):
+            return [{"index": 0, "dtype": np.float32, "shape": [1, 64, 64, 3], "quantization": (0.0, 0)}]
+
+        def get_output_details(self):
+            return [{"index": 1, "dtype": np.float32, "quantization": (0.0, 0)}]
+
+        def set_tensor(self, idx, arr):
+            pass
+
+        def invoke(self):
+            pass
+
+        def get_tensor(self, idx):
+            val = outputs_to_return[self.idx]
+            self.idx += 1
+            return val
+
+    fake_litert = SimpleNamespace(interpreter=SimpleNamespace(Interpreter=FakeInterp, load_delegate=None))
+    monkeypatch.setitem(sys.modules, "ai_edge_litert", fake_litert)
+    monkeypatch.setitem(sys.modules, "ai_edge_litert.interpreter", fake_litert.interpreter)
+
+    adapter = create_model_adapter(str(tflite_file), backend="tflite")
+    res = adapter.predict_batch([np.zeros((64, 64, 3), dtype=np.uint8), np.zeros((64, 64, 3), dtype=np.uint8)], conf=0.25)
+    assert res[0][0]["score"] == pytest.approx(0.9, abs=1e-3)
+    assert res[1] == []
+
+
+def test_ncnn_nonzero_return_codes_raise(monkeypatch, tmp_path):
+    from yolf.common.exceptions import InferenceError, ModelLoadError
+
+    ncnn_dir = tmp_path / "m_ncnn"
+    ncnn_dir.mkdir()
+    (ncnn_dir / "m.param").write_text("7767517", encoding="utf-8")
+    (ncnn_dir / "m.bin").write_bytes(b"\x00")
+
+    class BadLoadNet:
+        def load_param(self, p):
+            return -1
+
+        def load_model(self, b):
+            return 0
+
+    monkeypatch.setitem(sys.modules, "ncnn", SimpleNamespace(Net=BadLoadNet))
+    with pytest.raises(ModelLoadError):
+        create_model_adapter(str(ncnn_dir), backend="ncnn")
+
+    class BadExtractEx:
+        def input(self, name, mat):
+            pass
+
+        def extract(self, name):
+            return -1, None
+
+    class BadExtractNet:
+        def load_param(self, p):
+            return 0
+
+        def load_model(self, b):
+            return 0
+
+        def input_names(self):
+            return ["in0"]
+
+        def output_names(self):
+            return ["out0"]
+
+        def create_extractor(self):
+            return BadExtractEx()
+
+    class FakeMat2:
+        PixelType = SimpleNamespace(PIXEL_BGR2RGB=1)
+
+        @classmethod
+        def from_pixels(cls, *a):
+            return cls()
+
+        def substract_mean_normalize(self, *a):
+            pass
+
+    monkeypatch.setitem(sys.modules, "ncnn", SimpleNamespace(Net=BadExtractNet, Mat=FakeMat2))
+    adapter = create_model_adapter(str(ncnn_dir), backend="ncnn")
+    with pytest.raises(InferenceError):
+        adapter.predict_batch([np.zeros((32, 32, 3), dtype=np.uint8)])

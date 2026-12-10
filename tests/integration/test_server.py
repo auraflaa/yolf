@@ -11,12 +11,12 @@ Prometheus metrics, and structured domain-error statuses.
 """
 
 import base64
-from concurrent.futures import ThreadPoolExecutor
 import io
 import json
 import os
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 import cv2
