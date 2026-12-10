@@ -62,6 +62,34 @@
   }
   </script>
   {% endif %}
+  {% if page and not page.is_homepage %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "{{ config.site_url }}"
+      }{% if page.ancestors %}{% for anc in page.ancestors %},
+      {
+        "@type": "ListItem",
+        "position": {{ loop.index + 1 }},
+        "name": {{ anc.title | tojson }},
+        "item": "{{ anc.canonical_url or config.site_url }}"
+      }{% endfor %}{% endif %},
+      {
+        "@type": "ListItem",
+        "position": {{ (page.ancestors | length) + 2 if page.ancestors else 2 }},
+        "name": {{ title | tojson }},
+        "item": "{{ page.canonical_url }}"
+      }
+    ]
+  }
+  </script>
+  {% endif %}
   {% if page and page.file and page.file.src_path == 'faq.md' %}
   <script type="application/ld+json">
   {
