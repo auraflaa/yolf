@@ -1624,6 +1624,30 @@ YOLF handles tiling, coverage, and global fusion.</p>
 <td><strong>Supported</strong></td>
 </tr>
 <tr>
+<td>RF-DETR (<code>rfdetr</code>)</td>
+<td><code>RFDETRNano</code>–<code>RFDETRLarge</code> (<code>"rfdetr:base"</code>)</td>
+<td>RF-DETR <code>predict()</code> + <code>supervision.Detections</code></td>
+<td><strong>Supported</strong></td>
+</tr>
+<tr>
+<td>Roboflow Inference (<code>inference</code>)</td>
+<td>Hosted/local Roboflow models (<code>"roboflow:&lt;id&gt;"</code>)</td>
+<td>Roboflow <code>infer()</code> predictions</td>
+<td><strong>Supported</strong></td>
+</tr>
+<tr>
+<td>MMDetection (<code>mmdet</code>)</td>
+<td>MMDet v2/v3 detectors (<code>"mmdet:&lt;cfg&gt;::&lt;ckpt&gt;"</code>)</td>
+<td>MMDetection <code>inference_detector()</code></td>
+<td><strong>Supported</strong></td>
+</tr>
+<tr>
+<td>Detectron2 (<code>detectron2</code>)</td>
+<td><code>DefaultPredictor</code> instances</td>
+<td>Detectron2 <code>Instances</code> post-processing</td>
+<td><strong>Supported</strong></td>
+</tr>
+<tr>
 <td>ONNX Runtime</td>
 <td>ONNX graphs with NMS or end-to-end outputs</td>
 <td>The exported graph and the ONNX adapter</td>
