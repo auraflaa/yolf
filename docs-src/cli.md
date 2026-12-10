@@ -57,7 +57,7 @@ it beyond localhost.
 | `--variant`, `-V` | `str` | `base` | YOLF pipeline variant (`base`, `a`, or `s`). |
 | `--model`, `-m` | `str` | **required** | Model checkpoint path, name, or Hugging Face ID. Resolved against `YOLF_WEIGHTS_DIR` if mounted. May also be set with `$YOLF_MODEL`; there is no default checkpoint. |
 | `--device`, `-d` | `str` | `$YOLF_DEVICE` or auto | Execution device (`cuda`, `rocm`/`hip`, `mps`, `xpu`, `openvino`/`intel:gpu`/`intel:cpu`, `qualcomm`/`dml`, `cpu`). `openvino` picks the Intel GPU when available and OpenVINO CPU otherwise; `intel:gpu`, `rocm`, `dml`, and `qualcomm` fail fast when unavailable. |
-| `--backend` | `str` | `$YOLF_BACKEND` or auto | `auto`, `ultralytics`, `onnxruntime`, `tensorrt`, `openvino`, `rknn`, or an accelerator alias (`coreml`, `directml`, `qnn`). |
+| `--backend` | `str` | `$YOLF_BACKEND` or auto | `auto`, `ultralytics`, `onnxruntime`, `tensorrt`, `openvino`, `rknn`, `tflite` (`litert`, `edgetpu`, `coral`), `ncnn`, or an accelerator alias (`coreml`, `directml`, `qnn`). |
 | `--provider` | `str` | `$YOLF_PROVIDER` or auto | ONNX Runtime provider: `cpu`, `cuda`, `tensorrt`, `openvino`, `dml`, `coreml`, `qnn`, or `rocm`. |
 | `--api-key` | `str` | unset | Require a bearer token on all non-health endpoints. |
 

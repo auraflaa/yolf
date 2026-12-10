@@ -28,8 +28,9 @@ Key concepts:
 - Pipeline: global discovery -> native-resolution coverage grid (`edge_clipped` or `boundary_shifted`) -> targeted zoom -> Geometry-Aware NMS (`centrality`, `projection`, `corridor`, `gaussian`, `inner_edge_cdf`, or `super_gaussian`).
 - Presets: `default`, `fast`, `effective_radius`, plus low-confidence benchmark reproduction presets (`paper_campaign`/`paper` and legacy `campaign_v3`).
 - A model is required. YOLF does not bundle or default to a checkpoint; pass `model=` or `--model`.
-- Supported runtimes: CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native TensorRT. AMD ROCm, Apple MPS, Windows DirectML, Core ML, QNN, and Rockchip RKNN are in preview.
-- Model-agnostic core: the detector library owns local decode and post-processing; YOLF owns coverage, zoom placement, and global fusion.
+- Supported runtimes: CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native TensorRT. AMD ROCm, Apple MPS, Windows DirectML, Core ML, QNN, Rockchip RKNN, LiteRT/TFLite (Coral Edge TPU), NCNN, and OpenVINO NPU (`intel:npu`) are in preview.
+- Model-agnostic core: built-in adapters for Ultralytics, Torchvision, Hugging Face Transformers, RF-DETR (`rfdetr:`), Roboflow Inference (`roboflow:`), MMDetection (`mmdet:`), Detectron2, ONNX Runtime, TensorRT, OpenVINO, RKNN, LiteRT/TFLite, and NCNN.
+- Microcontrollers: zero-allocation C99/C++11 single-header `embedded/yolf_micro.h` for PSRAM MCUs (Arduino Portenta H7, ESP32-S3, STM32) and HTTP offload to `yolf serve` for RAM-constrained MCUs.
 - `base_pass_conf` (default 0.05) seeds refinement but low-score priors do not appear in final output.
 - Interfaces: Python API, CLI, REST server, and Docker.
 - Preprint: https://arxiv.org/abs/2612.08125

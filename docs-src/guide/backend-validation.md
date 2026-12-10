@@ -9,7 +9,8 @@ YOLF supports **CPU**, **Intel OpenVINO CPU and GPU**, **Intel XPU**,
 **NVIDIA CUDA**, **ONNX Runtime** (CPU/CUDA/TensorRT providers), and native
 **TensorRT**. AMD ROCm, Apple MPS, Windows DirectML, Core ML, Qualcomm QNN,
 and Rockchip RKNN remain **preview** until validated on their hardware.
-OpenVINO NPU has no device alias.
+LiteRT/TFLite (CPU & Coral Edge TPU), NCNN, and OpenVINO NPU (`intel:npu`)
+are also **preview**.
 
 ## Status
 
@@ -28,7 +29,9 @@ OpenVINO NPU has no device alias.
 | CoreML | Preview | Requires macOS and an ONNX Runtime CoreML build |
 | Qualcomm QNN | Preview | Requires a QNN-enabled ONNX Runtime build |
 | Rockchip RKNN | Preview | Requires an RK3588-class board and the RKNN runtime |
-| OpenVINO NPU | Not available | No device alias is exposed |
+| LiteRT / TFLite | Preview | Install `ai-edge-litert` (or `tflite-runtime`); `device="edgetpu"` for Coral TPU |
+| NCNN | Preview | Install `ncnn` for ARM NEON / Raspberry Pi CPU or Vulkan |
+| OpenVINO NPU | Preview | Select `device="intel:npu"` with OpenVINO |
 
 "Supported" means the path is implemented and has a maintainer smoke run on the
 hardware noted in the table. It is not an independent benchmark or a universal
@@ -102,6 +105,8 @@ quantization, and profiling.
 | TensorRT | `backend="tensorrt"` with a serialized `.engine` | [TensorRT Developer Guide](https://docs.nvidia.com/deeplearning/tensorrt/latest/index.html) |
 | Intel OpenVINO | `backend="openvino"` with `device="intel:cpu"` or `intel:gpu` | [OpenVINO documentation](https://docs.openvino.ai/) |
 | Rockchip RKNN | `backend="rknn"` with an `.rknn` model | [RKNN Toolkit2](https://github.com/airockchip/rknn-toolkit2) |
+| LiteRT / TFLite | `backend="tflite"` (or `edgetpu`) with `.tflite` | [LiteRT documentation](https://ai.google.dev/edge/litert) |
+| NCNN | `backend="ncnn"` with `.param` + `.bin` | [NCNN Wiki](https://github.com/Tencent/ncnn/wiki) |
 | Apple Core ML | ONNX Runtime `coreml` provider | [Core ML execution provider](https://onnxruntime.ai/docs/execution-providers/CoreML-ExecutionProvider.html) |
 | Windows DirectML | `torch-directml` or ONNX Runtime `dml` provider | [PyTorch with DirectML](https://learn.microsoft.com/en-us/windows/ai/directml/pytorch-windows) · [DirectML execution provider](https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html) |
 | Qualcomm QNN | ONNX Runtime `qnn` provider | [QNN execution provider](https://onnxruntime.ai/docs/execution-providers/QNN-ExecutionProvider.html) |
@@ -117,7 +122,6 @@ These projects are high-performance alternatives, but YOLF has no adapter for
 them. Use them directly, behind a custom adapter, or as an external service.
 They are not part of the support matrix above.
 
-- [NCNN](https://github.com/Tencent/ncnn/wiki)
 - [MNN](https://mnn-docs.readthedocs.io/en/latest/)
 - [Apache TVM](https://tvm.apache.org/docs/)
 - [Tengine](https://tengine.readthedocs.io/)

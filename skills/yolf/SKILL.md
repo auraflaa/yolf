@@ -28,7 +28,7 @@ Follow these unless the user explicitly overrides them.
 
 - **Never invent a checkpoint.** `--model` is required. If the user has not
   named one, ask for a local path, an Ultralytics name, an ONNX/OpenVINO/
-  TensorRT/RKNN artifact, a `torchvision:` model, or a Hugging Face ID.
+  TensorRT/RKNN/TFLite/NCNN artifact, a `torchvision:`, `rfdetr:`, `roboflow:`, `mmdet:`, or Hugging Face ID.
 - **Ask before heavy or irreversible actions:** installing CUDA/ROCm/XPU
   PyTorch, downloading multi-GB weights, exposing a server beyond localhost, or
   running `yolf update --yes`.
@@ -210,6 +210,9 @@ diagnosing the model.
 | TensorRT | `model.engine` or `model.plan` | Add `--backend tensorrt --device cuda` |
 | OpenVINO IR directory | `model_openvino_model/` | Use `--device intel:cpu` or `intel:gpu` |
 | RKNN | `model.rknn` | Add `--backend rknn`; preview runtime |
+| LiteRT / TFLite | `model.tflite` | Add `--backend tflite` (or `edgetpu` for Coral); preview runtime |
+| NCNN | `model_ncnn_model/` or `model.param` | Add `--backend ncnn`; preview runtime |
+| RF-DETR / Roboflow / MMDet | `rfdetr:base`, `roboflow:<id>`, `mmdet:<cfg>::<ckpt>` | Requires `rfdetr`, `inference`, or `mmdet` |
 | Torchvision | `torchvision:fasterrcnn_resnet50_fpn` | Adapter-provided model |
 | Hugging Face | `facebook/detr-resnet-50` | Install `yolf[detect,hf]` |
 | Custom detector | A detector instance | Python API only |
@@ -248,7 +251,7 @@ Useful flags:
 |---|---|
 | `--variant base\|a\|s` | Pipeline variant |
 | `--device cpu\|cuda\|mps\|xpu\|intel:cpu\|intel:gpu\|dml\|...` | Execution device |
-| `--backend auto\|ultralytics\|onnxruntime\|tensorrt\|openvino\|rknn` | Model loader |
+| `--backend auto\|ultralytics\|onnxruntime\|tensorrt\|openvino\|rknn\|tflite\|ncnn` | Model loader |
 | `--provider cpu\|cuda\|tensorrt\|openvino\|dml\|coreml\|qnn\|rocm` | ONNX Runtime provider |
 | `--output PATH` | Write the annotated image |
 | `--json` | One JSON envelope on stdout |
@@ -483,6 +486,8 @@ Run `yolf env --json` first. Let YOLF auto-select a device by omitting
 | Core ML | `--backend coreml` | Preview |
 | Qualcomm QNN | `--backend qnn` | Preview |
 | Rockchip RKNN | `--backend rknn` with `rknn-toolkit-lite2` | Preview |
+| LiteRT / TFLite / Coral | `--backend tflite` or `edgetpu` | Preview |
+| NCNN (ARM / Pi) | `--backend ncnn` with `ncnn` | Preview |
 
 Status labels can lag in the CLI help. The runtime-support page is authoritative,
 and `yolf env --json` tells you what this machine can actually use.

@@ -608,6 +608,8 @@ Runtime selection is separate from device selection:
 | TensorRT engine | `.engine`, `.plan` | `tensorrt` | - | **Supported** |
 | Intel OpenVINO | IR directory | `openvino` | - | **Supported** for CPU/GPU |
 | Rockchip RKNN | `.rknn` | `rknn` | - | Preview |
+| LiteRT / TFLite | `.tflite` | `tflite` / `edgetpu` | - | Preview |
+| NCNN | `.param` + `.bin` | `ncnn` | - | Preview |
 
 "Supported" means the path is implemented and has a maintainer smoke run, not
 an independent benchmark or a universal guarantee. Rerun
@@ -760,6 +762,7 @@ yolf/
 │   ├── yolf_a/        # YOLF-A (aggressive refinement-first variant)
 │   └── yolf_s/        # YOLF-S (small-object tile-routing variant)
 ├── notebooks/         # Interactive Kaggle & Google Colab notebooks
+├── embedded/          # Zero-allocation C99/C++11 header (yolf_micro.h) for microcontrollers
 ├── docker/            # Multi-runtime Dockerfiles (CPU, CUDA, OpenVINO, ROCm, XPU) & Compose
 ├── docs-src/          # MkDocs documentation source (published to auraflaa.github.io/yolf)
 ├── skills/yolf/       # Agent skill specification

@@ -224,6 +224,16 @@ detector = YOLF(
 detector = YOLF(model="yolov8s-rk3588.rknn", backend="rknn", variant="s")
 ```
 
+### 4b. LiteRT / TFLite & NCNN Edge Microprocessor Backends (`TFLiteAdapter`, `NCNNAdapter`)
+
+- **LiteRT / TFLite (`backend="tflite"` / `"edgetpu"`):** `.tflite` models (FP32, INT8, UINT8) via `ai-edge-litert` or `tflite-runtime`, with optional Coral Edge TPU delegate (`device="edgetpu"`).
+- **NCNN (`backend="ncnn"`):** `.param` + `.bin` (or `*_ncnn_model/`) via `ncnn` for ARM NEON / Raspberry Pi CPU or Vulkan.
+
+```python
+detector = YOLF(model="yolo26n_int8.tflite", backend="edgetpu", variant="s")
+detector = YOLF(model="yolo26n_ncnn_model", backend="ncnn", variant="s")
+```
+
 ### 5. Torchvision Object Detection Models (`TorchvisionDetectionAdapter`)
 - Supported models include: Faster R-CNN, RetinaNet, SSD300, SSDLite, and FCOS.
 - Auto-download and load via identifier string: e.g. `"torchvision:fasterrcnn_resnet50_fpn"`, `"torchvision:retinanet_resnet50_fpn"`, `"torchvision:fcos_resnet50_fpn"`.
@@ -297,6 +307,8 @@ Runtime selection is independent of the device table:
 | TensorRT | `tensorrt` | `.engine`, `.plan` | - | **Supported** |
 | Intel OpenVINO | `openvino` | OpenVINO IR directory | - | **Supported** for CPU/GPU |
 | Rockchip RKNN | `rknn` | `.rknn` | - | Preview |
+| LiteRT / TFLite | `tflite`, `edgetpu` | `.tflite` | - | Preview |
+| NCNN | `ncnn` | `.param` + `.bin` | - | Preview |
 
 ```python
 # Supported GPU paths; verify with scripts/backend_smoke.py first.
