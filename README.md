@@ -14,6 +14,7 @@
 <p align="center">
   <a href="https://www.kaggle.com/code/priyangshumukherjee/yolf-quickstart-adaptive-small-object-detection"><img src="https://img.shields.io/badge/Quickstart-Open_in_Kaggle-20BEFF?logo=kaggle&logoColor=white" alt="Open in Kaggle"></a>
   <a href="https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_quickstart.ipynb"><img src="https://img.shields.io/badge/Quickstart-Open_in_Colab-F9AB00?logo=googlecolab&logoColor=white" alt="Open in Colab"></a>
+  <a href="https://arxiv.org/abs/2612.08125"><img src="https://img.shields.io/badge/arXiv-2612.08125-B31B1B?logo=arxiv&logoColor=white" alt="arXiv"></a>
 </p>
 
 <p align="center">
