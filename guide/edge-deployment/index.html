@@ -1223,19 +1223,19 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#apple-coreml-qualcomm-qnn-windows-directml" class="md-nav__link">
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#microprocessors-microcontrollers-raspberry-pi-arduino-esp32" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Apple CoreML, Qualcomm QNN, Windows DirectML
+        Microprocessors &amp; Microcontrollers (Raspberry Pi, Arduino, ESP32)
       
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -1834,19 +1834,19 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#apple-coreml-qualcomm-qnn-windows-directml" class="md-nav__link">
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#microprocessors-microcontrollers-raspberry-pi-arduino-esp32" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Apple CoreML, Qualcomm QNN, Windows DirectML
+        Microprocessors &amp; Microcontrollers (Raspberry Pi, Arduino, ESP32)
       
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -2055,6 +2055,20 @@ workstation and an edge board.</p>
 <td>Preview</td>
 </tr>
 <tr>
+<td>LiteRT / TFLite</td>
+<td><code>.tflite</code></td>
+<td><code>tflite</code> / <code>litert</code> / <code>edgetpu</code></td>
+<td><code>cpu</code>, <code>edgetpu</code> (Coral TPU)</td>
+<td>Preview</td>
+</tr>
+<tr>
+<td>NCNN</td>
+<td><code>.param</code> + <code>.bin</code> / <code>*_ncnn_model/</code></td>
+<td><code>ncnn</code></td>
+<td><code>cpu</code> (ARM NEON), <code>vulkan</code></td>
+<td>Preview</td>
+</tr>
+<tr>
 <td>CoreML</td>
 <td><code>.onnx</code></td>
 <td><code>coreml</code> or <code>onnxruntime</code></td>
@@ -2144,7 +2158,17 @@ instead; it is the recommended production path on Jetson.</p>
 <p>Install <code>rknn-toolkit2</code> on the export host and <code>rknn-toolkit-lite2</code> on the
 board. Rockchip distributes these packages outside PyPI for most releases.
 YOLF imports <code>rknnlite.api.RKNNLite</code> only when <code>backend="rknn"</code> is requested.</p>
-<h3 id="apple-coreml-qualcomm-qnn-windows-directml">Apple CoreML, Qualcomm QNN, Windows DirectML<a class="headerlink" href="#apple-coreml-qualcomm-qnn-windows-directml" title="Permanent link">&para;</a></h3>
+<p>For <code>.tflite</code> models, install <code>ai-edge-litert</code> (or <code>tflite-runtime</code>) for <code>backend="tflite"</code>, or <code>ncnn</code> for <code>backend="ncnn"</code> on Raspberry Pi / ARM SBCs.</p>
+<h2 id="microprocessors-microcontrollers-raspberry-pi-arduino-esp32">Microprocessors &amp; Microcontrollers (Raspberry Pi, Arduino, ESP32)<a class="headerlink" href="#microprocessors-microcontrollers-raspberry-pi-arduino-esp32" title="Permanent link">&para;</a></h2>
+<p>YOLF supports small edge chips at two tiers depending on available RAM:</p>
+<ul>
+<li><strong>Edge Microprocessors / Linux SBCs (Raspberry Pi Zero 2 W / Pi 4 / Pi 5, Coral Edge TPU, Orange Pi):</strong>
+  Run Python <code>yolf</code> directly with <code>backend="tflite"</code> (<code>pip install ai-edge-litert</code>, or <code>device="edgetpu"</code> for Coral USB Accelerator) or <code>backend="ncnn"</code> (<code>pip install ncnn</code> for fast ARM NEON CPU inference).</li>
+<li><strong>PSRAM Microcontrollers (Arduino Portenta H7, Nicla Vision, ESP32-S3 8 MB PSRAM, STM32N6):</strong>
+  Include <a href="https://github.com/auraflaa/yolf/blob/main/embedded/yolf_micro.h"><code>embedded/yolf_micro.h</code></a> — a zero-allocation (<code>malloc</code>-free) C99/C++11 single-header implementation of YOLF's grid generation, targeted zoom crop placement, coordinate mapping, and centrality-weighted fusion for LiteRT Micro / ESP-DL / CMSIS-NN.</li>
+<li><strong>RAM-Constrained MCUs (Arduino Uno / Nano / ESP32-CAM):</strong>
+  Capture a JPEG frame on the microcontroller and <code>POST</code> it to <code>yolf serve</code> (<code>POST /predict</code>) over Wi-Fi/Ethernet.</li>
+</ul>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># macOS</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>pip<span class="w"> </span>install<span class="w"> </span>onnxruntime
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
