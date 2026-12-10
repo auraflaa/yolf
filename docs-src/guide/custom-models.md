@@ -25,6 +25,10 @@ YOLF handles tiling, coverage, and global fusion.
 | Ultralytics | YOLO family, YOLO-World, RT-DETR | Ultralytics decode, NMS, or end-to-end head | **Supported** |
 | Torchvision | Faster R-CNN, RetinaNet, FCOS, SSD | Torchvision detection post-processing | **Supported** |
 | Hugging Face Transformers | DETR, RT-DETR, and similar detection heads | Transformers `post_process_object_detection` | **Supported** |
+| RF-DETR (`rfdetr`) | `RFDETRNano`–`RFDETRLarge` (`"rfdetr:base"`) | RF-DETR `predict()` + `supervision.Detections` | **Supported** |
+| Roboflow Inference (`inference`) | Hosted/local Roboflow models (`"roboflow:<id>"`) | Roboflow `infer()` predictions | **Supported** |
+| MMDetection (`mmdet`) | MMDet v2/v3 detectors (`"mmdet:<cfg>::<ckpt>"`) | MMDetection `inference_detector()` | **Supported** |
+| Detectron2 (`detectron2`) | `DefaultPredictor` instances | Detectron2 `Instances` post-processing | **Supported** |
 | ONNX Runtime | ONNX graphs with NMS or end-to-end outputs | The exported graph and the ONNX adapter | **Supported** for CPU/CUDA/TensorRT; other providers preview |
 | TensorRT | Serialized engines with NMS or end-to-end outputs | The engine and the TensorRT adapter | **Supported** |
 | OpenVINO | IR exports with post-processing | The IR export and the OpenVINO adapter | **Supported** for CPU/GPU |

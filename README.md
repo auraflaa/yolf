@@ -93,7 +93,7 @@ See the full **[Benchmarks](https://auraflaa.github.io/yolf/benchmarks/)** for a
 
 ## Key Features
 
-- **Training-free:** works with existing Ultralytics YOLO/RT-DETR checkpoints, Torchvision detectors, Hugging Face detectors, and custom PyTorch modules.
+- **Training-free:** works with existing Ultralytics YOLO/RT-DETR checkpoints, Torchvision detectors, Hugging Face detectors, RF-DETR, Roboflow Inference, MMDetection, Detectron2, and custom PyTorch modules.
 - **Model-agnostic core, adapter-based detector:** YOLF owns coverage, routing, spatial trust, and global fusion; the detector adapter owns local decode/NMS. If your model's tile post-processing differs, adapt that layer and keep the YOLF components.
 - **Adaptive refinement:** discovery priors decide which regions receive expensive 320 px zoom crops.
 - **Boundary-aware fusion:** global fusion, grid-edge dropping, and fragment suppression resolve partial and duplicate detections.
