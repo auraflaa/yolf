@@ -47,7 +47,7 @@ only when one is available.
 
 CPU, **OpenVINO CPU/GPU**, **Intel XPU**, **NVIDIA CUDA**, ONNX Runtime, and
 native TensorRT are supported. AMD ROCm, Apple MPS, Windows DirectML/Qualcomm,
-Core ML, QNN, and Rockchip RKNN are in preview. See
+Core ML, QNN, Rockchip RKNN, LiteRT/TFLite, NCNN, and OpenVINO NPU are in preview. See
 [Runtime support](guide/backend-validation.md), [Hardware acceleration](guide/hardware.md),
 and [Edge deployment](guide/edge-deployment.md).
 

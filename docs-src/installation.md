@@ -31,7 +31,8 @@ large and platform-specific.
 
 !!! note "Runtime support"
     CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native
-    TensorRT are supported. ROCm, Apple MPS, DirectML, Core ML, QNN, and RKNN
+    TensorRT are supported. ROCm, Apple MPS, DirectML, Core ML, QNN, RKNN,
+    LiteRT/TFLite (Coral Edge TPU), NCNN, and OpenVINO NPU
     are in preview. See [Runtime support](guide/backend-validation.md).
 
 | Runtime | Install |
@@ -48,6 +49,8 @@ large and platform-specific.
 | Hugging Face detectors | `pip install "yolf[detect,hf]"` |
 | TensorRT | JetPack or a matching TensorRT wheel; no YOLF extra |
 | Rockchip RKNN | `rknn-toolkit-lite2` from Rockchip; no YOLF extra |
+| LiteRT / TFLite (Coral Edge TPU) | `pip install ai-edge-litert` |
+| NCNN (ARM / Raspberry Pi) | `pip install ncnn` |
 | Apple CoreML | macOS `onnxruntime`; no YOLF extra |
 | Qualcomm QNN | `onnxruntime-qnn`; no YOLF extra |
 

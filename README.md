@@ -35,7 +35,7 @@
 >
 > **Runtime support:** CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA,
 > ONNX Runtime, and native TensorRT are supported. ROCm, MPS, Windows
-> DirectML, Core ML, QNN, and RKNN are in preview. See
+> DirectML, Core ML, QNN, RKNN, LiteRT/TFLite, NCNN, and OpenVINO NPU are in preview. See
 > [Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/).
 
 <p align="center">
@@ -162,6 +162,8 @@ the same Git release tag.
 | Hugging Face detectors | `pip install "yolf[detect,hf]"` |
 | TensorRT | JetPack or a matching TensorRT wheel; no YOLF extra |
 | Rockchip RKNN | `rknn-toolkit-lite2` from Rockchip; no YOLF extra |
+| LiteRT / TFLite (Coral Edge TPU) | `pip install ai-edge-litert` |
+| NCNN (ARM / Raspberry Pi) | `pip install ncnn` |
 | Apple CoreML | macOS `onnxruntime`; no YOLF extra |
 | Qualcomm QNN | `onnxruntime-qnn`; no YOLF extra |
 
@@ -585,7 +587,7 @@ metrics state are in-process.
 
 > **Runtime support:** CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA,
 > ONNX Runtime, and native TensorRT are supported. ROCm, Apple MPS, Windows
-> DirectML, Core ML, QNN, and RKNN are in preview. See
+> DirectML, Core ML, QNN, RKNN, LiteRT/TFLite, NCNN, and OpenVINO NPU are in preview. See
 > [Runtime support](https://auraflaa.github.io/yolf/guide/backend-validation/).
 > Auto-selection is best-effort routing.
 
@@ -629,7 +631,7 @@ YOLF(model="weights/yolo26s_openvino_model", backend="openvino", device="intel:g
 ```
 
 `backend="auto"` picks ONNX Runtime for `.onnx` when installed, TensorRT for
-`.engine`/`.plan`, OpenVINO for IR directories, RKNN for `.rknn`, and
+`.engine`/`.plan`, OpenVINO for IR directories, RKNN for `.rknn`, LiteRT/TFLite for `.tflite`, NCNN for `.param`/NCNN directories, and
 Ultralytics for `.pt`. See [Edge deployment](https://auraflaa.github.io/yolf/guide/edge-deployment/)
 for Jetson, RK3588, CoreML, QNN, DirectML, and export commands, and
 [Custom models](https://auraflaa.github.io/yolf/guide/custom-models/) for the

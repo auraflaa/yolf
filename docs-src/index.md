@@ -131,7 +131,7 @@ Across frozen YOLOv8x multi-domain splits, YOLF reaches **26.00** AP@500 on VisD
 
 **CPU**, **OpenVINO CPU/GPU**, **Intel XPU**, **NVIDIA CUDA**, **ONNX Runtime**,
 and native **TensorRT** are supported. ROCm, MPS, Windows DirectML, Core ML,
-QNN, and RKNN are in preview. Check your environment before deploying:
+QNN, RKNN, LiteRT/TFLite (Coral Edge TPU), NCNN, and OpenVINO NPU are in preview. Check your environment before deploying:
 
 ```bash
 yolf env --json

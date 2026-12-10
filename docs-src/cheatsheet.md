@@ -87,7 +87,7 @@ docker run -d \
 ```
 
 CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native
-TensorRT are supported. ROCm, Apple MPS, DirectML, Core ML, QNN, and RKNN are
+TensorRT are supported. ROCm, Apple MPS, DirectML, Core ML, QNN, RKNN, LiteRT/TFLite, NCNN, and OpenVINO NPU are
 in preview; the repository includes Dockerfiles for CPU, CUDA, ROCm, OpenVINO,
 and XPU.
 
