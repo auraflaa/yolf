@@ -1802,7 +1802,8 @@
 <strong>NVIDIA CUDA</strong>, <strong>ONNX Runtime</strong> (CPU/CUDA/TensorRT providers), and native
 <strong>TensorRT</strong>. AMD ROCm, Apple MPS, Windows DirectML, Core ML, Qualcomm QNN,
 and Rockchip RKNN remain <strong>preview</strong> until validated on their hardware.
-OpenVINO NPU has no device alias.</p>
+LiteRT/TFLite (CPU &amp; Coral Edge TPU), NCNN, and OpenVINO NPU (<code>intel:npu</code>)
+are also <strong>preview</strong>.</p>
 <h2 id="status">Status<a class="headerlink" href="#status" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1879,9 +1880,19 @@ OpenVINO NPU has no device alias.</p>
 <td>Requires an RK3588-class board and the RKNN runtime</td>
 </tr>
 <tr>
+<td>LiteRT / TFLite</td>
+<td>Preview</td>
+<td>Install <code>ai-edge-litert</code> (or <code>tflite-runtime</code>); <code>device="edgetpu"</code> for Coral TPU</td>
+</tr>
+<tr>
+<td>NCNN</td>
+<td>Preview</td>
+<td>Install <code>ncnn</code> for ARM NEON / Raspberry Pi CPU or Vulkan</td>
+</tr>
+<tr>
 <td>OpenVINO NPU</td>
-<td>Not available</td>
-<td>No device alias is exposed</td>
+<td>Preview</td>
+<td>Select <code>device="intel:npu"</code> with OpenVINO</td>
 </tr>
 </tbody>
 </table>
@@ -1965,6 +1976,16 @@ quantization, and profiling.</p>
 <td><a href="https://github.com/airockchip/rknn-toolkit2">RKNN Toolkit2</a></td>
 </tr>
 <tr>
+<td>LiteRT / TFLite</td>
+<td><code>backend="tflite"</code> (or <code>edgetpu</code>) with <code>.tflite</code></td>
+<td><a href="https://ai.google.dev/edge/litert">LiteRT documentation</a></td>
+</tr>
+<tr>
+<td>NCNN</td>
+<td><code>backend="ncnn"</code> with <code>.param</code> + <code>.bin</code></td>
+<td><a href="https://github.com/Tencent/ncnn/wiki">NCNN Wiki</a></td>
+</tr>
+<tr>
 <td>Apple Core ML</td>
 <td>ONNX Runtime <code>coreml</code> provider</td>
 <td><a href="https://onnxruntime.ai/docs/execution-providers/CoreML-ExecutionProvider.html">Core ML execution provider</a></td>
@@ -1990,7 +2011,6 @@ on your Windows build before production. See the
 them. Use them directly, behind a custom adapter, or as an external service.
 They are not part of the support matrix above.</p>
 <ul>
-<li><a href="https://github.com/Tencent/ncnn/wiki">NCNN</a></li>
 <li><a href="https://mnn-docs.readthedocs.io/en/latest/">MNN</a></li>
 <li><a href="https://tvm.apache.org/docs/">Apache TVM</a></li>
 <li><a href="https://tengine.readthedocs.io/">Tengine</a></li>

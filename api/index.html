@@ -1456,6 +1456,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#4b-litert-tflite-ncnn-edge-microprocessor-backends-tfliteadapter-ncnnadapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4b. LiteRT / TFLite &amp; NCNN Edge Microprocessor Backends (TFLiteAdapter, NCNNAdapter)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#5-torchvision-object-detection-models-torchvisiondetectionadapter" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2224,6 +2235,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#4b-litert-tflite-ncnn-edge-microprocessor-backends-tfliteadapter-ncnnadapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4b. LiteRT / TFLite &amp; NCNN Edge Microprocessor Backends (TFLiteAdapter, NCNNAdapter)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#5-torchvision-object-detection-models-torchvisiondetectionadapter" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2843,6 +2865,14 @@ validation checklist.</p>
 </ul>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s-rk3588.rknn"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"rknn"</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"s"</span><span class="p">)</span>
 </code></pre></div>
+<h3 id="4b-litert-tflite-ncnn-edge-microprocessor-backends-tfliteadapter-ncnnadapter">4b. LiteRT / TFLite &amp; NCNN Edge Microprocessor Backends (<code>TFLiteAdapter</code>, <code>NCNNAdapter</code>)<a class="headerlink" href="#4b-litert-tflite-ncnn-edge-microprocessor-backends-tfliteadapter-ncnnadapter" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>LiteRT / TFLite (<code>backend="tflite"</code> / <code>"edgetpu"</code>):</strong> <code>.tflite</code> models (FP32, INT8, UINT8) via <code>ai-edge-litert</code> or <code>tflite-runtime</code>, with optional Coral Edge TPU delegate (<code>device="edgetpu"</code>).</li>
+<li><strong>NCNN (<code>backend="ncnn"</code>):</strong> <code>.param</code> + <code>.bin</code> (or <code>*_ncnn_model/</code>) via <code>ncnn</code> for ARM NEON / Raspberry Pi CPU or Vulkan.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolo26n_int8.tflite"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"edgetpu"</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"s"</span><span class="p">)</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolo26n_ncnn_model"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"ncnn"</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"s"</span><span class="p">)</span>
+</code></pre></div>
 <h3 id="5-torchvision-object-detection-models-torchvisiondetectionadapter">5. Torchvision Object Detection Models (<code>TorchvisionDetectionAdapter</code>)<a class="headerlink" href="#5-torchvision-object-detection-models-torchvisiondetectionadapter" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Supported models include: Faster R-CNN, RetinaNet, SSD300, SSDLite, and FCOS.</li>
@@ -2850,13 +2880,13 @@ validation checklist.</p>
 <li>Or pass an already instantiated <code>torch.nn.Module</code> detector directly.</li>
 <li>Standard COCO 91-category class map is mapped automatically.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># Load Torchvision Faster R-CNN with ResNet-50 FPN backbone</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"torchvision:fasterrcnn_resnet50_fpn"</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"s"</span><span class="p">)</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c1"># Or pass custom initialized Torchvision detection module directly</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="kn">import</span><span class="w"> </span><span class="nn">torchvision.models.detection</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">tv_models</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">tv_model</span> <span class="o">=</span> <span class="n">tv_models</span><span class="o">.</span><span class="n">retinanet_resnet50_fpn</span><span class="p">(</span><span class="n">weights</span><span class="o">=</span><span class="s2">"DEFAULT"</span><span class="p">)</span>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">tv_model</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"base"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Load Torchvision Faster R-CNN with ResNet-50 FPN backbone</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"torchvision:fasterrcnn_resnet50_fpn"</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"s"</span><span class="p">)</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># Or pass custom initialized Torchvision detection module directly</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="kn">import</span><span class="w"> </span><span class="nn">torchvision.models.detection</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">tv_models</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">tv_model</span> <span class="o">=</span> <span class="n">tv_models</span><span class="o">.</span><span class="n">retinanet_resnet50_fpn</span><span class="p">(</span><span class="n">weights</span><span class="o">=</span><span class="s2">"DEFAULT"</span><span class="p">)</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">tv_model</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"base"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
 </code></pre></div>
 <h3 id="6-hugging-face-transformers-huggingfacemodeladapter">6. Hugging Face Transformers (<code>HuggingFaceModelAdapter</code>)<a class="headerlink" href="#6-hugging-face-transformers-huggingfacemodeladapter" title="Permanent link">&para;</a></h3>
 <ul>
@@ -2864,7 +2894,7 @@ validation checklist.</p>
 <li>Deformable DETR (<code>SenseTime/deformable-detr</code>)</li>
 <li>YOLOS (<code>hustvl/yolos-small</code>, <code>hustvl/yolos-tiny</code>)</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"facebook/detr-resnet-50"</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"base"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">detector</span> <span class="o">=</span> <span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"facebook/detr-resnet-50"</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"base"</span><span class="p">)</span>
 </code></pre></div>
 <h3 id="7-custom-pytorch-modules-callables">7. Custom PyTorch Modules &amp; Callables<a class="headerlink" href="#7-custom-pytorch-modules-callables" title="Permanent link">&para;</a></h3>
 <ul>
@@ -2989,13 +3019,27 @@ instead of silently falling back to CPU.</p>
 <td>-</td>
 <td>Preview</td>
 </tr>
+<tr>
+<td>LiteRT / TFLite</td>
+<td><code>tflite</code>, <code>edgetpu</code></td>
+<td><code>.tflite</code></td>
+<td>-</td>
+<td>Preview</td>
+</tr>
+<tr>
+<td>NCNN</td>
+<td><code>ncnn</code></td>
+<td><code>.param</code> + <code>.bin</code></td>
+<td>-</td>
+<td>Preview</td>
+</tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># Supported GPU paths; verify with scripts/backend_smoke.py first.</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolo26s.engine"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"tensorrt"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolo26s.onnx"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"onnxruntime"</span><span class="p">,</span> <span class="n">provider</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s_openvino_model"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"openvino"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"intel:gpu"</span><span class="p">)</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s-rk3588.rknn"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"rknn"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Supported GPU paths; verify with scripts/backend_smoke.py first.</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolo26s.engine"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"tensorrt"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolo26s.onnx"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"onnxruntime"</span><span class="p">,</span> <span class="n">provider</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s_openvino_model"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"openvino"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"intel:gpu"</span><span class="p">)</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">YOLF</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"yolov8s-rk3588.rknn"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"rknn"</span><span class="p">)</span>
 </code></pre></div>
 <p>See <a href="../guide/edge-deployment/">Edge deployment</a> for export commands and
 Jetson/RK3588 guidance, and <a href="../guide/backend-validation/">Runtime support</a>
@@ -3014,15 +3058,15 @@ Ultralytics-only.</p>
 <h2 id="universal-output-normalization">Universal Output Normalization<a class="headerlink" href="#universal-output-normalization" title="Permanent link">&para;</a></h2>
 <p>Different detection libraries produce varied output formats: Ultralytics outputs <code>Results</code> objects with <code>.boxes</code>, Torchvision produces lists of dictionaries <code>[{"boxes": Tensor, "scores": Tensor, "labels": Tensor}]</code>, Hugging Face produces dictionary prediction outputs, and custom models may emit raw 2D NumPy/PyTorch tensors of shape <code>(N, 6)</code>.</p>
 <p>YOLF's <code>normalize_detection_output()</code> unifies all detection outputs into a standard normalized format:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]]</span>
 </code></pre></div>
 <p>Where each detection entry is structured as:
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>    <span class="s2">"box"</span><span class="p">:</span> <span class="p">[</span><span class="n">x1</span><span class="p">,</span> <span class="n">y1</span><span class="p">,</span> <span class="n">x2</span><span class="p">,</span> <span class="n">y2</span><span class="p">],</span>  <span class="c1"># Bounding box in float pixels [xmin, ymin, xmax, ymax]</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>    <span class="s2">"score"</span><span class="p">:</span> <span class="mf">0.8800</span><span class="p">,</span>           <span class="c1"># Confidence score rounded to 4 decimal places</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>    <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"airplane"</span><span class="p">,</span>       <span class="c1"># String category label</span>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>    <span class="s2">"class_id"</span><span class="p">:</span> <span class="mi">4</span>              <span class="c1"># Integer category class ID</span>
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">{</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>    <span class="s2">"box"</span><span class="p">:</span> <span class="p">[</span><span class="n">x1</span><span class="p">,</span> <span class="n">y1</span><span class="p">,</span> <span class="n">x2</span><span class="p">,</span> <span class="n">y2</span><span class="p">],</span>  <span class="c1"># Bounding box in float pixels [xmin, ymin, xmax, ymax]</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>    <span class="s2">"score"</span><span class="p">:</span> <span class="mf">0.8800</span><span class="p">,</span>           <span class="c1"># Confidence score rounded to 4 decimal places</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>    <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"airplane"</span><span class="p">,</span>       <span class="c1"># String category label</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>    <span class="s2">"class_id"</span><span class="p">:</span> <span class="mi">4</span>              <span class="c1"># Integer category class ID</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="p">}</span>
 </code></pre></div></p>
 <hr />
 <h2 id="non-detection-task-validation-guard">Non-Detection Task Validation Guard<a class="headerlink" href="#non-detection-task-validation-guard" title="Permanent link">&para;</a></h2>
@@ -3032,9 +3076,9 @@ Ultralytics-only.</p>
 <li><strong>Unsupported Tasks</strong>: Image classification (e.g. ResNet, ViT), image segmentation (<code>segment</code>), pose estimation (<code>pose</code>), and oriented bounding box models (<code>obb</code>) are rejected.</li>
 <li><strong>Behavior</strong>: When an unsupported model task is detected, YOLF emits a clear, prominent warning in system logs, halts immediately, and raises <code>ConfigurationError(code="INVALID_MODEL_TASK")</code> with remediation advice.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="o">[</span>WARNING<span class="o">]</span><span class="w"> </span><span class="o">[</span>yolf.common.models<span class="o">]</span><span class="w"> </span>Model<span class="w"> </span><span class="s1">'resnet50'</span><span class="w"> </span>appears<span class="w"> </span>to<span class="w"> </span>be<span class="w"> </span>an<span class="w"> </span>image<span class="w"> </span>classifier,<span class="w"> </span>not<span class="w"> </span>an<span class="w"> </span>object<span class="w"> </span>detector.
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>ConfigurationError:<span class="w"> </span>Model<span class="w"> </span><span class="s1">'resnet50'</span><span class="w"> </span>has<span class="w"> </span>task<span class="w"> </span><span class="s1">'classify'</span>,<span class="w"> </span>not<span class="w"> </span><span class="s1">'detect'</span>.<span class="w"> </span>YOLF<span class="w"> </span>only<span class="w"> </span>supports<span class="w"> </span>object<span class="w"> </span>detection<span class="w"> </span>models.
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>Remediation:<span class="w"> </span>Please<span class="w"> </span>provide<span class="w"> </span>an<span class="w"> </span>object<span class="w"> </span>detection<span class="w"> </span>model<span class="w"> </span><span class="o">(</span>e.g.<span class="w"> </span><span class="s1">'yolo26s.pt'</span><span class="o">)</span><span class="w"> </span>instead<span class="w"> </span>of<span class="w"> </span>a<span class="w"> </span>classify<span class="w"> </span>model.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="o">[</span>WARNING<span class="o">]</span><span class="w"> </span><span class="o">[</span>yolf.common.models<span class="o">]</span><span class="w"> </span>Model<span class="w"> </span><span class="s1">'resnet50'</span><span class="w"> </span>appears<span class="w"> </span>to<span class="w"> </span>be<span class="w"> </span>an<span class="w"> </span>image<span class="w"> </span>classifier,<span class="w"> </span>not<span class="w"> </span>an<span class="w"> </span>object<span class="w"> </span>detector.
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>ConfigurationError:<span class="w"> </span>Model<span class="w"> </span><span class="s1">'resnet50'</span><span class="w"> </span>has<span class="w"> </span>task<span class="w"> </span><span class="s1">'classify'</span>,<span class="w"> </span>not<span class="w"> </span><span class="s1">'detect'</span>.<span class="w"> </span>YOLF<span class="w"> </span>only<span class="w"> </span>supports<span class="w"> </span>object<span class="w"> </span>detection<span class="w"> </span>models.
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>Remediation:<span class="w"> </span>Please<span class="w"> </span>provide<span class="w"> </span>an<span class="w"> </span>object<span class="w"> </span>detection<span class="w"> </span>model<span class="w"> </span><span class="o">(</span>e.g.<span class="w"> </span><span class="s1">'yolo26s.pt'</span><span class="o">)</span><span class="w"> </span>instead<span class="w"> </span>of<span class="w"> </span>a<span class="w"> </span>classify<span class="w"> </span>model.
 </code></pre></div>
 <hr />
 <h2 id="http-rest-server-api-precedence-hierarchy">HTTP REST Server API &amp; Precedence Hierarchy<a class="headerlink" href="#http-rest-server-api-precedence-hierarchy" title="Permanent link">&para;</a></h2>
@@ -3164,7 +3208,7 @@ per client. Authenticate with <code>Authorization: Bearer &lt;key&gt;</code> or
 </table>
 <h3 id="hyperparameter-overriding-precedence-hierarchy">Hyperparameter Overriding &amp; Precedence Hierarchy<a class="headerlink" href="#hyperparameter-overriding-precedence-hierarchy" title="Permanent link">&para;</a></h3>
 <p>When the server is launched, command-line arguments and environment variables establish the <strong>baseline server defaults</strong>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--confidence<span class="w"> </span><span class="m">0</span>.35<span class="w"> </span>--grid-size<span class="w"> </span><span class="m">800</span><span class="w"> </span>--no-zoom
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>yolf<span class="w"> </span>serve<span class="w"> </span>--model<span class="w"> </span>yolo26s.pt<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--variant<span class="w"> </span>base<span class="w"> </span>--confidence<span class="w"> </span><span class="m">0</span>.35<span class="w"> </span>--grid-size<span class="w"> </span><span class="m">800</span><span class="w"> </span>--no-zoom
 </code></pre></div>
 <p>Per-request arguments strictly <strong>override</strong> server baseline settings. Precedence is evaluated in strict order (priority on what comes last):</p>
 <ol>
@@ -3189,9 +3233,9 @@ response under <code>effective_parameters</code>.</p>
   <code>$XDG_STATE_HOME/yolf/logs</code> (or <code>~/.local/state/yolf/logs</code>) on Linux, with
   <code>~/.cache/yolf/logs</code> as a fallback. Set <code>YOLF_LOG_TO_FILE=0</code> to disable it.</li>
 <li><strong>Programmatic Control</strong>:
-  <div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yolf.common.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">set_log_level</span><span class="p">,</span> <span class="n">get_logger</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">set_log_level</span><span class="p">(</span><span class="s2">"DEBUG"</span><span class="p">)</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">logger</span> <span class="o">=</span> <span class="n">get_logger</span><span class="p">(</span><span class="s2">"yolf.custom"</span><span class="p">)</span>
+  <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yolf.common.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">set_log_level</span><span class="p">,</span> <span class="n">get_logger</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="n">set_log_level</span><span class="p">(</span><span class="s2">"DEBUG"</span><span class="p">)</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">logger</span> <span class="o">=</span> <span class="n">get_logger</span><span class="p">(</span><span class="s2">"yolf.custom"</span><span class="p">)</span>
 </code></pre></div></li>
 <li><strong>Structured Server Logs</strong>:</li>
 <li><code>log_server_request</code>: Logs incoming HTTP requests, client IP, source payload type, active variant, and parameter overrides.</li>
@@ -3200,15 +3244,15 @@ response under <code>effective_parameters</code>.</p>
 <hr />
 <h2 id="domain-exception-hierarchy">Domain Exception Hierarchy<a class="headerlink" href="#domain-exception-hierarchy" title="Permanent link">&para;</a></h2>
 <p>All framework errors inherit from <code>YOLFError</code> and provide error codes, contextual details, and actionable remediation advice.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yolf</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>    <span class="n">YOLFError</span><span class="p">,</span>
-<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>    <span class="n">InvalidImageError</span><span class="p">,</span>
-<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>    <span class="n">ConfigurationError</span><span class="p">,</span>
-<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>    <span class="n">ModelNotFoundError</span><span class="p">,</span>
-<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>    <span class="n">ModelLoadError</span><span class="p">,</span>
-<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>    <span class="n">InferenceError</span><span class="p">,</span>
-<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>    <span class="n">HardwareDeviceError</span><span class="p">,</span>
-<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yolf</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>    <span class="n">YOLFError</span><span class="p">,</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>    <span class="n">InvalidImageError</span><span class="p">,</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>    <span class="n">ConfigurationError</span><span class="p">,</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>    <span class="n">ModelNotFoundError</span><span class="p">,</span>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>    <span class="n">ModelLoadError</span><span class="p">,</span>
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>    <span class="n">InferenceError</span><span class="p">,</span>
+<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>    <span class="n">HardwareDeviceError</span><span class="p">,</span>
+<a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a><span class="p">)</span>
 </code></pre></div>
 <table>
 <thead>
