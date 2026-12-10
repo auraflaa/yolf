@@ -1683,7 +1683,8 @@ large and platform-specific.</p>
 <div class="admonition note">
 <p class="admonition-title">Runtime support</p>
 <p>CPU, OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native
-TensorRT are supported. ROCm, Apple MPS, DirectML, Core ML, QNN, and RKNN
+TensorRT are supported. ROCm, Apple MPS, DirectML, Core ML, QNN, RKNN,
+LiteRT/TFLite (Coral Edge TPU), NCNN, and OpenVINO NPU
 are in preview. See <a href="../guide/backend-validation/">Runtime support</a>.</p>
 </div>
 <table>
@@ -1741,6 +1742,14 @@ are in preview. See <a href="../guide/backend-validation/">Runtime support</a>.<
 <tr>
 <td>Rockchip RKNN</td>
 <td><code>rknn-toolkit-lite2</code> from Rockchip; no YOLF extra</td>
+</tr>
+<tr>
+<td>LiteRT / TFLite (Coral Edge TPU)</td>
+<td><code>pip install ai-edge-litert</code></td>
+</tr>
+<tr>
+<td>NCNN (ARM / Raspberry Pi)</td>
+<td><code>pip install ncnn</code></td>
 </tr>
 <tr>
 <td>Apple CoreML</td>
