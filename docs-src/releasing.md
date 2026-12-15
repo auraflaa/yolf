@@ -140,18 +140,15 @@ publication choices are made in the manual workflow dispatch.
 
 ## Docker Hub & GHCR tags
 
-CPU (`linux/amd64`) is published and verified on Docker Hub (`priyangshuxmukherjee/yolf`).
-Multi-arch CPU (`linux/arm64`), CUDA, ROCm, OpenVINO, Intel XPU images, and the
-GitHub Container Registry (`ghcr.io/auraflaa/yolf`) mirror are configured in
-`.github/workflows/release.yml` and marked **coming soon** until built and pushed via CI.
+CPU (`linux/amd64`), NVIDIA CUDA (`gpu`), Intel OpenVINO (`openvino`), and Intel XPU (`xpu`) server images are live on Docker Hub (`priyangshuxmukherjee/yolf`) and mirrored to GitHub Container Registry (`ghcr.io/auraflaa/yolf`). AMD ROCm (`rocm`) is built locally via `docker/Dockerfile.rocm` (preview).
 
 | Tag | Runtime | Status | Meaning |
 |---|---|---|---|
 | `<image>:latest`, `<image>:1.0.7` | CPU (`linux/amd64`) | **Live & verified** | Default CPU image (`linux/arm64` coming soon) |
-| `<image>:gpu`, `<image>:gpu-<ver>` | CUDA | Coming soon (preview) | NVIDIA CUDA image |
-| `<image>:rocm`, `<image>:rocm-<ver>` | AMD ROCm | Coming soon (preview) | AMD ROCm image |
-| `<image>:openvino`, `<image>:openvino-<ver>` | Intel OpenVINO | Coming soon (preview) | Intel OpenVINO image |
-| `<image>:xpu`, `<image>:xpu-<ver>` | Intel XPU | Coming soon (preview) | Intel XPU image |
+| `<image>:gpu`, `<image>:gpu-<ver>` | CUDA | **Live & verified** | NVIDIA CUDA image |
+| `<image>:openvino`, `<image>:openvino-<ver>` | Intel OpenVINO | **Live & verified** | Intel OpenVINO CPU/GPU image |
+| `<image>:xpu`, `<image>:xpu-<ver>` | Intel XPU | **Live & verified** | Intel XPU image |
+| `<image>:rocm`, `<image>:rocm-<ver>` | AMD ROCm | Preview (local build) | AMD ROCm image |
 
 The Docker Hub image defaults to `priyangshuxmukherjee/yolf` (override with the
 `DOCKERHUB_IMAGE` repository variable). In CI, every Docker publish job also
