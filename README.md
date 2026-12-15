@@ -46,6 +46,16 @@
   <sub>Base YOLF detections at a VisDrone intersection (cars, pedestrians, and a motorcycle) using compact <strong>YOLO26s</strong>. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="https://auraflaa.github.io/yolf/assets/ATTRIBUTION.txt">Media attribution</a>.</sub>
 </p>
 
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=V5PcCd1wqD8">
+    <img src="https://auraflaa.github.io/yolf/assets/yolf-launch-thumbnail.png" alt="Watch the YOLF Launch Video on YouTube (0:50)" width="100%">
+  </a>
+</p>
+
+<p align="center">
+  <sub><strong>Launch Film (0:50):</strong> <a href="https://www.youtube.com/watch?v=V5PcCd1wqD8">Watch on YouTube</a> — Detect Tiny Objects, 1.8× faster than SAHI, zero retraining.</sub>
+</p>
+
 ---
 
 ## Overview

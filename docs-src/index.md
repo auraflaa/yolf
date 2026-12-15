@@ -26,6 +26,16 @@ description: "YOLF is a training-free inference layer for high-resolution imager
 
 <p align="center"><sub>YOLF on high-resolution imagery. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="assets/ATTRIBUTION.txt">Media attribution</a>.</sub></p>
 
+## Watch the launch film (0:50)
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=V5PcCd1wqD8">
+    <img src="assets/yolf-launch-thumbnail.png" alt="Watch the YOLF Launch Video on YouTube (0:50)" width="100%" style="max-width:900px;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,0.14);">
+  </a>
+</p>
+
+<p align="center"><sub><a href="https://www.youtube.com/watch?v=V5PcCd1wqD8">Watch on YouTube</a> — Detect tiny objects 1.8× faster than SAHI with zero retraining.</sub></p>
+
 YOLF wraps an existing frozen detector and changes where it is applied. It
 finds small objects on large images without retraining the detector: a global
 pass, a coverage grid, targeted zoom crops, and one cross-tile fusion step.
