@@ -63,6 +63,26 @@ YOLF does **not** retrain or modify the detector weights. It changes *where* and
 
 > **Compute model:** the coverage grid is still evaluated by default. YOLF saves compute by avoiding a uniform *fine-grained* scan of the whole image, not by skipping coarse coverage. The `--no-grid` ablation runs only discovery plus targeted windows.
 
+### Get Started in 30 Seconds
+
+```bash
+pip install "yolf[detect]"
+yolf predict image.jpg --model yolo26s.pt --output annotated.jpg
+```
+
+```python
+from yolf import YOLF
+
+detector = YOLF(model="yolo26s.pt")
+result = detector.predict("image.jpg")
+```
+
+**Using a coding agent (Claude Code, Cursor, Codex, Antigravity, Gemini CLI)?** Install the [YOLF Agent Skill](skills/yolf/SKILL.md):
+
+```bash
+npx skills add auraflaa/yolf@yolf
+```
+
 <p align="center">
   <img src="https://auraflaa.github.io/yolf/assets/yolf-demo.gif" alt="Animated Base YOLF (YOLO26s) pipeline on a VisDrone aerial highway scene: global discovery pass in blue (11 detections), sliding static coverage grid, 4 dynamic targeted zoom crops, and geometry-aware fusion converging to 20 green final detections" width="100%">
 </p>
