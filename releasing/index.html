@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
     
     
       
@@ -1731,14 +1731,14 @@ version is attached to the Python package, the GitHub release, and (when Docker
 publication is enabled) the Docker Hub image, so
 <code>pip install yolf==X.Y.Z</code> and <code>docker pull &lt;image&gt;:X.Y.Z</code> always refer to the
 same code.</p>
-<p>The first public release is <strong><code>v1.0.0</code></strong> (current release: <strong><code>v1.0.6</code></strong>).</p>
+<p>The first public release is <strong><code>v1.0.0</code></strong> (current release: <strong><code>v1.0.7</code></strong>).</p>
 <p>Releases are <strong>manual and on demand</strong>. Nothing publishes from commits, pushes,
 or pull requests. A maintainer explicitly runs the <strong>Release</strong> workflow from a
 <code>v*</code> tag and chooses package, Docker, or both. The workflow defaults to a dry
 run.</p>
 <h2 id="how-the-version-is-resolved">How the version is resolved<a class="headerlink" href="#how-the-version-is-resolved" title="Permanent link">&para;</a></h2>
 <p>The build uses <a href="https://setuptools-scm.readthedocs.io/">setuptools-scm</a> with
-<code>fallback_version = "1.0.6"</code>:</p>
+<code>fallback_version = "1.0.7"</code>:</p>
 <table>
 <thead>
 <tr>
@@ -1748,16 +1748,16 @@ run.</p>
 </thead>
 <tbody>
 <tr>
-<td>Commit tagged <code>v1.0.6</code></td>
-<td><code>1.0.6</code></td>
+<td>Commit tagged <code>v1.0.7</code></td>
+<td><code>1.0.7</code></td>
 </tr>
 <tr>
-<td>Commit after <code>v1.0.6</code></td>
+<td>Commit after <code>v1.0.7</code></td>
 <td><code>1.0.7.devN</code></td>
 </tr>
 <tr>
 <td>Source archive or Docker build with no <code>.git</code></td>
-<td><code>1.0.6</code> fallback (overridden by the release workflow)</td>
+<td><code>1.0.7</code> fallback (overridden by the release workflow)</td>
 </tr>
 </tbody>
 </table>
@@ -1771,12 +1771,12 @@ built distributions contain the generated <code>src/yolf/_version_scm.py</code>.
 <h2 id="cut-a-release">Cut a release<a class="headerlink" href="#cut-a-release" title="Permanent link">&para;</a></h2>
 <p>The helper validates the working tree, branch, and tag before creating it:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python<span class="w"> </span>scripts/release.py<span class="w"> </span>status
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>python<span class="w"> </span>scripts/release.py<span class="w"> </span>check<span class="w"> </span><span class="m">1</span>.0.6
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>python<span class="w"> </span>scripts/release.py<span class="w"> </span>tag<span class="w"> </span><span class="m">1</span>.0.6<span class="w"> </span>--push
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>python<span class="w"> </span>scripts/release.py<span class="w"> </span>check<span class="w"> </span><span class="m">1</span>.0.7
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>python<span class="w"> </span>scripts/release.py<span class="w"> </span>tag<span class="w"> </span><span class="m">1</span>.0.7<span class="w"> </span>--push
 </code></pre></div>
 <p>The tag identifies the source; it does not publish by itself. After the tag
 exists, run the Release workflow on demand from that tag:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>Release<span class="w"> </span>--ref<span class="w"> </span>v1.0.6<span class="w"> </span><span class="se">\</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>Release<span class="w"> </span>--ref<span class="w"> </span>v1.0.7<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>-f<span class="w"> </span><span class="nv">pypi_target</span><span class="o">=</span>pypi<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>-f<span class="w"> </span><span class="nv">publish_docker</span><span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span>-f<span class="w"> </span><span class="nv">dry_run</span><span class="o">=</span><span class="nb">false</span>
@@ -1784,8 +1784,8 @@ exists, run the Release workflow on demand from that tag:</p>
 <p>The equivalent manual tag steps are:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>git<span class="w"> </span>switch<span class="w"> </span>main
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>git<span class="w"> </span>pull
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>git<span class="w"> </span>tag<span class="w"> </span>-a<span class="w"> </span>v1.0.6<span class="w"> </span>-m<span class="w"> </span><span class="s2">"YOLF 1.0.6"</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>v1.0.6
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>git<span class="w"> </span>tag<span class="w"> </span>-a<span class="w"> </span>v1.0.7<span class="w"> </span>-m<span class="w"> </span><span class="s2">"YOLF 1.0.7"</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>v1.0.7
 </code></pre></div>
 <p>The <a href="https://github.com/auraflaa/yolf/blob/main/.github/workflows/release.yml">Release workflow</a>
 runs on demand and is independent of the CI test workflow:</p>
@@ -1894,15 +1894,15 @@ dry runs may use a branch.</p>
 <code>release</code> environment can require reviewer approval before Docker and GitHub
 Release publication.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Package only</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>Release<span class="w"> </span>--ref<span class="w"> </span>v1.0.6<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>Release<span class="w"> </span>--ref<span class="w"> </span>v1.0.7<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span>-f<span class="w"> </span><span class="nv">pypi_target</span><span class="o">=</span>pypi<span class="w"> </span>-f<span class="w"> </span><span class="nv">publish_docker</span><span class="o">=</span><span class="nb">false</span><span class="w"> </span>-f<span class="w"> </span><span class="nv">dry_run</span><span class="o">=</span><span class="nb">false</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="c1"># Docker only</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>Release<span class="w"> </span>--ref<span class="w"> </span>v1.0.6<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>Release<span class="w"> </span>--ref<span class="w"> </span>v1.0.7<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span>-f<span class="w"> </span><span class="nv">pypi_target</span><span class="o">=</span>none<span class="w"> </span>-f<span class="w"> </span><span class="nv">publish_docker</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span>-f<span class="w"> </span><span class="nv">dry_run</span><span class="o">=</span><span class="nb">false</span>
 <a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
 <a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="c1"># Both</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>Release<span class="w"> </span>--ref<span class="w"> </span>v1.0.6<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>Release<span class="w"> </span>--ref<span class="w"> </span>v1.0.7<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">  </span>-f<span class="w"> </span><span class="nv">pypi_target</span><span class="o">=</span>pypi<span class="w"> </span>-f<span class="w"> </span><span class="nv">publish_docker</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span>-f<span class="w"> </span><span class="nv">dry_run</span><span class="o">=</span><span class="nb">false</span>
 </code></pre></div>
 <p>There is no tag-push trigger and no <code>PUBLISH_DOCKER</code> repository variable. Both
@@ -1923,7 +1923,7 @@ GitHub Container Registry (<code>ghcr.io/auraflaa/yolf</code>) mirror are config
 </thead>
 <tbody>
 <tr>
-<td><code>&lt;image&gt;:latest</code>, <code>&lt;image&gt;:1.0.6</code></td>
+<td><code>&lt;image&gt;:latest</code>, <code>&lt;image&gt;:1.0.7</code></td>
 <td>CPU (<code>linux/amd64</code>)</td>
 <td><strong>Live &amp; verified</strong></td>
 <td>Default CPU image (<code>linux/arm64</code> coming soon)</td>
@@ -1963,10 +1963,10 @@ multi-arch manifests).</p>
 <h3 id="release-verification-status">Release verification status<a class="headerlink" href="#release-verification-status" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Run and verified:</strong></li>
-<li>PyPI <code>yolf 1.0.6</code> (<code>pip install yolf</code> / <code>pip install "yolf[detect]"</code>), wheel and sdist uploaded and live (<code>Apache-2.0</code>).</li>
-<li>Docker Hub CPU image (<code>priyangshuxmukherjee/yolf:latest</code>, <code>:1.0.6</code>, <code>linux/amd64</code>): built with Apache-2.0 metadata and pushed (same <code>latest</code> / <code>&lt;version&gt;</code> tagging).</li>
+<li>PyPI <code>yolf 1.0.7</code> (<code>pip install yolf</code> / <code>pip install "yolf[detect]"</code>), wheel and sdist uploaded and live (<code>Apache-2.0</code>).</li>
+<li>Docker Hub CPU image (<code>priyangshuxmukherjee/yolf:latest</code>, <code>:1.0.7</code>, <code>linux/amd64</code>): built with Apache-2.0 metadata and pushed (same <code>latest</code> / <code>&lt;version&gt;</code> tagging).</li>
 <li><code>docker/docker-compose.yml</code> validated with <code>docker compose config -q</code> (cross-OS <code>yolf_weights</code> named volume).</li>
-<li>GitHub Release <code>v1.0.6</code> published with wheel/sdist assets and MkDocs deployed to <code>gh-pages</code>.</li>
+<li>GitHub Release <code>v1.0.7</code> published with wheel/sdist assets and MkDocs deployed to <code>gh-pages</code>.</li>
 <li><strong>Not yet run / unverified:</strong></li>
 <li>End-to-end GitHub Actions <code>release.yml</code> execution (PyPI OIDC Trusted Publishing, multi-arch <code>linux/arm64</code> CPU build, and <code>ghcr.io/auraflaa/yolf</code> mirror push) — pending CI budget availability.</li>
 <li>Container builds and pushes for CUDA (<code>:gpu</code>), ROCm (<code>:rocm</code>), OpenVINO (<code>:openvino</code>), Intel XPU (<code>:xpu</code>), and standalone PyPI <code>docker/Dockerfile</code> — not yet built or runtime-tested in containers.</li>
@@ -1990,16 +1990,16 @@ intact, not that accelerator inference has been validated on real hardware.</p>
 </code></pre></div>
 <p>All runtime images can be built from the tagged commit. Pass the same version
 argument so the installed package and OCI labels stay aligned with PyPI:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">YOLF_BUILD_VERSION</span><span class="o">=</span><span class="m">1</span>.0.6<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span>-t<span class="w"> </span>yolf:1.0.6-cpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.cpu<span class="w"> </span>.
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">YOLF_BUILD_VERSION</span><span class="o">=</span><span class="m">1</span>.0.6<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span>-t<span class="w"> </span>yolf:1.0.6-gpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.gpu<span class="w"> </span>.
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">YOLF_BUILD_VERSION</span><span class="o">=</span><span class="m">1</span>.0.6<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">  </span>-t<span class="w"> </span>yolf:1.0.6-rocm<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.rocm<span class="w"> </span>.
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">YOLF_BUILD_VERSION</span><span class="o">=</span><span class="m">1</span>.0.6<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">  </span>-t<span class="w"> </span>yolf:1.0.6-openvino<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.openvino<span class="w"> </span>.
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">YOLF_BUILD_VERSION</span><span class="o">=</span><span class="m">1</span>.0.6<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">  </span>-t<span class="w"> </span>yolf:1.0.6-xpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.xpu<span class="w"> </span>.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">YOLF_BUILD_VERSION</span><span class="o">=</span><span class="m">1</span>.0.7<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span>-t<span class="w"> </span>yolf:1.0.7-cpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.cpu<span class="w"> </span>.
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">YOLF_BUILD_VERSION</span><span class="o">=</span><span class="m">1</span>.0.7<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span>-t<span class="w"> </span>yolf:1.0.7-gpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.gpu<span class="w"> </span>.
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">YOLF_BUILD_VERSION</span><span class="o">=</span><span class="m">1</span>.0.7<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">  </span>-t<span class="w"> </span>yolf:1.0.7-rocm<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.rocm<span class="w"> </span>.
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">YOLF_BUILD_VERSION</span><span class="o">=</span><span class="m">1</span>.0.7<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">  </span>-t<span class="w"> </span>yolf:1.0.7-openvino<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.openvino<span class="w"> </span>.
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">YOLF_BUILD_VERSION</span><span class="o">=</span><span class="m">1</span>.0.7<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">  </span>-t<span class="w"> </span>yolf:1.0.7-xpu<span class="w"> </span>-f<span class="w"> </span>docker/Dockerfile.xpu<span class="w"> </span>.
 </code></pre></div>
 <p>The CUDA build can start on a CPU-only host with <code>-e YOLF_DEVICE=cpu</code>, but the
 CPU image is smaller and is the correct choice there.</p>
@@ -2063,12 +2063,12 @@ to a branch. Switch it to <strong>GitHub Actions</strong> and rerun the workflow
 <h2 id="local-release-validation">Local release validation<a class="headerlink" href="#local-release-validation" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[dev]"</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>python<span class="w"> </span>scripts/release.py<span class="w"> </span>status
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>python<span class="w"> </span>scripts/release.py<span class="w"> </span>check<span class="w"> </span><span class="m">1</span>.0.6
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>python<span class="w"> </span>scripts/release.py<span class="w"> </span>check<span class="w"> </span><span class="m">1</span>.0.7
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>python<span class="w"> </span>-m<span class="w"> </span>setuptools_scm
 <a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>python<span class="w"> </span>-m<span class="w"> </span>build
 <a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>twine<span class="w"> </span>check<span class="w"> </span>--strict<span class="w"> </span>dist/*
 </code></pre></div>
-<p><code>python scripts/release.py docker 1.0.6</code> builds the CPU image locally without
+<p><code>python scripts/release.py docker 1.0.7</code> builds the CPU image locally without
 pushing it. Add <code>--runtime gpu</code>, <code>rocm</code>, <code>openvino</code>, or <code>xpu</code> for another
 server image.</p>
 <p>Install the resulting wheel into a clean environment and confirm that the
