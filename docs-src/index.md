@@ -26,21 +26,6 @@ description: "YOLF is a training-free inference layer for high-resolution imager
 
 <p align="center"><sub>YOLF on high-resolution imagery. Source: <a href="https://github.com/VisDrone/VisDrone-Dataset">VisDrone dataset</a>; consult its terms before redistribution. <a href="assets/ATTRIBUTION.txt">Media attribution</a>.</sub></p>
 
-## Watch the launch film (0:50)
-
-<div style="position:relative;max-width:900px;margin:0 auto;aspect-ratio:16/9;border-radius:12px;overflow:hidden;box-shadow:0 12px 32px rgba(15,23,42,0.14);">
-  <iframe
-    src="https://www.youtube-nocookie.com/embed/V5PcCd1wqD8?rel=0"
-    title="Introducing YOLF: High-Resolution Object Detection Without Retraining"
-    style="position:absolute;inset:0;width:100%;height:100%;border:0;"
-    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-    referrerpolicy="strict-origin-when-cross-origin"
-    allowfullscreen>
-  </iframe>
-</div>
-
-<p align="center"><sub>Plays inline on GitHub Pages — or <a href="https://www.youtube.com/watch?v=V5PcCd1wqD8">open on YouTube</a>.</sub></p>
-
 YOLF wraps an existing frozen detector and changes where it is applied. It
 finds small objects on large images without retraining the detector: a global
 pass, a coverage grid, targeted zoom crops, and one cross-tile fusion step.
@@ -113,6 +98,21 @@ Try YOLF interactively in the [Quickstart notebook on Kaggle](https://www.kaggle
 
 All three share the same API, detector adapters, and output schema. See
 [Choose a variant](variants/index.md) for the trade-offs.
+
+## Watch the launch film (0:50)
+
+<div style="position:relative;max-width:900px;margin:0 auto;aspect-ratio:16/9;border-radius:12px;overflow:hidden;box-shadow:0 12px 32px rgba(15,23,42,0.14);">
+  <iframe
+    src="https://www.youtube-nocookie.com/embed/V5PcCd1wqD8?rel=0"
+    title="Introducing YOLF: High-Resolution Object Detection Without Retraining"
+    style="position:absolute;inset:0;width:100%;height:100%;border:0;"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+    referrerpolicy="strict-origin-when-cross-origin"
+    allowfullscreen>
+  </iframe>
+</div>
+
+<p align="center"><sub>Plays inline on GitHub Pages — or <a href="https://www.youtube.com/watch?v=V5PcCd1wqD8">open on YouTube</a>.</sub></p>
 
 ## How it works
 
