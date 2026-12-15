@@ -98,19 +98,23 @@ See the full **[Benchmarks](https://auraflaa.github.io/yolf/benchmarks/)** for a
 - **Adaptive refinement:** discovery priors decide which regions receive expensive 320 px zoom crops.
 - **Boundary-aware fusion:** global fusion, grid-edge dropping, and fragment suppression resolve partial and duplicate detections.
 - **Three paradigms:** balanced base YOLF, refinement-first YOLF-A, and static-first YOLF-S.
+- **Three execution modes:** Python API, CLI, and a container-friendly REST server.
+- **Hardware aware:** CPU, Intel OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native TensorRT are supported. AMD ROCm, Apple MPS, Windows DirectML, Core ML, Qualcomm QNN, and Rockchip RKNN are in preview.
+- **Structured output:** `DetectionResult` objects, JSON envelopes, pandas DataFrames, COCO-style records, and annotated images.
 
 ---
 
 ## Launch Film
 
-https://github.com/auraflaa/yolf/releases/download/v1.0.7/yolf_v5_master_1080p60_v11.mp4
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=V5PcCd1wqD8">
+    <img src="https://auraflaa.github.io/yolf/assets/yolf-launch-thumbnail.png" alt="Introducing YOLF — High-Resolution Object Detection Without Retraining" width="100%">
+  </a>
+</p>
 
 <p align="center">
-  <sub><strong>Launch Film (0:50):</strong> Plays inline on GitHub, or <a href="https://www.youtube.com/watch?v=V5PcCd1wqD8">watch in 4K60 on YouTube</a>.</sub>
+  <sub><strong>Launch Film (0:50):</strong> <a href="https://www.youtube.com/watch?v=V5PcCd1wqD8">Watch on YouTube (4K60)</a> or <a href="https://auraflaa.github.io/yolf/#watch-the-launch-film-050">play inline in the docs</a>.</sub>
 </p>
-- **Three execution modes:** Python API, CLI, and a container-friendly REST server.
-- **Hardware aware:** CPU, Intel OpenVINO CPU/GPU, Intel XPU, NVIDIA CUDA, ONNX Runtime, and native TensorRT are supported. AMD ROCm, Apple MPS, Windows DirectML, Core ML, Qualcomm QNN, and Rockchip RKNN are in preview.
-- **Structured output:** `DetectionResult` objects, JSON envelopes, pandas DataFrames, COCO-style records, and annotated images.
 
 
 ---
