@@ -48,6 +48,13 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Free runner disk space for ROCm image
+        if: matrix.tag == 'rocm'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af
+          df -h
         with:
           # Required to read the annotated release tag; a shallow clone would
           # fall back to 0.1.0 and could publish the wrong version.
@@ -280,6 +287,13 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Free runner disk space for ROCm image
+        if: matrix.tag == 'rocm'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af
+          df -h
+
       - name: Check Docker Hub credentials
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -389,6 +403,13 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Free runner disk space for ROCm image
+        if: matrix.tag == 'rocm'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af
+          df -h
 
       - name: Check Docker Hub credentials
         env:
@@ -516,6 +537,13 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Free runner disk space for ROCm image
+        if: matrix.tag == 'rocm'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af
+          df -h
 
       - name: Check Docker Hub credentials
         env:
