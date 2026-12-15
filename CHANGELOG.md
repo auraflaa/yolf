@@ -2,6 +2,17 @@
 
 All notable changes to YOLF are documented in this file.
 
+## [1.0.7] - 2026-12-15
+
+### Added
+- **Ecosystem Model Adapters:** Added adapters for **RF-DETR**, **Roboflow Inference**, **MMDetection**, and **Detectron2** with `predict_batch` support and edge-case fixes.
+- **Edge & Embedded Runtimes:** Added **LiteRT / TFLite**, **NCNN**, and header-only C **micro-YOLF** (`embedded/yolf_micro.h`) support.
+- **Guides & Citation:** Added the **YOLF vs. SAHI** guide (`docs-src/guide/yolf-vs-sahi.md`) and `arXiv:2612.08125` citation/badges across `README.md`, `CITATION.cff`, and notebooks.
+
+### Fixed & Improved
+- Fixed TFLite score-scaling bug, NCNN return checks, `api.py` `None` guard, and improved adapter error handling and CLI diagnostics.
+- Synced `README.md`, `docs-src/`, `llms.txt`, and `SKILL.md` with all new adapters and edge runtimes; restored left-sidebar docs navigation and added BreadcrumbList JSON-LD and search verification metadata.
+
 ## [1.0.6] - 2026-12-09
 
 ### Documentation & Ecosystem

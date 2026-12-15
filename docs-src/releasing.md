@@ -11,7 +11,7 @@ publication is enabled) the Docker Hub image, so
 `pip install yolf==X.Y.Z` and `docker pull <image>:X.Y.Z` always refer to the
 same code.
 
-The first public release is **`v1.0.0`** (current release: **`v1.0.6`**).
+The first public release is **`v1.0.0`** (current release: **`v1.0.7`**).
 
 Releases are **manual and on demand**. Nothing publishes from commits, pushes,
 or pull requests. A maintainer explicitly runs the **Release** workflow from a
@@ -21,13 +21,13 @@ run.
 ## How the version is resolved
 
 The build uses [setuptools-scm](https://setuptools-scm.readthedocs.io/) with
-`fallback_version = "1.0.6"`:
+`fallback_version = "1.0.7"`:
 
 | Git state | Package version |
 |---|---|
-| Commit tagged `v1.0.6` | `1.0.6` |
-| Commit after `v1.0.6` | `1.0.7.devN` |
-| Source archive or Docker build with no `.git` | `1.0.6` fallback (overridden by the release workflow) |
+| Commit tagged `v1.0.7` | `1.0.7` |
+| Commit after `v1.0.7` | `1.0.7.devN` |
+| Source archive or Docker build with no `.git` | `1.0.7` fallback (overridden by the release workflow) |
 
 Local version segments such as `+g<hash>` are disabled so PyPI accepts every
 build. `src/yolf/_version.py` is only a fallback for an unbuilt source tree;
@@ -46,15 +46,15 @@ The helper validates the working tree, branch, and tag before creating it:
 
 ```bash
 python scripts/release.py status
-python scripts/release.py check 1.0.6
-python scripts/release.py tag 1.0.6 --push
+python scripts/release.py check 1.0.7
+python scripts/release.py tag 1.0.7 --push
 ```
 
 The tag identifies the source; it does not publish by itself. After the tag
 exists, run the Release workflow on demand from that tag:
 
 ```bash
-gh workflow run Release --ref v1.0.6 \
+gh workflow run Release --ref v1.0.7 \
   -f pypi_target=pypi \
   -f publish_docker=false \
   -f dry_run=false
@@ -65,8 +65,8 @@ The equivalent manual tag steps are:
 ```bash
 git switch main
 git pull
-git tag -a v1.0.6 -m "YOLF 1.0.6"
-git push origin v1.0.6
+git tag -a v1.0.7 -m "YOLF 1.0.7"
+git push origin v1.0.7
 ```
 
 The [Release workflow](https://github.com/auraflaa/yolf/blob/main/.github/workflows/release.yml)
@@ -123,15 +123,15 @@ Release publication.
 
 ```bash
 # Package only
-gh workflow run Release --ref v1.0.6 \
+gh workflow run Release --ref v1.0.7 \
   -f pypi_target=pypi -f publish_docker=false -f dry_run=false
 
 # Docker only
-gh workflow run Release --ref v1.0.6 \
+gh workflow run Release --ref v1.0.7 \
   -f pypi_target=none -f publish_docker=true -f dry_run=false
 
 # Both
-gh workflow run Release --ref v1.0.6 \
+gh workflow run Release --ref v1.0.7 \
   -f pypi_target=pypi -f publish_docker=true -f dry_run=false
 ```
 
@@ -147,7 +147,7 @@ GitHub Container Registry (`ghcr.io/auraflaa/yolf`) mirror are configured in
 
 | Tag | Runtime | Status | Meaning |
 |---|---|---|---|
-| `<image>:latest`, `<image>:1.0.6` | CPU (`linux/amd64`) | **Live & verified** | Default CPU image (`linux/arm64` coming soon) |
+| `<image>:latest`, `<image>:1.0.7` | CPU (`linux/amd64`) | **Live & verified** | Default CPU image (`linux/arm64` coming soon) |
 | `<image>:gpu`, `<image>:gpu-<ver>` | CUDA | Coming soon (preview) | NVIDIA CUDA image |
 | `<image>:rocm`, `<image>:rocm-<ver>` | AMD ROCm | Coming soon (preview) | AMD ROCm image |
 | `<image>:openvino`, `<image>:openvino-<ver>` | Intel OpenVINO | Coming soon (preview) | Intel OpenVINO image |
@@ -163,10 +163,10 @@ multi-arch manifests).
 ### Release verification status
 
 - **Run and verified:**
-  - PyPI `yolf 1.0.6` (`pip install yolf` / `pip install "yolf[detect]"`), wheel and sdist uploaded and live (`Apache-2.0`).
-  - Docker Hub CPU image (`priyangshuxmukherjee/yolf:latest`, `:1.0.6`, `linux/amd64`): built with Apache-2.0 metadata and pushed (same `latest` / `<version>` tagging).
+  - PyPI `yolf 1.0.7` (`pip install yolf` / `pip install "yolf[detect]"`), wheel and sdist uploaded and live (`Apache-2.0`).
+  - Docker Hub CPU image (`priyangshuxmukherjee/yolf:latest`, `:1.0.7`, `linux/amd64`): built with Apache-2.0 metadata and pushed (same `latest` / `<version>` tagging).
   - `docker/docker-compose.yml` validated with `docker compose config -q` (cross-OS `yolf_weights` named volume).
-  - GitHub Release `v1.0.6` published with wheel/sdist assets and MkDocs deployed to `gh-pages`.
+  - GitHub Release `v1.0.7` published with wheel/sdist assets and MkDocs deployed to `gh-pages`.
 - **Not yet run / unverified:**
   - End-to-end GitHub Actions `release.yml` execution (PyPI OIDC Trusted Publishing, multi-arch `linux/arm64` CPU build, and `ghcr.io/auraflaa/yolf` mirror push) — pending CI budget availability.
   - Container builds and pushes for CUDA (`:gpu`), ROCm (`:rocm`), OpenVINO (`:openvino`), Intel XPU (`:xpu`), and standalone PyPI `docker/Dockerfile` — not yet built or runtime-tested in containers.
@@ -196,16 +196,16 @@ All runtime images can be built from the tagged commit. Pass the same version
 argument so the installed package and OCI labels stay aligned with PyPI:
 
 ```bash
-docker build --build-arg YOLF_BUILD_VERSION=1.0.6 \
-  -t yolf:1.0.6-cpu -f docker/Dockerfile.cpu .
-docker build --build-arg YOLF_BUILD_VERSION=1.0.6 \
-  -t yolf:1.0.6-gpu -f docker/Dockerfile.gpu .
-docker build --build-arg YOLF_BUILD_VERSION=1.0.6 \
-  -t yolf:1.0.6-rocm -f docker/Dockerfile.rocm .
-docker build --build-arg YOLF_BUILD_VERSION=1.0.6 \
-  -t yolf:1.0.6-openvino -f docker/Dockerfile.openvino .
-docker build --build-arg YOLF_BUILD_VERSION=1.0.6 \
-  -t yolf:1.0.6-xpu -f docker/Dockerfile.xpu .
+docker build --build-arg YOLF_BUILD_VERSION=1.0.7 \
+  -t yolf:1.0.7-cpu -f docker/Dockerfile.cpu .
+docker build --build-arg YOLF_BUILD_VERSION=1.0.7 \
+  -t yolf:1.0.7-gpu -f docker/Dockerfile.gpu .
+docker build --build-arg YOLF_BUILD_VERSION=1.0.7 \
+  -t yolf:1.0.7-rocm -f docker/Dockerfile.rocm .
+docker build --build-arg YOLF_BUILD_VERSION=1.0.7 \
+  -t yolf:1.0.7-openvino -f docker/Dockerfile.openvino .
+docker build --build-arg YOLF_BUILD_VERSION=1.0.7 \
+  -t yolf:1.0.7-xpu -f docker/Dockerfile.xpu .
 ```
 
 The CUDA build can start on a CPU-only host with `-e YOLF_DEVICE=cpu`, but the
@@ -270,13 +270,13 @@ to a branch. Switch it to **GitHub Actions** and rerun the workflow.
 ```bash
 python -m pip install -e ".[dev]"
 python scripts/release.py status
-python scripts/release.py check 1.0.6
+python scripts/release.py check 1.0.7
 python -m setuptools_scm
 python -m build
 twine check --strict dist/*
 ```
 
-`python scripts/release.py docker 1.0.6` builds the CPU image locally without
+`python scripts/release.py docker 1.0.7` builds the CPU image locally without
 pushing it. Add `--runtime gpu`, `rocm`, `openvino`, or `xpu` for another
 server image.
 

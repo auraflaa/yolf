@@ -21,7 +21,7 @@ versions without installing anything. The JSON form is stable for scripts:
 ```json
 {
   "current_version": "1.0.1",
-  "latest_version": "1.0.6",
+  "latest_version": "1.0.7",
   "update_available": true,
   "checked": true
 }
@@ -90,7 +90,7 @@ Containers are immutable by design. Pull the new release tag and recreate the
 service rather than running `yolf update` inside the container:
 
 ```bash
-docker pull priyangshuxmukherjee/yolf:1.0.6
+docker pull priyangshuxmukherjee/yolf:1.0.7
 export YOLF_MODEL=yolo26s.pt
 docker compose -f docker/docker-compose.yml --profile cpu up -d
 ```

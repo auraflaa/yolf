@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use YOLF in your work, please cite the software as below."
 title: "YOLF: You Only Look Focused"
 abstract: "A training-free adaptive inference library for small-object detection on high-resolution imagery."
-version: "1.0.6"
+version: "1.0.7"
 type: software
 authors:
   - family-names: Mukherjee
