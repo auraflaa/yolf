@@ -144,14 +144,15 @@ class ReleaseWorkflowContractTests(unittest.TestCase):
         ):
             self.assertIn(tag, text)
 
-    def test_release_is_manual_and_docker_is_explicit(self):
+    def test_release_supports_manual_and_published_release(self):
         text = (ROOT / ".github" / "workflows" / "release.yml").read_text(
             encoding="utf-8"
         )
         self.assertIn("workflow_dispatch:", text)
+        self.assertIn("release:", text)
+        self.assertIn("types: [published]", text)
         self.assertIn("publish_docker:", text)
         self.assertIn("inputs.publish_docker == true", text)
-        self.assertNotIn("types: [published]", text)
         self.assertIn("pypa/gh-action-pypi-publish@release/v1", text)
         self.assertIn("id-token: write", text)
         self.assertIn("YOLF_BUILD_VERSION=${{ needs.build.outputs.version }}", text)

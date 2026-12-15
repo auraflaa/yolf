@@ -1,9 +1,10 @@
-# Release is manual-only and on demand.
-# Package and Docker publication are independent workflow_dispatch choices.
-# Run the workflow from a v* tag; commits, pushes, and pull requests never publish.
+# Release triggers automatically when a GitHub Release is published, or manually via workflow_dispatch.
+# Package and Docker publication are independent workflow_dispatch choices (both enabled on release: published).
 name: Release
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       pypi_target:
@@ -235,7 +236,7 @@ jobs:
   publish-pypi:
     name: "Publish to ${{ inputs.pypi_target || 'PyPI' }}"
     needs: build
-    if: ${{ !inputs.dry_run && (inputs.pypi_target == 'pypi' || inputs.pypi_target == 'testpypi') }}
+    if: ${{ (github.event_name == 'release' && startsWith(github.ref, 'refs/tags/v')) || (!inputs.dry_run && (inputs.pypi_target == 'pypi' || inputs.pypi_target == 'testpypi')) }}
     runs-on: ubuntu-latest
     environment:
       name: ${{ inputs.pypi_target || 'pypi' }}
@@ -262,7 +263,7 @@ jobs:
   publish-docker-cpu:
     name: "Publish CPU Docker image"
     needs: [build]
-    if: ${{ !inputs.dry_run && inputs.publish_docker == true && startsWith(github.ref, 'refs/tags/v') }}
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'release' || (!inputs.dry_run && inputs.publish_docker == true)) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -375,7 +376,7 @@ jobs:
   publish-docker-gpu:
     name: "Publish GPU (CUDA) Docker image"
     needs: [build]
-    if: ${{ !inputs.dry_run && inputs.publish_docker == true && startsWith(github.ref, 'refs/tags/v') }}
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'release' || (!inputs.dry_run && inputs.publish_docker == true)) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -489,7 +490,7 @@ jobs:
   publish-docker-preview:
     name: "Publish ${{ matrix.name }} Docker image"
     needs: [build]
-    if: ${{ !inputs.dry_run && inputs.publish_docker == true && startsWith(github.ref, 'refs/tags/v') }}
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'release' || (!inputs.dry_run && inputs.publish_docker == true)) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
