@@ -439,20 +439,46 @@ def _validate_local_path(
             status_code=403,
             remediation="Send image bytes instead of a local filesystem path.",
         )
-    resolved = Path(raw).expanduser().resolve()
     if input_dir:
         root = Path(input_dir).expanduser().resolve()
-        if resolved != root and root not in resolved.parents:
+        root_str = str(root)
+        expanded = os.path.expanduser(raw)
+        candidate = os.path.normpath(
+            expanded if os.path.isabs(expanded) else os.path.join(root_str, expanded)
+        )
+        try:
+            in_root = os.path.commonpath([root_str, candidate]) == root_str
+        except ValueError:
+            in_root = False
+        if not in_root:
             raise ServerRuntimeError(
                 "Requested image path is outside the configured input directory.",
                 code="LOCAL_PATH_OUTSIDE_INPUT_DIR",
-                details={"input_dir": str(root)},
+                details={"input_dir": root_str},
                 status_code=403,
                 remediation=(
                     "Place the image inside YOLF_SERVER_INPUT_DIR or upload "
                     "it. See SECURITY.md (Local path inputs)."
                 ),
             )
+        resolved = Path(candidate).resolve()
+        try:
+            resolved_in_root = os.path.commonpath([root_str, str(resolved)]) == root_str
+        except ValueError:
+            resolved_in_root = False
+        if not resolved_in_root:
+            raise ServerRuntimeError(
+                "Requested image path is outside the configured input directory.",
+                code="LOCAL_PATH_OUTSIDE_INPUT_DIR",
+                details={"input_dir": root_str},
+                status_code=403,
+                remediation=(
+                    "Place the image inside YOLF_SERVER_INPUT_DIR or upload "
+                    "it. See SECURITY.md (Local path inputs)."
+                ),
+            )
+    else:
+        resolved = Path(os.path.normpath(os.path.expanduser(raw))).resolve()
     if not resolved.is_file():
         raise InvalidImageError(
             "Local image path does not exist or is not a file.",
