@@ -439,54 +439,44 @@ def _validate_local_path(
             status_code=403,
             remediation="Send image bytes instead of a local filesystem path.",
         )
-    if input_dir:
-        root = Path(input_dir).expanduser().resolve()
-        root_str = str(root)
-        expanded = os.path.expanduser(raw)
-        candidate = os.path.normpath(
-            expanded if os.path.isabs(expanded) else os.path.join(root_str, expanded)
+    basepath = os.path.realpath(os.path.expanduser(input_dir or os.getcwd()))
+    base_prefix = basepath if basepath.endswith(os.sep) else basepath + os.sep
+    expanded = os.path.expanduser(raw)
+    fullpath = os.path.normpath(
+        expanded if os.path.isabs(expanded) else os.path.join(basepath, expanded)
+    )
+    if fullpath != basepath and not fullpath.startswith(base_prefix):
+        raise ServerRuntimeError(
+            "Requested image path is outside the configured input directory.",
+            code="LOCAL_PATH_OUTSIDE_INPUT_DIR",
+            details={"input_dir": basepath},
+            status_code=403,
+            remediation=(
+                "Place the image inside YOLF_SERVER_INPUT_DIR or upload "
+                "it. See SECURITY.md (Local path inputs)."
+            ),
         )
-        try:
-            in_root = os.path.commonpath([root_str, candidate]) == root_str
-        except ValueError:
-            in_root = False
-        if not in_root:
-            raise ServerRuntimeError(
-                "Requested image path is outside the configured input directory.",
-                code="LOCAL_PATH_OUTSIDE_INPUT_DIR",
-                details={"input_dir": root_str},
-                status_code=403,
-                remediation=(
-                    "Place the image inside YOLF_SERVER_INPUT_DIR or upload "
-                    "it. See SECURITY.md (Local path inputs)."
-                ),
-            )
-        resolved = Path(candidate).resolve()
-        try:
-            resolved_in_root = os.path.commonpath([root_str, str(resolved)]) == root_str
-        except ValueError:
-            resolved_in_root = False
-        if not resolved_in_root:
-            raise ServerRuntimeError(
-                "Requested image path is outside the configured input directory.",
-                code="LOCAL_PATH_OUTSIDE_INPUT_DIR",
-                details={"input_dir": root_str},
-                status_code=403,
-                remediation=(
-                    "Place the image inside YOLF_SERVER_INPUT_DIR or upload "
-                    "it. See SECURITY.md (Local path inputs)."
-                ),
-            )
-    else:
-        resolved = Path(os.path.normpath(os.path.expanduser(raw))).resolve()
-    if not resolved.is_file():
+    resolved_str = os.path.realpath(fullpath)
+    if resolved_str != basepath and not resolved_str.startswith(base_prefix):
+        raise ServerRuntimeError(
+            "Requested image path is outside the configured input directory.",
+            code="LOCAL_PATH_OUTSIDE_INPUT_DIR",
+            details={"input_dir": basepath},
+            status_code=403,
+            remediation=(
+                "Place the image inside YOLF_SERVER_INPUT_DIR or upload "
+                "it. See SECURITY.md (Local path inputs)."
+            ),
+        )
+    resolved = Path(resolved_str)
+    if not os.path.isfile(resolved_str):
         raise InvalidImageError(
             "Local image path does not exist or is not a file.",
             code="IMAGE_NOT_FOUND",
             details={"path": _safe_log_value(path_value)},
             remediation="Verify the path or upload the image bytes.",
         )
-    if max_bytes and resolved.stat().st_size > max_bytes:
+    if max_bytes and os.path.getsize(resolved_str) > max_bytes:
         raise InvalidImageError(
             "Local image file exceeds the server byte limit.",
             code="IMAGE_TOO_LARGE",
