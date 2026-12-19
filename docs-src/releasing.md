@@ -145,10 +145,10 @@ CPU (`linux/amd64`), NVIDIA CUDA (`gpu`), Intel OpenVINO (`openvino`), and Intel
 | Tag | Runtime | Status | Meaning |
 |---|---|---|---|
 | `<image>:latest`, `<image>:1.0.7` | CPU (`linux/amd64`) | **Live & verified** | Default CPU image (`linux/arm64` coming soon) |
-| `<image>:gpu`, `<image>:gpu-<ver>` | CUDA | **Live & verified** | NVIDIA CUDA image |
-| `<image>:openvino`, `<image>:openvino-<ver>` | Intel OpenVINO | **Live & verified** | Intel OpenVINO CPU/GPU image |
-| `<image>:xpu`, `<image>:xpu-<ver>` | Intel XPU | **Live & verified** | Intel XPU image |
-| `<image>:rocm`, `<image>:rocm-<ver>` | AMD ROCm | Preview (local build) | AMD ROCm image |
+| `<image>:cuda`, `<image>:<ver>-cuda` | CUDA | **Live & verified** | NVIDIA CUDA image |
+| `<image>:openvino`, `<image>:<ver>-openvino` | Intel OpenVINO | **Live & verified** | Intel OpenVINO CPU/GPU image |
+| `<image>:xpu`, `<image>:<ver>-xpu` | Intel XPU | **Live & verified** | Intel XPU image |
+| `<image>:rocm`, `<image>:<ver>-rocm` | AMD ROCm | Preview (local build) | AMD ROCm image |
 
 The Docker Hub image defaults to `priyangshuxmukherjee/yolf` (override with the
 `DOCKERHUB_IMAGE` repository variable). In CI, every Docker publish job also

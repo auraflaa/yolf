@@ -122,7 +122,7 @@ yolf serve --model yolo26s.pt --host 127.0.0.1 --port 5000 --variant base --devi
 - Local paths (`--allow-local-paths`, `--input-dir`) and remote URLs (`--allow-remote-images`, `--allowed-hosts`) are disabled by default. Keep `--max-upload-bytes`, `--max-image-pixels`, and `--rate-limit` enabled.
 - Endpoints: `GET /`, `GET /health`, `GET /info`, `GET /metrics` (Prometheus), `POST /predict` (`_yolf`, `_yolf_a`, `_yolf_s`).
 - Multipart test: `curl -sS -X POST http://127.0.0.1:5000/predict -H "Authorization: Bearer $YOLF_SERVER_API_KEY" -F "file=@image.jpg"` (use `curl.exe` on Windows).
-- Official images (`v1.0.7`): `priyangshuxmukherjee/yolf:1.0.7` (or `ghcr.io/auraflaa/yolf:1.0.7`) with `cpu`/`latest`, `gpu-1.0.7`, `openvino-1.0.7`, `xpu-1.0.7`.
+- Official images (`v1.0.7`): `priyangshuxmukherjee/yolf:1.0.7` (or `ghcr.io/auraflaa/yolf:1.0.7`) with `latest`, `1.0.7-cuda` (`cuda`), `1.0.7-openvino` (`openvino`), `1.0.7-xpu` (`xpu`).
 
 ## Variants & tuning
 

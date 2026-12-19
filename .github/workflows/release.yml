@@ -448,10 +448,10 @@ jobs:
           build-args: |
             YOLF_BUILD_VERSION=${{ needs.build.outputs.version }}
           tags: |
-            ${{ env.DOCKERHUB_IMAGE }}:gpu
-            ${{ env.DOCKERHUB_IMAGE }}:gpu-${{ needs.build.outputs.version }}
-            ${{ env.GHCR_IMAGE }}:gpu
-            ${{ env.GHCR_IMAGE }}:gpu-${{ needs.build.outputs.version }}
+            ${{ env.DOCKERHUB_IMAGE }}:cuda
+            ${{ env.DOCKERHUB_IMAGE }}:${{ needs.build.outputs.version }}-cuda
+            ${{ env.GHCR_IMAGE }}:cuda
+            ${{ env.GHCR_IMAGE }}:${{ needs.build.outputs.version }}-cuda
           labels: |
             org.opencontainers.image.version=${{ needs.build.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}
@@ -462,7 +462,7 @@ jobs:
       - name: Verify the published GPU image
         run: |
           VERSION="${{ needs.build.outputs.version }}"
-          IMAGE="${DOCKERHUB_IMAGE}:gpu-${VERSION}"
+          IMAGE="${DOCKERHUB_IMAGE}:${VERSION}-cuda"
           docker pull "${IMAGE}"
           docker run --rm --entrypoint python "${IMAGE}" -c "
           from importlib.metadata import version
@@ -492,9 +492,9 @@ jobs:
           {
             echo "### Docker Hub — GPU / CUDA"
             echo ""
-            echo "- Image: \`${DOCKERHUB_IMAGE}:gpu\`"
+            echo "- Image: \`${DOCKERHUB_IMAGE}:cuda\`"
             echo "- Moving tags: \`:gpu\`, \`:cuda\`"
-            echo "- Versioned tags: \`:gpu-${VERSION}\`, \`:cuda-${VERSION}\`"
+            echo "- Versioned tag: \`${VERSION}-cuda\`"
             echo "- Digest: \`${{ steps.push.outputs.digest }}\`"
             echo ""
             echo "Run with: \`docker run --gpus all ...\`"
@@ -583,9 +583,9 @@ jobs:
             YOLF_BUILD_VERSION=${{ needs.build.outputs.version }}
           tags: |
             ${{ env.DOCKERHUB_IMAGE }}:${{ matrix.tag }}
-            ${{ env.DOCKERHUB_IMAGE }}:${{ matrix.tag }}-${{ needs.build.outputs.version }}
+            ${{ env.DOCKERHUB_IMAGE }}:${{ needs.build.outputs.version }}-${{ matrix.tag }}
             ${{ env.GHCR_IMAGE }}:${{ matrix.tag }}
-            ${{ env.GHCR_IMAGE }}:${{ matrix.tag }}-${{ needs.build.outputs.version }}
+            ${{ env.GHCR_IMAGE }}:${{ needs.build.outputs.version }}-${{ matrix.tag }}
           labels: |
             org.opencontainers.image.version=${{ needs.build.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}
@@ -596,7 +596,7 @@ jobs:
       - name: Verify the published ${{ matrix.name }} image
         run: |
           VERSION="${{ needs.build.outputs.version }}"
-          IMAGE="${DOCKERHUB_IMAGE}:${{ matrix.tag }}-${VERSION}"
+          IMAGE="${DOCKERHUB_IMAGE}:${VERSION}-${{ matrix.tag }}"
           docker pull "${IMAGE}"
           docker run --rm --entrypoint python "${IMAGE}" -c "
           from importlib.metadata import version
@@ -624,7 +624,7 @@ jobs:
             echo "### Docker Hub - ${{ matrix.name }}"
             echo ""
             echo "- Image: \`${DOCKERHUB_IMAGE}:${{ matrix.tag }}\`"
-            echo "- Versioned tag: \`${DOCKERHUB_IMAGE}:${{ matrix.tag }}-${VERSION}\`"
+            echo "- Versioned tag: \`${DOCKERHUB_IMAGE}:${VERSION}-${{ matrix.tag }}\`"
             echo "- Digest: \`${{ steps.push.outputs.digest }}\`"
             echo ""
             echo "Runtime status: preview. See docs-src/guide/backend-validation.md."

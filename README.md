@@ -223,9 +223,9 @@ Prebuilt multi-runtime server images live on Docker Hub ([`priyangshuxmukherjee/
 | Tag | Runtime | Status |
 |---|---|---|
 | `priyangshuxmukherjee/yolf:latest` / `:1.0.7` | CPU (`linux/amd64`) | **Live** |
-| `priyangshuxmukherjee/yolf:gpu` / `:gpu-1.0.7` | NVIDIA CUDA | **Live** |
-| `priyangshuxmukherjee/yolf:openvino` / `:openvino-1.0.7` | Intel OpenVINO CPU/GPU | **Live** |
-| `priyangshuxmukherjee/yolf:xpu` / `:xpu-1.0.7` | Intel Arc / Data Center GPU | **Live** |
+| `priyangshuxmukherjee/yolf:cuda` / `:1.0.7-cuda` | NVIDIA CUDA | **Live** |
+| `priyangshuxmukherjee/yolf:openvino` / `:1.0.7-openvino` | Intel OpenVINO CPU/GPU | **Live** |
+| `priyangshuxmukherjee/yolf:xpu` / `:1.0.7-xpu` | Intel Arc / Data Center GPU | **Live** |
 | `docker/Dockerfile.rocm` | AMD ROCm | Preview (local build) |
 
 ```bash
