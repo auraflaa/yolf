@@ -1,8 +1,8 @@
 ---
 name: yolf
-description: Set up, verify, and use YOLF (You Only Look Focused) for training-free adaptive small-object detection on high-resolution, aerial, satellite, maritime, and surveillance imagery. Use when the user mentions YOLF, You Only Look Focused, adaptive or tiled inference, small objects in a large image, or asks to install, run, serve, tune, or troubleshoot YOLF. Do not use for plain Ultralytics training, generic YOLO inference without YOLF, or YOLF repository development.
+description: Engineering judgment and diagnostic playbooks for YOLF (You Only Look Focused) high-resolution adaptive object detection. Use when deciding whether to use YOLF vs single-pass scaling, choosing a variant (base/A/S), tuning zoom/fusion parameters, hitting a latency budget, or fixing missed tiny objects, seam splits, OOM, or backend errors.
 license: Apache-2.0
-compatibility: Python 3.9+ (3.11+ recommended); optional PyTorch, Ultralytics, OpenCV, ONNX/OpenVINO/TensorRT/TFLite/NCNN, or header-only C micro-YOLF (`embedded/yolf_micro.h`); network access for PyPI and model weights.
+compatibility: Python 3.9+ (3.11+ recommended); requires an existing detector checkpoint (never invent one). Installed `yolf --help` is the source of truth for flags and install extras.
 metadata:
   version: "1.0.7"
   package: "yolf"
@@ -10,174 +10,74 @@ metadata:
   repository: "https://github.com/auraflaa/yolf"
 ---
 
-# YOLF
+# YOLF Field Manual
 
-YOLF (You Only Look Focused) is a training-free adaptive inference layer for high-resolution object detection. It wraps an existing frozen detector checkpoint and changes **where** and **at what resolution** the detector runs: global discovery, a coverage grid, targeted zoom crops, and global fusion. Instructions only (no helper scripts).
+YOLF wraps a **frozen** detector and changes *where* and *at what resolution* it runs (global discovery → coverage grid → targeted zoom crops → geometry-aware fusion). Do **not** duplicate `--help` here; call `yolf <cmd> --help` or `yolf env --json` for flags and available runtimes.
 
-## Operating rules
+## 1. Gate: Should you even use YOLF?
 
-- **Never invent a checkpoint.** `--model` is required. Ask if unspecified (local path, Ultralytics name, ONNX/OpenVINO/TensorRT/RKNN/TFLite/NCNN artifact, `torchvision:`, `rfdetr:`, `roboflow:`, `mmdet:`, `detectron2:`, or Hugging Face ID).
-- **Ask before heavy/irreversible actions:** installing CUDA/ROCm/XPU PyTorch, downloading multi-GB weights, exposing a server beyond `127.0.0.1`, or running `yolf update --yes`.
-- **Prefer machine-readable output:** use `--json --quiet` (JSON on stdout, logs on stderr).
-- **Verify before declaring success:** exit code `0` is not enough; check `total_detections`, `telemetry`, or output file existence/size.
-- **Fall back to CPU before giving up:** retry with `--device cpu` if an accelerator fails.
-- **Do not fabricate benchmark numbers:** report exact checkpoint, variant, device, image, command, and measured output. Keep `paper_campaign`, `campaign_v3`, `campaign`, `benchmark`, and `reproduce_v3` out of normal inference.
-- **Use YOLF for high-res / small-object imagery:** if a single detector pass already sees the objects (e.g., long side ~2x detector input), plain inference is cheaper.
-- **Do not leak data:** YOLF runs locally; redact API keys and local paths in reports.
+Do not blindly wrap every image in tiling. Check the image geometry and runtime first:
 
-## Fast path & CLI discovery
+- **Prefer plain dynamic single-pass scaling** when the runtime supports large square inputs and large-object collapse is not severe:
+  - Compact thermal scenes: `SP-1280` edges fixed `640 px` YOLF on `FLIR Thermal` (`26.86` vs `26.32 AP`).
+  - Foreground-heavy CCTV: `SP-1536` leads `MOT17Det` (`35.73` vs `33.76 AP`).
+  - Extremely tiny objects where latency is unconstrained: `SP-2560` leads `AI-TOD v2` (`3.40` vs `2.55 AP`, at `3.1×` YOLF's latency).
+  - Frame long side `<= ~2×` detector input with clearly visible objects: plain inference is cheaper.
+- **Use YOLF** when:
+  - Input size is fixed (e.g., `640 px` exported ONNX, OpenVINO, or TensorRT graphs).
+  - Scenes mix large foreground objects and tiny distant targets (`VisDrone-val` single-pass scaling `640 → 2560 px` drops `AP_L` by `−6.54`, whereas YOLF preserves `63.26 AP_L` and reaches `26.00 AP`).
+  - Uniform slicing (SAHI) cuts foreground targets at tile seams or wastes compute on empty background.
 
-```bash
-yolf version
-yolf env --json
-yolf predict image.jpg --model checkpoint.pt --device cpu --json --quiet
-```
+## 2. Non-obvious traps (check these first)
 
-The installed binary is the source of truth:
-- `yolf --help` · `yolf help <quickstart|detect|serve|runtime|update|troubleshooting|all>`
-- `yolf predict --help` · `yolf serve --help` · `yolf env --help` · `yolf update --help`
-- `yolf docs <topic> --url`
+1. **`paper_campaign` / `benchmark` presets flood production apps.** They set `confidence=0.01` and `max_det=500`. Use `default` (`confidence=0.25`, `max_targets=6`) or `fast` for real inference.
+2. **`base_pass_conf` silently kills zoom recall.** Stage 1 discovery (`base_pass_conf=0.05` default) seeds zoom windows even for priors below the final `confidence` threshold. Raising `base_pass_conf` too high prevents zoom crops from ever firing on faint distant targets.
+3. **Confusing `iou_threshold` with `global_nms_threshold`.** `iou_threshold` controls per-patch detector NMS inside a single crop; duplicate or suppressed boxes across overlapping tiles are controlled by `global_nms_threshold` (and `gnms_mode`).
+4. **Calling `detect(...)` inside a loop reloads the model every image.** Instantiate `YOLF`, `YOLFA`, or `YOLFS` once and call `.predict(...)` across the batch.
+5. **Runtime mismatches.** OpenVINO (`--device intel:cpu` / `intel:gpu`) is Ultralytics-only; Torchvision and Hugging Face adapters fail on OpenVINO and must use CPU/CUDA/MPS/XPU/DirectML. Never guess CUDA/ROCm/XPU wheels — inspect `yolf env --json` first and retry `--device cpu` before blaming the model.
+6. **Passing API keys via `--api-key` exposes them in process lists.** Always export `YOLF_SERVER_API_KEY` in the environment instead of passing `--api-key` on shared hosts.
+7. **Detection count is not AP.** Never report higher `total_detections` as better accuracy without labeled evaluation, and never compare runs with different `confidence`, `grid_size`, or `max_det`.
 
-## Setup
+## 3. Diagnostic playbooks
 
-### 1. Preflight
-```bash
-python --version
-python -c "import sys; print(sys.executable)"
-yolf --version || python -m yolf --version
-yolf env --json
-python -m pip check
-```
-If `yolf` is missing on `PATH` but `python -m yolf` works, use `python -m yolf`.
+### Playbook A — Triage a new scene or dataset
+1. Run `yolf env --json` to confirm the active device and installed backends.
+2. Smoke-test one image with `--json --quiet` and inspect `telemetry.small_object_ratio` (`<32² px` fraction), `tiles_evaluated`, and `zoom_crops`.
+3. Pick the variant:
+   - `base` (`YOLF`): mixed scales (default starting point).
+   - `a` (`YOLFA`): crowded scenes prioritizing small targets; skips redundant residual grid cells covered by zooms (on `VisDrone-val`, `~10.4%` lower T4 latency than `base` within `0.01 AP`).
+   - `s` (`YOLFS`): dense aerial/satellite/maritime small-object domains (skips global discovery pass, starts from native-resolution grid).
 
-### 2. Install the smallest extra that fits
+### Playbook B — Hit a latency or VRAM budget
+Tune **one knob at a time**, re-measuring `telemetry.latency_ms` on identical hardware and settings:
+1. Cut zoom budget first: `--max-targets 4` captures `95.3%` of full `K=8` zoom gains on `VisDrone-val` (`26.10` vs `26.23 AP`, `9.52` passes/img).
+2. Try `--no-zoom` (`K=0`): on `VisDrone-val`, Stage 2 alone uses fewer passes than `SAHI-NMS` (`6.12` vs `6.19`) while still beating it (`23.46` vs `21.64 AP`).
+3. Use `--preset fast` for interactive CPU checks (not for benchmark claims).
+4. Export to ONNX/OpenVINO if CPU-bound with an Ultralytics checkpoint; lower `grid_size` or use a smaller checkpoint if CUDA OOMs.
 
-| Goal | Command |
-|---|---|
-| CLI diagnostics & config only | `pip install yolf` |
-| CLI inference & Python API | `pip install "yolf[detect]"` |
-| REST server | `pip install "yolf[detect,server]"` |
-| Intel OpenVINO CPU/GPU | `pip install "yolf[detect,openvino]"` |
-| ONNX Runtime / DirectML / HF / Bench | `pip install "yolf[detect,onnx]"` (or `directml`, `hf`, `bench`) |
-| Local checkout | `pip install -e ".[detect,server]"` |
+### Playbook C — Fix bad detections
+- **0 detections:** Verify model path, class names, image readability, and `confidence` before touching tiling.
+- **Missed tiny distant objects:** Verify `zoom_crops > 0` in `--json` telemetry. If `0`, lower `base_pass_conf` or switch to `variant="a"` / `"s"`. If `> 0`, increase `max_targets` or lower `confidence`.
+- **Bisected / duplicate foreground boxes across seams:** Check `grid_edge_drop`, `base_trust_px`, and `global_nms_threshold` (do not just raise `iou_threshold`).
+- **JSON parse failure in scripts:** Always pass `--json --quiet` so backend progress output stays on stderr.
 
-There is no `yolf[cuda]`, `yolf[rocm]`, or `yolf[xpu]`; install the matching PyTorch build first, then `pip install "yolf[detect]"`. On Windows PowerShell, quote extras: `py -3.11 -m pip install "yolf[detect]"`.
+## 4. Verification & reporting contract
 
-### 3. Smoke test
-```bash
-yolf predict path/to/image.jpg --model path/to/checkpoint.pt --device cpu --json --quiet
-```
-Confirm stdout parses as one JSON object with `total_detections`, `telemetry`, and `artifacts` (and non-empty `--output` file if requested).
+Before declaring a run successful, verify:
+- `yolf env --json` parses and confirms the chosen device is available.
+- Inference exits `0`, `--json` stdout parses as one JSON object, and any `--output` artifact exists and is non-empty.
+- Report exact **checkpoint, variant, device/backend/provider, image, command, `total_detections`, `latency_ms`, `tiles_evaluated`, `zoom_crops`**, and explicitly note any CPU fallback, preview runtime, or lack of ground-truth AP evaluation.
 
-## Models
+## 5. Boundaries
 
-`--model` (or `YOLF_MODEL`; resolved against `YOLF_WEIGHTS_DIR`) accepts:
+- Never invent or silently download a checkpoint (`--model` is required).
+- Ask before installing CUDA/ROCm/XPU PyTorch, downloading multi-GB weights, binding `yolf serve` to `0.0.0.0`, or running `yolf update --yes`.
+- Do not use this skill for YOLO training/fine-tuning or plain non-YOLF inference.
+- Keep user images local; redact secrets and absolute local paths in shared reports.
 
-| Model form | Example | Notes |
-|---|---|---|
-| Ultralytics | `yolo26s.pt`, `./weights/custom.pt` | Names may download on first use |
-| ONNX / TensorRT | `model.onnx`, `model.engine` | `--backend onnxruntime` or `tensorrt --device cuda` |
-| OpenVINO IR | `model_openvino_model/` | `--device intel:cpu` or `intel:gpu` |
-| Edge (RKNN / TFLite / NCNN) | `model.rknn`, `model.tflite`, `model_ncnn_model/` | `--backend rknn\|tflite\|edgetpu\|ncnn` (preview) |
-| Ecosystem adapters | `rfdetr:base`, `roboflow:<id>`, `mmdet:<cfg>::<ckpt>`, `detectron2:<cfg>::<ckpt>` | Requires respective package |
-| Torchvision / Hugging Face | `torchvision:fasterrcnn_resnet50_fpn`, `facebook/detr-resnet-50` | HF requires `yolf[detect,hf]` |
-| Custom detector | Python object instance | Python API only |
+## References
 
-Env vars: `YOLF_MODEL`, `YOLF_DEVICE`, `YOLF_VARIANT`, `YOLF_BACKEND`, `YOLF_PROVIDER` (explicit flags win).
-
-## CLI inference
-
-`source` accepts a local path, `http(s)://` URL, or data URI (JPEG, PNG, BMP, TIFF, WebP).
-
-```bash
-yolf predict image.jpg --model yolo26s.pt --device cpu --output output.jpg
-yolf predict image.jpg --model yolo26s.pt --variant s --device cpu --json --quiet
-```
-
-Key flags: `--variant base|a|s`, `--device`, `--backend`, `--provider`, `--output PATH`, `--json`, `--quiet`, `--preset default|fast`, `--confidence FLOAT`, `--grid-size INT`, `--max-targets INT`, `--no-zoom`, `--diagnostics`, `--debug`.
-Exit codes: `0` success, `1` runtime error, `2` config/CLI error, `130` interrupt.
-
-**Telemetry (`--json`):** `total_detections`, `telemetry.small_object_ratio` (<32² px fraction), `telemetry.tiles_evaluated`, `telemetry.zoom_crops`, `telemetry.mean_confidence`, `telemetry.latency_ms`, `telemetry.coverage_ratio`.
-
-## Python API
-
-```python
-from yolf import YOLF, YOLFA, YOLFS, detect
-
-detector = YOLF(model="yolo26s.pt", device="cpu", variant="base")
-result = detector.predict("image.jpg", confidence=0.3, max_targets=4)
-
-result.save("annotated.jpg")
-records, coco, df = result.to_dict(), result.to_coco(), result.to_pandas()
-```
-Reuse one `YOLF`/`YOLFA`/`YOLFS` instance across a batch (`detect(...)` reloads the model every call). Useful members: `predict`, `get_config()`, `get_analytics()`, `reset_analytics()`, `metadata`.
-
-## Server & Docker
-
-```bash
-export YOLF_SERVER_API_KEY="<your-api-key>"  # read from env; avoid --api-key on shared hosts
-yolf serve --model yolo26s.pt --host 127.0.0.1 --port 5000 --variant base --device cpu
-```
-- Defaults to `127.0.0.1`. Bind `0.0.0.0` only when explicitly requested, require `YOLF_SERVER_API_KEY` (via env rather than `--api-key` in process args), and put remote deployments behind TLS/reverse proxy.
-- Local paths (`--allow-local-paths`, `--input-dir`) and remote URLs (`--allow-remote-images`, `--allowed-hosts`) are disabled by default. Keep `--max-upload-bytes`, `--max-image-pixels`, and `--rate-limit` enabled.
-- Endpoints: `GET /`, `GET /health`, `GET /info`, `GET /metrics` (Prometheus), `POST /predict` (`_yolf`, `_yolf_a`, `_yolf_s`).
-- Multipart test: `curl -sS -X POST http://127.0.0.1:5000/predict -H "Authorization: Bearer $YOLF_SERVER_API_KEY" -F "file=@image.jpg"` (use `curl.exe` on Windows).
-- Official images (`v1.0.7`): `priyangshuxmukherjee/yolf:1.0.7` (or `ghcr.io/auraflaa/yolf:1.0.7`) with `latest`, `1.0.7-cuda` (`cuda`), `1.0.7-openvino` (`openvino`), `1.0.7-xpu` (`xpu`).
-
-## Variants & tuning
-
-| Variant | Class | Best for |
-|---|---|---|
-| `base` | `YOLF` | Mixed object scales (default) |
-| `a` | `YOLFA` | Crowded scenes where small targets are priority |
-| `s` | `YOLFS` | Dense aerial, satellite, maritime small-object domains |
-
-Resolution order: explicit flag/arg -> preset -> variant defaults -> YAML.
-Defaults: `confidence=0.25`, `iou_threshold=0.4`, `base_pass_conf=0.05`, `base_pass_iou=0.25`, `global_nms_threshold=0.4`, `grid_size=640`, `target_tile_size=320`, `overlap=0.2` (base) / `0.0` (A/S), `max_targets=6`, `enable_zoom=true`.
-Tune in order: `1. confidence` -> `2. max_targets / enable_zoom` -> `3. grid_size` -> `4. overlap` -> `5. global_nms_threshold` -> `6. base_pass_conf`.
-
-## Hardware & backends
-
-Run `yolf env --json` first; omit `--device` for auto-selection or fall back to `--device cpu`.
-- **Supported:** CPU (`cpu`), Intel OpenVINO (`intel:cpu`, `intel:gpu`), Intel XPU (`xpu`), NVIDIA CUDA (`cuda`), ONNX Runtime (`--backend onnxruntime`), TensorRT (`--backend tensorrt --device cuda`).
-- **Preview:** AMD ROCm (`rocm`/`hip`), Apple MPS (`mps`), Windows DirectML (`dml`), Core ML (`coreml`), Qualcomm QNN (`qnn`), Rockchip RKNN (`rknn`), LiteRT/TFLite (`tflite`/`edgetpu`), NCNN (`ncnn`), and header-only C micro-YOLF (`embedded/yolf_micro.h`).
-
-## Troubleshooting
-
-| Symptom | Action |
-|---|---|
-| `MissingDependencyError` | Install `pip install "yolf[detect]"` (or `"yolf[detect,server]"`) |
-| `MODEL_REQUIRED` / `ModelNotFoundError` | Pass `--model` or `YOLF_MODEL`; verify path/URL |
-| `HardwareDeviceError` | Run `yolf env --json`; retry `--device cpu` |
-| CUDA OOM | Smaller checkpoint, lower `grid_size` or `max_targets`, or CPU/ONNX |
-| JSON parse error | Use `--json --quiet` |
-| `yolf update` in checkout | Use `git pull` and `pip install -e ".[detect]"` |
-| `TILE_BUDGET_TOO_SMALL` / `UNKNOWN_PRESET` | Raise `--max-patch` or use `default`/`fast` |
-| `PAYLOAD_TOO_LARGE` / `RATE_LIMIT_EXCEEDED` | Shrink image or adjust `--max-upload-bytes` / `--rate-limit` |
-
-## Verification & report
-
-Confirm: `yolf version`, `yolf env --json`, exit `0`, valid `--json` output with `total_detections`, non-empty `--output` (if used), and exact checkpoint/variant/device/image in the report.
-
-```text
-YOLF run
-- Package: yolf <version>
-- Checkpoint: <path or model id>
-- Variant: base|a|s
-- Device/backend/provider: <device> / <backend> / <provider>
-- Image: <path or URL>
-- Command: <exact command>
-- Result: <N> detections; latency <ms>; tiles <n>; zooms <n>
-- Artifact: <output path, if any>
-- Caveats: <GPU fallback, CPU-only, preview runtime, no labeled evaluation, etc.>
-```
-
-## Boundaries & official links
-
-Do not use for YOLO training, generic non-YOLF inference, YOLF repo development, or reproducing paper benchmarks without the benchmark protocol.
-- Repo: https://github.com/auraflaa/yolf
-- Docs: https://auraflaa.github.io/yolf/ (CLI `/cli/`, API `/api/`, Variants `/variants/`, Hyperparameters `/hyperparameters/`, Benchmarks `/benchmarks/`, YOLF vs. SAHI `/guide/yolf-vs-sahi/`, Troubleshooting `/troubleshooting/`)
-- Launch Film: https://www.youtube.com/watch?v=V5PcCd1wqD8
-- Colab Quickstart: https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_quickstart.ipynb
-- Kaggle Quickstart: https://www.kaggle.com/code/priyangshumukherjee/yolf-quickstart-adaptive-small-object-detection
+- Docs & Benchmarks: https://auraflaa.github.io/yolf/ · https://auraflaa.github.io/yolf/benchmarks/
+- YOLF vs. SAHI: https://auraflaa.github.io/yolf/guide/yolf-vs-sahi/
+- Runtime Support & Errors: https://auraflaa.github.io/yolf/guide/backend-validation/ · https://auraflaa.github.io/yolf/errors/
 - Preprint: https://arxiv.org/abs/2612.08125
