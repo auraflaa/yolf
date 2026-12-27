@@ -196,25 +196,32 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 0.55rem;
-  margin: 1.1rem 0 1.65rem;
+  gap: 0.42rem;
+  margin: 1rem 0 1.5rem;
 }
 
 .yolf-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.5rem 1.15rem;
+  padding: 0.38rem 0.9rem;
   border-radius: var(--yolf-pill-radius);
-  font-size: 0.82rem;
+  font-size: 0.76rem;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.005em;
+  white-space: nowrap;
   text-decoration: none !important;
   color: var(--yolf-secondary-pill-fg) !important;
   background: var(--yolf-surface);
   border: 1px solid var(--yolf-border);
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+@media (min-width: 640px) {
+  .yolf-hero-pills {
+    flex-wrap: nowrap;
+  }
 }
 
 .yolf-pill:hover {
