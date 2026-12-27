@@ -1,12 +1,65 @@
-/* Element-level polish only.
+/* Element-level polish and monochrome slate palette.
    Material owns layout, navigation, spacing, and page transitions. */
 
 :root {
-  --yolf-radius: 0.35rem;
+  --yolf-radius: 0.45rem;
+  --yolf-pill-radius: 9999px;
+}
+
+/* Signature dark slate palette matching the monochrome pill aesthetic */
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #16191f;
+  --md-default-fg-color: #d8dce2;
+  --md-default-fg-color--light: #9ca3af;
+  --md-default-fg-color--lighter: #4e5562;
+  --md-default-fg-color--lightest: #262a33;
+  --md-code-bg-color: #1e222a;
+  --md-code-fg-color: #dce0e6;
+  --md-primary-fg-color: #111419;
+  --md-primary-fg-color--light: #1b1f27;
+  --md-primary-fg-color--dark: #0d0f13;
+  --md-primary-bg-color: #e5e8ed;
+  --md-accent-fg-color: #e2e5ea;
+  --md-typeset-a-color: #cfd4dc;
+  --yolf-surface: #22262e;
+  --yolf-surface-hover: #2c313b;
+  --yolf-border: #4e5562;
+  --yolf-border-hover: #707887;
+  --yolf-primary-pill-bg: #c8ccd3;
+  --yolf-primary-pill-hover: #e2e5ea;
+  --yolf-primary-pill-fg: #16191f;
+  --yolf-secondary-pill-fg: #cfd4dc;
+  --yolf-secondary-pill-fg-hover: #f2f4f7;
+}
+
+/* Cohesive light-mode companion palette */
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #f8f9fb;
+  --md-default-fg-color: #1a1e25;
+  --md-default-fg-color--light: #4b5563;
+  --md-default-fg-color--lighter: #cfd5df;
+  --md-default-fg-color--lightest: #eceff4;
+  --md-code-bg-color: #eef1f5;
+  --md-typeset-a-color: #1f242d;
+  --yolf-surface: #ffffff;
+  --yolf-surface-hover: #f1f3f7;
+  --yolf-border: #c3c9d4;
+  --yolf-border-hover: #8b94a4;
+  --yolf-primary-pill-bg: #181c22;
+  --yolf-primary-pill-hover: #2a303b;
+  --yolf-primary-pill-fg: #f4f6f8;
+  --yolf-secondary-pill-fg: #1f242d;
+  --yolf-secondary-pill-fg-hover: #0e1116;
+}
+
+/* Subtle header divider */
+[data-md-color-scheme="slate"] .md-header {
+  background-color: #111419;
+  border-bottom: 1px solid #262a33;
+  box-shadow: none;
 }
 
 /* Notes, warnings, details */
-
 .md-typeset .admonition,
 .md-typeset details {
   border-left-width: 0.18rem;
@@ -24,11 +77,10 @@
 }
 
 /* Tables */
-
 .md-typeset table:not([class]) {
   width: 100%;
   overflow: hidden;
-  border: 0.05rem solid var(--md-default-fg-color--lightest);
+  border: 1px solid var(--md-default-fg-color--lightest);
   border-radius: var(--yolf-radius);
   border-collapse: separate;
   border-spacing: 0;
@@ -39,12 +91,12 @@
 }
 
 .md-typeset table:not([class]) th {
-  font-weight: 700;
+  font-weight: 600;
   background: var(--md-code-bg-color);
 }
 
 .md-typeset table:not([class]) td {
-  border-top: 0.05rem solid var(--md-default-fg-color--lightest);
+  border-top: 1px solid var(--md-default-fg-color--lightest);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -54,24 +106,23 @@
 }
 
 /* Code and inline code */
-
 .md-typeset pre > code,
 .md-typeset .highlight {
   border-radius: var(--yolf-radius);
 }
 
 .md-typeset code {
-  border-radius: 0.18rem;
+  border-radius: 0.22rem;
 }
 
-/* Cards use Material's grid; only the surface treatment changes. */
-
+/* Cards use Material's grid; refined hairline surface treatment */
 .md-typeset .grid.cards > ul > li,
 .md-typeset .grid > .card {
   background: var(--md-code-bg-color);
-  border: 0.05rem solid var(--md-default-fg-color--lightest);
+  border: 1px solid var(--md-default-fg-color--lightest);
   border-radius: var(--yolf-radius);
   box-shadow: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -79,83 +130,108 @@
   .md-typeset .grid.cards > ul > li:focus-within,
   .md-typeset .grid > .card:hover,
   .md-typeset .grid > .card:focus-within {
-    border-color: var(--md-default-fg-color--lighter);
+    border-color: var(--yolf-border);
     box-shadow: none;
   }
 }
 
-/* Content tabs (the small tab groups inside pages, not site navigation) */
-
+/* Content tabs */
 .md-typeset .tabbed-labels > label {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .md-typeset .tabbed-labels > label:hover {
   color: var(--md-accent-fg-color);
 }
 
-/* Buttons */
-
+/* Material buttons match the monochrome pill style */
 .md-typeset .md-button {
-  border-radius: 0.25rem;
+  border-radius: var(--yolf-pill-radius);
+  border: 1px solid var(--yolf-border);
+  background: var(--yolf-surface);
+  color: var(--yolf-secondary-pill-fg);
+  font-weight: 600;
+  padding: 0.5rem 1.15rem;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.md-typeset .md-button:hover,
+.md-typeset .md-button:focus-visible {
+  background: var(--yolf-surface-hover);
+  border-color: var(--yolf-border-hover);
+  color: var(--yolf-secondary-pill-fg-hover);
+}
+
+.md-typeset .md-button--primary {
+  background: var(--yolf-primary-pill-bg);
+  border-color: var(--yolf-primary-pill-bg);
+  color: var(--yolf-primary-pill-fg);
+}
+
+.md-typeset .md-button--primary:hover,
+.md-typeset .md-button--primary:focus-visible {
+  background: var(--yolf-primary-pill-hover);
+  border-color: var(--yolf-primary-pill-hover);
+  color: var(--yolf-primary-pill-fg);
 }
 
 /* Links and focus */
-
 .md-typeset a {
-  text-underline-offset: 0.15em;
+  text-underline-offset: 0.18em;
 }
 
 .md-typeset a:focus-visible,
 .md-nav__link:focus-visible,
 .md-tabs__link:focus-visible,
 .md-button:focus-visible,
-.md-clipboard:focus-visible {
+.md-clipboard:focus-visible,
+.yolf-pill:focus-visible {
   outline: 0.12rem solid var(--md-accent-fg-color);
-  outline-offset: 0.12rem;
+  outline-offset: 0.14rem;
 }
 
-/* Centered compact hero pill bar */
+/* Monochrome slate hero pill bar */
 .yolf-hero-pills {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 0.5rem;
-  margin: 0.9rem 0 1.4rem;
+  gap: 0.55rem;
+  margin: 1.1rem 0 1.65rem;
 }
 
 .yolf-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.28rem 0.72rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 500;
+  justify-content: center;
+  padding: 0.5rem 1.15rem;
+  border-radius: var(--yolf-pill-radius);
+  font-size: 0.82rem;
+  font-weight: 600;
   line-height: 1.2;
+  letter-spacing: -0.005em;
   text-decoration: none !important;
-  color: var(--md-default-fg-color) !important;
-  background: var(--md-default-fg-color--lightest);
-  border: 1px solid var(--md-default-fg-color--lighter);
-  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+  color: var(--yolf-secondary-pill-fg) !important;
+  background: var(--yolf-surface);
+  border: 1px solid var(--yolf-border);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
 .yolf-pill:hover {
-  border-color: var(--md-default-fg-color--light);
+  background: var(--yolf-surface-hover);
+  border-color: var(--yolf-border-hover);
+  color: var(--yolf-secondary-pill-fg-hover) !important;
   transform: translateY(-1px);
 }
 
-.yolf-pill::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
+.yolf-pill--primary {
+  background: var(--yolf-primary-pill-bg);
+  border-color: var(--yolf-primary-pill-bg);
+  color: var(--yolf-primary-pill-fg) !important;
 }
 
-.yolf-pill--kaggle::before { background: #20BEFF; }
-.yolf-pill--colab::before { background: #F9AB00; }
-.yolf-pill--pypi::before { background: #0073B7; }
-.yolf-pill--docker::before { background: #2496ED; }
-.yolf-pill--arxiv::before { background: #B31B1B; }
+.yolf-pill--primary:hover {
+  background: var(--yolf-primary-pill-hover);
+  border-color: var(--yolf-primary-pill-hover);
+  color: var(--yolf-primary-pill-fg) !important;
+}

@@ -13,11 +13,11 @@ description: "YOLF is a training-free inference layer for high-resolution imager
 <p align="center"><b>Training-free adaptive inference for high-resolution imagery.</b></p>
 
 <div class="yolf-hero-pills">
-  <a class="yolf-pill yolf-pill--kaggle" href="https://www.kaggle.com/code/priyangshumukherjee/yolf-quickstart-adaptive-small-object-detection">Kaggle</a>
-  <a class="yolf-pill yolf-pill--colab" href="https://colab.research.google.com/github/auraflaa/yolf/blob/main/notebooks/yolf_quickstart.ipynb">Colab</a>
-  <a class="yolf-pill yolf-pill--pypi" href="https://pypi.org/project/yolf/">PyPI</a>
-  <a class="yolf-pill yolf-pill--docker" href="https://hub.docker.com/r/priyangshuxmukherjee/yolf">Docker</a>
-  <a class="yolf-pill yolf-pill--arxiv" href="https://arxiv.org/abs/2612.08125">arXiv</a>
+  <a class="yolf-pill yolf-pill--primary" href="benchmarks/">Explore Benchmarks</a>
+  <a class="yolf-pill" href="quickstart/">Quickstart</a>
+  <a class="yolf-pill" href="api/">Python API</a>
+  <a class="yolf-pill" href="https://pypi.org/project/yolf/">PyPI</a>
+  <a class="yolf-pill" href="https://github.com/auraflaa/yolf">GitHub</a>
 </div>
 
 <p align="center">
